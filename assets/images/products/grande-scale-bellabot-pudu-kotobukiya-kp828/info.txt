@@ -1,0 +1,15 @@
+﻿GRANDE SCALE BELLABOT - PUDU ROBOTICS - KOTOBUKIYA KP828
+
+p1 - Tên thương hiệu: Kotobukiya
+p2 - Tên sản phẩm: Grande Scale BellaBot - Pudu Robotics - Kotobukiya KP828
+p3 - Tóm tắt mô tả ngắn gọn: Grande Scale BellaBot - Pudu Robotics - Kotobukiya KP828 — sản phẩm chính hãng do Kotobukiya phân phối. Chi tiết tinh xảo, phù hợp sưu tầm & trưng bày.
+p4 - Số lượng sao: 4.7 / 5 sao
+p5 - Giá nhập và giá bán:
+
+Giá bán: 1.080.000đ
+Giá nhập: Thông tin nội bộ (ước tính chiết khấu đại lý ~20% - 25%).
+p6 - Số lượng sản phẩm: 8
+p7 - Hashtag: #Kotobukiya #GrandeScale #PuduRobotics #ichiEShop
+p8 - Màu sắc / Phiên bản: Mặc định
+
+[Dữ liệu hệ thống] slug=grande-scale-bellabot-pudu-kotobukiya-kp828 | category=model-kit | images=1.jpg;2.jpg;3.jpg

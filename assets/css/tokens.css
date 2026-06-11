@@ -1,0 +1,32 @@
+/* ichiE Shop — Design Tokens (single source of truth cho màu/font/bo góc/bóng) */
+:root{
+  /* Màu nền & bề mặt */
+  --c-bg:#F5F8FC; --c-surface:#FFFFFF; --c-surface-2:#EEF3F9;
+
+  /* Xanh thương hiệu */
+  --c-blue:#378ADD; --c-blue-dark:#185FA5; --c-blue-darker:#0C447C; --c-blue-pale:#E6F1FB;
+
+  /* Nhấn */
+  --c-red:#E24B4A; --c-red-dark:#A32D2D; --c-red-pale:#FCEBEB;
+  --c-amber:#EF9F27; --c-amber-light:#FAC775; --c-amber-pale:#FAEEDA;
+  --c-green:#1D9E75;
+
+  /* Chữ */
+  --c-text:#1F2733; --c-text-muted:#5F6B7A; --c-text-faint:#9AA5B1;
+  --c-border:#E3E9F0; --c-border-strong:#D3DCE6;
+
+  /* Bo góc */
+  --radius-sm:10px; --radius:16px; --radius-lg:20px; --radius-pill:999px;
+
+  /* Bóng đổ (mềm, KHÔNG glow/neon) */
+  --shadow-sm:0 1px 3px rgba(20,40,80,.06);
+  --shadow:0 4px 16px rgba(20,40,80,.08);
+  --shadow-lg:0 10px 30px rgba(20,40,80,.12);
+
+  /* Font & layout */
+  --font:'Nunito',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  --container:1320px;
+  --rail-w:230px;
+  --gap:24px;
+  --trans:.2s ease;
+}

@@ -1,0 +1,15 @@
+﻿BLOCKCROSS BCG-009 WING GUNDAM ZERO
+
+p1 - Tên thương hiệu: Bandai
+p2 - Tên sản phẩm: Blockcross BCG-009 Wing Gundam Zero
+p3 - Tóm tắt mô tả ngắn gọn: Blockcross BCG-009 Wing Gundam Zero — sản phẩm chính hãng do Bandai phân phối. Chi tiết tinh xảo, phù hợp sưu tầm & trưng bày.
+p4 - Số lượng sao: 4.9 / 5 sao
+p5 - Giá nhập và giá bán:
+
+Giá bán: 379.000đ
+Giá nhập: Thông tin nội bộ (ước tính chiết khấu đại lý ~20% - 25%).
+p6 - Số lượng sản phẩm: 15
+p7 - Hashtag: #Bandai #Modelkit #Gundam #Môhìnhlắpráp #ichiEShop
+p8 - Màu sắc / Phiên bản: Mặc định
+
+[Dữ liệu hệ thống] slug=blockcross-bcg-009-wing-gundam-zero | category=gundam | images=1.jpg;2.jpg;3.jpg

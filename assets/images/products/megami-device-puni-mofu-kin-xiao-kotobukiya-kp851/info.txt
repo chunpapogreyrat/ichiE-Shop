@@ -1,0 +1,15 @@
+﻿MEGAMI DEVICE PUNI MOFU KIN XIAO - KOTOBUKIYA KP851
+
+p1 - Tên thương hiệu: Kotobukiya
+p2 - Tên sản phẩm: Megami Device Puni Mofu Kin Xiao - Kotobukiya KP851
+p3 - Tóm tắt mô tả ngắn gọn: Megami Device Puni Mofu Kin Xiao - Kotobukiya KP851 — sản phẩm chính hãng do Kotobukiya phân phối. Chi tiết tinh xảo, phù hợp sưu tầm & trưng bày.
+p4 - Số lượng sao: 4.6 / 5 sao
+p5 - Giá nhập và giá bán:
+
+Giá bán: 1.250.000đ
+Giá nhập: Thông tin nội bộ (ước tính chiết khấu đại lý ~20% - 25%).
+p6 - Số lượng sản phẩm: 27
+p7 - Hashtag: #Kotobukiya #Modelkit #MegamiDevice #ichiEShop
+p8 - Màu sắc / Phiên bản: Mặc định
+
+[Dữ liệu hệ thống] slug=megami-device-puni-mofu-kin-xiao-kotobukiya-kp851 | category=model-kit | images=1.jpg;2.jpg;3.jpg

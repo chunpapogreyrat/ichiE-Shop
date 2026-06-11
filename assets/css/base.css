@@ -1,0 +1,51 @@
+/* ichiE Shop — Base: reset, typography, layout khung (brand bar + nav rail + main) */
+
+*,*::before,*::after{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0;
+  font-family:var(--font);
+  font-size:16px;
+  line-height:1.6;
+  color:var(--c-text);
+  background:var(--c-bg);
+  -webkit-font-smoothing:antialiased;
+}
+img{max-width:100%;display:block;}
+a{color:inherit;text-decoration:none;}
+button{font-family:inherit;cursor:pointer;border:none;background:none;}
+ul{list-style:none;margin:0;padding:0;}
+h1,h2,h3,h4{margin:0;font-weight:800;line-height:1.25;color:var(--c-text);}
+h1{font-size:2rem;} h2{font-size:1.5rem;} h3{font-size:1.25rem;}
+input,select,textarea{font-family:inherit;font-size:1rem;}
+
+.container{max-width:var(--container);margin-inline:auto;padding-inline:24px;}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0;}
+
+/* ===== Khung portal: nav rail + main ===== */
+.layout{display:flex;align-items:flex-start;gap:var(--gap);padding-block:24px;}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;gap:32px;}
+
+.section__head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.section__title{display:flex;align-items:center;gap:10px;font-size:1.5rem;}
+.section__link{color:var(--c-blue-dark);font-weight:700;font-size:.9rem;}
+.section__link:hover{color:var(--c-blue);}
+
+/* Lưới sản phẩm: 3 cột thoáng */
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;}
+
+/* ===== Responsive ===== */
+@media (max-width:1199px){
+  .grid-3,.grid-4{grid-template-columns:repeat(2,1fr);}
+}
+@media (max-width:991px){
+  .nav-rail{position:fixed;left:0;top:0;bottom:0;z-index:60;transform:translateX(-100%);transition:transform var(--trans);box-shadow:var(--shadow-lg);}
+  .nav-rail.is-open{transform:translateX(0);}
+  .rail-backdrop{display:none;position:fixed;inset:0;background:rgba(15,30,60,.4);z-index:55;}
+  .rail-backdrop.is-open{display:block;}
+}
+@media (max-width:767px){
+  .grid-3,.grid-4{grid-template-columns:1fr;}
+  .container{padding-inline:16px;}
+}
