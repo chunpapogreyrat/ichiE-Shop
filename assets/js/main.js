@@ -237,37 +237,99 @@
   function initHeroSlider() {
     const root = $('#heroSlider'), track = $('#heroTrack'); if (!root || !track) return;
     const slides = $$('.hero-slider__slide', track); const real = slides.length; if (!real) return;
-    const dotsWrap = $('#heroDots');
+    const dotsWrap = $('#heroDots'); if (!dotsWrap) return;
     dotsWrap.innerHTML = slides.map((_, i) => `<button data-i="${i}" aria-label="Banner ${i + 1}">${i + 1}</button>`).join('');
     const dots = $$('button', dotsWrap);
-    // Clone slide đầu gắn vào cuối -> chạy thành vòng tròn liền mạch
+    // Closed loop: [clone 6] [1] [2] ... [6] [clone 1].
+    track.insertBefore(slides[real - 1].cloneNode(true), slides[0]);
     track.appendChild(slides[0].cloneNode(true));
-    let cur = 0, animating = false, timer = null;
+    let cur = 1, animating = false, timer = null;
     const setX = (anim) => {
       track.style.transition = anim ? 'transform .6s ease' : 'none';
       track.style.transform = `translateX(${-cur * 100}%)`;
     };
-    const dotsUpd = () => { const a = ((cur % real) + real) % real; dots.forEach((d, k) => d.classList.toggle('is-active', k === a)); };
+    const realIndex = () => (cur - 1 + real) % real;
+    const dotsUpd = () => { const a = realIndex(); dots.forEach((d, k) => d.classList.toggle('is-active', k === a)); };
     const next = () => { if (animating) return; animating = true; cur++; setX(true); dotsUpd(); };
     const prev = () => {
       if (animating) return;
-      if (cur === 0) { cur = real; setX(false); void track.offsetHeight; } // nhảy ngầm tới clone (trùng slide 1) rồi lùi
       animating = true; cur--; setX(true); dotsUpd();
     };
-    const goTo = (i) => { if (animating || i === cur) return; animating = true; cur = i; setX(true); dotsUpd(); };
+    const goTo = (i) => { const target = i + 1; if (animating || target === cur) return; animating = true; cur = target; setX(true); dotsUpd(); };
     track.addEventListener('transitionend', (e) => {
       if (e.propertyName !== 'transform') return;
       animating = false;
-      if (cur === real) { cur = 0; setX(false); } // chạm clone -> nhảy ngầm về slide 1 thật
+      if (cur === real + 1) { cur = 1; setX(false); dotsUpd(); return; }
+      if (cur === 0) { cur = real; setX(false); dotsUpd(); return; }
+      dotsUpd();
     });
     const start = () => { timer = setInterval(next, 4500); };
     const reset = () => { clearInterval(timer); start(); };
     $('#heroNext')?.addEventListener('click', () => { next(); reset(); });
     $('#heroPrev')?.addEventListener('click', () => { prev(); reset(); });
+    $('#heroNextText')?.addEventListener('click', () => { next(); reset(); });
+    $('#heroPrevText')?.addEventListener('click', () => { prev(); reset(); });
     dotsWrap.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { goTo(+b.dataset.i); reset(); } });
     root.addEventListener('mouseenter', () => clearInterval(timer));
     root.addEventListener('mouseleave', start);
     setX(false); dotsUpd(); start();
+  }
+
+  /* ---------- Page motion / AOS ---------- */
+  function initMotionEnhancements() {
+    const setAos = (selector, effect, delayStep = 70) => {
+      $$(selector).forEach((el, i) => {
+        if (el.hasAttribute('data-aos')) return;
+        el.setAttribute('data-aos', effect);
+        el.setAttribute('data-aos-delay', String(Math.min(i * delayStep, 420)));
+      });
+    };
+
+    setAos('.layout > .nav-rail', 'fade-right', 0);
+    setAos('.main > section', 'fade-up', 90);
+    setAos('.series-item', 'zoom-in', 70);
+    setAos('.sale-box .card', 'fade-up', 80);
+    setAos('#newGrid .card', 'fade-up', 80);
+    setAos('.bs-item', 'fade-right', 55);
+    setAos('.site-footer__top > *', 'fade-up', 80);
+
+    if (window.AOS) {
+      window.AOS.init({
+        duration: 720,
+        easing: 'ease-out-cubic',
+        once: true,
+        offset: 80,
+        mirror: false
+      });
+      setTimeout(() => window.AOS.refresh(), 120);
+    } else {
+      const reveal = (el) => el.classList.add('aos-init', 'aos-animate');
+      const animated = $$('[data-aos]');
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            reveal(entry.target);
+            io.unobserve(entry.target);
+          });
+        }, { rootMargin: '0px 0px -10% 0px', threshold: 0.12 });
+        animated.forEach((el) => io.observe(el));
+      } else {
+        animated.forEach(reveal);
+      }
+    }
+
+    const progress = $('#scrollProgress');
+    const header = $('.brand-bar');
+    const onScroll = () => {
+      const doc = document.documentElement;
+      const max = Math.max(doc.scrollHeight - window.innerHeight, 1);
+      const pct = Math.min((window.scrollY / max) * 100, 100);
+      if (progress) progress.style.width = pct + '%';
+      if (header) header.classList.toggle('is-scrolled', window.scrollY > 12);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
   }
 
   document.addEventListener('DOMContentLoaded', function () {
@@ -283,5 +345,6 @@
     initProfile();
     initMarquee();
     initHeroSlider();
+    initMotionEnhancements();
   });
 })();

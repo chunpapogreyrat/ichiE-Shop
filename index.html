@@ -8,11 +8,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="assets/vendor/aos/aos.css">
   <link rel="stylesheet" href="assets/css/tokens.css">
   <link rel="stylesheet" href="assets/css/base.css">
   <link rel="stylesheet" href="assets/css/components.css">
 </head>
 <body>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
   <!-- Announcement marquee: cam kết của shop -->
   <div class="announce-bar">
@@ -108,7 +110,21 @@
     </div>
     <button class="hero-slider__nav hero-slider__nav--prev" id="heroPrev" aria-label="Banner trước"><i class="fa-solid fa-chevron-left"></i></button>
     <button class="hero-slider__nav hero-slider__nav--next" id="heroNext" aria-label="Banner sau"><i class="fa-solid fa-chevron-right"></i></button>
-    <div class="hero-slider__dots" id="heroDots"></div>
+    <div class="hero-slider__control">
+      <div class="hero-slider__dots" id="heroDots"></div>
+      <div class="hero-slider__categories" aria-label="Danh mục nổi bật">
+        <a href="products.html">Gundam</a>
+        <a href="products.html">Figure</a>
+        <a href="products.html">Tokusatsu</a>
+        <a href="products.html">Model Kit</a>
+        <a href="products.html">Pre-order</a>
+        <a href="products.html">Khuyến mãi</a>
+      </div>
+      <div class="hero-slider__text-nav">
+        <button type="button" id="heroPrevText">Trước</button>
+        <button type="button" id="heroNextText">Tiếp</button>
+      </div>
+    </div>
   </section>
 
   <div class="layout container">
@@ -250,6 +266,7 @@
   </aside>
 
   <script src="assets/js/data/products.js"></script>
+  <script src="assets/vendor/aos/aos.js"></script>
   <script src="assets/js/main.js"></script>
 </body>
 </html>
