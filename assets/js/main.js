@@ -7,6 +7,17 @@
   const vnd = (n) => (n || 0).toLocaleString('vi-VN') + ' đ';
   const stars = () => '<i class="fa-solid fa-star"></i>'.repeat(5);
 
+  const brandClass = (name = '') => {
+    const key = name.toLowerCase();
+    if (key.includes('bandai namco')) return 'brand-tag--namco';
+    if (key.includes('bandai')) return 'brand-tag--bandai';
+    if (key.includes('kotobukiya')) return 'brand-tag--kotobukiya';
+    if (key.includes('good smile')) return 'brand-tag--gsc';
+    if (key.includes('takara') || key.includes('tomy')) return 'brand-tag--tomy';
+    if (key.includes('zd toys')) return 'brand-tag--zd';
+    return 'brand-tag--default';
+  };
+
   /* ---------- Render: Best Seller ---------- */
   function renderBestSellers() {
     const box = $('#bestSeller'); if (!box || !D.bestSellers) return;
@@ -40,7 +51,7 @@
           <img src="${p.img}" alt="${p.name}">
         </div>
         <div class="card__body">
-          <span class="card__brand">${p.brand}</span>
+          <span class="card__brand brand-tag ${brandClass(p.brand)}">${p.brand}</span>
           <h3 class="card__name">${p.name}</h3>
           <div class="card__rating"><i class="fa-solid fa-star"></i> <span>${p.rating}</span></div>
           <div class="card__price-row">
@@ -72,7 +83,7 @@
           <img src="${p.img}" alt="${p.name}">
         </div>
         <div class="card__body">
-          <span class="card__brand">${p.brand}</span>
+          <span class="card__brand brand-tag ${brandClass(p.brand)}">${p.brand}</span>
           <h3 class="card__name">${p.name}</h3>
           <p class="card__spec">${p.spec}</p>
           <div class="card__rating">${stars()} <span>(${p.reviews} đánh giá)</span></div>
@@ -287,6 +298,8 @@
 
     setAos('.layout > .nav-rail', 'fade-right', 0);
     setAos('.main > section', 'fade-up', 90);
+    setAos('.universe-card', 'zoom-in', 85);
+    setAos('.brand-chip', 'fade-up', 45);
     setAos('.series-item', 'zoom-in', 70);
     setAos('.sale-box .card', 'fade-up', 80);
     setAos('#newGrid .card', 'fade-up', 80);
