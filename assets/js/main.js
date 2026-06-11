@@ -236,24 +236,38 @@
   /* ---------- Hero banner slider ---------- */
   function initHeroSlider() {
     const root = $('#heroSlider'), track = $('#heroTrack'); if (!root || !track) return;
-    const slides = $$('.hero-slider__slide', track); const n = slides.length; if (!n) return;
+    const slides = $$('.hero-slider__slide', track); const real = slides.length; if (!real) return;
     const dotsWrap = $('#heroDots');
     dotsWrap.innerHTML = slides.map((_, i) => `<button data-i="${i}" aria-label="Banner ${i + 1}">${i + 1}</button>`).join('');
     const dots = $$('button', dotsWrap);
-    let cur = 0, timer = null;
-    const go = (i) => {
-      cur = (i + n) % n;
+    // Clone slide đầu gắn vào cuối -> chạy thành vòng tròn liền mạch
+    track.appendChild(slides[0].cloneNode(true));
+    let cur = 0, animating = false, timer = null;
+    const setX = (anim) => {
+      track.style.transition = anim ? 'transform .6s ease' : 'none';
       track.style.transform = `translateX(${-cur * 100}%)`;
-      dots.forEach((d, k) => d.classList.toggle('is-active', k === cur));
     };
-    const start = () => { timer = setInterval(() => go(cur + 1), 4500); };
+    const dotsUpd = () => { const a = ((cur % real) + real) % real; dots.forEach((d, k) => d.classList.toggle('is-active', k === a)); };
+    const next = () => { if (animating) return; animating = true; cur++; setX(true); dotsUpd(); };
+    const prev = () => {
+      if (animating) return;
+      if (cur === 0) { cur = real; setX(false); void track.offsetHeight; } // nhảy ngầm tới clone (trùng slide 1) rồi lùi
+      animating = true; cur--; setX(true); dotsUpd();
+    };
+    const goTo = (i) => { if (animating || i === cur) return; animating = true; cur = i; setX(true); dotsUpd(); };
+    track.addEventListener('transitionend', (e) => {
+      if (e.propertyName !== 'transform') return;
+      animating = false;
+      if (cur === real) { cur = 0; setX(false); } // chạm clone -> nhảy ngầm về slide 1 thật
+    });
+    const start = () => { timer = setInterval(next, 4500); };
     const reset = () => { clearInterval(timer); start(); };
-    $('#heroNext')?.addEventListener('click', () => { go(cur + 1); reset(); });
-    $('#heroPrev')?.addEventListener('click', () => { go(cur - 1); reset(); });
-    dotsWrap.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { go(+b.dataset.i); reset(); } });
+    $('#heroNext')?.addEventListener('click', () => { next(); reset(); });
+    $('#heroPrev')?.addEventListener('click', () => { prev(); reset(); });
+    dotsWrap.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { goTo(+b.dataset.i); reset(); } });
     root.addEventListener('mouseenter', () => clearInterval(timer));
     root.addEventListener('mouseleave', start);
-    go(0); start();
+    setX(false); dotsUpd(); start();
   }
 
   document.addEventListener('DOMContentLoaded', function () {

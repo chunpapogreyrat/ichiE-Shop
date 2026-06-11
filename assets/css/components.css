@@ -222,12 +222,13 @@
 .hero-slider__eyebrow{color:#fff;font-weight:700;letter-spacing:.06em;font-size:1.05rem;text-shadow:0 2px 10px rgba(0,0,0,.55);}
 .hero-slider__title{color:#fff;font-size:3.6rem;font-weight:800;line-height:1.1;max-width:920px;text-shadow:0 4px 20px rgba(0,0,0,.6);}
 .hero-slider__cta{font-size:1.05rem;padding:14px 32px;}
-.hero-slider__nav{position:absolute;top:50%;transform:translateY(-50%);width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.85);color:var(--c-blue-dark);display:grid;place-items:center;font-size:1.3rem;box-shadow:var(--shadow);transition:var(--trans);}
-.hero-slider__nav:hover{background:#fff;color:var(--c-blue);}
+.hero-slider__nav{position:absolute;top:50%;transform:translateY(-50%);width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.9);color:var(--c-blue-dark);display:grid;place-items:center;font-size:1.3rem;box-shadow:var(--shadow);opacity:0;transition:opacity .25s ease,background .2s ease,color .2s ease,transform .2s ease;}
+.hero-slider:hover .hero-slider__nav{opacity:1;}
+.hero-slider__nav:hover{background:#fff;color:var(--c-blue);transform:translateY(-50%) scale(1.08);}
 .hero-slider__nav--prev{left:24px;}
 .hero-slider__nav--next{right:24px;}
 .hero-slider__dots{position:absolute;bottom:28px;right:36px;display:flex;gap:12px;}
 .hero-slider__dots button{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.65);color:#fff;font-weight:700;font-size:.9rem;cursor:pointer;transition:var(--trans);}
 .hero-slider__dots button.is-active{background:#fff;color:var(--c-blue-dark);border-color:#fff;}
 @media (max-width:991px){ .hero-slider__slide img{height:430px;} .hero-slider__title{font-size:2.4rem;} }
-@media (max-width:767px){ .hero-slider__slide img{height:320px;} .hero-slider__title{font-size:1.7rem;} .hero-slider__nav{width:42px;height:42px;} .hero-slider__dots{right:16px;bottom:16px;gap:8px;} .hero-slider__dots button{width:30px;height:30px;} }
+@media (max-width:767px){ .hero-slider__slide img{height:320px;} .hero-slider__title{font-size:1.7rem;} .hero-slider__nav{width:42px;height:42px;opacity:1;} .hero-slider__dots{right:16px;bottom:16px;gap:8px;} .hero-slider__dots button{width:30px;height:30px;} }
