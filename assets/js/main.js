@@ -332,6 +332,21 @@
     window.addEventListener('scroll', onScroll, { passive: true });
   }
 
+  /* ---------- Sale carousel ---------- */
+  function initSaleCarousel() {
+    const track = $('#dealGrid'); if (!track) return;
+    const step = () => { const c = track.querySelector('.card'); return c ? c.offsetWidth + 20 : 300; };
+    $('#dealNext')?.addEventListener('click', () => track.scrollBy({ left: step(), behavior: 'smooth' }));
+    $('#dealPrev')?.addEventListener('click', () => track.scrollBy({ left: -step(), behavior: 'smooth' }));
+  }
+
+  /* ---------- Search suggestions ---------- */
+  function initSearch() {
+    const wrap = $('#searchWrap'), input = $('#searchInput'); if (!wrap || !input) return;
+    input.addEventListener('focus', () => wrap.classList.add('is-open'));
+    document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) wrap.classList.remove('is-open'); });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     renderBestSellers();
     renderSeries();
@@ -345,6 +360,8 @@
     initProfile();
     initMarquee();
     initHeroSlider();
+    initSaleCarousel();
+    initSearch();
     initMotionEnhancements();
   });
 })();

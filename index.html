@@ -45,10 +45,20 @@
         <a href="products.html">Max Factory</a>
       </nav>
       <div class="brand-bar__actions">
-        <form class="search-bar" role="search" onsubmit="return false;">
-          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-          <input type="search" placeholder="Tìm Gundam, figure, Kamen Rider…" aria-label="Tìm kiếm">
-        </form>
+        <div class="search-wrap" id="searchWrap">
+          <form class="search-bar" role="search" onsubmit="return false;">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <input type="search" id="searchInput" placeholder="Tìm Gundam, figure, Kamen Rider…" aria-label="Tìm kiếm">
+          </form>
+          <div class="search-suggest" id="searchSuggest">
+            <div class="search-suggest__title">TÌM KIẾM PHỔ BIẾN</div>
+            <a href="products.html"><i class="fa-solid fa-magnifying-glass"></i> RG Nu Gundam</a>
+            <a href="products.html"><i class="fa-solid fa-magnifying-glass"></i> Nendoroid</a>
+            <a href="products.html"><i class="fa-solid fa-magnifying-glass"></i> Kamen Rider DX</a>
+            <a href="products.html"><i class="fa-solid fa-magnifying-glass"></i> Frame Arms Girl</a>
+            <a href="products.html"><i class="fa-solid fa-magnifying-glass"></i> Pre-order</a>
+          </div>
+        </div>
         <button class="icon-btn" id="openCart" aria-label="Giỏ hàng"><i class="fa-solid fa-cart-shopping"></i><span class="icon-btn__badge" id="cartBadge">0</span></button>
       </div>
     </div>
@@ -180,8 +190,12 @@
           <h2 class="sale-box__title"><i class="fa-solid fa-bolt"></i> SALE TRONG NGÀY</h2>
           <div class="countdown" id="countdown"></div>
           <span class="sale-line"></span>
+          <div class="sale-nav">
+            <button class="sale-nav__btn" id="dealPrev" aria-label="Trước"><i class="fa-solid fa-chevron-left"></i></button>
+            <button class="sale-nav__btn" id="dealNext" aria-label="Tiếp"><i class="fa-solid fa-chevron-right"></i></button>
+          </div>
         </div>
-        <div class="grid-4" id="dealGrid"></div>
+        <div class="sale-carousel" id="dealGrid"></div>
       </section>
 
       <!-- Hàng mới & Pre-order -->
@@ -198,8 +212,17 @@
       </section>
 
       <!-- Partners -->
-      <section class="partners">
-        <span>BANDAI</span><span>GOOD SMILE</span><span>KOTOBUKIYA</span><span>MAX FACTORY</span><span>TAMASHII NATIONS</span>
+      <section class="partners-section">
+        <div class="section__head"><h2 class="section__title">Thương hiệu hợp tác</h2></div>
+        <div class="partners">
+          <div class="partner-chip" data-aos="zoom-in" data-aos-delay="0"><i class="fa-solid fa-robot"></i><span>Bandai</span></div>
+          <div class="partner-chip" data-aos="zoom-in" data-aos-delay="60"><i class="fa-solid fa-user-astronaut"></i><span>Good Smile</span></div>
+          <div class="partner-chip" data-aos="zoom-in" data-aos-delay="120"><i class="fa-solid fa-cubes"></i><span>Kotobukiya</span></div>
+          <div class="partner-chip" data-aos="zoom-in" data-aos-delay="180"><i class="fa-solid fa-chess-rook"></i><span>Megahouse</span></div>
+          <div class="partner-chip" data-aos="zoom-in" data-aos-delay="240"><i class="fa-solid fa-mask"></i><span>Tamashii Nations</span></div>
+          <div class="partner-chip" data-aos="zoom-in" data-aos-delay="300"><i class="fa-solid fa-gift"></i><span>Banpresto</span></div>
+          <div class="partner-chip" data-aos="zoom-in" data-aos-delay="360"><i class="fa-solid fa-wand-sparkles"></i><span>Max Factory</span></div>
+        </div>
       </section>
     </main>
   </div>
