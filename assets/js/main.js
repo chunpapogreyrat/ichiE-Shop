@@ -238,7 +238,7 @@
     const root = $('#heroSlider'), track = $('#heroTrack'); if (!root || !track) return;
     const slides = $$('.hero-slider__slide', track); const n = slides.length; if (!n) return;
     const dotsWrap = $('#heroDots');
-    dotsWrap.innerHTML = slides.map((_, i) => `<button data-i="${i}" aria-label="Banner ${i + 1}"></button>`).join('');
+    dotsWrap.innerHTML = slides.map((_, i) => `<button data-i="${i}" aria-label="Banner ${i + 1}">${i + 1}</button>`).join('');
     const dots = $$('button', dotsWrap);
     let cur = 0, timer = null;
     const go = (i) => {
