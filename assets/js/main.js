@@ -4,8 +4,8 @@
   const D = window.ICHIE || {};
   const $ = (s, ctx = document) => ctx.querySelector(s);
   const $$ = (s, ctx = document) => Array.from(ctx.querySelectorAll(s));
-  const vnd = (n) => n.toLocaleString('vi-VN') + ' đ';
-  const stars = (n = 5) => '<i class="fa-solid fa-star"></i>'.repeat(5);
+  const vnd = (n) => (n || 0).toLocaleString('vi-VN') + ' đ';
+  const stars = () => '<i class="fa-solid fa-star"></i>'.repeat(5);
 
   /* ---------- Render: Best Seller ---------- */
   function renderBestSellers() {
@@ -48,7 +48,7 @@
               <span class="card__old">${vnd(p.old)}</span>
               <span class="card__price">${vnd(p.price)}</span>
             </div>
-            <button class="card__add card__add--circle js-add" aria-label="Thêm ${p.name} vào giỏ"><i class="fa-solid fa-cart-plus"></i></button>
+            <button class="card__add card__add--circle js-add" aria-label="Thêm vào giỏ"><i class="fa-solid fa-cart-plus"></i></button>
           </div>
         </div>
       </article>`).join('');
@@ -75,7 +75,7 @@
           <span class="card__brand">${p.brand}</span>
           <h3 class="card__name">${p.name}</h3>
           <p class="card__spec">${p.spec}</p>
-          <div class="card__rating">${stars(p.rating)} <span>(${p.reviews} đánh giá)</span></div>
+          <div class="card__rating">${stars()} <span>(${p.reviews} đánh giá)</span></div>
           <div class="card__price-row">
             <span class="card__price">${vnd(p.price)}</span>
             <button class="btn btn--primary btn--sm js-add"><i class="fa-solid fa-cart-plus"></i> Thêm</button>
@@ -87,7 +87,7 @@
   /* ---------- Countdown ---------- */
   function initCountdown() {
     const el = $('#countdown'); if (!el) return;
-    let left = 2 * 3600 + 14 * 60 + 55; // 02:14:55
+    let left = 2 * 3600 + 14 * 60 + 55;
     const pad = (n) => String(n).padStart(2, '0');
     const tick = () => {
       if (left < 0) left = 0;
@@ -98,14 +98,92 @@
     tick(); setInterval(tick, 1000);
   }
 
-  /* ---------- Cart badge ---------- */
+  /* ========================================================= CART ========= */
+  const FREESHIP = 1000000;
+  let cart = [];
+
+  function seedCart() {
+    const src = (D.deals || []).slice(0, 2);
+    cart = src.map((p) => ({ name: p.name, price: p.price, img: p.img, variant: p.brand || 'Standard', qty: 1 }));
+  }
+
+  function cartCount() { return cart.reduce((s, i) => s + i.qty, 0); }
+  function cartTotal() { return cart.reduce((s, i) => s + i.price * i.qty, 0); }
+
+  function renderCart() {
+    const wrap = $('#cartItems'); if (!wrap) return;
+    if (!cart.length) {
+      wrap.innerHTML = '<div class="cart-empty"><i class="fa-solid fa-cart-shopping"></i>Giỏ hàng đang trống</div>';
+    } else {
+      wrap.innerHTML = cart.map((it, idx) => `
+        <div class="cart-line" data-idx="${idx}">
+          <img class="cart-line__img" src="${it.img}" alt="${it.name}">
+          <div class="cart-line__info">
+            <div class="cart-line__name">${it.name}</div>
+            <div class="cart-line__variant">${it.variant}</div>
+            <div class="cart-line__price">${vnd(it.price)}</div>
+            <div class="cart-line__qty">
+              <button class="js-dec" aria-label="Giảm">−</button>
+              <span>${it.qty}</span>
+              <button class="js-inc" aria-label="Tăng">+</button>
+            </div>
+          </div>
+          <button class="cart-line__rm js-rm" aria-label="Xoá"><i class="fa-solid fa-trash-can"></i></button>
+        </div>`).join('');
+    }
+    const total = cartTotal(), count = cartCount();
+    const badge = $('#cartBadge'); if (badge) badge.textContent = count;
+    const cnt = $('#cartCount'); if (cnt) cnt.textContent = count;
+    const tot = $('#cartTotal'); if (tot) tot.textContent = vnd(total);
+    const msg = $('#cartShipMsg'), bar = $('#cartProgress');
+    if (msg && bar) {
+      if (total >= FREESHIP) {
+        msg.innerHTML = '<i class="fa-solid fa-truck-fast"></i> Bạn được giao hàng miễn phí!';
+        bar.style.width = '100%';
+      } else {
+        msg.innerHTML = `<i class="fa-solid fa-truck-fast"></i> Mua thêm ${vnd(FREESHIP - total)} để được freeship`;
+        bar.style.width = Math.round((total / FREESHIP) * 100) + '%';
+      }
+    }
+  }
+
+  function addToCart(item) {
+    const found = cart.find((i) => i.name === item.name && i.variant === item.variant);
+    if (found) found.qty += 1; else cart.push(Object.assign({ qty: 1 }, item));
+    renderCart();
+  }
+
+  function openCart() { $('#cartDrawer')?.classList.add('is-open'); $('#cartBackdrop')?.classList.add('is-open'); }
+  function closeCart() { $('#cartDrawer')?.classList.remove('is-open'); $('#cartBackdrop')?.classList.remove('is-open'); }
+
   function initCart() {
-    const badge = $('#cartBadge');
+    seedCart(); renderCart();
+    $('#openCart')?.addEventListener('click', openCart);
+    $('#cartClose')?.addEventListener('click', closeCart);
+    $('#cartBackdrop')?.addEventListener('click', closeCart);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCart(); });
+
+    // Add-to-cart từ card (đọc dữ liệu ngay trên card)
     document.addEventListener('click', (e) => {
-      const btn = e.target.closest('.js-add'); if (!btn || !badge) return;
-      badge.textContent = (parseInt(badge.textContent, 10) || 0) + 1;
-      btn.classList.add('is-added');
-      setTimeout(() => btn.classList.remove('is-added'), 250);
+      const btn = e.target.closest('.js-add'); if (!btn) return;
+      const card = btn.closest('.card'); if (!card) return;
+      const name = (card.querySelector('.card__name')?.textContent || '').trim();
+      const price = parseInt((card.querySelector('.card__price')?.textContent || '0').replace(/[^\d]/g, ''), 10) || 0;
+      const img = card.querySelector('img')?.getAttribute('src');
+      const variant = (card.querySelector('.card__brand')?.textContent || 'Standard').trim();
+      addToCart({ name, price, img, variant });
+      openCart();
+    });
+
+    // Tăng/giảm/xoá trong drawer
+    $('#cartItems')?.addEventListener('click', (e) => {
+      const line = e.target.closest('.cart-line'); if (!line) return;
+      const idx = +line.dataset.idx;
+      if (e.target.closest('.js-inc')) cart[idx].qty += 1;
+      else if (e.target.closest('.js-dec')) { cart[idx].qty -= 1; if (cart[idx].qty <= 0) cart.splice(idx, 1); }
+      else if (e.target.closest('.js-rm')) cart.splice(idx, 1);
+      else return;
+      renderCart();
     });
   }
 
@@ -119,7 +197,7 @@
     });
   }
 
-  /* ---------- Tabs (new arrivals) ---------- */
+  /* ---------- Tabs ---------- */
   function initTabs() {
     $$('.js-tab').forEach((t) => t.addEventListener('click', () => {
       $$('.js-tab').forEach((x) => x.classList.remove('is-active'));
@@ -132,12 +210,27 @@
   function initRail() {
     const rail = $('#navRail'), bd = $('#railBackdrop'), open = $('#railToggle');
     if (!rail) return;
-    const toggle = (state) => {
-      rail.classList.toggle('is-open', state);
-      if (bd) bd.classList.toggle('is-open', state);
-    };
+    const toggle = (state) => { rail.classList.toggle('is-open', state); if (bd) bd.classList.toggle('is-open', state); };
     if (open) open.addEventListener('click', () => toggle(true));
     if (bd) bd.addEventListener('click', () => toggle(false));
+  }
+
+  /* ---------- Profile drop-up ---------- */
+  function initProfile() {
+    const wrap = $('#railProfile'), btn = $('#profileBtn'); if (!wrap || !btn) return;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = wrap.classList.toggle('is-open');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    document.addEventListener('click', (e) => {
+      if (!wrap.contains(e.target)) { wrap.classList.remove('is-open'); btn.setAttribute('aria-expanded', 'false'); }
+    });
+  }
+
+  /* ---------- Marquee (nhân đôi để chạy liền mạch) ---------- */
+  function initMarquee() {
+    const track = $('#announceTrack'); if (track) track.innerHTML += track.innerHTML;
   }
 
   document.addEventListener('DOMContentLoaded', function () {
@@ -150,5 +243,7 @@
     initWishlist();
     initTabs();
     initRail();
+    initProfile();
+    initMarquee();
   });
 })();

@@ -14,20 +14,25 @@
 </head>
 <body>
 
-  <!-- Announcement bar -->
+  <!-- Announcement marquee: cam kết của shop -->
   <div class="announce-bar">
-    <div class="announce-bar__inner">
-      <span class="announce-bar__item"><i class="fa-solid fa-truck-fast"></i> Freeship đơn từ 500K</span>
-      <span class="announce-bar__item"><i class="fa-solid fa-shield-halved"></i> Hàng chính hãng Bandai/GSC</span>
-      <span class="announce-bar__item"><i class="fa-solid fa-clock"></i> Pre-order mở</span>
+    <div class="announce-bar__track" id="announceTrack">
+      <span class="announce-bar__lead">CAM KẾT CỦA SHOP</span>
+      <span class="announce-bar__item"><i class="fa-solid fa-shield-halved"></i> Hàng chính hãng 100% — Bandai · Good Smile · Kotobukiya</span>
+      <span class="announce-bar__item"><i class="fa-solid fa-truck-fast"></i> Freeship đơn từ 500.000đ toàn quốc</span>
+      <span class="announce-bar__item"><i class="fa-solid fa-rotate-left"></i> Đổi trả trong 7 ngày nếu lỗi</span>
+      <span class="announce-bar__item"><i class="fa-solid fa-box-open"></i> Pre-order chính hãng — đặt cọc giữ hàng</span>
+      <span class="announce-bar__item"><i class="fa-solid fa-lock"></i> Thanh toán COD · MoMo · VNPay an toàn</span>
     </div>
   </div>
 
   <!-- Brand bar -->
   <header class="brand-bar">
     <div class="brand-bar__inner">
-      <button class="icon-btn brand-bar__burger" id="railToggle" aria-label="Mở menu"><i class="fa-solid fa-bars"></i></button>
-      <a href="index.html" class="brand-bar__logo"><img src="assets/images/logo/ichie-logo.jpg" alt="ichiE Shop"></a>
+      <div class="brand-bar__left">
+        <button class="icon-btn brand-bar__burger" id="railToggle" aria-label="Mở menu"><i class="fa-solid fa-bars"></i></button>
+        <a href="index.html" class="brand-bar__logo"><img src="assets/images/logo/ichie-logo.jpg" alt="ichiE Shop"></a>
+      </div>
       <nav class="brand-links" aria-label="Thương hiệu">
         <a href="products.html">Bandai</a>
         <a href="products.html">Good Smile</a>
@@ -39,8 +44,7 @@
       </nav>
       <div class="brand-bar__actions">
         <button class="icon-btn" aria-label="Tìm kiếm"><i class="fa-solid fa-magnifying-glass"></i></button>
-        <a href="login.html" class="icon-btn" aria-label="Tài khoản"><i class="fa-regular fa-user"></i></a>
-        <a href="cart.html" class="icon-btn" aria-label="Giỏ hàng"><i class="fa-solid fa-cart-shopping"></i><span class="icon-btn__badge" id="cartBadge">0</span></a>
+        <button class="icon-btn" id="openCart" aria-label="Giỏ hàng"><i class="fa-solid fa-cart-shopping"></i><span class="icon-btn__badge" id="cartBadge">0</span></button>
       </div>
     </div>
   </header>
@@ -62,7 +66,25 @@
       <div class="rail-section-title">BEST SELLER</div>
       <div class="best-seller" id="bestSeller"></div>
 
-      <a href="cart.html" class="btn btn--primary btn--block nav-rail__cart"><i class="fa-solid fa-cart-shopping"></i> Xem giỏ hàng</a>
+      <!-- Profile (drop-up) -->
+      <div class="rail-profile" id="railProfile">
+        <button class="rail-profile__btn" id="profileBtn" aria-haspopup="true" aria-expanded="false">
+          <span class="rail-profile__avatar">K</span>
+          <span class="rail-profile__meta">
+            <strong>Khách</strong>
+            <small>Đăng nhập / Đăng ký</small>
+          </span>
+          <i class="fa-solid fa-chevron-up rail-profile__caret" aria-hidden="true"></i>
+        </button>
+        <div class="rail-profile__menu" id="profileMenu" role="menu">
+          <a href="login.html"><i class="fa-solid fa-right-to-bracket"></i> Đăng nhập / Đăng ký</a>
+          <a href="profile.html"><i class="fa-regular fa-user"></i> Trang cá nhân</a>
+          <a href="order-history.html"><i class="fa-solid fa-box"></i> Đơn hàng của tôi</a>
+          <a href="profile.html"><i class="fa-regular fa-heart"></i> Sản phẩm yêu thích</a>
+          <hr>
+          <a href="#" class="rail-profile__logout"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</a>
+        </div>
+      </div>
     </aside>
 
     <!-- Main -->
@@ -122,7 +144,7 @@
     <div class="container">
       <div class="site-footer__top">
         <div>
-          <a href="index.html" class="brand-bar__logo"><img src="assets/images/logo/ichie-logo.jpg" alt="ichiE Shop" style="height:54px"></a>
+          <a href="index.html" class="brand-bar__logo"><img src="assets/images/logo/ichie-logo.jpg" alt="ichiE Shop" style="height:64px"></a>
           <p class="site-footer__desc">Hệ thống bán lẻ mô hình &amp; đồ chơi sưu tầm hàng đầu Việt Nam. Chuyên Gunpla, Figure chính hãng.</p>
           <div class="site-footer__socials">
             <a class="social-btn" href="#" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
@@ -155,6 +177,28 @@
     </div>
     <div class="site-footer__bottom">© 2024 ichiE Shop — Hobby &amp; Collectibles Vietnam. All rights reserved.</div>
   </footer>
+
+  <!-- Cart drawer -->
+  <div class="drawer-backdrop" id="cartBackdrop"></div>
+  <aside class="cart-drawer" id="cartDrawer" aria-label="Giỏ hàng">
+    <div class="cart-drawer__head">
+      <h3>GIỎ HÀNG <span class="cart-drawer__count" id="cartCount">0</span></h3>
+      <button class="cart-drawer__close" id="cartClose" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="cart-drawer__ship">
+      <p id="cartShipMsg"><i class="fa-solid fa-truck-fast"></i> Mua thêm để được freeship</p>
+      <div class="cart-progress"><span id="cartProgress"></span></div>
+    </div>
+    <div class="cart-drawer__items" id="cartItems"></div>
+    <div class="cart-drawer__foot">
+      <div class="cart-drawer__total"><span>Tổng</span><strong id="cartTotal">0 đ</strong></div>
+      <p class="cart-drawer__note">Đã bao gồm thuế. Phí ship tính khi thanh toán.</p>
+      <div class="cart-drawer__actions">
+        <a href="cart.html" class="btn btn--outline btn--block">Xem giỏ hàng</a>
+        <a href="checkout.html" class="btn btn--primary btn--block"><i class="fa-solid fa-lock"></i> Thanh toán</a>
+      </div>
+    </div>
+  </aside>
 
   <script src="assets/js/data/products.js"></script>
   <script src="assets/js/main.js"></script>
