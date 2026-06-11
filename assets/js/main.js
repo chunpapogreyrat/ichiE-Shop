@@ -233,6 +233,29 @@
     const track = $('#announceTrack'); if (track) track.innerHTML += track.innerHTML;
   }
 
+  /* ---------- Hero banner slider ---------- */
+  function initHeroSlider() {
+    const root = $('#heroSlider'), track = $('#heroTrack'); if (!root || !track) return;
+    const slides = $$('.hero-slider__slide', track); const n = slides.length; if (!n) return;
+    const dotsWrap = $('#heroDots');
+    dotsWrap.innerHTML = slides.map((_, i) => `<button data-i="${i}" aria-label="Banner ${i + 1}"></button>`).join('');
+    const dots = $$('button', dotsWrap);
+    let cur = 0, timer = null;
+    const go = (i) => {
+      cur = (i + n) % n;
+      track.style.transform = `translateX(${-cur * 100}%)`;
+      dots.forEach((d, k) => d.classList.toggle('is-active', k === cur));
+    };
+    const start = () => { timer = setInterval(() => go(cur + 1), 4500); };
+    const reset = () => { clearInterval(timer); start(); };
+    $('#heroNext')?.addEventListener('click', () => { go(cur + 1); reset(); });
+    $('#heroPrev')?.addEventListener('click', () => { go(cur - 1); reset(); });
+    dotsWrap.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { go(+b.dataset.i); reset(); } });
+    root.addEventListener('mouseenter', () => clearInterval(timer));
+    root.addEventListener('mouseleave', start);
+    go(0); start();
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     renderBestSellers();
     renderSeries();
@@ -245,5 +268,6 @@
     initRail();
     initProfile();
     initMarquee();
+    initHeroSlider();
   });
 })();

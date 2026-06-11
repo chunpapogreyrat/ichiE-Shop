@@ -43,7 +43,10 @@
         <a href="products.html">Max Factory</a>
       </nav>
       <div class="brand-bar__actions">
-        <button class="icon-btn" aria-label="Tìm kiếm"><i class="fa-solid fa-magnifying-glass"></i></button>
+        <form class="search-bar" role="search" onsubmit="return false;">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <input type="search" placeholder="Tìm Gundam, figure, Kamen Rider…" aria-label="Tìm kiếm">
+        </form>
         <button class="icon-btn" id="openCart" aria-label="Giỏ hàng"><i class="fa-solid fa-cart-shopping"></i><span class="icon-btn__badge" id="cartBadge">0</span></button>
       </div>
     </div>
@@ -89,15 +92,19 @@
 
     <!-- Main -->
     <main class="main">
-      <!-- Hero -->
-      <section class="hero">
-        <div class="hero__body">
-          <span class="badge badge--preorder">Hot Pre-order</span>
-          <h1 class="hero__title">MG Freedom Gundam Ver.2.0</h1>
-          <p class="hero__desc">Huyền thoại trở lại với chi tiết vượt trội. Đặt trước ngay hôm nay để nhận ưu đãi giới hạn.</p>
-          <a href="detail.html" class="btn btn--amber">Đặt trước ngay</a>
+      <!-- Hero banner slider -->
+      <section class="hero-slider" id="heroSlider" aria-label="Banner">
+        <div class="hero-slider__track" id="heroTrack">
+          <div class="hero-slider__slide"><img src="assets/images/banners/banner-1.jpg" alt="Banner ichiE Shop 1"></div>
+          <div class="hero-slider__slide"><img src="assets/images/banners/banner-2.jpg" alt="Banner ichiE Shop 2"></div>
+          <div class="hero-slider__slide"><img src="assets/images/banners/banner-3.jpg" alt="Banner ichiE Shop 3"></div>
+          <div class="hero-slider__slide"><img src="assets/images/banners/banner-4.jpg" alt="Banner ichiE Shop 4"></div>
+          <div class="hero-slider__slide"><img src="assets/images/banners/banner-5.jpg" alt="Banner ichiE Shop 5"></div>
+          <div class="hero-slider__slide"><img src="assets/images/banners/banner-6.jpg" alt="Banner ichiE Shop 6"></div>
         </div>
-        <div class="hero__art" aria-hidden="true"><i class="fa-solid fa-robot"></i></div>
+        <button class="hero-slider__nav hero-slider__nav--prev" id="heroPrev" aria-label="Banner trước"><i class="fa-solid fa-chevron-left"></i></button>
+        <button class="hero-slider__nav hero-slider__nav--next" id="heroNext" aria-label="Banner sau"><i class="fa-solid fa-chevron-right"></i></button>
+        <div class="hero-slider__dots" id="heroDots"></div>
       </section>
 
       <!-- Mua theo series -->
