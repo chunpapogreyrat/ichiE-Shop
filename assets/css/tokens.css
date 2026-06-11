@@ -25,8 +25,8 @@
 
   /* Font & layout */
   --font:'Nunito',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
-  --container:1320px;
-  --rail-w:230px;
+  --container:1720px;
+  --rail-w:240px;
   --gap:24px;
   --trans:.2s ease;
 }
