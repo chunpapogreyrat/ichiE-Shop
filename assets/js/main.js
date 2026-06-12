@@ -1,4 +1,4 @@
-/* ichiE Shop — main.js: render dữ liệu + tương tác (vanilla, không jQuery) */
+﻿/* ichiE Shop — main.js: render dữ liệu + tương tác (vanilla, không jQuery) */
 (function () {
   'use strict';
   const D = window.ICHIE || {};
@@ -347,6 +347,355 @@
     document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) wrap.classList.remove('is-open'); });
   }
 
+  /* #region PRODUCT-DETAIL */
+  // Hàm khởi tạo trang chi tiết sản phẩm
+  // Công dụng: Gắn sự kiện đổi ảnh, chọn phiên bản, chỉnh số lượng và thêm sản phẩm vào giỏ
+  function initProductDetail() {
+    const detail = $('#detailProduct'); if (!detail) return;
+    const mainImage = $('#detailMainImage');
+    const qtyText = $('#detailQty');
+    let qty = 1;
+
+    // Hàm đổi ảnh chính của sản phẩm
+    // Công dụng: Lấy ảnh từ thumbnail được bấm và cập nhật trạng thái đang chọn
+    $('#detailThumbs')?.addEventListener('click', (e) => {
+      const thumb = e.target.closest('.product-detail__thumb'); if (!thumb || !mainImage) return;
+      $$('.product-detail__thumb').forEach((item) => item.classList.remove('is-active'));
+      thumb.classList.add('is-active');
+      mainImage.src = thumb.dataset.img;
+      detail.dataset.img = thumb.dataset.img;
+    });
+
+    // Hàm chọn phiên bản sản phẩm
+    // Công dụng: Lưu phiên bản khách đang chọn để đưa vào giỏ hàng
+    $$('.detail-variant').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        $$('.detail-variant').forEach((item) => item.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        detail.dataset.variant = btn.dataset.variant || 'Standard';
+      });
+    });
+
+    // Hàm cập nhật số lượng sản phẩm
+    // Công dụng: Tăng/giảm số lượng nhưng không cho nhỏ hơn 1
+    $$('.detail-qty-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        qty = Math.max(1, qty + (+btn.dataset.step || 0));
+        if (qtyText) qtyText.textContent = qty;
+      });
+    });
+
+    // Hàm thêm sản phẩm chi tiết vào giỏ hàng
+    // Công dụng: Đưa đúng tên, giá, ảnh, phiên bản và số lượng đang chọn vào cart drawer
+    $('.js-detail-add')?.addEventListener('click', () => {
+      const item = {
+        name: detail.dataset.name || 'Sản phẩm ichiE',
+        price: +detail.dataset.price || 0,
+        img: detail.dataset.img || mainImage?.getAttribute('src') || '',
+        variant: detail.dataset.variant || 'Standard'
+      };
+      for (let i = 0; i < qty; i++) addToCart(item);
+      openCart();
+    });
+  }
+  /* #endregion */
+
+  /* #region CART-PAGE */
+  const CART_PAGE_FREESHIP = 4000000;
+  const CART_PAGE_DISCOUNT = 100000;
+  let cartPageItems = [
+    {
+      brand: 'Bandai',
+      name: 'MG Wing Gundam Zero Custom Ver.Ka',
+      meta: 'Tỷ lệ: 1/100 | MG',
+      price: 1200000,
+      oldPrice: 0,
+      qty: 1,
+      img: 'assets/images/products/gundam/blockcross-bcg-009-wing-gundam-zero/1.jpg',
+      badge: ''
+    },
+    {
+      brand: 'Bandai Namco',
+      name: 'DX Zeztz Driver & Inazuma Blaster Special Set',
+      meta: 'Tokusatsu | Pre-order',
+      price: 1200000,
+      oldPrice: 0,
+      qty: 2,
+      img: 'assets/images/products/tokusatsu/dx-zeztz-driver-inazuma-blaster-special/1.jpg',
+      badge: 'Pre-order'
+    },
+    {
+      brand: 'Kotobukiya',
+      name: 'M.S.G. Heavy Weapon Unit 62 Plasma Arms',
+      meta: 'Tools & Accessories',
+      price: 380000,
+      oldPrice: 450000,
+      qty: 1,
+      img: 'assets/images/products/accessory/msg-unit-62-plasma-arms-kotobukiya-mh62/1.jpg',
+      badge: 'Sale'
+    }
+  ];
+
+  // Hàm định dạng tiền cho trang giỏ hàng
+  // Công dụng: Hiển thị số tiền theo chuẩn Việt Nam và luôn dùng ký hiệu đ
+  function vndCart(value) {
+    return (value || 0).toLocaleString('vi-VN') + 'đ';
+  }
+
+  // Hàm tính tổng tiền trang giỏ hàng
+  // Công dụng: Gom số lượng, tạm tính, giảm giá, phí vận chuyển và tổng cộng
+  function getCartPageTotals() {
+    const count = cartPageItems.length;
+    const subtotal = cartPageItems.reduce((sum, item) => sum + item.price * item.qty, 0);
+    const discount = subtotal > 0 ? CART_PAGE_DISCOUNT : 0;
+    const shipping = 0;
+    const total = Math.max(subtotal - discount + shipping, 0);
+    return { count, subtotal, discount, shipping, total };
+  }
+
+  // Hàm render từng sản phẩm trong giỏ hàng
+  // Công dụng: Tạo HTML item gồm ảnh, thương hiệu, tên, số lượng, giá và nút xoá
+  function cartPageItemTemplate(item, index) {
+    const badge = item.badge ? `<span class="cart-page-item__badge badge ${item.badge === 'Sale' ? 'badge--sale' : 'badge--preorder'}">${item.badge}</span>` : '';
+    const oldPrice = item.oldPrice ? `<del>${vndCart(item.oldPrice)}</del>` : '';
+    return `
+      <article class="cart-page-item" data-index="${index}">
+        <div class="cart-page-item__media">
+          ${badge}
+          <img src="${item.img}" alt="${item.name}">
+        </div>
+        <div class="cart-page-item__info">
+          <span class="cart-page-item__brand">${item.brand}</span>
+          <h3 class="cart-page-item__name">${item.name}</h3>
+          <span class="cart-page-item__meta">${item.meta}</span>
+          <div class="qty-control cart-page-item__qty" aria-label="Số lượng">
+            <button type="button" class="cart-page-qty" data-step="-1" aria-label="Giảm số lượng">-</button>
+            <span>${item.qty}</span>
+            <button type="button" class="cart-page-qty" data-step="1" aria-label="Tăng số lượng">+</button>
+          </div>
+        </div>
+        <div class="cart-page-item__price">
+          ${oldPrice}
+          <strong>${vndCart(item.price * item.qty)}</strong>
+        </div>
+        <button class="cart-page-item__remove" type="button" aria-label="Xóa sản phẩm"><i class="fa-regular fa-trash-can"></i></button>
+      </article>`;
+  }
+
+  // Hàm cập nhật tóm tắt đơn hàng
+  // Công dụng: Đồng bộ số lượng, thanh freeship, mã giảm giá và tổng cộng sau mỗi thay đổi
+  function updateCartPageSummary() {
+    const totals = getCartPageTotals();
+    const shipLeft = Math.max(CART_PAGE_FREESHIP - totals.subtotal, 0);
+    const progress = CART_PAGE_FREESHIP ? Math.min(Math.round((totals.subtotal / CART_PAGE_FREESHIP) * 100), 100) : 0;
+
+    const count = $('#cartPageCount'); if (count) count.textContent = totals.count;
+    const subtotal = $('#cartPageSubtotal'); if (subtotal) subtotal.textContent = vndCart(totals.subtotal);
+    const discount = $('#cartPageDiscount'); if (discount) discount.textContent = '-' + vndCart(totals.discount);
+    const shipping = $('#cartPageShipping'); if (shipping) shipping.textContent = totals.shipping ? vndCart(totals.shipping) : 'Miễn phí';
+    const total = $('#cartPageTotal'); if (total) total.textContent = vndCart(totals.total);
+    const shipMore = $('#cartPageShipMore'); if (shipMore) shipMore.textContent = shipLeft ? vndCart(shipLeft) : '0đ';
+    const shipPercent = $('#cartPageShipPercent'); if (shipPercent) shipPercent.textContent = progress + '%';
+    const shipBar = $('#cartPageShipBar'); if (shipBar) shipBar.style.width = progress + '%';
+  }
+
+  // Hàm render trang giỏ hàng
+  // Công dụng: Vẽ danh sách sản phẩm và trạng thái rỗng khi khách xoá hết giỏ hàng
+  function renderCartPage() {
+    const box = $('#cartPageItems'); if (!box) return;
+    if (!cartPageItems.length) {
+      box.innerHTML = '<div class="cart-page-empty"><i class="fa-solid fa-cart-shopping"></i>Giỏ hàng của bạn đang trống</div>';
+    } else {
+      box.innerHTML = cartPageItems.map(cartPageItemTemplate).join('');
+    }
+    updateCartPageSummary();
+  }
+
+  // Hàm khởi tạo mã giảm giá
+  // Công dụng: Hiển thị phản hồi rõ ràng khi khách bấm áp dụng mã
+  function initCartPageCoupon() {
+    const apply = $('#couponApply'), input = $('#couponInput'), msg = $('#couponMsg');
+    if (!apply || !input || !msg) return;
+    apply.addEventListener('click', () => {
+      const code = input.value.trim().toUpperCase();
+      if (code === 'ICHIE2024') {
+        msg.textContent = 'Mã ICHIE2024 đang được áp dụng.';
+        msg.style.color = 'var(--c-green)';
+      } else {
+        msg.textContent = 'Mã chưa hợp lệ. Bạn có thể thử ICHIE2024.';
+        msg.style.color = 'var(--c-red-dark)';
+      }
+    });
+  }
+
+  // Hàm khởi tạo trang giỏ hàng
+  // Công dụng: Gắn sự kiện tăng giảm số lượng, xoá sản phẩm, xoá tất cả và áp dụng coupon
+  function initCartPage() {
+    const box = $('#cartPageItems'); if (!box) return;
+    renderCartPage();
+    initCartPageCoupon();
+
+    box.addEventListener('click', (e) => {
+      const row = e.target.closest('.cart-page-item'); if (!row) return;
+      const index = +row.dataset.index;
+      const qtyBtn = e.target.closest('.cart-page-qty');
+      if (qtyBtn) {
+        cartPageItems[index].qty += +qtyBtn.dataset.step || 0;
+        if (cartPageItems[index].qty <= 0) cartPageItems.splice(index, 1);
+        renderCartPage();
+        return;
+      }
+      if (e.target.closest('.cart-page-item__remove')) {
+        cartPageItems.splice(index, 1);
+        renderCartPage();
+      }
+    });
+
+    $('#cartPageClear')?.addEventListener('click', () => {
+      cartPageItems = [];
+      renderCartPage();
+    });
+  }
+  /* #endregion */
+
+  /* #region CHECKOUT-PAGE */
+  const CHECKOUT_SUBTOTAL = 2200000;
+  let checkoutShipping = 30000;
+  let checkoutDiscount = 0;
+  let checkoutPayment = 'COD';
+
+  // Hàm định dạng tiền cho trang thanh toán
+  // Công dụng: Hiển thị tiền theo chuẩn Việt Nam và giữ ký hiệu đ nhất quán
+  function vndCheckout(value) {
+    return (value || 0).toLocaleString('vi-VN') + 'đ';
+  }
+
+  // Hàm cập nhật tóm tắt thanh toán
+  // Công dụng: Đồng bộ tạm tính, phí vận chuyển, giảm giá và tổng cộng
+  function updateCheckoutSummary() {
+    const total = Math.max(CHECKOUT_SUBTOTAL + checkoutShipping - checkoutDiscount, 0);
+    const subtotal = $('#checkoutSubtotal'); if (subtotal) subtotal.textContent = vndCheckout(CHECKOUT_SUBTOTAL);
+    const shipping = $('#checkoutShipping'); if (shipping) shipping.textContent = vndCheckout(checkoutShipping);
+    const discount = $('#checkoutDiscount'); if (discount) discount.textContent = '-' + vndCheckout(checkoutDiscount);
+    const totalEl = $('#checkoutTotal'); if (totalEl) totalEl.textContent = vndCheckout(total);
+  }
+
+  // Hàm khởi tạo lựa chọn vận chuyển
+  // Công dụng: Cho khách chọn tiêu chuẩn hoặc hỏa tốc và cập nhật phí ship
+  function initCheckoutShipping() {
+    const wrap = $('#shippingOptions'); if (!wrap) return;
+    wrap.addEventListener('click', (e) => {
+      const option = e.target.closest('.shipping-option'); if (!option) return;
+      $$('.shipping-option', wrap).forEach((item) => {
+        item.classList.remove('is-active');
+        const icon = item.querySelector('i'); if (icon) icon.className = 'fa-regular fa-circle';
+      });
+      option.classList.add('is-active');
+      const icon = option.querySelector('i'); if (icon) icon.className = 'fa-regular fa-circle-check';
+      checkoutShipping = +option.dataset.fee || 0;
+      updateCheckoutSummary();
+    });
+  }
+
+  // Hàm khởi tạo lựa chọn thanh toán
+  // Công dụng: Lưu phương thức khách chọn để dùng khi tạo đơn hàng
+  function initCheckoutPayment() {
+    const wrap = $('#paymentOptions'); if (!wrap) return;
+    wrap.addEventListener('click', (e) => {
+      const option = e.target.closest('.payment-option'); if (!option) return;
+      $$('.payment-option', wrap).forEach((item) => item.classList.remove('is-active'));
+      option.classList.add('is-active');
+      checkoutPayment = option.dataset.payment || 'COD';
+    });
+  }
+
+  // Hàm khởi tạo mã giảm giá thanh toán
+  // Công dụng: Áp dụng mã thử nghiệm ICHIE2024 và phản hồi trạng thái cho khách
+  function initCheckoutCoupon() {
+    const input = $('#checkoutCoupon'), btn = $('#checkoutCouponApply'), msg = $('#checkoutCouponMsg');
+    if (!input || !btn || !msg) return;
+    btn.addEventListener('click', () => {
+      const code = input.value.trim().toUpperCase();
+      if (code === 'ICHIE2024') {
+        checkoutDiscount = 100000;
+        msg.textContent = 'Đã áp dụng mã ICHIE2024, bạn được giảm 100.000đ.';
+        msg.style.color = 'var(--c-green)';
+      } else if (!code) {
+        checkoutDiscount = 0;
+        msg.textContent = 'Bạn có thể nhập ICHIE2024 để thử ưu đãi.';
+        msg.style.color = 'var(--c-text-faint)';
+      } else {
+        checkoutDiscount = 0;
+        msg.textContent = 'Mã chưa hợp lệ. Vui lòng kiểm tra lại.';
+        msg.style.color = 'var(--c-red-dark)';
+      }
+      updateCheckoutSummary();
+    });
+  }
+
+  // Hàm khởi tạo nút đặt hàng
+  // Công dụng: Kiểm tra thao tác đặt hàng demo và chuyển sang trang hoàn tất khi có trang đích
+  function initCheckoutSubmit() {
+    const btn = $('#checkoutSubmit'); if (!btn) return;
+    btn.addEventListener('click', () => {
+      btn.innerHTML = `Đang tạo đơn hàng <i class="fa-solid fa-spinner fa-spin"></i>`;
+      btn.classList.add('is-submitted');
+      window.setTimeout(() => {
+        window.location.href = 'order-success.html';
+      }, 450);
+    });
+  }
+
+  // Hàm khởi tạo trang thanh toán
+  // Công dụng: Gắn toàn bộ tương tác của vận chuyển, thanh toán, coupon và tổng tiền
+  function initCheckoutPage() {
+    if (!$('.checkout-page')) return;
+    initCheckoutShipping();
+    initCheckoutPayment();
+    initCheckoutCoupon();
+    initCheckoutSubmit();
+    updateCheckoutSummary();
+  }
+  /* #endregion */
+
+  /* #region ACCOUNT-PAGES */
+  // Hàm khởi tạo bộ lọc lịch sử đơn hàng
+  // Công dụng: Cho khách lọc đơn theo trạng thái mà không cần tải lại trang
+  function initOrderHistoryTabs() {
+    const tabs = $('#orderHistoryTabs');
+    const list = $('#orderHistoryList');
+    if (!tabs || !list) return;
+
+    tabs.addEventListener('click', (e) => {
+      const btn = e.target.closest('button'); if (!btn) return;
+      const status = btn.dataset.status || 'all';
+      $$('button', tabs).forEach((item) => item.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      $$('.order-history-card', list).forEach((card) => {
+        card.classList.toggle('is-hidden', status !== 'all' && card.dataset.status !== status);
+      });
+    });
+  }
+  /* #endregion */
+
+  /* #region CONTACT-PAGE */
+  // Hàm khởi tạo form liên hệ
+  // Công dụng: Hiển thị phản hồi xác nhận khi khách gửi yêu cầu hỗ trợ
+  function initContactForm() {
+    const form = $('#contactForm');
+    if (!form) return;
+
+    const message = document.createElement('p');
+    message.className = 'contact-form__message';
+    message.setAttribute('role', 'status');
+    form.appendChild(message);
+
+    form.addEventListener('submit', () => {
+      message.textContent = 'ichiE đã nhận thông tin. Tụi mình sẽ phản hồi bạn trong vòng 24 giờ làm việc.';
+    });
+  }
+  /* #endregion */
+
   document.addEventListener('DOMContentLoaded', function () {
     renderBestSellers();
     renderSeries();
@@ -362,6 +711,11 @@
     initHeroSlider();
     initSaleCarousel();
     initSearch();
+    initProductDetail();
+    initCartPage();
+    initCheckoutPage();
+    initOrderHistoryTabs();
+    initContactForm();
     initMotionEnhancements();
   });
 })();
