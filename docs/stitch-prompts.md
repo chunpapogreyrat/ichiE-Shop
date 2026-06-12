@@ -117,7 +117,7 @@ Shopping cart page for ichiE Shop (STYLE above).
 Checkout page for ichiE Shop (STYLE above).
 - Breadcrumb + a 3-step indicator (1 Giỏ hàng ✓, 2 Thông tin & Thanh toán ●, 3 Hoàn tất).
 - LEFT form, three panels: "Thông Tin Giao Hàng" (Họ tên, SĐT, Email, Tỉnh/Thành select, Quận/Huyện select, Địa chỉ, Ghi chú);
-  "Phương Thức Vận Chuyển" (radio cards: Tiêu chuẩn / Hỏa tốc + price); 
+  "Phương Thức Vận Chuyển" (radio cards: Tiêu chuẩn / Hỏa tốc + price);
   "Phương Thức Thanh Toán" (radio cards with icons: COD, MoMo, Chuyển khoản, VNPay).
 - RIGHT sticky order summary: mini item list with thumbnail + qty badge, coupon field, subtotal/shipping/discount/total rows, a blue pill "Đặt hàng" button, trust badges (Bảo mật SSL, Đổi trả 7 ngày, Chính hãng 100%).
 ```

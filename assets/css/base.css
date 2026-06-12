@@ -9,6 +9,7 @@ body{
   line-height:1.6;
   color:var(--c-text);
   background:var(--c-bg);
+  overflow-x:hidden;
   -webkit-font-smoothing:antialiased;
 }
 img{max-width:100%;display:block;}
@@ -40,6 +41,8 @@ input,select,textarea{font-family:inherit;font-size:1rem;}
   .grid-3,.grid-4{grid-template-columns:repeat(2,1fr);}
 }
 @media (max-width:991px){
+  .layout{display:block;}
+  .main{width:100%;}
   .nav-rail{position:fixed;left:0;top:0;bottom:0;z-index:60;transform:translateX(-100%);transition:transform var(--trans);box-shadow:var(--shadow-lg);}
   .nav-rail.is-open{transform:translateX(0);}
   .rail-backdrop{display:none;position:fixed;inset:0;background:rgba(15,30,60,.4);z-index:55;}

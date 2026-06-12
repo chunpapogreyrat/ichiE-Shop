@@ -1,0 +1,235 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Liên hệ - ichiE Shop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="assets/vendor/aos/aos.css">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+</head>
+<body>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <!-- Announcement marquee: cam kết của shop -->
+  <div class="announce-bar">
+    <div class="announce-bar__track" id="announceTrack">
+      <span class="announce-bar__lead">CAM KẾT CỦA SHOP</span>
+      <span class="announce-bar__item"><i class="fa-solid fa-shield-halved"></i> Hàng chính hãng 100% - Bandai · Good Smile · Kotobukiya</span>
+      <span class="announce-bar__item"><i class="fa-solid fa-truck-fast"></i> Freeship đơn từ 500.000đ toàn quốc</span>
+      <span class="announce-bar__item"><i class="fa-solid fa-rotate-left"></i> Đổi trả trong 7 ngày nếu lỗi</span>
+      <span class="announce-bar__item"><i class="fa-solid fa-box-open"></i> Pre-order chính hãng - đặt cọc giữ hàng</span>
+      <span class="announce-bar__item"><i class="fa-solid fa-lock"></i> Thanh toán COD · MoMo · VNPay an toàn</span>
+    </div>
+  </div>
+  <!-- Brand bar -->
+  <header class="brand-bar">
+    <div class="brand-bar__inner">
+      <div class="brand-bar__left">
+        <button class="icon-btn brand-bar__burger" id="railToggle" aria-label="Mở menu"><i class="fa-solid fa-bars"></i></button>
+        <a href="index.html" class="brand-bar__logo"><img src="assets/images/logo/ichie-logo.jpg" alt="ichiE Shop"></a>
+      </div>
+      <nav class="brand-links" aria-label="Thương hiệu">
+        <a href="products.html?brand=bandai">Bandai</a>
+        <a href="products.html?brand=good-smile">Good Smile</a>
+        <a href="products.html?brand=kotobukiya">Kotobukiya</a>
+        <a href="products.html?brand=tamashii">Tamashii</a>
+        <a href="products.html?brand=max-factory">Max Factory</a>
+        <a href="contact.html" class="is-active">Liên hệ</a>
+      </nav>
+      <div class="brand-bar__actions">
+        <div class="search-wrap" id="searchWrap">
+          <form class="search-bar" role="search" onsubmit="return false;">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <input type="search" id="searchInput" placeholder="Tìm Gundam, figure, Kamen Rider..." aria-label="Tìm kiếm">
+          </form>
+          <div class="search-suggest" id="searchSuggest">
+            <div class="search-suggest__title">TÌM KIẾM PHỔ BIẾN</div>
+            <a href="products.html"><i class="fa-solid fa-magnifying-glass"></i> RG Nu Gundam</a>
+            <a href="products.html"><i class="fa-solid fa-magnifying-glass"></i> Nendoroid</a>
+            <a href="products.html"><i class="fa-solid fa-magnifying-glass"></i> Kamen Rider DX</a>
+            <a href="products.html"><i class="fa-solid fa-magnifying-glass"></i> Frame Arms Girl</a>
+          </div>
+        </div>
+        <a class="icon-btn" href="profile.html" aria-label="Tài khoản"><i class="fa-regular fa-user"></i></a>
+        <button class="icon-btn" id="openCart" aria-label="Giỏ hàng"><i class="fa-solid fa-cart-shopping"></i><span class="icon-btn__badge" id="cartBadge">0</span></button>
+      </div>
+    </div>
+  </header>
+<div class="rail-backdrop" id="railBackdrop"></div>
+
+  <div class="layout container">
+    <!-- Nav rail -->
+    <aside class="nav-rail" id="navRail">
+      <div class="nav-rail__brand">
+        <strong>ichiE Collector</strong>
+        <span>Hobby Portal VN</span>
+      </div>
+      <a href="index.html" class="rail-link"><i class="fa-solid fa-house"></i> Trang chủ</a>
+      <a href="products.html" class="rail-link"><i class="fa-regular fa-clock"></i> Hàng mới về</a>
+      <a href="products.html" class="rail-link"><i class="fa-solid fa-tag"></i> Khuyến mãi</a>
+      <a href="products.html" class="rail-link rail-link--preorder"><i class="fa-solid fa-wand-magic-sparkles"></i> Pre-order</a>
+      <a href="profile.html" class="rail-link"><i class="fa-regular fa-user"></i> Tài khoản</a>
+      <a href="order-history.html" class="rail-link"><i class="fa-solid fa-box"></i> Lịch sử đơn hàng</a>
+      <a href="contact.html" class="rail-link is-active"><i class="fa-regular fa-envelope"></i> Liên hệ</a>
+      <a href="cart.html" class="rail-link nav-rail__cart"><i class="fa-solid fa-cart-shopping"></i> Xem giỏ hàng</a>
+
+      <div class="rail-section-title">BEST SELLER</div>
+      <div class="best-seller" id="bestSeller"></div>
+
+      <div class="rail-profile" id="railProfile">
+        <button class="rail-profile__btn" id="profileBtn" aria-haspopup="true" aria-expanded="false">
+          <span class="rail-profile__avatar">K</span>
+          <span class="rail-profile__meta">
+            <strong>Khách</strong>
+            <small>Đăng nhập / Đăng ký</small>
+          </span>
+          <i class="fa-solid fa-chevron-up rail-profile__caret" aria-hidden="true"></i>
+        </button>
+        <div class="rail-profile__menu" id="profileMenu" role="menu">
+          <a href="profile.html"><i class="fa-regular fa-user"></i> Trang cá nhân</a>
+          <a href="order-history.html"><i class="fa-solid fa-box"></i> Đơn hàng của tôi</a>
+          <a href="contact.html"><i class="fa-regular fa-envelope"></i> Liên hệ hỗ trợ</a>
+          <hr>
+          <a href="#" class="rail-profile__logout"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main contact-page">
+      <!-- #region CONTACT-HERO -->
+      <section class="contact-hero">
+        <nav class="breadcrumb" aria-label="Đường dẫn">
+          <a href="index.html">Trang chủ</a>
+          <i class="fa-solid fa-chevron-right"></i>
+          <span>Liên hệ</span>
+        </nav>
+        <div>
+          <span class="contact-hero__eyebrow">ichiE Support</span>
+          <h1>Liên hệ ichiE Shop</h1>
+          <p>Đội ngũ ichiE luôn sẵn sàng hỗ trợ tư vấn Gunpla, figure, Tokusatsu, pre-order và trạng thái đơn hàng của bạn.</p>
+        </div>
+      </section>
+      <!-- #endregion -->
+
+      <!-- #region CONTACT-CONTENT -->
+      <section class="contact-layout">
+        <div class="contact-main">
+          <section class="contact-card contact-form-card">
+            <div class="contact-section-head">
+              <span><i class="fa-regular fa-paper-plane"></i></span>
+              <div>
+                <h2>Gửi yêu cầu hỗ trợ</h2>
+                <p>Điền thông tin bên dưới, ichiE sẽ phản hồi trong vòng 24 giờ làm việc.</p>
+              </div>
+            </div>
+            <form class="contact-form" id="contactForm" onsubmit="return false;">
+              <label>
+                <span>Họ và tên</span>
+                <input type="text" name="name" placeholder="Nguyễn Minh Đức" autocomplete="name">
+              </label>
+              <label>
+                <span>Số điện thoại</span>
+                <input type="tel" name="phone" placeholder="0900 123 456" autocomplete="tel">
+              </label>
+              <label>
+                <span>Email</span>
+                <input type="email" name="email" placeholder="collector@ichie.vn" autocomplete="email">
+              </label>
+              <label>
+                <span>Chủ đề</span>
+                <select name="topic">
+                  <option>Tư vấn sản phẩm</option>
+                  <option>Pre-order / đặt cọc</option>
+                  <option>Kiểm tra đơn hàng</option>
+                  <option>Bảo hành / đổi trả</option>
+                  <option>Hợp tác với ichiE</option>
+                </select>
+              </label>
+              <label class="contact-form__wide">
+                <span>Nội dung</span>
+                <textarea name="message" placeholder="Bạn cần ichiE hỗ trợ điều gì?"></textarea>
+              </label>
+              <button class="btn btn--primary contact-form__submit" type="submit"><i class="fa-regular fa-paper-plane"></i> Gửi liên hệ</button>
+            </form>
+          </section>
+
+          <section class="contact-card contact-map">
+            <div>
+              <i class="fa-solid fa-location-dot"></i>
+              <h2>ichiE Collector Hub</h2>
+              <p>123 Đường Hobby, Quận 1, TP. Hồ Chí Minh</p>
+            </div>
+          </section>
+        </div>
+
+        <aside class="contact-side">
+          <section class="contact-card contact-info-card">
+            <h2>Thông tin liên hệ</h2>
+            <a href="tel:19001234"><i class="fa-solid fa-phone"></i><span><strong>Hotline</strong>1900 1234</span></a>
+            <a href="mailto:support@ichie.vn"><i class="fa-regular fa-envelope"></i><span><strong>Email</strong>support@ichie.vn</span></a>
+            <a href="#"><i class="fa-brands fa-facebook-messenger"></i><span><strong>Messenger</strong>m.me/ichieshop</span></a>
+            <a href="#"><i class="fa-solid fa-map-location-dot"></i><span><strong>Cửa hàng</strong>Thứ 2 - Chủ nhật, 9:00 - 21:00</span></a>
+          </section>
+
+          <section class="contact-card contact-support-card">
+            <h2>Hỗ trợ nhanh</h2>
+            <div><i class="fa-solid fa-box-open"></i><span>Tra cứu tình trạng đơn hàng và thời gian giao dự kiến.</span></div>
+            <div><i class="fa-solid fa-shield-halved"></i><span>Tư vấn chính sách bảo hành, đổi trả và kiểm tra lỗi sản phẩm.</span></div>
+            <div><i class="fa-solid fa-wand-magic-sparkles"></i><span>Nhận thông tin đợt pre-order và lịch về hàng mới.</span></div>
+          </section>
+        </aside>
+      </section>
+      <!-- #endregion -->
+    </main>
+  </div>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="site-footer__top">
+        <div>
+          <a href="index.html" class="brand-bar__logo"><img src="assets/images/logo/ichie-logo.jpg" alt="ichiE Shop" style="height:64px"></a>
+          <p class="site-footer__desc">Cửa hàng mô hình và đồ chơi sưu tầm chính hãng dành cho cộng đồng Gunpla, Tokusatsu và Figure.</p>
+        </div>
+        <div class="footer-col"><h4>Sản phẩm</h4><a href="products.html">Gunpla</a><a href="products.html">Tokusatsu</a><a href="products.html">Anime Figure</a></div>
+        <div class="footer-col"><h4>Thông tin</h4><a href="profile.html">Tài khoản</a><a href="order-history.html">Đơn hàng</a><a href="contact.html">Liên hệ</a></div>
+        <div class="footer-col"><h4>Theo dõi</h4><a href="#">Facebook</a><a href="#">Messenger</a><a href="#">Email hỗ trợ</a></div>
+      </div>
+    </div>
+    <div class="site-footer__bottom">© 2024 ichiE Shop - Hobby &amp; Collectibles Vietnam</div>
+  </footer>
+
+  <!-- Cart drawer -->
+  <div class="drawer-backdrop" id="cartBackdrop"></div>
+  <aside class="cart-drawer" id="cartDrawer" aria-label="Giỏ hàng">
+    <div class="cart-drawer__head">
+      <h3>GIỎ HÀNG <span class="cart-drawer__count" id="cartCount">0</span></h3>
+      <button class="cart-drawer__close" id="cartClose" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="cart-drawer__ship">
+      <p id="cartShipMsg"><i class="fa-solid fa-truck-fast"></i> Mua thêm để được freeship</p>
+      <div class="cart-progress"><span id="cartProgress"></span></div>
+    </div>
+    <div class="cart-drawer__items" id="cartItems"></div>
+    <div class="cart-drawer__foot">
+      <div class="cart-drawer__total"><span>Tổng</span><strong id="cartTotal">0đ</strong></div>
+      <p class="cart-drawer__note">Đã bao gồm thuế. Phí ship tính khi thanh toán.</p>
+      <div class="cart-drawer__actions">
+        <a href="cart.html" class="btn btn--outline btn--block">Xem giỏ hàng</a>
+        <a href="checkout.html" class="btn btn--primary btn--block"><i class="fa-solid fa-lock"></i> Thanh toán</a>
+      </div>
+    </div>
+  </aside>
+
+  <script src="assets/js/data/products.js"></script>
+  <script src="assets/vendor/aos/aos.js"></script>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

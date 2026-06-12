@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
@@ -27,7 +27,6 @@
       <span class="announce-bar__item"><i class="fa-solid fa-lock"></i> Thanh toán COD · MoMo · VNPay an toàn</span>
     </div>
   </div>
-
   <!-- Brand bar -->
   <header class="brand-bar">
     <div class="brand-bar__inner">
@@ -36,128 +35,33 @@
         <a href="index.html" class="brand-bar__logo"><img src="assets/images/logo/ichie-logo.jpg" alt="ichiE Shop"></a>
       </div>
       <nav class="brand-links" aria-label="Thương hiệu">
-        <a href="products.html">Bandai</a>
-        <a href="products.html">Good Smile</a>
-        <a href="products.html">Kotobukiya</a>
-        <a href="products.html">Megahouse</a>
-        <a href="products.html">Tamashii Nations</a>
-        <a href="products.html">Banpresto</a>
-        <a href="products.html">Max Factory</a>
+        <a href="products.html?brand=bandai">Bandai</a>
+        <a href="products.html?brand=good-smile">Good Smile</a>
+        <a href="products.html?brand=kotobukiya">Kotobukiya</a>
+        <a href="products.html?brand=tamashii">Tamashii</a>
+        <a href="products.html?brand=max-factory">Max Factory</a>
+        <a href="contact.html">Liên hệ</a>
       </nav>
       <div class="brand-bar__actions">
-        <form class="search-bar" role="search" onsubmit="return false;">
-          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-          <input type="search" placeholder="Tìm Gundam, figure, Kamen Rider…" aria-label="Tìm kiếm">
-        </form>
+        <div class="search-wrap" id="searchWrap">
+          <form class="search-bar" role="search" onsubmit="return false;">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <input type="search" id="searchInput" placeholder="Tìm Gundam, figure, Kamen Rider..." aria-label="Tìm kiếm">
+          </form>
+          <div class="search-suggest" id="searchSuggest">
+            <div class="search-suggest__title">TÌM KIẾM PHỔ BIẾN</div>
+            <a href="products.html"><i class="fa-solid fa-magnifying-glass"></i> RG Nu Gundam</a>
+            <a href="products.html"><i class="fa-solid fa-magnifying-glass"></i> Nendoroid</a>
+            <a href="products.html"><i class="fa-solid fa-magnifying-glass"></i> Kamen Rider DX</a>
+            <a href="products.html"><i class="fa-solid fa-magnifying-glass"></i> Frame Arms Girl</a>
+          </div>
+        </div>
+        <a class="icon-btn" href="profile.html" aria-label="Tài khoản"><i class="fa-regular fa-user"></i></a>
         <button class="icon-btn" id="openCart" aria-label="Giỏ hàng"><i class="fa-solid fa-cart-shopping"></i><span class="icon-btn__badge" id="cartBadge">0</span></button>
       </div>
     </div>
   </header>
-
-  <div class="rail-backdrop" id="railBackdrop"></div>
-
-  <!-- Hero banner slider (full-width) -->
-  <section class="hero-slider" id="heroSlider" aria-label="Banner">
-    <div class="hero-slider__track" id="heroTrack">
-      <div class="hero-slider__slide">
-        <img src="assets/images/banners/shop-banner-01-gundam.jpg" alt="Banner Gundam Gunpla">
-        <div class="hero-slider__caption">
-          <span class="hero-slider__eyebrow">GUNDAM / GUNPLA</span>
-          <h2 class="hero-slider__title">Build your mobile suit lineup</h2>
-          <a href="products.html" class="btn btn--amber hero-slider__cta">Xem Gundam</a>
-        </div>
-      </div>
-      <div class="hero-slider__slide">
-        <img src="assets/images/banners/shop-banner-02-tokusatsu.jpg" alt="Banner Tokusatsu">
-        <div class="hero-slider__caption">
-          <span class="hero-slider__eyebrow">TOKUSATSU GEAR</span>
-          <h2 class="hero-slider__title">DX belts, drivers & henshin items</h2>
-          <a href="products.html" class="btn btn--amber hero-slider__cta">Xem Toku</a>
-        </div>
-      </div>
-      <div class="hero-slider__slide">
-        <img src="assets/images/banners/shop-banner-03-anime-figure.jpg" alt="Banner Anime Figure">
-        <div class="hero-slider__caption">
-          <span class="hero-slider__eyebrow">ANIME FIGURE</span>
-          <h2 class="hero-slider__title">Display-ready characters & collectibles</h2>
-          <a href="products.html" class="btn btn--amber hero-slider__cta">Xem Figure</a>
-        </div>
-      </div>
-      <div class="hero-slider__slide">
-        <img src="assets/images/banners/shop-banner-04-kotobukiya-modelkit.jpg" alt="Banner Kotobukiya Model Kit">
-        <div class="hero-slider__caption">
-          <span class="hero-slider__eyebrow">KOTOBUKIYA MODEL KIT</span>
-          <h2 class="hero-slider__title">Frame Arms, Megami Device & Hexa Gear</h2>
-          <a href="products.html" class="btn btn--amber hero-slider__cta">Xem Model Kit</a>
-        </div>
-      </div>
-      <div class="hero-slider__slide">
-        <img src="assets/images/banners/shop-banner-05-preorder.jpg" alt="Banner Pre-order">
-        <div class="hero-slider__caption">
-          <span class="hero-slider__eyebrow">PRE-ORDER ZONE</span>
-          <h2 class="hero-slider__title">Book early, secure limited releases</h2>
-          <a href="products.html" class="btn btn--amber hero-slider__cta">??t tr??c</a>
-        </div>
-      </div>
-      <div class="hero-slider__slide">
-        <img src="assets/images/banners/shop-banner-06-sale.jpg" alt="Banner Daily Deals">
-        <div class="hero-slider__caption">
-          <span class="hero-slider__eyebrow">DAILY DEALS</span>
-          <h2 class="hero-slider__title">Hot sale for collectors</h2>
-          <a href="products.html" class="btn btn--amber hero-slider__cta">S?n sale</a>
-        </div>
-      </div>
-      <div class="hero-slider__slide">
-        <img src="assets/images/banners/shop-banner-07-bandai.jpg" alt="Banner Bandai Collection">
-        <div class="hero-slider__caption">
-          <span class="hero-slider__eyebrow">BANDAI COLLECTION</span>
-          <h2 class="hero-slider__title">Gundam, Tokusatsu & premium toys</h2>
-          <a href="products.html" class="btn btn--amber hero-slider__cta">Xem Bandai</a>
-        </div>
-      </div>
-      <div class="hero-slider__slide">
-        <img src="assets/images/banners/shop-banner-08-goodsmile.jpg" alt="Banner Good Smile Takara Tomy">
-        <div class="hero-slider__caption">
-          <span class="hero-slider__eyebrow">GOOD SMILE / TOMY</span>
-          <h2 class="hero-slider__title">Cute, compact & collectible releases</h2>
-          <a href="products.html" class="btn btn--amber hero-slider__cta">Xem h?ng m?i</a>
-        </div>
-      </div>
-      <div class="hero-slider__slide">
-        <img src="assets/images/banners/shop-banner-09-mecha-diorama.jpg" alt="Banner Mecha Diorama">
-        <div class="hero-slider__caption">
-          <span class="hero-slider__eyebrow">MECHA & DIORAMA</span>
-          <h2 class="hero-slider__title">Build scenes, bases and display worlds</h2>
-          <a href="products.html" class="btn btn--amber hero-slider__cta">Xem Diorama</a>
-        </div>
-      </div>
-      <div class="hero-slider__slide">
-        <img src="assets/images/banners/shop-banner-10-new-arrivals.jpg" alt="Banner New Arrivals">
-        <div class="hero-slider__caption">
-          <span class="hero-slider__eyebrow">NEW ARRIVALS</span>
-          <h2 class="hero-slider__title">Fresh drops for every collector shelf</h2>
-          <a href="products.html" class="btn btn--amber hero-slider__cta">Xem m?i v?</a>
-        </div>
-      </div>
-    </div>
-    <button class="hero-slider__nav hero-slider__nav--prev" id="heroPrev" aria-label="Banner trước"><i class="fa-solid fa-chevron-left"></i></button>
-    <button class="hero-slider__nav hero-slider__nav--next" id="heroNext" aria-label="Banner sau"><i class="fa-solid fa-chevron-right"></i></button>
-    <div class="hero-slider__control">
-      <div class="hero-slider__dots" id="heroDots"></div>
-      <div class="hero-slider__categories" aria-label="Danh mục nổi bật">
-        <a href="products.html">Gundam</a>
-        <a href="products.html">Figure</a>
-        <a href="products.html">Tokusatsu</a>
-        <a href="products.html">Model Kit</a>
-        <a href="products.html">Pre-order</a>
-        <a href="products.html">Khuyến mãi</a>
-      </div>
-      <div class="hero-slider__text-nav">
-        <button type="button" id="heroPrevText">Trước</button>
-        <button type="button" id="heroNextText">Tiếp</button>
-      </div>
-    </div>
-  </section>
+<div class="rail-backdrop" id="railBackdrop"></div>
 
   <div class="layout container">
     <!-- Nav rail -->
@@ -170,11 +74,14 @@
       <a href="products.html" class="rail-link"><i class="fa-regular fa-clock"></i> Hàng mới về</a>
       <a href="products.html" class="rail-link"><i class="fa-solid fa-tag"></i> Khuyến mãi</a>
       <a href="products.html" class="rail-link rail-link--preorder"><i class="fa-solid fa-wand-magic-sparkles"></i> Pre-order</a>
+      <a href="profile.html" class="rail-link"><i class="fa-regular fa-user"></i> Tài khoản</a>
+      <a href="order-history.html" class="rail-link"><i class="fa-solid fa-box"></i> Lịch sử đơn hàng</a>
+      <a href="contact.html" class="rail-link"><i class="fa-regular fa-envelope"></i> Liên hệ</a>
+      <a href="cart.html" class="rail-link nav-rail__cart"><i class="fa-solid fa-cart-shopping"></i> Xem giỏ hàng</a>
 
       <div class="rail-section-title">BEST SELLER</div>
       <div class="best-seller" id="bestSeller"></div>
 
-      <!-- Profile (drop-up) -->
       <div class="rail-profile" id="railProfile">
         <button class="rail-profile__btn" id="profileBtn" aria-haspopup="true" aria-expanded="false">
           <span class="rail-profile__avatar">K</span>
@@ -185,10 +92,9 @@
           <i class="fa-solid fa-chevron-up rail-profile__caret" aria-hidden="true"></i>
         </button>
         <div class="rail-profile__menu" id="profileMenu" role="menu">
-          <a href="login.html"><i class="fa-solid fa-right-to-bracket"></i> Đăng nhập / Đăng ký</a>
           <a href="profile.html"><i class="fa-regular fa-user"></i> Trang cá nhân</a>
           <a href="order-history.html"><i class="fa-solid fa-box"></i> Đơn hàng của tôi</a>
-          <a href="profile.html"><i class="fa-regular fa-heart"></i> Sản phẩm yêu thích</a>
+          <a href="contact.html"><i class="fa-regular fa-envelope"></i> Liên hệ hỗ trợ</a>
           <hr>
           <a href="#" class="rail-profile__logout"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</a>
         </div>
@@ -197,55 +103,21 @@
 
     <!-- Main -->
     <main class="main">
-      <!-- Brand universe -->
-      <section class="brand-universe" aria-label="Danh muc va thuong hieu noi bat">
-        <div class="section__head">
-          <h2 class="section__title">Vũ trụ sưu tầm</h2>
-          <a href="products.html" class="section__link">Khám phá tất cả</a>
+      <!-- Hero banner slider: banner chính trong vùng nội dung -->
+      <section class="hero-slider" id="heroSlider" aria-label="Banner">
+        <div class="hero-slider__track" id="heroTrack">
+          <div class="hero-slider__slide"><img src="assets/images/banners/banner-01.png" alt="Banner 1"></div>
+          <div class="hero-slider__slide"><img src="assets/images/banners/banner-02.png" alt="Banner 2"></div>
+          <div class="hero-slider__slide"><img src="assets/images/banners/banner-03.png" alt="Banner 3"></div>
+          <div class="hero-slider__slide"><img src="assets/images/banners/banner-04.png" alt="Banner 4"></div>
+          <div class="hero-slider__slide"><img src="assets/images/banners/banner-05.png" alt="Banner 5"></div>
+          <div class="hero-slider__slide"><img src="assets/images/banners/banner-06.png" alt="Banner 6"></div>
+          <div class="hero-slider__slide"><img src="assets/images/banners/banner-07.png" alt="Banner 7"></div>
         </div>
-        <div class="universe-grid">
-          <a class="universe-card universe-card--gundam" href="products.html">
-            <span class="universe-card__icon"><i class="fa-solid fa-robot"></i></span>
-            <span class="universe-card__meta">
-              <strong>Gundam / Gunpla</strong>
-              <small>HG · RG · MG · SD · Model Kit</small>
-            </span>
-            <i class="fa-solid fa-arrow-right universe-card__arrow" aria-hidden="true"></i>
-          </a>
-          <a class="universe-card universe-card--toku" href="products.html">
-            <span class="universe-card__icon"><i class="fa-solid fa-mask"></i></span>
-            <span class="universe-card__meta">
-              <strong>Tokusatsu</strong>
-              <small>Kamen Rider · Sentai · DX Belt</small>
-            </span>
-            <i class="fa-solid fa-arrow-right universe-card__arrow" aria-hidden="true"></i>
-          </a>
-          <a class="universe-card universe-card--figure" href="products.html">
-            <span class="universe-card__icon"><i class="fa-solid fa-child-reaching"></i></span>
-            <span class="universe-card__meta">
-              <strong>Anime Figure</strong>
-              <small>Nendoroid · Scale · Prize Figure</small>
-            </span>
-            <i class="fa-solid fa-arrow-right universe-card__arrow" aria-hidden="true"></i>
-          </a>
-          <a class="universe-card universe-card--mecha" href="products.html">
-            <span class="universe-card__icon"><i class="fa-solid fa-cubes-stacked"></i></span>
-            <span class="universe-card__meta">
-              <strong>Mecha & Model Kit</strong>
-              <small>Kotobukiya · Hexa Gear · Frame Arms</small>
-            </span>
-            <i class="fa-solid fa-arrow-right universe-card__arrow" aria-hidden="true"></i>
-          </a>
-        </div>
-        <div class="brand-chip-row" aria-label="Nhan hang noi bat">
-          <a class="brand-chip brand-chip--bandai" href="products.html"><span>BANDAI</span></a>
-          <a class="brand-chip brand-chip--namco" href="products.html"><span>BANDAI NAMCO</span></a>
-          <a class="brand-chip brand-chip--kotobukiya" href="products.html"><span>KOTOBUKIYA</span></a>
-          <a class="brand-chip brand-chip--gsc" href="products.html"><span>GOOD SMILE</span></a>
-          <a class="brand-chip brand-chip--tamashii" href="products.html"><span>TAMASHII NATIONS</span></a>
-          <a class="brand-chip brand-chip--max" href="products.html"><span>MAX FACTORY</span></a>
-          <a class="brand-chip brand-chip--tomy" href="products.html"><span>TAKARA TOMY</span></a>
-          <a class="brand-chip brand-chip--mega" href="products.html"><span>MEGAHOUSE</span></a>
+        <button class="hero-slider__nav hero-slider__nav--prev" id="heroPrev" aria-label="Banner trước"><i class="fa-solid fa-chevron-left"></i></button>
+        <button class="hero-slider__nav hero-slider__nav--next" id="heroNext" aria-label="Banner sau"><i class="fa-solid fa-chevron-right"></i></button>
+        <div class="hero-slider__control">
+          <div class="hero-slider__dots" id="heroDots"></div>
         </div>
       </section>
 
@@ -264,8 +136,12 @@
           <h2 class="sale-box__title"><i class="fa-solid fa-bolt"></i> SALE TRONG NGÀY</h2>
           <div class="countdown" id="countdown"></div>
           <span class="sale-line"></span>
+          <div class="sale-nav">
+            <button class="sale-nav__btn" id="dealPrev" aria-label="Trước"><i class="fa-solid fa-chevron-left"></i></button>
+            <button class="sale-nav__btn" id="dealNext" aria-label="Tiếp"><i class="fa-solid fa-chevron-right"></i></button>
+          </div>
         </div>
-        <div class="grid-4" id="dealGrid"></div>
+        <div class="sale-carousel" id="dealGrid"></div>
       </section>
 
       <!-- Hàng mới & Pre-order -->
@@ -282,12 +158,17 @@
       </section>
 
       <!-- Partners -->
-      <section class="partners">
-        <a class="brand-chip brand-chip--bandai" href="products.html"><span>BANDAI</span></a>
-        <a class="brand-chip brand-chip--gsc" href="products.html"><span>GOOD SMILE</span></a>
-        <a class="brand-chip brand-chip--kotobukiya" href="products.html"><span>KOTOBUKIYA</span></a>
-        <a class="brand-chip brand-chip--max" href="products.html"><span>MAX FACTORY</span></a>
-        <a class="brand-chip brand-chip--tamashii" href="products.html"><span>TAMASHII NATIONS</span></a>
+      <section class="partners-section">
+        <div class="section__head"><h2 class="section__title">Thương hiệu hợp tác</h2></div>
+        <div class="partners">
+          <div class="partner-chip" data-aos="zoom-in" data-aos-delay="0"><i class="fa-solid fa-robot"></i><span>Bandai</span></div>
+          <div class="partner-chip" data-aos="zoom-in" data-aos-delay="60"><i class="fa-solid fa-user-astronaut"></i><span>Good Smile</span></div>
+          <div class="partner-chip" data-aos="zoom-in" data-aos-delay="120"><i class="fa-solid fa-cubes"></i><span>Kotobukiya</span></div>
+          <div class="partner-chip" data-aos="zoom-in" data-aos-delay="180"><i class="fa-solid fa-chess-rook"></i><span>Megahouse</span></div>
+          <div class="partner-chip" data-aos="zoom-in" data-aos-delay="240"><i class="fa-solid fa-mask"></i><span>Tamashii Nations</span></div>
+          <div class="partner-chip" data-aos="zoom-in" data-aos-delay="300"><i class="fa-solid fa-gift"></i><span>Banpresto</span></div>
+          <div class="partner-chip" data-aos="zoom-in" data-aos-delay="360"><i class="fa-solid fa-wand-sparkles"></i><span>Max Factory</span></div>
+        </div>
       </section>
     </main>
   </div>

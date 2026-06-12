@@ -4,17 +4,17 @@ window.ICHIE = {
                         {
                             "name":  "DX Zeztz Driver \u0026 Inazuma Blaster Special Set",
                             "price":  2890000,
-                            "img":  "assets/images/products/dx-zeztz-driver-inazuma-blaster-special/1.jpg"
+                            "img":  "assets/images/products/tokusatsu/dx-zeztz-driver-inazuma-blaster-special/1.jpg"
                         },
                         {
                             "name":  "Super B-Daman Team Guts Early - Legacysoul T-SPARK",
                             "price":  2490000,
-                            "img":  "assets/images/products/super-bdaman-guts-early-tspark/1.jpg"
+                            "img":  "assets/images/products/figure/super-bdaman-guts-early-tspark/1.jpg"
                         },
                         {
                             "name":  "Arknights Pre-Painted Alloy Figure Friston-3 - Kotobukiya GN194",
                             "price":  2150000,
-                            "img":  "assets/images/products/arknights-alloy-figure-friston-3-kotobukiya-gn194/1.jpg"
+                            "img":  "assets/images/products/figure/arknights-alloy-figure-friston-3-kotobukiya-gn194/1.jpg"
                         }
                     ],
     "series":  [
@@ -51,7 +51,7 @@ window.ICHIE = {
                       "price":  2150000,
                       "old":  3308000,
                       "off":  35,
-                      "img":  "assets/images/products/durga-i-cat-armor-calico-kotobukiya-fg187/1.jpg"
+                      "img":  "assets/images/products/model-kit/durga-i-cat-armor-calico-kotobukiya-fg187/1.jpg"
                   },
                   {
                       "brand":  "Bandai",
@@ -60,7 +60,7 @@ window.ICHIE = {
                       "price":  1999000,
                       "old":  2499000,
                       "off":  20,
-                      "img":  "assets/images/products/kamen-rider-ex-aid-maximum-zombie-gashat/1.jpg"
+                      "img":  "assets/images/products/tokusatsu/kamen-rider-ex-aid-maximum-zombie-gashat/1.jpg"
                   },
                   {
                       "brand":  "Bandai Namco",
@@ -69,7 +69,7 @@ window.ICHIE = {
                       "price":  1999000,
                       "old":  2352000,
                       "off":  15,
-                      "img":  "assets/images/products/dx-sengoku-driver-kamen-rider-gaim-baron/1.jpg"
+                      "img":  "assets/images/products/tokusatsu/dx-sengoku-driver-kamen-rider-gaim-baron/1.jpg"
                   },
                   {
                       "brand":  "Kotobukiya",
@@ -78,7 +78,7 @@ window.ICHIE = {
                       "price":  1990000,
                       "old":  2653000,
                       "off":  25,
-                      "img":  "assets/images/products/ghost-coffins-commander-kotobukiya-kp826/1.jpg"
+                      "img":  "assets/images/products/model-kit/ghost-coffins-commander-kotobukiya-kp826/1.jpg"
                   },
                   {
                       "brand":  "Kotobukiya",
@@ -87,7 +87,7 @@ window.ICHIE = {
                       "price":  1990000,
                       "old":  2488000,
                       "off":  20,
-                      "img":  "assets/images/products/frame-arms-girl-kagutsuchi-otsu-fencer-kotobukiya-fg169/1.jpg"
+                      "img":  "assets/images/products/model-kit/frame-arms-girl-kagutsuchi-otsu-fencer-kotobukiya-fg169/1.jpg"
                   },
                   {
                       "brand":  "Kotobukiya",
@@ -96,7 +96,7 @@ window.ICHIE = {
                       "price":  1990000,
                       "old":  2843000,
                       "off":  30,
-                      "img":  "assets/images/products/alliance-battleship-hyperion-kotobukiya-kp770/1.jpg"
+                      "img":  "assets/images/products/model-kit/alliance-battleship-hyperion-kotobukiya-kp770/1.jpg"
                   }
               ],
     "newArrivals":  [
@@ -109,7 +109,7 @@ window.ICHIE = {
                             "price":  1880000,
                             "tag":  "preorder",
                             "group":  "preorder",
-                            "img":  "assets/images/products/blue-eyes-white-dragon-yugioh-oshi-works-kotobukiya-gp001/1.jpg"
+                            "img":  "assets/images/products/figure/blue-eyes-white-dragon-yugioh-oshi-works-kotobukiya-gp001/1.jpg"
                         },
                         {
                             "brand":  "Kotobukiya",
@@ -120,7 +120,7 @@ window.ICHIE = {
                             "price":  1850000,
                             "tag":  "new",
                             "group":  "new",
-                            "img":  "assets/images/products/bubble-head-nurse-silent-hill-oshi-works-kotobukiya-gp013/1.jpg"
+                            "img":  "assets/images/products/figure/bubble-head-nurse-silent-hill-oshi-works-kotobukiya-gp013/1.jpg"
                         },
                         {
                             "brand":  "Kotobukiya",
@@ -131,7 +131,7 @@ window.ICHIE = {
                             "price":  1750000,
                             "tag":  "preorder",
                             "group":  "preorder",
-                            "img":  "assets/images/products/iris-mega-man-x4-kotobukiya-kp760/1.jpg"
+                            "img":  "assets/images/products/model-kit/iris-mega-man-x4-kotobukiya-kp760/1.jpg"
                         },
                         {
                             "brand":  "Kotobukiya",
@@ -142,7 +142,7 @@ window.ICHIE = {
                             "price":  1680000,
                             "tag":  "new",
                             "group":  "new",
-                            "img":  "assets/images/products/sousai-little-devil-twin-tails-kotobukiya-jk068/1.jpg"
+                            "img":  "assets/images/products/model-kit/sousai-little-devil-twin-tails-kotobukiya-jk068/1.jpg"
                         },
                         {
                             "brand":  "Kotobukiya",
@@ -153,7 +153,7 @@ window.ICHIE = {
                             "price":  1680000,
                             "tag":  "preorder",
                             "group":  "preorder",
-                            "img":  "assets/images/products/hexa-gear-bulkarm-lambda-osteon-kotobukiya-hg168/1.jpg"
+                            "img":  "assets/images/products/model-kit/hexa-gear-bulkarm-lambda-osteon-kotobukiya-hg168/1.jpg"
                         },
                         {
                             "brand":  "Kotobukiya",
@@ -164,7 +164,7 @@ window.ICHIE = {
                             "price":  1490000,
                             "tag":  "new",
                             "group":  "new",
-                            "img":  "assets/images/products/megalomaria-emulator-kotobukiya-cx034/1.jpg"
+                            "img":  "assets/images/products/model-kit/megalomaria-emulator-kotobukiya-cx034/1.jpg"
                         }
                     ],
     "products":  [
@@ -176,7 +176,7 @@ window.ICHIE = {
                          "stars":  4.9,
                          "stock":  20,
                          "category":  "model-kit",
-                         "img":  "assets/images/products/alliance-battleship-hyperion-kotobukiya-kp770/1.jpg"
+                         "img":  "assets/images/products/model-kit/alliance-battleship-hyperion-kotobukiya-kp770/1.jpg"
                      },
                      {
                          "slug":  "arcanadea-xenoalma-tidal-orketos-kotobukiya-as010",
@@ -186,7 +186,7 @@ window.ICHIE = {
                          "stars":  4.8,
                          "stock":  9,
                          "category":  "model-kit",
-                         "img":  "assets/images/products/arcanadea-xenoalma-tidal-orketos-kotobukiya-as010/1.jpg"
+                         "img":  "assets/images/products/model-kit/arcanadea-xenoalma-tidal-orketos-kotobukiya-as010/1.jpg"
                      },
                      {
                          "slug":  "arcanadea-xenoalma-volcalion-kotobukiya-as009",
@@ -196,7 +196,7 @@ window.ICHIE = {
                          "stars":  4.6,
                          "stock":  27,
                          "category":  "model-kit",
-                         "img":  "assets/images/products/arcanadea-xenoalma-volcalion-kotobukiya-as009/1.jpg"
+                         "img":  "assets/images/products/model-kit/arcanadea-xenoalma-volcalion-kotobukiya-as009/1.jpg"
                      },
                      {
                          "slug":  "arknights-alloy-figure-friston-3-kotobukiya-gn194",
@@ -206,7 +206,7 @@ window.ICHIE = {
                          "stars":  4.8,
                          "stock":  29,
                          "category":  "figure",
-                         "img":  "assets/images/products/arknights-alloy-figure-friston-3-kotobukiya-gn194/1.jpg"
+                         "img":  "assets/images/products/figure/arknights-alloy-figure-friston-3-kotobukiya-gn194/1.jpg"
                      },
                      {
                          "slug":  "blockcross-bcg-009-wing-gundam-zero",
@@ -216,7 +216,7 @@ window.ICHIE = {
                          "stars":  4.9,
                          "stock":  15,
                          "category":  "gundam",
-                         "img":  "assets/images/products/blockcross-bcg-009-wing-gundam-zero/1.jpg"
+                         "img":  "assets/images/products/gundam/blockcross-bcg-009-wing-gundam-zero/1.jpg"
                      },
                      {
                          "slug":  "blockcross-bcg-010-gundam-epyon",
@@ -226,7 +226,7 @@ window.ICHIE = {
                          "stars":  4.6,
                          "stock":  7,
                          "category":  "gundam",
-                         "img":  "assets/images/products/blockcross-bcg-010-gundam-epyon/1.jpg"
+                         "img":  "assets/images/products/gundam/blockcross-bcg-010-gundam-epyon/1.jpg"
                      },
                      {
                          "slug":  "blockcross-bcg-011-red-gundam",
@@ -236,7 +236,7 @@ window.ICHIE = {
                          "stars":  4.5,
                          "stock":  16,
                          "category":  "gundam",
-                         "img":  "assets/images/products/blockcross-bcg-011-red-gundam/1.jpg"
+                         "img":  "assets/images/products/gundam/blockcross-bcg-011-red-gundam/1.jpg"
                      },
                      {
                          "slug":  "blockcross-bcg-012-sinanju",
@@ -246,7 +246,7 @@ window.ICHIE = {
                          "stars":  4.7,
                          "stock":  8,
                          "category":  "gundam",
-                         "img":  "assets/images/products/blockcross-bcg-012-sinanju/1.jpg"
+                         "img":  "assets/images/products/gundam/blockcross-bcg-012-sinanju/1.jpg"
                      },
                      {
                          "slug":  "blue-eyes-white-dragon-yugioh-oshi-works-kotobukiya-gp001",
@@ -256,7 +256,7 @@ window.ICHIE = {
                          "stars":  4.7,
                          "stock":  28,
                          "category":  "figure",
-                         "img":  "assets/images/products/blue-eyes-white-dragon-yugioh-oshi-works-kotobukiya-gp001/1.jpg"
+                         "img":  "assets/images/products/figure/blue-eyes-white-dragon-yugioh-oshi-works-kotobukiya-gp001/1.jpg"
                      },
                      {
                          "slug":  "bubble-head-nurse-silent-hill-oshi-works-kotobukiya-gp013",
@@ -266,7 +266,7 @@ window.ICHIE = {
                          "stars":  4.5,
                          "stock":  26,
                          "category":  "figure",
-                         "img":  "assets/images/products/bubble-head-nurse-silent-hill-oshi-works-kotobukiya-gp013/1.jpg"
+                         "img":  "assets/images/products/figure/bubble-head-nurse-silent-hill-oshi-works-kotobukiya-gp013/1.jpg"
                      },
                      {
                          "slug":  "diorama-cua-hang-7-eleven-scj426",
@@ -276,7 +276,7 @@ window.ICHIE = {
                          "stars":  4.8,
                          "stock":  29,
                          "category":  "figure",
-                         "img":  "assets/images/products/diorama-cua-hang-7-eleven-scj426/1.jpg"
+                         "img":  "assets/images/products/figure/diorama-cua-hang-7-eleven-scj426/1.jpg"
                      },
                      {
                          "slug":  "durga-i-cat-armor-calico-kotobukiya-fg187",
@@ -286,7 +286,7 @@ window.ICHIE = {
                          "stars":  4.5,
                          "stock":  6,
                          "category":  "model-kit",
-                         "img":  "assets/images/products/durga-i-cat-armor-calico-kotobukiya-fg187/1.jpg"
+                         "img":  "assets/images/products/model-kit/durga-i-cat-armor-calico-kotobukiya-fg187/1.jpg"
                      },
                      {
                          "slug":  "dx-sengoku-driver-kamen-rider-gaim-baron",
@@ -296,7 +296,7 @@ window.ICHIE = {
                          "stars":  4.5,
                          "stock":  11,
                          "category":  "tokusatsu",
-                         "img":  "assets/images/products/dx-sengoku-driver-kamen-rider-gaim-baron/1.jpg"
+                         "img":  "assets/images/products/tokusatsu/dx-sengoku-driver-kamen-rider-gaim-baron/1.jpg"
                      },
                      {
                          "slug":  "dx-zeztz-driver-inazuma-blaster-special",
@@ -306,7 +306,7 @@ window.ICHIE = {
                          "stars":  4.6,
                          "stock":  27,
                          "category":  "tokusatsu",
-                         "img":  "assets/images/products/dx-zeztz-driver-inazuma-blaster-special/1.jpg"
+                         "img":  "assets/images/products/tokusatsu/dx-zeztz-driver-inazuma-blaster-special/1.jpg"
                      },
                      {
                          "slug":  "evangelion-eva-00-prototype-tv-kotobukiya-kp449x",
@@ -316,7 +316,7 @@ window.ICHIE = {
                          "stars":  4.7,
                          "stock":  23,
                          "category":  "model-kit",
-                         "img":  "assets/images/products/evangelion-eva-00-prototype-tv-kotobukiya-kp449x/1.jpg"
+                         "img":  "assets/images/products/model-kit/evangelion-eva-00-prototype-tv-kotobukiya-kp449x/1.jpg"
                      },
                      {
                          "slug":  "evangelion-test-01-godzilla-kotobukiya-kp424r",
@@ -326,7 +326,7 @@ window.ICHIE = {
                          "stars":  4.9,
                          "stock":  20,
                          "category":  "model-kit",
-                         "img":  "assets/images/products/evangelion-test-01-godzilla-kotobukiya-kp424r/1.jpg"
+                         "img":  "assets/images/products/model-kit/evangelion-test-01-godzilla-kotobukiya-kp424r/1.jpg"
                      },
                      {
                          "slug":  "frame-arms-girl-kagutsuchi-otsu-fencer-kotobukiya-fg169",
@@ -336,7 +336,7 @@ window.ICHIE = {
                          "stars":  4.9,
                          "stock":  30,
                          "category":  "model-kit",
-                         "img":  "assets/images/products/frame-arms-girl-kagutsuchi-otsu-fencer-kotobukiya-fg169/1.jpg"
+                         "img":  "assets/images/products/model-kit/frame-arms-girl-kagutsuchi-otsu-fencer-kotobukiya-fg169/1.jpg"
                      },
                      {
                          "slug":  "frame-music-girl-snow-miku-kotobukiya-fg105",
@@ -346,7 +346,7 @@ window.ICHIE = {
                          "stars":  4.7,
                          "stock":  8,
                          "category":  "model-kit",
-                         "img":  "assets/images/products/frame-music-girl-snow-miku-kotobukiya-fg105/1.jpg"
+                         "img":  "assets/images/products/model-kit/frame-music-girl-snow-miku-kotobukiya-fg105/1.jpg"
                      },
                      {
                          "slug":  "ghost-coffins-commander-kotobukiya-kp826",
@@ -356,7 +356,7 @@ window.ICHIE = {
                          "stars":  4.9,
                          "stock":  10,
                          "category":  "model-kit",
-                         "img":  "assets/images/products/ghost-coffins-commander-kotobukiya-kp826/1.jpg"
+                         "img":  "assets/images/products/model-kit/ghost-coffins-commander-kotobukiya-kp826/1.jpg"
                      },
                      {
                          "slug":  "grande-scale-bellabot-pudu-kotobukiya-kp828",
@@ -366,7 +366,7 @@ window.ICHIE = {
                          "stars":  4.7,
                          "stock":  8,
                          "category":  "model-kit",
-                         "img":  "assets/images/products/grande-scale-bellabot-pudu-kotobukiya-kp828/1.jpg"
+                         "img":  "assets/images/products/model-kit/grande-scale-bellabot-pudu-kotobukiya-kp828/1.jpg"
                      },
                      {
                          "slug":  "gundam-head-collection-vol-1-blind-box",
@@ -376,7 +376,7 @@ window.ICHIE = {
                          "stars":  4.8,
                          "stock":  9,
                          "category":  "gundam",
-                         "img":  "assets/images/products/gundam-head-collection-vol-1-blind-box/1.jpg"
+                         "img":  "assets/images/products/gundam/gundam-head-collection-vol-1-blind-box/1.jpg"
                      },
                      {
                          "slug":  "hexa-gear-bulkarm-lambda-osteon-kotobukiya-hg168",
@@ -386,7 +386,7 @@ window.ICHIE = {
                          "stars":  4.8,
                          "stock":  29,
                          "category":  "model-kit",
-                         "img":  "assets/images/products/hexa-gear-bulkarm-lambda-osteon-kotobukiya-hg168/1.jpg"
+                         "img":  "assets/images/products/model-kit/hexa-gear-bulkarm-lambda-osteon-kotobukiya-hg168/1.jpg"
                      },
                      {
                          "slug":  "iris-mega-man-x4-kotobukiya-kp760",
@@ -396,7 +396,7 @@ window.ICHIE = {
                          "stars":  4.6,
                          "stock":  17,
                          "category":  "model-kit",
-                         "img":  "assets/images/products/iris-mega-man-x4-kotobukiya-kp760/1.jpg"
+                         "img":  "assets/images/products/model-kit/iris-mega-man-x4-kotobukiya-kp760/1.jpg"
                      },
                      {
                          "slug":  "kamen-rider-ex-aid-maximum-zombie-gashat",
@@ -406,7 +406,7 @@ window.ICHIE = {
                          "stars":  4.5,
                          "stock":  21,
                          "category":  "tokusatsu",
-                         "img":  "assets/images/products/kamen-rider-ex-aid-maximum-zombie-gashat/1.jpg"
+                         "img":  "assets/images/products/tokusatsu/kamen-rider-ex-aid-maximum-zombie-gashat/1.jpg"
                      },
                      {
                          "slug":  "kamen-rider-gavv-dx-frappeis-gochizo",
@@ -416,7 +416,7 @@ window.ICHIE = {
                          "stars":  4.8,
                          "stock":  24,
                          "category":  "tokusatsu",
-                         "img":  "assets/images/products/kamen-rider-gavv-dx-frappeis-gochizo/1.jpg"
+                         "img":  "assets/images/products/tokusatsu/kamen-rider-gavv-dx-frappeis-gochizo/1.jpg"
                      },
                      {
                          "slug":  "kamen-rider-zeztz-belt-nox-driver-shadow-capsem",
@@ -426,7 +426,7 @@ window.ICHIE = {
                          "stars":  4.6,
                          "stock":  17,
                          "category":  "tokusatsu",
-                         "img":  "assets/images/products/kamen-rider-zeztz-belt-nox-driver-shadow-capsem/1.jpg"
+                         "img":  "assets/images/products/tokusatsu/kamen-rider-zeztz-belt-nox-driver-shadow-capsem/1.jpg"
                      },
                      {
                          "slug":  "marvel-iron-man-mk23-zdtoys-zc40",
@@ -436,7 +436,7 @@ window.ICHIE = {
                          "stars":  4.9,
                          "stock":  20,
                          "category":  "figure",
-                         "img":  "assets/images/products/marvel-iron-man-mk23-zdtoys-zc40/1.jpg"
+                         "img":  "assets/images/products/figure/marvel-iron-man-mk23-zdtoys-zc40/1.jpg"
                      },
                      {
                          "slug":  "marvel-iron-man-mk9-zdtoys-zc39",
@@ -446,7 +446,7 @@ window.ICHIE = {
                          "stars":  4.5,
                          "stock":  26,
                          "category":  "figure",
-                         "img":  "assets/images/products/marvel-iron-man-mk9-zdtoys-zc39/1.jpg"
+                         "img":  "assets/images/products/figure/marvel-iron-man-mk9-zdtoys-zc39/1.jpg"
                      },
                      {
                          "slug":  "megalomaria-emulator-kotobukiya-cx034",
@@ -456,7 +456,7 @@ window.ICHIE = {
                          "stars":  4.5,
                          "stock":  21,
                          "category":  "model-kit",
-                         "img":  "assets/images/products/megalomaria-emulator-kotobukiya-cx034/1.jpg"
+                         "img":  "assets/images/products/model-kit/megalomaria-emulator-kotobukiya-cx034/1.jpg"
                      },
                      {
                          "slug":  "megami-device-puni-mofu-kin-xiao-kotobukiya-kp851",
@@ -466,7 +466,7 @@ window.ICHIE = {
                          "stars":  4.6,
                          "stock":  27,
                          "category":  "model-kit",
-                         "img":  "assets/images/products/megami-device-puni-mofu-kin-xiao-kotobukiya-kp851/1.jpg"
+                         "img":  "assets/images/products/model-kit/megami-device-puni-mofu-kin-xiao-kotobukiya-kp851/1.jpg"
                      },
                      {
                          "slug":  "msg-unit-62-plasma-arms-kotobukiya-mh62",
@@ -476,7 +476,7 @@ window.ICHIE = {
                          "stars":  4.7,
                          "stock":  23,
                          "category":  "accessory",
-                         "img":  "assets/images/products/msg-unit-62-plasma-arms-kotobukiya-mh62/1.jpg"
+                         "img":  "assets/images/products/accessory/msg-unit-62-plasma-arms-kotobukiya-mh62/1.jpg"
                      },
                      {
                          "slug":  "msg-virtuous-11-pole-weapon-flamerite-ge011",
@@ -486,7 +486,7 @@ window.ICHIE = {
                          "stars":  4.5,
                          "stock":  21,
                          "category":  "accessory",
-                         "img":  "assets/images/products/msg-virtuous-11-pole-weapon-flamerite-ge011/1.jpg"
+                         "img":  "assets/images/products/accessory/msg-virtuous-11-pole-weapon-flamerite-ge011/1.jpg"
                      },
                      {
                          "slug":  "pokemon-30th-anni-moncolle-singing-pikachu",
@@ -496,7 +496,7 @@ window.ICHIE = {
                          "stars":  4.7,
                          "stock":  28,
                          "category":  "figure",
-                         "img":  "assets/images/products/pokemon-30th-anni-moncolle-singing-pikachu/1.jpg"
+                         "img":  "assets/images/products/figure/pokemon-30th-anni-moncolle-singing-pikachu/1.jpg"
                      },
                      {
                          "slug":  "pokemon-30th-anni-moncolle-toxtricity-set",
@@ -506,7 +506,7 @@ window.ICHIE = {
                          "stars":  4.6,
                          "stock":  27,
                          "category":  "figure",
-                         "img":  "assets/images/products/pokemon-30th-anni-moncolle-toxtricity-set/1.jpg"
+                         "img":  "assets/images/products/figure/pokemon-30th-anni-moncolle-toxtricity-set/1.jpg"
                      },
                      {
                          "slug":  "premium-bandai-kamen-rider-build-killbuspider",
@@ -516,7 +516,7 @@ window.ICHIE = {
                          "stars":  4.9,
                          "stock":  20,
                          "category":  "tokusatsu",
-                         "img":  "assets/images/products/premium-bandai-kamen-rider-build-killbuspider/1.jpg"
+                         "img":  "assets/images/products/tokusatsu/premium-bandai-kamen-rider-build-killbuspider/1.jpg"
                      },
                      {
                          "slug":  "puni-mofu-racing-mao-honda-z50j-1-monkey-kp878",
@@ -526,7 +526,7 @@ window.ICHIE = {
                          "stars":  4.6,
                          "stock":  22,
                          "category":  "model-kit",
-                         "img":  "assets/images/products/puni-mofu-racing-mao-honda-z50j-1-monkey-kp878/1.jpg"
+                         "img":  "assets/images/products/model-kit/puni-mofu-racing-mao-honda-z50j-1-monkey-kp878/1.jpg"
                      },
                      {
                          "slug":  "sousai-little-devil-twin-tails-kotobukiya-jk068",
@@ -536,7 +536,7 @@ window.ICHIE = {
                          "stars":  4.6,
                          "stock":  12,
                          "category":  "model-kit",
-                         "img":  "assets/images/products/sousai-little-devil-twin-tails-kotobukiya-jk068/1.jpg"
+                         "img":  "assets/images/products/model-kit/sousai-little-devil-twin-tails-kotobukiya-jk068/1.jpg"
                      },
                      {
                          "slug":  "sousai-yue-kisaragi-diva-kotobukiya-jk039",
@@ -546,7 +546,7 @@ window.ICHIE = {
                          "stars":  4.9,
                          "stock":  15,
                          "category":  "model-kit",
-                         "img":  "assets/images/products/sousai-yue-kisaragi-diva-kotobukiya-jk039/1.jpg"
+                         "img":  "assets/images/products/model-kit/sousai-yue-kisaragi-diva-kotobukiya-jk039/1.jpg"
                      },
                      {
                          "slug":  "super-bdaman-guts-early-tspark",
@@ -556,7 +556,7 @@ window.ICHIE = {
                          "stars":  4.8,
                          "stock":  29,
                          "category":  "figure",
-                         "img":  "assets/images/products/super-bdaman-guts-early-tspark/1.jpg"
+                         "img":  "assets/images/products/figure/super-bdaman-guts-early-tspark/1.jpg"
                      },
                      {
                          "slug":  "tomica-premium-racing-good-smile-hatsune-miku-amg-2025",
@@ -566,7 +566,7 @@ window.ICHIE = {
                          "stars":  4.9,
                          "stock":  25,
                          "category":  "figure",
-                         "img":  "assets/images/products/tomica-premium-racing-good-smile-hatsune-miku-amg-2025/1.jpg"
+                         "img":  "assets/images/products/figure/tomica-premium-racing-good-smile-hatsune-miku-amg-2025/1.jpg"
                      }
                  ]
 };
