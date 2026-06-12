@@ -130,7 +130,7 @@ This design system utilizes **Nunito Sans** for all roles. The rounded terminals
 - **Headlines:** Use Bold (700) or ExtraBold (800) weights for all titles. Prices should always be rendered in Bold to ensure clarity.
 - **Body:** Use Regular (400) for product descriptions. Maintain generous line height (1.5x) to improve readability of technical Gunpla specs.
 - **Labels:** Use SemiBold or Bold for UI elements like buttons, badges, and category chips.
-- **Language Handling:** Ensure Japanese character sets (for product names like "????") are rendered with a complementary rounded gothic font when mixed with Vietnamese text.
+- **Language Handling:** Ensure Japanese character sets (for product names like "機動戦士ガンダム") are rendered with a complementary rounded gothic font when mixed with Vietnamese text.
 
 ## Layout & Spacing
 
