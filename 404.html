@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Không tìm thấy trang - ichiE Shop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="assets/vendor/aos/aos.css">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+</head>
+<body>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <!-- Brand bar -->
+  <header class="brand-bar error-brand-bar">
+    <div class="brand-bar__inner">
+      <div class="brand-bar__left">
+        <button class="icon-btn brand-bar__burger" id="railToggle" aria-label="Mở menu"><i class="fa-solid fa-bars"></i></button>
+        <a href="index.html" class="error-brand-bar__mark"><img src="assets/images/logo/ichie-logo.jpg" alt="ichiE Shop"></a>
+        <a href="index.html" class="brand-bar__logo error-brand-bar__text">ichiE Shop</a>
+      </div>
+      <nav class="brand-links" aria-label="Thương hiệu">
+        <a href="products.html?brand=bandai">Bandai</a>
+        <a href="products.html?brand=good-smile">Good Smile</a>
+        <a href="products.html?brand=kotobukiya">Kotobukiya</a>
+        <a href="products.html?brand=megahouse">Megahouse</a>
+        <a href="products.html?brand=tamashii">Tamashii Nations</a>
+        <a href="products.html?brand=banpresto">Banpresto</a>
+        <a href="products.html?brand=max-factory">Max Factory</a>
+      </nav>
+      <div class="brand-bar__actions">
+        <button class="icon-btn" aria-label="Tìm kiếm"><i class="fa-solid fa-magnifying-glass"></i></button>
+        <a class="icon-btn" href="profile.html" aria-label="Tài khoản"><i class="fa-regular fa-user"></i></a>
+        <button class="icon-btn" id="openCart" aria-label="Giỏ hàng"><i class="fa-solid fa-cart-shopping"></i><span class="icon-btn__badge" id="cartBadge">0</span></button>
+      </div>
+    </div>
+  </header>
+  <div class="rail-backdrop" id="railBackdrop"></div>
+
+  <div class="layout error-shell">
+    <!-- Nav rail -->
+    <aside class="nav-rail error-rail" id="navRail">
+      <a href="index.html" class="rail-link"><i class="fa-solid fa-house"></i> Trang chủ</a>
+      <a href="products.html" class="rail-link"><i class="fa-regular fa-clock"></i> Hàng mới về</a>
+      <a href="products.html" class="rail-link"><i class="fa-solid fa-tag"></i> Khuyến mãi</a>
+      <a href="products.html" class="rail-link rail-link--preorder">Pre-order</a>
+
+      <div class="rail-section-title">BEST SELLER</div>
+      <div class="error-best-list">
+        <a href="detail.html"><i class="fa-regular fa-star"></i> MG Barbatos</a>
+        <a href="detail.html"><i class="fa-regular fa-star"></i> RG Hi-Nu</a>
+      </div>
+
+      <div class="error-rail__collector">
+        <strong>ichiE Collector</strong>
+        <span>Hobby Portal Vietnam</span>
+        <a href="cart.html" class="btn btn--primary btn--block">Xem giỏ hàng</a>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main error-page">
+      <span class="error-page__scanline" aria-hidden="true"></span>
+      <!-- #region ERROR-404-CONTENT -->
+      <section class="error-content" aria-label="Trang không tìm thấy">
+        <div class="error-copy">
+          <p class="error-code error-page__code error-glitch" data-text="404">404</p>
+          <div class="error-page__divider" aria-hidden="true"></div>
+          <h1 class="error-page__title">Lạc mất trang này rồi!</h1>
+          <p class="error-page__desc">Quay lại và tiếp tục săn mô hình nào, đồng chí otaku! Hình như có kẻ nào đó đã đánh cắp đường dẫn này đi rồi.</p>
+          <div class="error-actions">
+            <a class="btn btn--primary error-btn error-btn--primary" href="index.html"><i class="fa-solid fa-house"></i> Về trang chủ</a>
+            <button class="btn btn--outline error-btn error-btn--ghost" type="button" onclick="history.back()"><i class="fa-solid fa-arrow-left"></i> Quay lại</button>
+          </div>
+          <div class="error-links" aria-label="Gợi ý điều hướng">
+            <a href="products.html"><span><i class="fa-solid fa-car-side"></i></span>Mô hình</a>
+            <a href="about.html"><span><i class="fa-regular fa-image"></i></span>Trưng bày</a>
+            <a href="contact.html"><span><i class="fa-solid fa-headphones"></i></span>Hỗ trợ</a>
+          </div>
+        </div>
+
+        <div class="error-art" aria-label="Minh họa trang lỗi">
+          <div class="error-art__frame">
+            <span class="error-art__scan" aria-hidden="true"></span>
+            <span class="error-art__badge">Target Lost!</span>
+            <img src="assets/images/products/gundam/blockcross-bcg-009-wing-gundam-zero/1.jpg" alt="Mô hình Gundam trong vùng lỗi 404">
+            <div class="error-art__toast"><i class="fa-solid fa-triangle-exclamation"></i> Sector 404 Found</div>
+          </div>
+        </div>
+      </section>
+      <!-- #endregion -->
+    </main>
+  </div>
+
+  <!-- Cart drawer -->
+  <div class="drawer-backdrop" id="cartBackdrop"></div>
+  <aside class="cart-drawer" id="cartDrawer" aria-label="Giỏ hàng">
+    <div class="cart-drawer__head">
+      <h3>GIỎ HÀNG <span class="cart-drawer__count" id="cartCount">0</span></h3>
+      <button class="cart-drawer__close" id="cartClose" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="cart-drawer__ship">
+      <p id="cartShipMsg"><i class="fa-solid fa-truck-fast"></i> Mua thêm để được freeship</p>
+      <div class="cart-progress"><span id="cartProgress"></span></div>
+    </div>
+    <div class="cart-drawer__items" id="cartItems"></div>
+    <div class="cart-drawer__foot">
+      <div class="cart-drawer__total"><span>Tổng</span><strong id="cartTotal">0đ</strong></div>
+      <p class="cart-drawer__note">Đã bao gồm thuế. Phí ship tính khi thanh toán.</p>
+      <div class="cart-drawer__actions">
+        <a href="cart.html" class="btn btn--outline btn--block">Xem giỏ hàng</a>
+        <a href="checkout.html" class="btn btn--primary btn--block"><i class="fa-solid fa-lock"></i> Thanh toán</a>
+      </div>
+    </div>
+  </aside>
+
+  <script src="assets/js/data/products.js"></script>
+  <script src="assets/vendor/aos/aos.js"></script>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

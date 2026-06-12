@@ -678,6 +678,320 @@
   }
   /* #endregion */
 
+  /* #region PRODUCTS-PAGE */
+  const PRODUCT_PAGE_SIZE = 6;
+  let productPageState = {
+    category: 'all',
+    grade: 'all',
+    scale: 'all',
+    price: 'all',
+    sort: 'newest',
+    page: 1
+  };
+
+  // Hàm lấy nhãn danh mục sản phẩm
+  // Công dụng: Chuyển mã danh mục trong data thành tiếng Việt hiển thị trên giao diện
+  function getProductCategoryLabel(category) {
+    const labels = {
+      gundam: 'Gunpla',
+      'model-kit': 'Model kit',
+      figure: 'Figure',
+      tokusatsu: 'Tokusatsu',
+      accessory: 'Phụ kiện'
+    };
+    return labels[category] || 'Sưu tầm';
+  }
+
+  // Hàm đoán grade sản phẩm
+  // Công dụng: Suy luận grade từ tên và danh mục để phục vụ bộ lọc sản phẩm
+  function getProductGrade(product) {
+    const name = (product.name || '').toLowerCase();
+    if (/\bmg\b/.test(name)) return 'mg';
+    if (/\brg\b/.test(name)) return 'rg';
+    if (/\bhg\b/.test(name)) return 'hg';
+    if (/\bdx\b/.test(name)) return 'dx';
+    if (product.category === 'figure') return 'figure';
+    if (product.category === 'model-kit') return 'model-kit';
+    return product.category || 'model-kit';
+  }
+
+  // Hàm đoán tỉ lệ sản phẩm
+  // Công dụng: Lấy tỉ lệ từ tên sản phẩm, nếu không có thì trả về Non-scale
+  function getProductScale(product) {
+    const name = product.name || '';
+    const scale = name.match(/1\/(?:64|100|144)/);
+    return scale ? scale[0] : 'non-scale';
+  }
+
+  // Hàm lấy nhãn badge sản phẩm
+  // Công dụng: Tạo nhãn Mới, Pre-order hoặc giảm giá cho card catalog
+  function getCatalogBadge(product, index) {
+    const name = (product.name || '').toLowerCase();
+    if (name.includes('pre-order') || name.includes('preorder') || name.includes('dx')) {
+      return '<span class="card__badge badge badge--preorder">Pre-order</span>';
+    }
+    if (isCatalogSale(product, index)) {
+      return '<span class="card__badge badge badge--sale">-15%</span>';
+    }
+    if (index % 4 === 0) {
+      return '<span class="card__badge badge badge--new">Mới</span>';
+    }
+    return '';
+  }
+
+  // Hàm kiểm tra sản phẩm đang giảm giá
+  // Công dụng: Giữ badge sale và giá cũ đồng bộ với nhau trên card sản phẩm
+  function isCatalogSale(product, index) {
+    return product.price >= 1800000 && index % 3 === 0;
+  }
+
+  // Hàm kiểm tra khoảng giá
+  // Công dụng: So sánh giá sản phẩm với lựa chọn trong bộ lọc
+  function matchProductPrice(product, priceRange) {
+    if (priceRange === 'under-500') return product.price < 500000;
+    if (priceRange === '500-1500') return product.price >= 500000 && product.price <= 1500000;
+    if (priceRange === 'over-1500') return product.price > 1500000;
+    return true;
+  }
+
+  // Hàm lọc và sắp xếp sản phẩm
+  // Công dụng: Gom các điều kiện hiện tại rồi trả về danh sách đúng với bộ lọc
+  function getFilteredProducts() {
+    const products = (D.products || []).filter((product) => {
+      const categoryOk = productPageState.category === 'all' || product.category === productPageState.category;
+      const gradeOk = productPageState.grade === 'all' || getProductGrade(product) === productPageState.grade;
+      const scaleOk = productPageState.scale === 'all' || getProductScale(product) === productPageState.scale;
+      const priceOk = matchProductPrice(product, productPageState.price);
+      return categoryOk && gradeOk && scaleOk && priceOk;
+    });
+
+    if (productPageState.sort === 'price-asc') return products.sort((a, b) => a.price - b.price);
+    if (productPageState.sort === 'price-desc') return products.sort((a, b) => b.price - a.price);
+    if (productPageState.sort === 'rating') return products.sort((a, b) => b.stars - a.stars);
+    return products;
+  }
+
+  // Hàm tạo HTML card sản phẩm
+  // Công dụng: Render ảnh, thương hiệu, tên, nhãn, đánh giá, giá và nút thêm giỏ hàng
+  function productCardTemplate(product, index) {
+    const oldPrice = isCatalogSale(product, index) ? `<span class="card__old">${vnd(Math.round(product.price * 1.15))}</span>` : '';
+    return `
+      <article class="card catalog-card">
+        <a class="catalog-card__link" href="detail.html">
+          <div class="card__media">
+            ${getCatalogBadge(product, index)}
+            <img src="${product.img}" alt="${product.name}">
+          </div>
+        </a>
+        <div class="card__body">
+          <span class="card__brand">${product.brand}</span>
+          <h3 class="card__name">${product.name}</h3>
+          <div class="catalog-card__meta">
+            <span>${getProductCategoryLabel(product.category)} · ${getProductScale(product)}</span>
+            <span>${product.stock > 0 ? 'Còn hàng' : 'Tạm hết'}</span>
+          </div>
+          <div class="card__rating">${stars()} <span>${product.stars.toFixed(1)}</span></div>
+          <div class="card__price-row">
+            <div class="card__prices">
+              ${oldPrice}
+              <span class="card__price">${vnd(product.price)}</span>
+            </div>
+            <button class="card__add card__add--circle js-add" type="button" aria-label="Thêm vào giỏ"><i class="fa-solid fa-cart-plus"></i></button>
+          </div>
+        </div>
+      </article>`;
+  }
+
+  // Hàm render phân trang sản phẩm
+  // Công dụng: Hiển thị nút lùi, số trang và nút tiến theo tổng sản phẩm đã lọc
+  function renderProductPagination(totalPages) {
+    const box = $('#productPagination'); if (!box) return;
+    if (totalPages <= 1) {
+      box.innerHTML = '';
+      return;
+    }
+
+    const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
+    box.innerHTML = `
+      <button type="button" data-page="${productPageState.page - 1}" ${productPageState.page === 1 ? 'disabled' : ''} aria-label="Trang trước"><i class="fa-solid fa-chevron-left"></i></button>
+      ${pages.map((page) => `<button type="button" class="${page === productPageState.page ? 'is-active' : ''}" data-page="${page}">${page}</button>`).join('')}
+      <button type="button" data-page="${productPageState.page + 1}" ${productPageState.page === totalPages ? 'disabled' : ''}>Tiếp</button>`;
+  }
+
+  // Hàm render trang sản phẩm
+  // Công dụng: Vẽ danh sách card, số lượng kết quả và phân trang sau mỗi lần lọc
+  function renderProductsPage() {
+    const grid = $('#productGrid'); if (!grid) return;
+    const products = getFilteredProducts();
+    const totalPages = Math.max(Math.ceil(products.length / PRODUCT_PAGE_SIZE), 1);
+    productPageState.page = Math.min(productPageState.page, totalPages);
+    const start = (productPageState.page - 1) * PRODUCT_PAGE_SIZE;
+    const visible = products.slice(start, start + PRODUCT_PAGE_SIZE);
+
+    grid.innerHTML = visible.length
+      ? visible.map((product, index) => productCardTemplate(product, start + index)).join('')
+      : '<div class="products-empty"><i class="fa-solid fa-box-open"></i>Chưa tìm thấy sản phẩm phù hợp với bộ lọc.</div>';
+
+    const count = $('#productResultCount');
+    if (count) count.textContent = `Hiển thị ${products.length} sản phẩm`;
+    renderProductPagination(totalPages);
+  }
+
+  // Hàm khởi tạo trang sản phẩm
+  // Công dụng: Gắn sự kiện cho tab danh mục, bộ lọc, sắp xếp và nút phân trang
+  function initProductsPage() {
+    if (!$('#productGrid')) return;
+    const tabs = $('#productCategoryTabs');
+    tabs?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-category]'); if (!btn) return;
+      $$('button[data-category]', tabs).forEach((item) => item.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      productPageState.category = btn.dataset.category || 'all';
+      productPageState.page = 1;
+      renderProductsPage();
+    });
+
+    $('#productGrade')?.addEventListener('change', (e) => {
+      productPageState.grade = e.target.value;
+      productPageState.page = 1;
+      renderProductsPage();
+    });
+    $('#productScale')?.addEventListener('change', (e) => {
+      productPageState.scale = e.target.value;
+      productPageState.page = 1;
+      renderProductsPage();
+    });
+    $('#productPrice')?.addEventListener('change', (e) => {
+      productPageState.price = e.target.value;
+      productPageState.page = 1;
+      renderProductsPage();
+    });
+    $('#productSort')?.addEventListener('change', (e) => {
+      productPageState.sort = e.target.value;
+      productPageState.page = 1;
+      renderProductsPage();
+    });
+    $('#productPagination')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-page]'); if (!btn || btn.disabled) return;
+      productPageState.page = +btn.dataset.page || 1;
+      renderProductsPage();
+      $('#productGrid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    renderProductsPage();
+  }
+  /* #endregion */
+
+  /* #region SHOWCASE-PAGE */
+  // Hàm khởi tạo form showcase liên hệ
+  // Công dụng: Hiển thị phản hồi xác nhận khi khách gửi tin nhắn ở trang showcase
+  function initShowcaseForm() {
+    const form = $('#showcaseForm');
+    if (!form) return;
+
+    const message = document.createElement('p');
+    message.className = 'showcase-form__message';
+    message.setAttribute('role', 'status');
+    form.appendChild(message);
+
+    form.addEventListener('submit', () => {
+      message.textContent = 'ichiE đã nhận tin nhắn. Tụi mình sẽ liên hệ lại trong thời gian sớm nhất.';
+    });
+  }
+  /* #endregion */
+
+  /* #region AUTH-PAGE */
+  // Hàm chuyển trạng thái form tài khoản
+  // Công dụng: Hiển thị đăng nhập, đăng ký hoặc quên mật khẩu trong cùng một file auth.html
+  function setAuthView(view) {
+    const body = document.body;
+    const card = $('#authCard');
+    if (!card || !['login', 'register', 'forgot'].includes(view)) return;
+
+    body.dataset.authView = view;
+    $$('.auth-view', card).forEach((form) => form.classList.toggle('is-active', form.dataset.view === view));
+    $$('.auth-tabs [data-auth-target]', card).forEach((btn) => btn.classList.toggle('is-active', btn.dataset.authTarget === view));
+    $$('.auth-overlay [data-auth-target]', card).forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.authTarget === view)));
+    try { history.replaceState(null, '', '#' + view); } catch (err) {}
+  }
+
+  // Hàm hiển thị thông báo auth
+  // Công dụng: Tạo hoặc cập nhật dòng phản hồi sau khi khách thao tác với form tài khoản
+  function setAuthMessage(form, type, text) {
+    if (!form) return;
+    let message = form.querySelector('.auth-message');
+    if (!message) {
+      message = document.createElement('div');
+      form.insertBefore(message, form.querySelector('.auth-submit'));
+    }
+    message.className = `auth-message auth-message--${type}`;
+    message.textContent = text;
+  }
+
+  // Hàm bật tắt mật khẩu auth
+  // Công dụng: Đổi input password sang text và cập nhật icon con mắt
+  function initAuthPasswordToggle() {
+    $$('.toggle-auth-password').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const field = btn.closest('.auth-field');
+        const input = field?.querySelector('input');
+        const icon = btn.querySelector('i');
+        if (!input || !icon) return;
+        const showing = input.type === 'text';
+        input.type = showing ? 'password' : 'text';
+        icon.className = showing ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash';
+        btn.setAttribute('aria-label', showing ? 'Hiện mật khẩu' : 'Ẩn mật khẩu');
+      });
+    });
+  }
+
+  // Hàm khởi tạo trang auth
+  // Công dụng: Gắn chuyển form, validate demo và giữ trải nghiệm mượt trong một trang
+  function initAuthPage() {
+    const card = $('#authCard');
+    if (!card) return;
+
+    const initial = (location.hash || '#login').replace('#', '');
+    setAuthView(['login', 'register', 'forgot'].includes(initial) ? initial : 'login');
+    initAuthPasswordToggle();
+
+    card.addEventListener('click', (e) => {
+      const target = e.target.closest('[data-auth-target]');
+      if (!target) return;
+      e.preventDefault();
+      setAuthView(target.dataset.authTarget || 'login');
+    });
+
+    $('#loginForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      setAuthMessage($('#loginForm'), 'ok', 'Đăng nhập demo thành công. Đang đưa bạn về ichiE Shop...');
+      window.setTimeout(() => { window.location.href = 'index.html'; }, 650);
+    });
+
+    $('#registerForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const password = $('#registerPassword')?.value || '';
+      const confirm = $('#registerPasswordConfirm')?.value || '';
+      const form = $('#registerForm');
+      if (password !== confirm) {
+        setAuthMessage(form, 'err', 'Mật khẩu xác nhận chưa khớp. Bạn kiểm tra lại giúp ichiE nhé.');
+        card.classList.remove('is-shaking');
+        void card.offsetWidth;
+        card.classList.add('is-shaking');
+        return;
+      }
+      setAuthMessage(form, 'ok', 'Tạo tài khoản thành công. Bạn có thể đăng nhập ngay.');
+      window.setTimeout(() => setAuthView('login'), 700);
+    });
+
+    $('#forgotForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = ($('#forgotEmail')?.value || '').trim();
+      setAuthMessage($('#forgotForm'), 'ok', `ichiE đã gửi liên kết đặt lại mật khẩu đến ${email || 'email của bạn'}.`);
+    });
+  }
+  /* #endregion */
+
   /* #region CONTACT-PAGE */
   // Hàm khởi tạo form liên hệ
   // Công dụng: Hiển thị phản hồi xác nhận khi khách gửi yêu cầu hỗ trợ
@@ -715,6 +1029,9 @@
     initCartPage();
     initCheckoutPage();
     initOrderHistoryTabs();
+    initProductsPage();
+    initShowcaseForm();
+    initAuthPage();
     initContactForm();
     initMotionEnhancements();
   });

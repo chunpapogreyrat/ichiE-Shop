@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tài khoản - ichiE Shop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+</head>
+<body class="auth-page" data-auth-view="login">
+  <div class="auth-bg" aria-hidden="true"></div>
+
+  <header class="auth-topbar">
+    <a href="index.html" class="auth-logo"><img src="assets/images/logo/ichie-logo.jpg" alt="ichiE Shop"></a>
+    <a href="index.html" class="auth-back"><i class="fa-solid fa-arrow-left"></i> Trở về trang chủ</a>
+  </header>
+
+  <!-- #region AUTH-PAGE -->
+  <main class="auth-shell auth-shell--slider">
+    <section class="auth-visual" aria-label="Không gian ichiE Collector">
+      <div class="auth-visual__image">
+        <img src="assets/images/banners/auth-community-background.png" alt="Không gian cộng đồng collector của ichiE Shop">
+      </div>
+      <div class="auth-visual__content">
+        <span class="auth-visual__eyebrow">ichiE Collector</span>
+        <h1>Mở kho mô hình của bạn</h1>
+        <p>Đăng nhập để theo dõi đơn hàng, lưu wishlist, nhận thông tin pre-order và ưu đãi dành riêng cho collector.</p>
+        <div class="auth-visual__stats">
+          <span><strong>2000+</strong>Sản phẩm</span>
+          <span><strong>100%</strong>Chính hãng</span>
+          <span><strong>24/7</strong>Hỗ trợ</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="auth-card" id="authCard" aria-label="Khu vực tài khoản">
+      <div class="auth-tabs" role="tablist" aria-label="Chọn tác vụ tài khoản">
+        <button type="button" class="is-active" data-auth-target="login">Đăng nhập</button>
+        <button type="button" data-auth-target="register">Đăng ký</button>
+        <button type="button" data-auth-target="forgot">Quên mật khẩu</button>
+      </div>
+
+      <div class="auth-views">
+        <form class="auth-view auth-view--login is-active" id="loginForm" data-view="login">
+          <span class="auth-view__badge"><i class="fa-solid fa-user-astronaut"></i> Collector Portal</span>
+          <h2>Đăng nhập</h2>
+          <p>Chào mừng bạn quay lại ichiE Shop.</p>
+
+          <div class="auth-socials">
+            <button type="button" aria-label="Đăng nhập bằng Google"><i class="fa-brands fa-google"></i></button>
+            <button type="button" aria-label="Đăng nhập bằng Facebook"><i class="fa-brands fa-facebook-f"></i></button>
+          </div>
+          <span class="auth-hint">hoặc dùng tài khoản của bạn</span>
+
+          <label class="auth-field">
+            <span>Email hoặc tài khoản</span>
+            <div>
+              <i class="fa-regular fa-envelope"></i>
+              <input type="text" id="loginEmail" placeholder="collector@ichie.vn" autocomplete="username" required>
+            </div>
+          </label>
+          <label class="auth-field">
+            <span>Mật khẩu</span>
+            <div>
+              <i class="fa-solid fa-lock"></i>
+              <input type="password" id="loginPassword" placeholder="Nhập mật khẩu" autocomplete="current-password" required>
+              <button class="auth-eye toggle-auth-password" type="button" aria-label="Hiện mật khẩu"><i class="fa-regular fa-eye"></i></button>
+            </div>
+          </label>
+
+          <div class="auth-row">
+            <label class="auth-check"><input type="checkbox"> Ghi nhớ tôi</label>
+            <button type="button" class="auth-link" data-auth-target="forgot">Quên mật khẩu?</button>
+          </div>
+          <button class="btn btn--primary auth-submit" type="submit">Đăng nhập</button>
+          <p class="auth-switch">Chưa có tài khoản? <button type="button" data-auth-target="register">Đăng ký ngay</button></p>
+        </form>
+
+        <form class="auth-view auth-view--register" id="registerForm" data-view="register">
+          <span class="auth-view__badge"><i class="fa-solid fa-gift"></i> Member Benefit</span>
+          <h2>Tạo tài khoản</h2>
+          <p>Tham gia cộng đồng collector và nhận ưu đãi riêng.</p>
+
+          <label class="auth-field">
+            <span>Họ và tên</span>
+            <div>
+              <i class="fa-regular fa-user"></i>
+              <input type="text" id="registerName" placeholder="Nguyễn Minh Đức" autocomplete="name" required>
+            </div>
+          </label>
+          <label class="auth-field">
+            <span>Email</span>
+            <div>
+              <i class="fa-regular fa-envelope"></i>
+              <input type="email" id="registerEmail" placeholder="collector@ichie.vn" autocomplete="email" required>
+            </div>
+          </label>
+          <label class="auth-field">
+            <span>Mật khẩu</span>
+            <div>
+              <i class="fa-solid fa-lock"></i>
+              <input type="password" id="registerPassword" placeholder="Tối thiểu 8 ký tự" autocomplete="new-password" required>
+              <button class="auth-eye toggle-auth-password" type="button" aria-label="Hiện mật khẩu"><i class="fa-regular fa-eye"></i></button>
+            </div>
+          </label>
+          <label class="auth-field">
+            <span>Xác nhận mật khẩu</span>
+            <div>
+              <i class="fa-solid fa-shield-halved"></i>
+              <input type="password" id="registerPasswordConfirm" placeholder="Nhập lại mật khẩu" autocomplete="new-password" required>
+              <button class="auth-eye toggle-auth-password" type="button" aria-label="Hiện mật khẩu"><i class="fa-regular fa-eye"></i></button>
+            </div>
+          </label>
+          <label class="auth-check auth-check--full"><input type="checkbox" required> Tôi đồng ý với điều khoản dịch vụ của ichiE Shop</label>
+          <button class="btn btn--primary auth-submit" type="submit">Tạo tài khoản</button>
+        </form>
+
+        <form class="auth-view auth-view--forgot" id="forgotForm" data-view="forgot">
+          <span class="auth-view__badge"><i class="fa-solid fa-key"></i> Khôi phục tài khoản</span>
+          <h2>Quên mật khẩu</h2>
+          <p>Nhập email đã đăng ký, ichiE sẽ gửi liên kết đặt lại mật khẩu cho bạn.</p>
+
+          <label class="auth-field">
+            <span>Email của bạn</span>
+            <div>
+              <i class="fa-regular fa-envelope"></i>
+              <input type="email" id="forgotEmail" placeholder="collector@ichie.vn" autocomplete="email" required>
+            </div>
+          </label>
+          <button class="btn btn--primary auth-submit" type="submit">Gửi link đặt lại</button>
+          <p class="auth-switch"><button type="button" data-auth-target="login"><i class="fa-solid fa-arrow-left"></i> Quay lại đăng nhập</button></p>
+        </form>
+      </div>
+
+      <div class="auth-overlay-box" aria-label="Chuyển chế độ tài khoản">
+        <div class="auth-overlay">
+          <div class="auth-overlay-panel auth-overlay-panel--left">
+            <span class="auth-overlay__badge">ichiE Member</span>
+            <h2>Chào mừng trở lại!</h2>
+            <p>Đăng nhập để kiểm tra đơn hàng, wishlist và ưu đãi riêng cho collector.</p>
+            <button class="auth-overlay__btn" type="button" data-auth-target="login">Đăng nhập</button>
+          </div>
+          <div class="auth-overlay-panel auth-overlay-panel--right">
+            <span class="auth-overlay__badge">Collector mới</span>
+            <h2>Bắt đầu bộ sưu tập</h2>
+            <p>Tạo tài khoản để theo dõi pre-order, tích điểm và lưu sản phẩm yêu thích.</p>
+            <button class="auth-overlay__btn" type="button" data-auth-target="register">Đăng ký ngay</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <!-- #endregion -->
+
+  <script src="assets/js/data/products.js"></script>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

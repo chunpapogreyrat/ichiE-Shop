@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Liên hệ với ichiE - ichiE Shop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="assets/vendor/aos/aos.css">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+</head>
+<body>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <!-- Brand bar -->
+  <header class="brand-bar">
+    <div class="brand-bar__inner">
+      <div class="brand-bar__left">
+        <button class="icon-btn brand-bar__burger" id="railToggle" aria-label="Mở menu"><i class="fa-solid fa-bars"></i></button>
+        <a href="index.html" class="brand-bar__logo"><img src="assets/images/logo/ichie-logo.jpg" alt="ichiE Shop"></a>
+      </div>
+      <nav class="brand-links" aria-label="Thương hiệu">
+        <a href="products.html?brand=bandai" class="is-active">Bandai</a>
+        <a href="products.html?brand=good-smile">Good Smile</a>
+        <a href="products.html?brand=kotobukiya">Kotobukiya</a>
+        <a href="products.html?brand=tamashii">Tamashii</a>
+        <a href="products.html?brand=max-factory">Max Factory</a>
+      </nav>
+      <div class="brand-bar__actions">
+        <button class="icon-btn" aria-label="Tìm kiếm"><i class="fa-solid fa-magnifying-glass"></i></button>
+        <a class="icon-btn" href="profile.html" aria-label="Tài khoản"><i class="fa-regular fa-user"></i></a>
+        <button class="icon-btn" id="openCart" aria-label="Giỏ hàng"><i class="fa-solid fa-cart-shopping"></i><span class="icon-btn__badge" id="cartBadge">0</span></button>
+      </div>
+    </div>
+  </header>
+  <div class="rail-backdrop" id="railBackdrop"></div>
+
+  <div class="layout container showcase-shell">
+    <!-- Nav rail -->
+    <aside class="nav-rail" id="navRail">
+      <div class="nav-rail__brand">
+        <strong>ichiE Collector</strong>
+        <span>Hobby Portal VN</span>
+      </div>
+      <a href="index.html" class="rail-link"><i class="fa-solid fa-house"></i> Trang chủ</a>
+      <a href="products.html" class="rail-link"><i class="fa-regular fa-clock"></i> Hàng mới</a>
+      <a href="products.html" class="rail-link"><i class="fa-solid fa-tag"></i> Khuyến mãi</a>
+      <a href="products.html" class="rail-link rail-link--preorder"><i class="fa-solid fa-wand-magic-sparkles"></i> Pre-order</a>
+      <a href="products.html" class="rail-link"><i class="fa-regular fa-star"></i> Best Seller</a>
+      <a href="showcase.html" class="rail-link is-active"><i class="fa-regular fa-envelope"></i> Liên hệ</a>
+
+      <div class="rail-section-title">BEST SELLER</div>
+      <div class="best-seller" id="bestSeller"></div>
+
+      <div class="nav-rail__bottom">
+        <a href="contact.html" class="rail-link"><i class="fa-regular fa-circle-question"></i> Hỗ trợ</a>
+        <a href="profile.html" class="rail-link"><i class="fa-solid fa-gear"></i> Cài đặt</a>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main showcase-page">
+      <!-- #region SHOWCASE-HEADER -->
+      <section class="showcase-head">
+        <h1>Liên hệ với ichiE</h1>
+        <p>Chúng tôi luôn sẵn sàng hỗ trợ các Collector 24/7.</p>
+      </section>
+      <!-- #endregion -->
+
+      <!-- #region SHOWCASE-CONTACT -->
+      <section class="showcase-layout">
+        <div class="showcase-left">
+          <article class="showcase-card showcase-info">
+            <h2>Thông tin cửa hàng</h2>
+            <div class="showcase-info__item">
+              <span><i class="fa-solid fa-location-dot"></i></span>
+              <div><strong>Địa chỉ</strong><p>456 Hobby Street, Quận 1, TP. Hồ Chí Minh</p></div>
+            </div>
+            <div class="showcase-info__item">
+              <span><i class="fa-solid fa-phone"></i></span>
+              <div><strong>Điện thoại</strong><p>090 123 4567</p></div>
+            </div>
+            <div class="showcase-info__item">
+              <span><i class="fa-regular fa-envelope"></i></span>
+              <div><strong>Email</strong><p>support@ichie.vn</p></div>
+            </div>
+            <div class="showcase-info__item">
+              <span><i class="fa-regular fa-clock"></i></span>
+              <div><strong>Giờ làm việc</strong><p>Thứ 2 - Chủ nhật: 09:00 - 21:00</p></div>
+            </div>
+          </article>
+
+          <article class="showcase-map" aria-label="Bản đồ cửa hàng">
+            <div class="showcase-map__phone">
+              <i class="fa-regular fa-map"></i>
+              <span>Bản đồ cửa hàng</span>
+            </div>
+          </article>
+        </div>
+
+        <article class="showcase-card showcase-form-card">
+          <h2>Gửi yêu cầu hỗ trợ</h2>
+          <form class="showcase-form" id="showcaseForm" onsubmit="return false;">
+            <label>
+              <span>Họ và tên</span>
+              <input type="text" name="name" placeholder="Nguyễn Văn A" autocomplete="name">
+            </label>
+            <label>
+              <span>Số điện thoại</span>
+              <input type="tel" name="phone" placeholder="090 123 4567" autocomplete="tel">
+            </label>
+            <label class="showcase-form__wide">
+              <span>Email</span>
+              <input type="email" name="email" placeholder="email@example.com" autocomplete="email">
+            </label>
+            <label class="showcase-form__wide">
+              <span>Bạn đang quan tâm đến</span>
+              <select name="topic">
+                <option>Hỗ trợ đặt hàng</option>
+                <option>Tư vấn sản phẩm</option>
+                <option>Pre-order chính hãng</option>
+                <option>Bảo hành và đổi trả</option>
+              </select>
+            </label>
+            <label class="showcase-form__wide">
+              <span>Lời nhắn</span>
+              <textarea name="message" placeholder="Nhập nội dung tin nhắn của bạn..."></textarea>
+            </label>
+            <button class="btn btn--primary showcase-form__submit" type="submit">Gửi tin nhắn ngay</button>
+          </form>
+        </article>
+      </section>
+      <!-- #endregion -->
+
+      <!-- #region SHOWCASE-SERVICE -->
+      <section class="showcase-service">
+        <article>
+          <span><i class="fa-solid fa-certificate"></i></span>
+          <h2>Hỗ trợ 24/7</h2>
+          <p>Luôn có mặt khi bạn cần giải đáp thắc mắc về sản phẩm.</p>
+        </article>
+        <article>
+          <span><i class="fa-solid fa-truck"></i></span>
+          <h2>Ship toàn quốc</h2>
+          <p>Đóng gói chuyên nghiệp, đảm bảo box đẹp đến tay collector.</p>
+        </article>
+        <article>
+          <span><i class="fa-solid fa-tag"></i></span>
+          <h2>Chính hãng 100%</h2>
+          <p>Nguồn hàng trực tiếp từ Bandai, Good Smile Company.</p>
+        </article>
+      </section>
+      <!-- #endregion -->
+    </main>
+  </div>
+
+  <!-- Cart drawer -->
+  <div class="drawer-backdrop" id="cartBackdrop"></div>
+  <aside class="cart-drawer" id="cartDrawer" aria-label="Giỏ hàng">
+    <div class="cart-drawer__head">
+      <h3>GIỎ HÀNG <span class="cart-drawer__count" id="cartCount">0</span></h3>
+      <button class="cart-drawer__close" id="cartClose" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="cart-drawer__ship">
+      <p id="cartShipMsg"><i class="fa-solid fa-truck-fast"></i> Mua thêm để được freeship</p>
+      <div class="cart-progress"><span id="cartProgress"></span></div>
+    </div>
+    <div class="cart-drawer__items" id="cartItems"></div>
+    <div class="cart-drawer__foot">
+      <div class="cart-drawer__total"><span>Tổng</span><strong id="cartTotal">0đ</strong></div>
+      <p class="cart-drawer__note">Đã bao gồm thuế. Phí ship tính khi thanh toán.</p>
+      <div class="cart-drawer__actions">
+        <a href="cart.html" class="btn btn--outline btn--block">Xem giỏ hàng</a>
+        <a href="checkout.html" class="btn btn--primary btn--block"><i class="fa-solid fa-lock"></i> Thanh toán</a>
+      </div>
+    </div>
+  </aside>
+
+  <script src="assets/js/data/products.js"></script>
+  <script src="assets/vendor/aos/aos.js"></script>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>
