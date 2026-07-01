@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
@@ -40,7 +40,6 @@
         <a href="products.html?brand=kotobukiya">Kotobukiya</a>
         <a href="products.html?brand=tamashii">Tamashii</a>
         <a href="products.html?brand=max-factory">Max Factory</a>
-        <a href="contact.html">Liên hệ</a>
       </nav>
       <div class="brand-bar__actions">
         <div class="search-wrap" id="searchWrap">
@@ -50,13 +49,12 @@
           </form>
           <div class="search-suggest" id="searchSuggest">
             <div class="search-suggest__title">TÌM KIẾM PHỔ BIẾN</div>
-            <a href="products.html"><i class="fa-solid fa-magnifying-glass"></i> RG Nu Gundam</a>
-            <a href="products.html"><i class="fa-solid fa-magnifying-glass"></i> Nendoroid</a>
-            <a href="products.html"><i class="fa-solid fa-magnifying-glass"></i> Kamen Rider DX</a>
-            <a href="products.html"><i class="fa-solid fa-magnifying-glass"></i> Frame Arms Girl</a>
+            <a href="products.html?search=RG%20Nu%20Gundam"><i class="fa-solid fa-magnifying-glass"></i> RG Nu Gundam</a>
+            <a href="products.html?search=Nendoroid"><i class="fa-solid fa-magnifying-glass"></i> Nendoroid</a>
+            <a href="products.html?category=tokusatsu&grade=dx"><i class="fa-solid fa-magnifying-glass"></i> Kamen Rider DX</a>
+            <a href="products.html?search=Frame%20Arms%20Girl"><i class="fa-solid fa-magnifying-glass"></i> Frame Arms Girl</a>
           </div>
         </div>
-        <a class="icon-btn" href="profile.html" aria-label="Tài khoản"><i class="fa-regular fa-user"></i></a>
         <button class="icon-btn" id="openCart" aria-label="Giỏ hàng"><i class="fa-solid fa-cart-shopping"></i><span class="icon-btn__badge" id="cartBadge">0</span></button>
       </div>
     </div>
@@ -71,13 +69,57 @@
         <span>Hobby Portal VN</span>
       </div>
       <a href="index.html" class="rail-link"><i class="fa-solid fa-house"></i> Trang chủ</a>
-      <a href="products.html" class="rail-link is-active"><i class="fa-regular fa-clock"></i> Hàng mới về</a>
-      <a href="products.html" class="rail-link"><i class="fa-solid fa-tag"></i> Khuyến mãi</a>
-      <a href="products.html" class="rail-link rail-link--preorder"><i class="fa-solid fa-wand-magic-sparkles"></i> Pre-order</a>
-      <a href="profile.html" class="rail-link"><i class="fa-regular fa-user"></i> Tài khoản</a>
-      <a href="order-history.html" class="rail-link"><i class="fa-solid fa-box"></i> Lịch sử đơn hàng</a>
+
+      <nav class="rail-tree" aria-label="Danh mục sản phẩm">
+        <details class="rail-tree__root">
+          <summary class="rail-tree__root-sum is-active"><i class="fa-solid fa-store"></i><span>New Toy</span><i class="fa-solid fa-chevron-down rail-tree__caret"></i></summary>
+          <div class="rail-tree__root-children">
+            <a class="rail-tree__all" href="products.html"><i class="fa-solid fa-grip"></i> Tất cả sản phẩm</a>
+            <details class="rail-tree__group" open>
+              <summary><i class="fa-solid fa-robot"></i><span>Gunpla</span><i class="fa-solid fa-chevron-down"></i></summary>
+              <div class="rail-tree__children">
+                <a href="products.html?category=gundam&grade=hg">High Grade (HG)</a>
+                <a href="products.html?category=gundam&grade=rg">Real Grade (RG)</a>
+                <a href="products.html?category=gundam&grade=mg">Master Grade (MG)</a>
+                <a href="products.html?category=gundam&search=blockcross">Blockcross Collection</a>
+              </div>
+            </details>
+            <details class="rail-tree__group">
+              <summary><i class="fa-solid fa-mask"></i><span>Tokusatsu</span><i class="fa-solid fa-chevron-down"></i></summary>
+              <div class="rail-tree__children">
+                <a href="products.html?category=tokusatsu&grade=dx">DX Henshin Gear</a>
+                <a href="products.html?category=tokusatsu&search=kamen%20rider">Kamen Rider</a>
+                <a href="products.html?category=tokusatsu&tag=preorder">Pre-order Belt</a>
+              </div>
+            </details>
+            <details class="rail-tree__group">
+              <summary><i class="fa-solid fa-child-reaching"></i><span>Figure</span><i class="fa-solid fa-chevron-down"></i></summary>
+              <div class="rail-tree__children">
+                <a href="products.html?category=figure&search=kotobukiya">Kotobukiya Figure</a>
+                <a href="products.html?category=figure&search=pokemon">Pokémon Figure</a>
+                <a href="products.html?category=figure&search=marvel">Marvel Collectibles</a>
+              </div>
+            </details>
+            <details class="rail-tree__group">
+              <summary><i class="fa-solid fa-cubes"></i><span>Model Kit &amp; Phụ kiện</span><i class="fa-solid fa-chevron-down"></i></summary>
+              <div class="rail-tree__children">
+                <a href="products.html?category=model-kit">Model Kit</a>
+                <a href="products.html?category=accessory">Dụng cụ & phụ kiện</a>
+                <a href="products.html?brand=kotobukiya">Kotobukiya Kit</a>
+              </div>
+            </details>
+          </div>
+        </details>
+      </nav>
+
+      <a href="about.html" class="rail-link"><i class="fa-regular fa-circle-question"></i> Về chúng tôi</a>
       <a href="contact.html" class="rail-link"><i class="fa-regular fa-envelope"></i> Liên hệ</a>
-      <a href="cart.html" class="rail-link nav-rail__cart"><i class="fa-solid fa-cart-shopping"></i> Xem giỏ hàng</a>
+      <a href="showcase.html" class="rail-link"><i class="fa-regular fa-images"></i> Trưng bày</a>
+
+      <div class="rail-section-title">KHÁCH HÀNG</div>
+      <a href="profile.html" class="rail-link"><i class="fa-regular fa-user"></i> Hồ sơ</a>
+      <a href="order-history.html" class="rail-link"><i class="fa-solid fa-box"></i> Đơn hàng</a>
+      <a href="products.html?wishlist=true" class="rail-link"><i class="fa-regular fa-heart"></i> Yêu thích</a>
 
       <div class="rail-section-title">BEST SELLER</div>
       <div class="best-seller" id="bestSeller"></div>
@@ -96,7 +138,7 @@
           <a href="order-history.html"><i class="fa-solid fa-box"></i> Đơn hàng của tôi</a>
           <a href="contact.html"><i class="fa-regular fa-envelope"></i> Liên hệ hỗ trợ</a>
           <hr>
-          <a href="#" class="rail-profile__logout"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</a>
+          <a href="auth.html#login" class="rail-profile__logout"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</a>
         </div>
       </div>
     </aside>
@@ -104,110 +146,27 @@
     <!-- Main -->
     <main class="main">
       <!-- #region PRODUCT-DETAIL-BREADCRUMB -->
-      <nav class="breadcrumb" aria-label="Đường dẫn">
-        <a href="index.html">Trang chủ</a>
-        <i class="fa-solid fa-chevron-right"></i>
-        <a href="products.html">Mô hình Gundam</a>
-        <i class="fa-solid fa-chevron-right"></i>
-        <span>RG 1/144 RX-93 ν Gundam</span>
-      </nav>
+      <nav class="breadcrumb" id="detailCrumb" aria-label="Đường dẫn"></nav>
       <!-- #endregion -->
 
-      <!-- #region PRODUCT-DETAIL-HERO -->
-      <section class="product-detail" id="detailProduct" data-name="RG 1/144 RX-93 ν Gundam" data-price="1250000" data-variant="Standard" data-img="assets/images/products/gundam/blockcross-bcg-009-wing-gundam-zero/1.jpg">
-        <div class="product-detail__gallery">
-          <span class="product-detail__sale badge badge--sale">-15%</span>
-          <button class="product-detail__zoom" type="button" aria-label="Phóng to ảnh"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
-          <div class="product-detail__image">
-            <img id="detailMainImage" src="assets/images/products/gundam/blockcross-bcg-009-wing-gundam-zero/1.jpg" alt="RG 1/144 RX-93 ν Gundam">
-          </div>
-          <div class="product-detail__thumbs" id="detailThumbs" aria-label="Ảnh sản phẩm">
-            <button class="product-detail__thumb is-active" type="button" data-img="assets/images/products/gundam/blockcross-bcg-009-wing-gundam-zero/1.jpg" aria-label="Ảnh 1">
-              <img src="assets/images/products/gundam/blockcross-bcg-009-wing-gundam-zero/1.jpg" alt="Gundam ảnh 1">
-            </button>
-            <button class="product-detail__thumb" type="button" data-img="assets/images/products/gundam/blockcross-bcg-009-wing-gundam-zero/2.jpg" aria-label="Ảnh 2">
-              <img src="assets/images/products/gundam/blockcross-bcg-009-wing-gundam-zero/2.jpg" alt="Gundam ảnh 2">
-            </button>
-            <button class="product-detail__thumb" type="button" data-img="assets/images/products/gundam/blockcross-bcg-009-wing-gundam-zero/3.jpg" aria-label="Ảnh 3">
-              <img src="assets/images/products/gundam/blockcross-bcg-009-wing-gundam-zero/3.jpg" alt="Gundam ảnh 3">
-            </button>
-          </div>
-        </div>
-
-        <aside class="product-detail__panel">
-          <span class="product-detail__brand">Bandai Namco</span>
-          <h1>RG 1/144 RX-93 ν Gundam</h1>
-          <p class="product-detail__desc">Real Grade - tỉ lệ 1/144 - series Gundam Char's Counterattack.</p>
-          <div class="product-detail__meta">
-            <span class="product-detail__stars"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star-half-stroke"></i></span>
-            <span>(128 đánh giá)</span>
-            <span class="product-detail__stock"><i class="fa-regular fa-circle-check"></i> Còn hàng</span>
-          </div>
-          <div class="product-detail__price-row">
-            <strong>1.250.000đ</strong>
-            <del>1.480.000đ</del>
-          </div>
-          <span class="product-detail__saving"><i class="fa-solid fa-tag"></i> Tiết kiệm 230.000đ</span>
-          <div class="product-detail__specs">
-            <span><i class="fa-solid fa-layer-group"></i> Grade RG</span>
-            <span><i class="fa-solid fa-expand"></i> 1/144</span>
-            <span><i class="fa-solid fa-puzzle-piece"></i> 190+ chi tiết</span>
-            <span><i class="fa-solid fa-code-branch"></i> Khớp linh hoạt</span>
-          </div>
-          <div class="product-detail__variants">
-            <span>Phiên bản:</span>
-            <button class="detail-variant is-active" type="button" data-variant="Standard">Standard</button>
-            <button class="detail-variant" type="button" data-variant="Ver.Ka">Ver.Ka</button>
-            <button class="detail-variant" type="button" data-variant="Titanium">Titanium</button>
-            <button class="detail-variant" type="button" data-variant="Clear">Clear</button>
-          </div>
-          <div class="product-detail__buy-row">
-            <div class="qty-control" aria-label="So luong">
-              <button class="detail-qty-btn" type="button" data-step="-1" aria-label="Giảm số lượng">-</button>
-              <span id="detailQty">1</span>
-              <button class="detail-qty-btn" type="button" data-step="1" aria-label="Tăng số lượng">+</button>
-            </div>
-            <button class="btn btn--primary product-detail__cart js-detail-add" type="button"><i class="fa-solid fa-cart-plus"></i> Thêm vào giỏ</button>
-          </div>
-          <button class="btn btn--outline btn--block product-detail__buy-now" type="button">Mua ngay</button>
-          <div class="product-detail__policies">
-            <span><i class="fa-solid fa-truck-fast"></i> Freeship</span>
-            <span><i class="fa-solid fa-certificate"></i> Chính hãng</span>
-            <span><i class="fa-solid fa-rotate"></i> Đổi trả 7 ngày</span>
-          </div>
-        </aside>
+      <!-- #region PRODUCT-DETAIL-HERO (render động theo ?slug= trong main.js) -->
+      <section class="product-detail" id="detailProduct">
+        <div class="product-detail__gallery" id="detailGallery"></div>
+        <aside class="product-detail__panel" id="detailPanel"></aside>
       </section>
       <!-- #endregion -->
 
-      <!-- #region PRODUCT-DETAIL-REVIEWS -->
-      <section class="detail-section">
-        <div class="section__head">
-          <h2 class="section__title">Đánh giá từ khách hàng</h2>
-          <a href="#" class="section__link">Xem tất cả 128 đánh giá</a>
+      <!-- #region PRODUCT-DETAIL-TABS -->
+      <section class="detail-section detail-tabs" id="detailTabs">
+        <div class="detail-tabs__nav">
+          <button class="detail-tabs__btn is-active" type="button" data-tab="desc"><i class="fa-solid fa-align-left"></i> Mô tả chi tiết</button>
+          <button class="detail-tabs__btn" type="button" data-tab="spec"><i class="fa-solid fa-table-list"></i> Thông số kỹ thuật</button>
+          <button class="detail-tabs__btn" type="button" data-tab="review"><i class="fa-solid fa-star"></i> Đánh giá (<span id="detailReviewCount">0</span>)</button>
         </div>
-        <div class="review-grid">
-          <article class="review-card">
-            <span class="review-card__avatar">NH</span>
-            <div>
-              <h3>Nguyễn Huy</h3>
-              <div class="review-card__stars"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
-              <p>Chi tiết sắc nét, khớp cứng cáp. Build xong Nu Gundam thật sự rất hài lòng với độ vững của mô hình.</p>
-            </div>
-          </article>
-          <article class="review-card">
-            <span class="review-card__avatar">AT</span>
-            <div>
-              <h3>Anh Tuấn</h3>
-              <div class="review-card__stars"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star-half-stroke"></i></div>
-              <p>Shop đóng gói rất kỹ, box không hề móp méo. Giao hàng cực nhanh ở HCM. Sẽ còn ủng hộ tiếp.</p>
-            </div>
-          </article>
-          <article class="review-card review-card--write">
-            <h3>Để lại ý kiến của bạn</h3>
-            <p>Chia sẻ trải nghiệm của bạn về sản phẩm này.</p>
-            <div class="review-card__picker"><i class="fa-regular fa-star"></i><i class="fa-regular fa-star"></i><i class="fa-regular fa-star"></i><i class="fa-regular fa-star"></i><i class="fa-regular fa-star"></i></div>
-            <button class="btn btn--primary btn--sm" type="button">Viết đánh giá</button>
-          </article>
+        <div class="detail-tabs__panels">
+          <div class="detail-tabs__panel is-active" data-tab="desc" id="detailDesc"></div>
+          <div class="detail-tabs__panel" data-tab="spec" id="detailSpec"></div>
+          <div class="detail-tabs__panel" data-tab="review" id="detailReview"></div>
         </div>
       </section>
       <!-- #endregion -->
@@ -216,62 +175,15 @@
       <section class="detail-section">
         <div class="section__head">
           <h2 class="section__title">Sản phẩm tương tự</h2>
-          <a href="products.html" class="section__link">Xem thêm</a>
+          <div class="section__head-actions">
+            <a href="products.html" class="section__link">Xem thêm</a>
+            <div class="sale-nav">
+              <button class="sale-nav__btn" id="relatedPrev" type="button" aria-label="Sản phẩm trước"><i class="fa-solid fa-chevron-left"></i></button>
+              <button class="sale-nav__btn" id="relatedNext" type="button" aria-label="Sản phẩm tiếp"><i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+          </div>
         </div>
-        <div class="grid-4 related-grid">
-          <article class="card">
-            <div class="card__media">
-              <img src="assets/images/products/gundam/blockcross-bcg-012-sinanju/1.jpg" alt="Blockcross Sinanju">
-            </div>
-            <div class="card__body">
-              <span class="card__brand">Bandai</span>
-              <h3 class="card__name">Blockcross BCG-012 Sinanju</h3>
-              <div class="card__price-row">
-                <span class="card__price">379.000đ</span>
-                <button class="card__add card__add--circle js-add" aria-label="Thêm vào giỏ"><i class="fa-solid fa-cart-plus"></i></button>
-              </div>
-            </div>
-          </article>
-          <article class="card">
-            <div class="card__media">
-              <img src="assets/images/products/gundam/blockcross-bcg-010-gundam-epyon/1.jpg" alt="Blockcross Gundam Epyon">
-            </div>
-            <div class="card__body">
-              <span class="card__brand">Bandai</span>
-              <h3 class="card__name">Blockcross BCG-010 Gundam Epyon</h3>
-              <div class="card__price-row">
-                <span class="card__price">379.000đ</span>
-                <button class="card__add card__add--circle js-add" aria-label="Thêm vào giỏ"><i class="fa-solid fa-cart-plus"></i></button>
-              </div>
-            </div>
-          </article>
-          <article class="card">
-            <div class="card__media">
-              <img src="assets/images/products/gundam/gundam-head-collection-vol-1-blind-box/1.jpg" alt="Gundam Head Collection">
-            </div>
-            <div class="card__body">
-              <span class="card__brand">Bandai</span>
-              <h3 class="card__name">Gundam Head Collection Vol 1 Blind Box</h3>
-              <div class="card__price-row">
-                <span class="card__price">349.000đ</span>
-                <button class="card__add card__add--circle js-add" aria-label="Thêm vào giỏ"><i class="fa-solid fa-cart-plus"></i></button>
-              </div>
-            </div>
-          </article>
-          <article class="card">
-            <div class="card__media">
-              <img src="assets/images/products/gundam/blockcross-bcg-011-red-gundam/1.jpg" alt="Blockcross Red Gundam">
-            </div>
-            <div class="card__body">
-              <span class="card__brand">Bandai</span>
-              <h3 class="card__name">Blockcross BCG-011 Red Gundam</h3>
-              <div class="card__price-row">
-                <span class="card__price">379.000đ</span>
-                <button class="card__add card__add--circle js-add" aria-label="Thêm vào giỏ"><i class="fa-solid fa-cart-plus"></i></button>
-              </div>
-            </div>
-          </article>
-        </div>
+        <div class="sale-carousel related-carousel" id="relatedGrid"></div>
       </section>
       <!-- #endregion -->
     </main>
@@ -285,23 +197,23 @@
           <a href="index.html" class="brand-bar__logo"><img src="assets/images/logo/ichie-logo.jpg" alt="ichiE Shop" style="height:64px"></a>
           <p class="site-footer__desc">Hệ thống bán lẻ mô hình &amp; đồ chơi sưu tầm hàng đầu Việt Nam. Chuyên Gunpla, Figure chính hãng.</p>
           <div class="site-footer__socials">
-            <a class="social-btn" href="#" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
-            <a class="social-btn" href="#" aria-label="Website"><i class="fa-solid fa-link"></i></a>
+            <a class="social-btn" href="contact.html" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+            <a class="social-btn" href="about.html" aria-label="Website"><i class="fa-solid fa-link"></i></a>
           </div>
         </div>
         <div class="footer-col">
           <h4>Về chúng tôi</h4>
           <a href="about.html">Giới thiệu ichiE</a>
-          <a href="about.html">Hệ thống cửa hàng</a>
-          <a href="#">Tuyển dụng</a>
+          <a href="showcase.html">Góc trưng bày</a>
+          <a href="contact.html">Tuyển dụng</a>
           <a href="contact.html">Liên hệ</a>
         </div>
         <div class="footer-col">
           <h4>Chính sách</h4>
-          <a href="#">Chính sách vận chuyển</a>
-          <a href="#">Chính sách đổi trả</a>
-          <a href="#">Bảo mật thông tin</a>
-          <a href="#">Điều khoản dịch vụ</a>
+          <a href="checkout.html">Chính sách vận chuyển</a>
+          <a href="contact.html">Chính sách đổi trả</a>
+          <a href="auth.html#login">Bảo mật thông tin</a>
+          <a href="contact.html">Điều khoản dịch vụ</a>
         </div>
         <div class="footer-col">
           <h4>Đăng ký nhận tin</h4>
@@ -341,5 +253,6 @@
   <script src="assets/js/data/products.js"></script>
   <script src="assets/vendor/aos/aos.js"></script>
   <script src="assets/js/main.js"></script>
+  <script src="assets/js/enhance.js"></script>
 </body>
 </html>

@@ -20,27 +20,23 @@ window.ICHIE = {
     "series":  [
                    {
                        "label":  "Gundam SEED",
-                       "icon":  "fa-robot"
+                       "img":  "assets/images/icon/gundam-seed.webp"
                    },
                    {
                        "label":  "Kamen Rider",
-                       "icon":  "fa-mask"
+                       "img":  "assets/images/icon/kamen-rider.webp"
                    },
                    {
                        "label":  "One Piece",
-                       "icon":  "fa-skull"
+                       "img":  "assets/images/icon/one-piece.jpg"
                    },
                    {
                        "label":  "Demon Slayer",
-                       "icon":  "fa-khanda"
-                   },
-                   {
-                       "label":  "Nendoroid",
-                       "icon":  "fa-child-reaching"
+                       "img":  "assets/images/icon/demon-slayer.webp"
                    },
                    {
                        "label":  "Pokémon",
-                       "icon":  "fa-bolt"
+                       "img":  "assets/images/icon/pokemon.jpg"
                    }
                ],
     "deals":  [

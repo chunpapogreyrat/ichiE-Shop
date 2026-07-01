@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Build kit tools">
+  <defs>
+    <linearGradient id="toolBlue" x1="24" y1="18" x2="104" y2="110" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4da3f5"/>
+      <stop offset="1" stop-color="#005aaa"/>
+    </linearGradient>
+    <filter id="toolShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#005aaa" flood-opacity=".2"/>
+    </filter>
+  </defs>
+  <circle cx="64" cy="64" r="56" fill="#eef6ff"/>
+  <g filter="url(#toolShadow)">
+    <path d="M30 86l34-34 12 12-34 34c-4 4-9 4-12 1s-3-9 0-13z" fill="url(#toolBlue)"/>
+    <path d="M74 45l10-17 16-5 5 5-5 16-17 10-9-9z" fill="#1676c9"/>
+    <path d="M35 42l10-10 44 44-10 10-44-44z" fill="#0d5fae"/>
+    <path d="M31 32l6-6 14 6-10 10-10-10z" fill="#51a8ff"/>
+    <path d="M89 76l13 13c4 4 4 10 0 14s-10 4-14 0L75 90l14-14z" fill="#2e8ee6"/>
+    <circle cx="95" cy="96" r="5" fill="#eef6ff"/>
+  </g>
+</svg>

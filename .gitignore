@@ -9,3 +9,13 @@ Thumbs.db
 node_modules/
 # Logs
 *.log
+
+# Local temp / generated review files
+.tmp/
+cv_render/
+skill_*.png
+cv_photo_placeholder.png
+
+# Personal CV exports
+CV*.docx
+build_cv_template.py

@@ -1,9 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ichiE Shop � M� h�nh Gundam, Tokusatsu & Figure ch�nh h�ng</title>
+  <title>ichiE Shop - Mô hình Gundam, Tokusatsu & Figure chính hãng</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -13,18 +13,18 @@
   <link rel="stylesheet" href="assets/css/base.css">
   <link rel="stylesheet" href="assets/css/components.css">
 </head>
-<body>
+<body class="home-page">
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
-  <!-- Announcement marquee: cam k?t c?a shop -->
+  <!-- Announcement marquee: cam kết của shop -->
   <div class="announce-bar">
     <div class="announce-bar__track" id="announceTrack">
-      <span class="announce-bar__lead">CAM K?T C?A SHOP</span>
-      <span class="announce-bar__item"><i class="fa-solid fa-shield-halved"></i> H�ng ch�nh h�ng 100% � Bandai � Good Smile � Kotobukiya</span>
-      <span class="announce-bar__item"><i class="fa-solid fa-truck-fast"></i> Freeship don t? 500.000d to�n qu?c</span>
-      <span class="announce-bar__item"><i class="fa-solid fa-rotate-left"></i> �?i tr? trong 7 ng�y n?u l?i</span>
-      <span class="announce-bar__item"><i class="fa-solid fa-box-open"></i> Pre-order ch�nh h�ng � d?t c?c gi? h�ng</span>
-      <span class="announce-bar__item"><i class="fa-solid fa-lock"></i> Thanh to�n COD � MoMo � VNPay an to�n</span>
+      <span class="announce-bar__lead">CAM KẾT CỦA SHOP</span>
+      <span class="announce-bar__item"><i class="fa-solid fa-shield-halved"></i> Hàng chính hãng 100% - Bandai · Good Smile · Kotobukiya</span>
+      <span class="announce-bar__item"><i class="fa-solid fa-truck-fast"></i> Freeship đơn từ 500.000đ toàn quốc</span>
+      <span class="announce-bar__item"><i class="fa-solid fa-rotate-left"></i> Đổi trả trong 7 ngày nếu lỗi</span>
+      <span class="announce-bar__item"><i class="fa-solid fa-box-open"></i> Pre-order chính hãng - đặt cọc giữ hàng</span>
+      <span class="announce-bar__item"><i class="fa-solid fa-lock"></i> Thanh toán COD · MoMo · VNPay an toàn</span>
     </div>
   </div>
   <!-- Brand bar -->
@@ -40,7 +40,6 @@
         <a href="products.html?brand=kotobukiya">Kotobukiya</a>
         <a href="products.html?brand=tamashii">Tamashii</a>
         <a href="products.html?brand=max-factory">Max Factory</a>
-        <a href="contact.html">Liên hệ</a>
       </nav>
       <div class="brand-bar__actions">
         <div class="search-wrap" id="searchWrap">
@@ -50,13 +49,12 @@
           </form>
           <div class="search-suggest" id="searchSuggest">
             <div class="search-suggest__title">TÌM KIẾM PHỔ BIẾN</div>
-            <a href="products.html"><i class="fa-solid fa-magnifying-glass"></i> RG Nu Gundam</a>
-            <a href="products.html"><i class="fa-solid fa-magnifying-glass"></i> Nendoroid</a>
-            <a href="products.html"><i class="fa-solid fa-magnifying-glass"></i> Kamen Rider DX</a>
-            <a href="products.html"><i class="fa-solid fa-magnifying-glass"></i> Frame Arms Girl</a>
+            <a href="products.html?search=RG%20Nu%20Gundam"><i class="fa-solid fa-magnifying-glass"></i> RG Nu Gundam</a>
+            <a href="products.html?search=Nendoroid"><i class="fa-solid fa-magnifying-glass"></i> Nendoroid</a>
+            <a href="products.html?category=tokusatsu&grade=dx"><i class="fa-solid fa-magnifying-glass"></i> Kamen Rider DX</a>
+            <a href="products.html?search=Frame%20Arms%20Girl"><i class="fa-solid fa-magnifying-glass"></i> Frame Arms Girl</a>
           </div>
         </div>
-        <a class="icon-btn" href="profile.html" aria-label="Tài khoản"><i class="fa-regular fa-user"></i></a>
         <button class="icon-btn" id="openCart" aria-label="Giỏ hàng"><i class="fa-solid fa-cart-shopping"></i><span class="icon-btn__badge" id="cartBadge">0</span></button>
       </div>
     </div>
@@ -71,13 +69,57 @@
         <span>Hobby Portal VN</span>
       </div>
       <a href="index.html" class="rail-link is-active"><i class="fa-solid fa-house"></i> Trang chủ</a>
-      <a href="products.html" class="rail-link"><i class="fa-regular fa-clock"></i> Hàng mới về</a>
-      <a href="products.html" class="rail-link"><i class="fa-solid fa-tag"></i> Khuyến mãi</a>
-      <a href="products.html" class="rail-link rail-link--preorder"><i class="fa-solid fa-wand-magic-sparkles"></i> Pre-order</a>
-      <a href="profile.html" class="rail-link"><i class="fa-regular fa-user"></i> Tài khoản</a>
-      <a href="order-history.html" class="rail-link"><i class="fa-solid fa-box"></i> Lịch sử đơn hàng</a>
+
+      <nav class="rail-tree" aria-label="Danh mục sản phẩm">
+        <details class="rail-tree__root">
+          <summary class="rail-tree__root-sum"><i class="fa-solid fa-store"></i><span>New Toy</span><i class="fa-solid fa-chevron-down rail-tree__caret"></i></summary>
+          <div class="rail-tree__root-children">
+            <a class="rail-tree__all" href="products.html"><i class="fa-solid fa-grip"></i> Tất cả sản phẩm</a>
+            <details class="rail-tree__group" open>
+              <summary><i class="fa-solid fa-robot"></i><span>Gunpla</span><i class="fa-solid fa-chevron-down"></i></summary>
+              <div class="rail-tree__children">
+                <a href="products.html?category=gundam&grade=hg">High Grade (HG)</a>
+                <a href="products.html?category=gundam&grade=rg">Real Grade (RG)</a>
+                <a href="products.html?category=gundam&grade=mg">Master Grade (MG)</a>
+                <a href="products.html?category=gundam&search=blockcross">Blockcross Collection</a>
+              </div>
+            </details>
+            <details class="rail-tree__group">
+              <summary><i class="fa-solid fa-mask"></i><span>Tokusatsu</span><i class="fa-solid fa-chevron-down"></i></summary>
+              <div class="rail-tree__children">
+                <a href="products.html?category=tokusatsu&grade=dx">DX Henshin Gear</a>
+                <a href="products.html?category=tokusatsu&search=kamen%20rider">Kamen Rider</a>
+                <a href="products.html?category=tokusatsu&tag=preorder">Pre-order Belt</a>
+              </div>
+            </details>
+            <details class="rail-tree__group">
+              <summary><i class="fa-solid fa-child-reaching"></i><span>Figure</span><i class="fa-solid fa-chevron-down"></i></summary>
+              <div class="rail-tree__children">
+                <a href="products.html?category=figure&search=kotobukiya">Kotobukiya Figure</a>
+                <a href="products.html?category=figure&search=pokemon">Pokémon Figure</a>
+                <a href="products.html?category=figure&search=marvel">Marvel Collectibles</a>
+              </div>
+            </details>
+            <details class="rail-tree__group">
+              <summary><i class="fa-solid fa-cubes"></i><span>Model Kit &amp; Phụ kiện</span><i class="fa-solid fa-chevron-down"></i></summary>
+              <div class="rail-tree__children">
+                <a href="products.html?category=model-kit">Model Kit</a>
+                <a href="products.html?category=accessory">Dụng cụ & phụ kiện</a>
+                <a href="products.html?brand=kotobukiya">Kotobukiya Kit</a>
+              </div>
+            </details>
+          </div>
+        </details>
+      </nav>
+
+      <a href="about.html" class="rail-link"><i class="fa-regular fa-circle-question"></i> Về chúng tôi</a>
       <a href="contact.html" class="rail-link"><i class="fa-regular fa-envelope"></i> Liên hệ</a>
-      <a href="cart.html" class="rail-link nav-rail__cart"><i class="fa-solid fa-cart-shopping"></i> Xem giỏ hàng</a>
+      <a href="showcase.html" class="rail-link"><i class="fa-regular fa-images"></i> Trưng bày</a>
+
+      <div class="rail-section-title">KHÁCH HÀNG</div>
+      <a href="profile.html" class="rail-link"><i class="fa-regular fa-user"></i> Hồ sơ</a>
+      <a href="order-history.html" class="rail-link"><i class="fa-solid fa-box"></i> Đơn hàng</a>
+      <a href="products.html?wishlist=true" class="rail-link"><i class="fa-regular fa-heart"></i> Yêu thích</a>
 
       <div class="rail-section-title">BEST SELLER</div>
       <div class="best-seller" id="bestSeller"></div>
@@ -96,61 +138,103 @@
           <a href="order-history.html"><i class="fa-solid fa-box"></i> Đơn hàng của tôi</a>
           <a href="contact.html"><i class="fa-regular fa-envelope"></i> Liên hệ hỗ trợ</a>
           <hr>
-          <a href="#" class="rail-profile__logout"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</a>
+          <a href="auth.html#login" class="rail-profile__logout"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</a>
         </div>
       </div>
     </aside>
 
     <!-- Main -->
     <main class="main">
-      <!-- Hero banner slider: banner ch�nh trong v�ng n?i dung -->
-      <section class="hero-slider" id="heroSlider" aria-label="Banner">
+      <!-- Hero banner slider: kế thừa cơ chế xếp thẻ của SKT Gaming Store, giữ ảnh ichiE -->
+      <section class="hero-slider hero-slider--stack" id="heroSlider" aria-label="Banner nổi bật">
+        <div class="hero-slider__bg" id="heroBg" aria-hidden="true"></div>
         <div class="hero-slider__track" id="heroTrack">
-          <div class="hero-slider__slide"><img src="assets/images/banners/banner-01.png" alt="Banner 1"></div>
-          <div class="hero-slider__slide"><img src="assets/images/banners/banner-02.png" alt="Banner 2"></div>
-          <div class="hero-slider__slide"><img src="assets/images/banners/banner-03.png" alt="Banner 3"></div>
-          <div class="hero-slider__slide"><img src="assets/images/banners/banner-04.png" alt="Banner 4"></div>
-          <div class="hero-slider__slide"><img src="assets/images/banners/banner-05.png" alt="Banner 5"></div>
-          <div class="hero-slider__slide"><img src="assets/images/banners/banner-06.png" alt="Banner 6"></div>
-          <div class="hero-slider__slide"><img src="assets/images/banners/banner-07.png" alt="Banner 7"></div>
+          <article class="hero-slider__slide" data-banner-index="0"><img src="assets/images/banners/banner-01.png" alt="Banner ichiE Shop số 1"></article>
+          <article class="hero-slider__slide" data-banner-index="1"><img src="assets/images/banners/banner-02.png" alt="Banner ichiE Shop số 2"></article>
+          <article class="hero-slider__slide" data-banner-index="2"><img src="assets/images/banners/banner-03.png" alt="Banner ichiE Shop số 3"></article>
+          <article class="hero-slider__slide" data-banner-index="3"><img src="assets/images/banners/banner-04.png" alt="Banner ichiE Shop số 4"></article>
+          <article class="hero-slider__slide" data-banner-index="4"><img src="assets/images/banners/banner-05.png" alt="Banner ichiE Shop số 5"></article>
+          <article class="hero-slider__slide" data-banner-index="5"><img src="assets/images/banners/banner-06.png" alt="Banner ichiE Shop số 6"></article>
+          <article class="hero-slider__slide" data-banner-index="6"><img src="assets/images/banners/banner-07.png" alt="Banner ichiE Shop số 7"></article>
         </div>
-        <button class="hero-slider__nav hero-slider__nav--prev" id="heroPrev" aria-label="Banner tru?c"><i class="fa-solid fa-chevron-left"></i></button>
-        <button class="hero-slider__nav hero-slider__nav--next" id="heroNext" aria-label="Banner sau"><i class="fa-solid fa-chevron-right"></i></button>
+        <div class="hero-slider__counter" aria-hidden="true"><strong id="heroCurrent">01</strong><span>/ 07</span></div>
         <div class="hero-slider__control">
+          <button class="hero-slider__nav hero-slider__nav--prev" id="heroPrev" aria-label="Banner trước"><i class="fa-solid fa-chevron-left"></i></button>
           <div class="hero-slider__dots" id="heroDots"></div>
+          <span class="hero-slider__progress" aria-hidden="true"><span id="heroProgress"></span></span>
+          <button class="hero-slider__nav hero-slider__nav--next" id="heroNext" aria-label="Banner sau"><i class="fa-solid fa-chevron-right"></i></button>
         </div>
       </section>
 
+      <!-- Trust bar: cam kết dịch vụ -->
+      <section class="trust-bar" aria-label="Cam kết dịch vụ">
+        <div class="trust-bar__item">
+          <i class="fa-solid fa-certificate"></i>
+          <div><strong>Chính hãng 100%</strong><span>Bandai · Good Smile · Kotobukiya</span></div>
+        </div>
+        <div class="trust-bar__item">
+          <i class="fa-solid fa-truck-fast"></i>
+          <div><strong>Freeship đơn 500K+</strong><span>Giao nhanh toàn quốc</span></div>
+        </div>
+        <div class="trust-bar__item">
+          <i class="fa-solid fa-rotate-left"></i>
+          <div><strong>Đổi trả 7 ngày</strong><span>Lỗi đổi mới miễn phí</span></div>
+        </div>
+        <div class="trust-bar__item">
+          <i class="fa-solid fa-comment-dots"></i>
+          <div><strong>Đánh giá thật</strong><span>Từ cộng đồng modeler</span></div>
+        </div>
+      </section>
+
+      <!-- Lối tắt mua sắm -->
+      <section class="home-quick-grid" aria-label="Lối tắt mua sắm">
+        <a class="home-quick-card" href="products.html?category=gundam">
+          <span class="home-quick-card__icon"><img src="assets/images/icon/gundam-seed.webp" alt="Gunpla"></span>
+          <strong>Gunpla mới về</strong>
+          <small>HG, RG, MG và các mẫu Blockcross đang có sẵn.</small>
+        </a>
+        <a class="home-quick-card" href="products.html?category=tokusatsu&tag=preorder">
+          <span class="home-quick-card__icon"><img src="assets/images/icon/kamen-rider.webp" alt="Tokusatsu"></span>
+          <strong>Pre-order Tokusatsu</strong>
+          <small>Đặt cọc DX belt, driver và henshin gear chính hãng.</small>
+        </a>
+        <a class="home-quick-card" href="products.html?category=accessory">
+          <span class="home-quick-card__icon"><img src="assets/images/icon/build-kit-tools.svg" alt="Phụ kiện build kit"></span>
+          <strong>Phụ kiện build kit</strong>
+          <small>Decal, weapon unit, display base và dụng cụ hỗ trợ.</small>
+        </a>
+      </section>
+
       <!-- Mua theo series -->
-      <section>
+      <section class="home-band home-band--white">
         <div class="section__head">
           <h2 class="section__title">Mua theo series</h2>
-          <a href="products.html" class="section__link">Xem t?t c?</a>
+          <a href="products.html" class="section__link">Xem tất cả</a>
         </div>
         <div class="series-row" id="seriesRow"></div>
       </section>
 
-      <!-- Sale trong ng�y -->
+      <!-- Sale trong ngày -->
       <section class="sale-box">
         <div class="sale-box__head">
-          <h2 class="sale-box__title"><i class="fa-solid fa-bolt"></i> SALE TRONG NG�Y</h2>
+          <h2 class="sale-box__title"><i class="fa-solid fa-bolt"></i> SALE TRONG NGÀY</h2>
           <div class="countdown" id="countdown"></div>
           <span class="sale-line"></span>
           <div class="sale-nav">
-            <button class="sale-nav__btn" id="dealPrev" aria-label="Tru?c"><i class="fa-solid fa-chevron-left"></i></button>
-            <button class="sale-nav__btn" id="dealNext" aria-label="Ti?p"><i class="fa-solid fa-chevron-right"></i></button>
+            <button class="sale-nav__btn" id="dealPrev" aria-label="Trước"><i class="fa-solid fa-chevron-left"></i></button>
+            <button class="sale-nav__btn" id="dealNext" aria-label="Tiếp"><i class="fa-solid fa-chevron-right"></i></button>
           </div>
         </div>
         <div class="sale-carousel" id="dealGrid"></div>
       </section>
 
-      <!-- H�ng m?i & Pre-order -->
-      <section>
+      <!-- Hàng mới & Pre-order -->
+      <section class="home-band home-band--white">
         <div class="section__head">
-          <h2 class="section__title">H�ng m?i &amp; Pre-order</h2>
+          <h2 class="section__title">Hàng mới &amp; Pre-order</h2>
           <div class="tabs">
-            <button class="tab js-tab is-active" data-filter="all">T?t c?</button>
-            <button class="tab js-tab" data-filter="new">H�ng m?i</button>
+            <button class="tab js-tab is-active" data-filter="all">Tất cả</button>
+            <button class="tab js-tab" data-filter="new">Hàng mới</button>
             <button class="tab js-tab" data-filter="preorder">Pre-order</button>
           </div>
         </div>
@@ -158,16 +242,16 @@
       </section>
 
       <!-- Partners -->
-      <section class="partners-section">
-        <div class="section__head"><h2 class="section__title">Thuong hi?u h?p t�c</h2></div>
+      <section class="partners-section home-band home-band--soft">
+        <div class="section__head"><h2 class="section__title">Thương hiệu hợp tác</h2></div>
         <div class="partners">
-          <div class="partner-chip" data-aos="zoom-in" data-aos-delay="0"><i class="fa-solid fa-robot"></i><span>Bandai</span></div>
-          <div class="partner-chip" data-aos="zoom-in" data-aos-delay="60"><i class="fa-solid fa-user-astronaut"></i><span>Good Smile</span></div>
-          <div class="partner-chip" data-aos="zoom-in" data-aos-delay="120"><i class="fa-solid fa-cubes"></i><span>Kotobukiya</span></div>
-          <div class="partner-chip" data-aos="zoom-in" data-aos-delay="180"><i class="fa-solid fa-chess-rook"></i><span>Megahouse</span></div>
-          <div class="partner-chip" data-aos="zoom-in" data-aos-delay="240"><i class="fa-solid fa-mask"></i><span>Tamashii Nations</span></div>
-          <div class="partner-chip" data-aos="zoom-in" data-aos-delay="300"><i class="fa-solid fa-gift"></i><span>Banpresto</span></div>
-          <div class="partner-chip" data-aos="zoom-in" data-aos-delay="360"><i class="fa-solid fa-wand-sparkles"></i><span>Max Factory</span></div>
+          <a class="partner-chip" href="products.html?brand=bandai"><img src="assets/images/brands/bandai.svg" alt="Bandai"><span>Bandai</span></a>
+          <a class="partner-chip" href="products.html?brand=good-smile"><img src="assets/images/brands/good-smile-company.svg" alt="Good Smile Company"><span>Good Smile</span></a>
+          <a class="partner-chip" href="products.html?brand=kotobukiya"><img src="assets/images/brands/kotobukiya.webp" alt="Kotobukiya"><span>Kotobukiya</span></a>
+          <a class="partner-chip" href="products.html?brand=megahouse"><img src="assets/images/brands/megahouse.svg" alt="MegaHouse"><span>MegaHouse</span></a>
+          <a class="partner-chip" href="products.html?brand=tamashii"><img src="assets/images/brands/tamashii-nations.svg" alt="Tamashii Nations"><span>Tamashii Nations</span></a>
+          <a class="partner-chip" href="products.html?brand=banpresto"><img src="assets/images/brands/banpresto.svg" alt="Banpresto"><span>Banpresto</span></a>
+          <a class="partner-chip" href="products.html?brand=max-factory"><img src="assets/images/brands/max-factory.svg" alt="Max Factory"><span>Max Factory</span></a>
         </div>
       </section>
     </main>
@@ -179,57 +263,57 @@
       <div class="site-footer__top">
         <div>
           <a href="index.html" class="brand-bar__logo"><img src="assets/images/logo/ichie-logo.jpg" alt="ichiE Shop" style="height:64px"></a>
-          <p class="site-footer__desc">H? th?ng b�n l? m� h�nh &amp; d? choi suu t?m h�ng d?u Vi?t Nam. Chuy�n Gunpla, Figure ch�nh h�ng.</p>
+          <p class="site-footer__desc">Hệ thống bán lẻ mô hình &amp; đồ chơi sưu tầm hàng đầu Việt Nam. Chuyên Gunpla, Figure chính hãng.</p>
           <div class="site-footer__socials">
-            <a class="social-btn" href="#" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
-            <a class="social-btn" href="#" aria-label="Website"><i class="fa-solid fa-link"></i></a>
+            <a class="social-btn" href="contact.html" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+            <a class="social-btn" href="about.html" aria-label="Website"><i class="fa-solid fa-link"></i></a>
           </div>
         </div>
         <div class="footer-col">
-          <h4>V? ch�ng t�i</h4>
-          <a href="about.html">Gi?i thi?u ichiE</a>
-          <a href="about.html">H? th?ng c?a h�ng</a>
-          <a href="#">Tuy?n d?ng</a>
-          <a href="contact.html">Li�n h?</a>
+          <h4>Về chúng tôi</h4>
+          <a href="about.html">Giới thiệu ichiE</a>
+          <a href="showcase.html">Góc trưng bày</a>
+          <a href="contact.html">Tuyển dụng</a>
+          <a href="contact.html">Liên hệ</a>
         </div>
         <div class="footer-col">
-          <h4>Ch�nh s�ch</h4>
-          <a href="#">Ch�nh s�ch v?n chuy?n</a>
-          <a href="#">Ch�nh s�ch d?i tr?</a>
-          <a href="#">B?o m?t th�ng tin</a>
-          <a href="#">�i?u kho?n d?ch v?</a>
+          <h4>Chính sách</h4>
+          <a href="checkout.html">Chính sách vận chuyển</a>
+          <a href="contact.html">Chính sách đổi trả</a>
+          <a href="auth.html#login">Bảo mật thông tin</a>
+          <a href="contact.html">Điều khoản dịch vụ</a>
         </div>
         <div class="footer-col">
-          <h4>�ang k� nh?n tin</h4>
-          <p class="site-footer__desc">Nh?n th�ng b�o s?m nh?t v? c�c s?n ph?m Pre-order hot.</p>
+          <h4>Đăng ký nhận tin</h4>
+          <p class="site-footer__desc">Nhận thông báo sớm nhất về các sản phẩm Pre-order hot.</p>
           <form class="newsletter" onsubmit="return false;">
-            <input type="email" placeholder="Email c?a b?n" aria-label="Email">
-            <button class="btn btn--primary" type="submit">G?i</button>
+            <input type="email" placeholder="Email của bạn" aria-label="Email">
+            <button class="btn btn--primary" type="submit">Gửi</button>
           </form>
         </div>
       </div>
     </div>
-    <div class="site-footer__bottom">� 2024 ichiE Shop � Hobby &amp; Collectibles Vietnam. All rights reserved.</div>
+    <div class="site-footer__bottom">© 2024 ichiE Shop - Hobby &amp; Collectibles Vietnam. All rights reserved.</div>
   </footer>
 
   <!-- Cart drawer -->
   <div class="drawer-backdrop" id="cartBackdrop"></div>
-  <aside class="cart-drawer" id="cartDrawer" aria-label="Gi? h�ng">
+  <aside class="cart-drawer" id="cartDrawer" aria-label="Giỏ hàng">
     <div class="cart-drawer__head">
-      <h3>GI? H�NG <span class="cart-drawer__count" id="cartCount">0</span></h3>
-      <button class="cart-drawer__close" id="cartClose" aria-label="��ng"><i class="fa-solid fa-xmark"></i></button>
+      <h3>GIỎ HÀNG <span class="cart-drawer__count" id="cartCount">0</span></h3>
+      <button class="cart-drawer__close" id="cartClose" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <div class="cart-drawer__ship">
-      <p id="cartShipMsg"><i class="fa-solid fa-truck-fast"></i> Mua th�m d? du?c freeship</p>
+      <p id="cartShipMsg"><i class="fa-solid fa-truck-fast"></i> Mua thêm để được freeship</p>
       <div class="cart-progress"><span id="cartProgress"></span></div>
     </div>
     <div class="cart-drawer__items" id="cartItems"></div>
     <div class="cart-drawer__foot">
-      <div class="cart-drawer__total"><span>T?ng</span><strong id="cartTotal">0 d</strong></div>
-      <p class="cart-drawer__note">�� bao g?m thu?. Ph� ship t�nh khi thanh to�n.</p>
+      <div class="cart-drawer__total"><span>Tổng</span><strong id="cartTotal">0 đ</strong></div>
+      <p class="cart-drawer__note">Đã bao gồm thuế. Phí ship tính khi thanh toán.</p>
       <div class="cart-drawer__actions">
-        <a href="cart.html" class="btn btn--outline btn--block">Xem gi? h�ng</a>
-        <a href="checkout.html" class="btn btn--primary btn--block"><i class="fa-solid fa-lock"></i> Thanh to�n</a>
+        <a href="cart.html" class="btn btn--outline btn--block">Xem giỏ hàng</a>
+        <a href="checkout.html" class="btn btn--primary btn--block"><i class="fa-solid fa-lock"></i> Thanh toán</a>
       </div>
     </div>
   </aside>
@@ -237,5 +321,6 @@
   <script src="assets/js/data/products.js"></script>
   <script src="assets/vendor/aos/aos.js"></script>
   <script src="assets/js/main.js"></script>
+  <script src="assets/js/enhance.js"></script>
 </body>
 </html>

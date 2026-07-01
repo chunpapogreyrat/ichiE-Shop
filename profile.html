@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
@@ -24,6 +24,7 @@
       <span class="announce-bar__item"><i class="fa-solid fa-truck-fast"></i> Freeship đơn từ 500.000đ toàn quốc</span>
       <span class="announce-bar__item"><i class="fa-solid fa-rotate-left"></i> Đổi trả trong 7 ngày nếu lỗi</span>
       <span class="announce-bar__item"><i class="fa-solid fa-box-open"></i> Pre-order chính hãng - đặt cọc giữ hàng</span>
+      <span class="announce-bar__item"><i class="fa-solid fa-lock"></i> Thanh toán COD · MoMo · VNPay an toàn</span>
     </div>
   </div>
   <!-- Brand bar -->
@@ -39,7 +40,6 @@
         <a href="products.html?brand=kotobukiya">Kotobukiya</a>
         <a href="products.html?brand=tamashii">Tamashii</a>
         <a href="products.html?brand=max-factory">Max Factory</a>
-        <a href="contact.html">Liên hệ</a>
       </nav>
       <div class="brand-bar__actions">
         <div class="search-wrap" id="searchWrap">
@@ -49,13 +49,12 @@
           </form>
           <div class="search-suggest" id="searchSuggest">
             <div class="search-suggest__title">TÌM KIẾM PHỔ BIẾN</div>
-            <a href="products.html"><i class="fa-solid fa-magnifying-glass"></i> RG Nu Gundam</a>
-            <a href="products.html"><i class="fa-solid fa-magnifying-glass"></i> Nendoroid</a>
-            <a href="products.html"><i class="fa-solid fa-magnifying-glass"></i> Kamen Rider DX</a>
-            <a href="products.html"><i class="fa-solid fa-magnifying-glass"></i> Frame Arms Girl</a>
+            <a href="products.html?search=RG%20Nu%20Gundam"><i class="fa-solid fa-magnifying-glass"></i> RG Nu Gundam</a>
+            <a href="products.html?search=Nendoroid"><i class="fa-solid fa-magnifying-glass"></i> Nendoroid</a>
+            <a href="products.html?category=tokusatsu&grade=dx"><i class="fa-solid fa-magnifying-glass"></i> Kamen Rider DX</a>
+            <a href="products.html?search=Frame%20Arms%20Girl"><i class="fa-solid fa-magnifying-glass"></i> Frame Arms Girl</a>
           </div>
         </div>
-        <a class="icon-btn" href="profile.html" aria-label="Tài khoản"><i class="fa-regular fa-user"></i></a>
         <button class="icon-btn" id="openCart" aria-label="Giỏ hàng"><i class="fa-solid fa-cart-shopping"></i><span class="icon-btn__badge" id="cartBadge">0</span></button>
       </div>
     </div>
@@ -70,13 +69,57 @@
         <span>Hobby Portal VN</span>
       </div>
       <a href="index.html" class="rail-link"><i class="fa-solid fa-house"></i> Trang chủ</a>
-      <a href="products.html" class="rail-link"><i class="fa-regular fa-clock"></i> Hàng mới về</a>
-      <a href="products.html" class="rail-link"><i class="fa-solid fa-tag"></i> Khuyến mãi</a>
-      <a href="products.html" class="rail-link rail-link--preorder"><i class="fa-solid fa-wand-magic-sparkles"></i> Pre-order</a>
-      <a href="profile.html" class="rail-link is-active"><i class="fa-regular fa-user"></i> Tài khoản</a>
-      <a href="order-history.html" class="rail-link"><i class="fa-solid fa-box"></i> Lịch sử đơn hàng</a>
+
+      <nav class="rail-tree" aria-label="Danh mục sản phẩm">
+        <details class="rail-tree__root">
+          <summary class="rail-tree__root-sum"><i class="fa-solid fa-store"></i><span>New Toy</span><i class="fa-solid fa-chevron-down rail-tree__caret"></i></summary>
+          <div class="rail-tree__root-children">
+            <a class="rail-tree__all" href="products.html"><i class="fa-solid fa-grip"></i> Tất cả sản phẩm</a>
+            <details class="rail-tree__group" open>
+              <summary><i class="fa-solid fa-robot"></i><span>Gunpla</span><i class="fa-solid fa-chevron-down"></i></summary>
+              <div class="rail-tree__children">
+                <a href="products.html?category=gundam&grade=hg">High Grade (HG)</a>
+                <a href="products.html?category=gundam&grade=rg">Real Grade (RG)</a>
+                <a href="products.html?category=gundam&grade=mg">Master Grade (MG)</a>
+                <a href="products.html?category=gundam&search=blockcross">Blockcross Collection</a>
+              </div>
+            </details>
+            <details class="rail-tree__group">
+              <summary><i class="fa-solid fa-mask"></i><span>Tokusatsu</span><i class="fa-solid fa-chevron-down"></i></summary>
+              <div class="rail-tree__children">
+                <a href="products.html?category=tokusatsu&grade=dx">DX Henshin Gear</a>
+                <a href="products.html?category=tokusatsu&search=kamen%20rider">Kamen Rider</a>
+                <a href="products.html?category=tokusatsu&tag=preorder">Pre-order Belt</a>
+              </div>
+            </details>
+            <details class="rail-tree__group">
+              <summary><i class="fa-solid fa-child-reaching"></i><span>Figure</span><i class="fa-solid fa-chevron-down"></i></summary>
+              <div class="rail-tree__children">
+                <a href="products.html?category=figure&search=kotobukiya">Kotobukiya Figure</a>
+                <a href="products.html?category=figure&search=pokemon">Pokémon Figure</a>
+                <a href="products.html?category=figure&search=marvel">Marvel Collectibles</a>
+              </div>
+            </details>
+            <details class="rail-tree__group">
+              <summary><i class="fa-solid fa-cubes"></i><span>Model Kit &amp; Phụ kiện</span><i class="fa-solid fa-chevron-down"></i></summary>
+              <div class="rail-tree__children">
+                <a href="products.html?category=model-kit">Model Kit</a>
+                <a href="products.html?category=accessory">Dụng cụ & phụ kiện</a>
+                <a href="products.html?brand=kotobukiya">Kotobukiya Kit</a>
+              </div>
+            </details>
+          </div>
+        </details>
+      </nav>
+
+      <a href="about.html" class="rail-link"><i class="fa-regular fa-circle-question"></i> Về chúng tôi</a>
       <a href="contact.html" class="rail-link"><i class="fa-regular fa-envelope"></i> Liên hệ</a>
-      <a href="cart.html" class="rail-link nav-rail__cart"><i class="fa-solid fa-cart-shopping"></i> Xem giỏ hàng</a>
+      <a href="showcase.html" class="rail-link"><i class="fa-regular fa-images"></i> Trưng bày</a>
+
+      <div class="rail-section-title">KHÁCH HÀNG</div>
+      <a href="profile.html" class="rail-link is-active"><i class="fa-regular fa-user"></i> Hồ sơ</a>
+      <a href="order-history.html" class="rail-link"><i class="fa-solid fa-box"></i> Đơn hàng</a>
+      <a href="products.html?wishlist=true" class="rail-link"><i class="fa-regular fa-heart"></i> Yêu thích</a>
 
       <div class="rail-section-title">BEST SELLER</div>
       <div class="best-seller" id="bestSeller"></div>
@@ -95,106 +138,355 @@
           <a href="order-history.html"><i class="fa-solid fa-box"></i> Đơn hàng của tôi</a>
           <a href="contact.html"><i class="fa-regular fa-envelope"></i> Liên hệ hỗ trợ</a>
           <hr>
-          <a href="#" class="rail-profile__logout"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</a>
+          <a href="auth.html#login" class="rail-profile__logout"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</a>
         </div>
       </div>
     </aside>
 
     <!-- Main -->
-    <main class="main account-page">
+    <main class="main account-page account-profile-page">
       <!-- #region ACCOUNT-PROFILE-HERO -->
-      <section class="account-hero">
-        <div class="account-hero__avatar">
-          <img src="assets/images/products/figure/blue-eyes-white-dragon-yugioh-oshi-works-kotobukiya-gp001/1.jpg" alt="Ảnh đại diện Nguyễn Minh Đức">
-          <button type="button" aria-label="Đổi ảnh đại diện"><i class="fa-solid fa-camera"></i></button>
-        </div>
-        <div class="account-hero__info">
-          <div>
-            <h1>Nguyễn Minh Đức</h1>
-            <span>Gold Member</span>
+      <section class="account-hero account-hero--dashboard" data-aos="fade-up">
+        <div class="account-hero__user">
+          <div class="account-hero__avatar">
+            <img src="assets/images/products/figure/blue-eyes-white-dragon-yugioh-oshi-works-kotobukiya-gp001/1.jpg" alt="Ảnh đại diện Nguyễn Minh Đức">
+            <button type="button" aria-label="Đổi ảnh đại diện"><i class="fa-solid fa-camera"></i></button>
           </div>
-          <p>Thành viên từ: Tháng 10, 2023 • collector_duc99@gmail.com</p>
-          <div class="account-stats">
-            <span><i class="fa-solid fa-truck-fast"></i> Đơn hàng <strong>12 hoàn tất</strong></span>
-            <span><i class="fa-solid fa-coins"></i> ichiE Points <strong>2.450 P</strong></span>
+          <div class="account-hero__info">
+            <div>
+              <h1>Nguyễn Minh Đức</h1>
+              <span><i class="fa-solid fa-crown"></i> Gold Member</span>
+            </div>
+            <p>Thành viên từ Tháng 10, 2023 • collector_duc99@gmail.com</p>
+            <div class="account-hero__chips">
+              <span><i class="fa-solid fa-shield-halved"></i> Tài khoản đã xác thực</span>
+              <span><i class="fa-solid fa-truck-fast"></i> 12 đơn hoàn tất</span>
+            </div>
           </div>
         </div>
-        <button class="btn btn--outline account-hero__edit" type="button">Chỉnh sửa hồ sơ</button>
+        <div class="account-hero__progress" aria-label="Tiến độ hạng thành viên">
+          <div class="account-tier">
+            <span>Collector Gold</span>
+            <strong>2.450 / 3.000 điểm</strong>
+          </div>
+          <div class="account-tier__bar"><span style="width:82%"></span></div>
+          <small>Còn 550 điểm để lên hạng Platinum và nhận ưu đãi vận chuyển riêng.</small>
+        </div>
+        <div class="account-hero__points-card">
+          <span>ichiE Points</span>
+          <strong>2.450 P</strong>
+          <button class="btn btn--amber btn--sm" type="button" data-profile-jump="wishlist">Đổi quà</button>
+        </div>
+      </section>
+      <!-- #endregion -->
+
+      <!-- #region ACCOUNT-PROFILE-STATS -->
+      <section class="account-stat-grid" data-aos="fade-up" data-aos-delay="80">
+        <article class="account-stat-card">
+          <i class="fa-solid fa-box-open"></i>
+          <span>Tổng đơn hàng</span>
+          <strong>18</strong>
+        </article>
+        <article class="account-stat-card">
+          <i class="fa-solid fa-truck-fast"></i>
+          <span>Đang vận chuyển</span>
+          <strong>2</strong>
+        </article>
+        <article class="account-stat-card">
+          <i class="fa-regular fa-heart"></i>
+          <span>Sản phẩm yêu thích</span>
+          <strong>8</strong>
+        </article>
+        <article class="account-stat-card">
+          <i class="fa-solid fa-ticket"></i>
+          <span>Voucher khả dụng</span>
+          <strong>4</strong>
+        </article>
       </section>
       <!-- #endregion -->
 
       <!-- #region ACCOUNT-PROFILE-CONTENT -->
-      <section class="account-layout">
-        <aside class="account-menu">
-          <a class="is-active" href="profile.html"><i class="fa-regular fa-user"></i> Thông tin cá nhân <i class="fa-solid fa-chevron-right"></i></a>
-          <a href="order-history.html"><i class="fa-solid fa-box"></i> Đơn hàng của tôi <i class="fa-solid fa-chevron-right"></i></a>
-          <a href="#"><i class="fa-solid fa-location-dot"></i> Sổ địa chỉ <i class="fa-solid fa-chevron-right"></i></a>
-          <a href="#"><i class="fa-regular fa-heart"></i> Danh sách yêu thích <i class="fa-solid fa-chevron-right"></i></a>
+      <section class="account-dashboard" id="profileTabs">
+        <aside class="account-menu account-menu--tabs" data-aos="fade-right">
+          <button class="account-menu__tab is-active" type="button" data-profile-tab="overview">
+            <i class="fa-solid fa-table-cells-large"></i><span>Tổng quan</span><i class="fa-solid fa-chevron-right"></i>
+          </button>
+          <button class="account-menu__tab" type="button" data-profile-tab="info">
+            <i class="fa-regular fa-user"></i><span>Thông tin cá nhân</span><i class="fa-solid fa-chevron-right"></i>
+          </button>
+          <button class="account-menu__tab" type="button" data-profile-tab="orders">
+            <i class="fa-solid fa-box"></i><span>Đơn hàng của tôi</span><i class="fa-solid fa-chevron-right"></i>
+          </button>
+          <button class="account-menu__tab" type="button" data-profile-tab="addresses">
+            <i class="fa-solid fa-location-dot"></i><span>Sổ địa chỉ</span><i class="fa-solid fa-chevron-right"></i>
+          </button>
+          <button class="account-menu__tab" type="button" data-profile-tab="wishlist">
+            <i class="fa-regular fa-heart"></i><span>Danh sách yêu thích</span><i class="fa-solid fa-chevron-right"></i>
+          </button>
+          <button class="account-menu__tab" type="button" data-profile-tab="password">
+            <i class="fa-solid fa-lock"></i><span>Đổi mật khẩu</span><i class="fa-solid fa-chevron-right"></i>
+          </button>
           <hr>
-          <a class="account-menu__logout" href="#"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</a>
+          <a class="account-menu__logout" href="auth.html#login"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</a>
         </aside>
 
-        <section class="account-card account-info-card">
-          <h2>Thông tin cơ bản</h2>
-          <form class="account-form" onsubmit="return false;">
-            <label>
-              <span>Họ và tên</span>
-              <input type="text" value="Nguyễn Minh Đức" aria-label="Họ và tên">
-            </label>
-            <label>
-              <span>Số điện thoại</span>
-              <input type="text" value="0987 *** 321" aria-label="Số điện thoại">
-            </label>
-            <label>
-              <span>Email</span>
-              <input type="email" value="collector_duc99@gmail.com" aria-label="Email">
-            </label>
-            <label>
-              <span>Ngày sinh</span>
-              <input type="text" value="20/05/1999" aria-label="Ngày sinh">
-            </label>
-            <button class="btn btn--primary" type="submit">Lưu thay đổi</button>
-          </form>
-        </section>
+        <div class="account-tab-stack" data-aos="fade-up" data-aos-delay="120">
+          <section class="account-tab-panel is-active" data-profile-panel="overview">
+            <div class="account-panel account-panel--split">
+              <div>
+                <div class="account-panel__head">
+                  <h2><i class="fa-solid fa-id-card"></i> Thông tin nhanh</h2>
+                  <button class="section__link" type="button" data-profile-jump="info">Chỉnh sửa</button>
+                </div>
+                <form class="account-form account-form--profile" onsubmit="return false;">
+                  <label>
+                    <span>Họ và tên</span>
+                    <input type="text" value="Nguyễn Minh Đức" aria-label="Họ và tên">
+                  </label>
+                  <label>
+                    <span>Số điện thoại</span>
+                    <input type="text" value="0987 *** 321" aria-label="Số điện thoại">
+                  </label>
+                  <label>
+                    <span>Email</span>
+                    <input type="email" value="collector_duc99@gmail.com" aria-label="Email">
+                  </label>
+                  <label>
+                    <span>Ngày sinh</span>
+                    <input type="text" value="20/05/1999" aria-label="Ngày sinh">
+                  </label>
+                </form>
+              </div>
+              <aside class="account-security-card">
+                <i class="fa-solid fa-shield-heart"></i>
+                <strong>Bảo mật tốt</strong>
+                <p>Bạn đã bật xác thực email. Hãy đổi mật khẩu định kỳ để bảo vệ lịch sử mua hàng và điểm thưởng.</p>
+                <button class="btn btn--outline btn--sm" type="button" data-profile-jump="password">Đổi mật khẩu</button>
+              </aside>
+            </div>
 
-        <section class="account-points">
-          <span>Tích điểm đổi quà</span>
-          <strong>Bạn có 2.450 xu</strong>
-          <button class="btn btn--amber btn--sm" type="button">Đổi ngay</button>
-          <i class="fa-solid fa-gift"></i>
-        </section>
+            <div class="account-panel">
+              <div class="account-panel__head">
+                <h2><i class="fa-solid fa-bag-shopping"></i> Đơn hàng gần đây</h2>
+                <a class="section__link" href="order-history.html">Xem tất cả</a>
+              </div>
+              <div class="account-table-wrap">
+                <table class="account-table">
+                  <thead>
+                    <tr>
+                      <th>Mã đơn</th>
+                      <th>Ngày đặt</th>
+                      <th>Trạng thái</th>
+                      <th>Tổng tiền</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>#ICHIE-284619</td>
+                      <td>15/05/2024</td>
+                      <td><span class="status-pill status-pill--shipping">Đang giao</span></td>
+                      <td>1.250.000 đ</td>
+                      <td><a href="order-detail.html">Chi tiết</a></td>
+                    </tr>
+                    <tr>
+                      <td>#ICHIE-284500</td>
+                      <td>10/05/2024</td>
+                      <td><span class="status-pill status-pill--done">Hoàn tất</span></td>
+                      <td>3.780.000 đ</td>
+                      <td><a href="order-detail.html">Chi tiết</a></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
 
-        <section class="account-card account-recent">
-          <div class="section__head">
-            <h2>Đơn hàng gần đây</h2>
-            <a class="section__link" href="order-history.html">Xem tất cả</a>
-          </div>
-          <a class="recent-order" href="order-detail.html">
-            <img src="assets/images/products/tokusatsu/dx-zeztz-driver-inazuma-blaster-special/1.jpg" alt="MG Barbatos Lupus">
-            <span><strong>MG 1/100 Barbatos Lupus</strong><small>ID: #88219 - Đang giao</small></span>
-          </a>
-          <a class="recent-order" href="order-detail.html">
-            <img src="assets/images/products/tokusatsu/kamen-rider-gavv-dx-frappeis-gochizo/1.jpg" alt="Kamen Rider Geats Magnum">
-            <span><strong>Kamen Rider Geats Magnum</strong><small>ID: #87902 - Hoàn tất</small></span>
-          </a>
-        </section>
+            <div class="account-grid account-grid--two">
+              <article class="account-panel account-address-card">
+                <div class="account-panel__head">
+                  <h2><i class="fa-solid fa-location-dot"></i> Địa chỉ mặc định</h2>
+                  <button class="section__link" type="button" data-profile-jump="addresses">Sửa</button>
+                </div>
+                <strong>Nhà riêng</strong>
+                <p>123 Đường Hobby, Quận 1, TP. Hồ Chí Minh</p>
+                <span><i class="fa-solid fa-phone"></i> 0987 123 321</span>
+              </article>
+              <article class="account-panel">
+                <div class="account-panel__head">
+                  <h2><i class="fa-regular fa-heart"></i> Wishlist gần đây</h2>
+                  <button class="section__link" type="button" data-profile-jump="wishlist">Xem tất cả</button>
+                </div>
+                <div class="account-mini-products">
+                  <a href="detail.html?slug=ghost-coffins-commander-kotobukiya-kp826">
+                    <img src="assets/images/products/model-kit/ghost-coffins-commander-kotobukiya-kp826/1.jpg" alt="Ghost Mech Coffins Commander">
+                    <span>Ghost Mech Coffins</span>
+                  </a>
+                  <a href="detail.html?slug=pokemon-30th-anni-moncolle-singing-pikachu">
+                    <img src="assets/images/products/figure/pokemon-30th-anni-moncolle-singing-pikachu/1.jpg" alt="Pokemon Moncolle Singing Pikachu">
+                    <span>Pokemon Singing Pikachu</span>
+                  </a>
+                </div>
+              </article>
+            </div>
+          </section>
 
-        <section class="account-card account-watch">
-          <div class="section__head">
-            <h2>Đang theo dõi</h2>
-            <a class="section__link" href="#">Xem wishlist</a>
-          </div>
-          <div class="account-watch__grid">
-            <article>
-              <span class="badge badge--preorder">Pre-order</span>
-              <img src="assets/images/products/model-kit/ghost-coffins-commander-kotobukiya-kp826/1.jpg" alt="Ghost Mech Coffins Commander">
-            </article>
-            <article>
-              <span class="badge badge--sale">Giảm 20%</span>
-              <img src="assets/images/products/figure/pokemon-30th-anni-moncolle-singing-pikachu/1.jpg" alt="Pokemon Moncolle Singing Pikachu">
-            </article>
-          </div>
-        </section>
+          <section class="account-tab-panel" data-profile-panel="info">
+            <div class="account-panel">
+              <div class="account-panel__head">
+                <h2><i class="fa-regular fa-user"></i> Thông tin cá nhân</h2>
+                <span class="account-panel__note">Cập nhật thông tin để ichiE hỗ trợ giao hàng nhanh hơn.</span>
+              </div>
+              <form class="account-form account-form--profile" onsubmit="return false;">
+                <label><span>Họ và tên</span><input type="text" value="Nguyễn Minh Đức" aria-label="Họ và tên"></label>
+                <label><span>Số điện thoại</span><input type="text" value="0987 123 321" aria-label="Số điện thoại"></label>
+                <label><span>Email</span><input type="email" value="collector_duc99@gmail.com" aria-label="Email"></label>
+                <label><span>Ngày sinh</span><input type="text" value="20/05/1999" aria-label="Ngày sinh"></label>
+                <label>
+                  <span>Giới tính</span>
+                  <select aria-label="Giới tính">
+                    <option>Nam</option>
+                    <option>Nữ</option>
+                    <option>Khác</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Hạng sưu tầm yêu thích</span>
+                  <select aria-label="Hạng sưu tầm yêu thích">
+                    <option>Gunpla RG / MG</option>
+                    <option>Tokusatsu DX</option>
+                    <option>Scale Figure</option>
+                  </select>
+                </label>
+                <button class="btn btn--primary" type="submit">Lưu thay đổi</button>
+              </form>
+            </div>
+          </section>
+
+          <section class="account-tab-panel" data-profile-panel="orders">
+            <div class="account-panel">
+              <div class="account-panel__head">
+                <h2><i class="fa-solid fa-box"></i> Đơn hàng của tôi</h2>
+                <a class="section__link" href="order-history.html">Mở trang lịch sử</a>
+              </div>
+              <div class="account-order-list">
+                <article>
+                  <span class="account-order-list__icon"><i class="fa-solid fa-truck-fast"></i></span>
+                  <div>
+                    <h3>#ICHIE-284619 <span class="status-pill status-pill--shipping">Đang giao</span></h3>
+                    <p>1 sản phẩm • Ngày đặt 15/05/2024</p>
+                  </div>
+                  <strong>1.250.000 đ</strong>
+                  <a class="btn btn--outline btn--sm" href="order-detail.html">Xem chi tiết</a>
+                </article>
+                <article>
+                  <span class="account-order-list__icon"><i class="fa-solid fa-box-open"></i></span>
+                  <div>
+                    <h3>#ICHIE-284500 <span class="status-pill status-pill--done">Hoàn tất</span></h3>
+                    <p>3 sản phẩm • Ngày đặt 10/05/2024</p>
+                  </div>
+                  <strong>3.780.000 đ</strong>
+                  <a class="btn btn--outline btn--sm" href="order-detail.html">Xem chi tiết</a>
+                </article>
+                <article>
+                  <span class="account-order-list__icon"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+                  <div>
+                    <h3>#ICHIE-PRE-001 <span class="status-pill status-pill--preorder">Pre-order</span></h3>
+                    <p>1 sản phẩm • Ngày đặt 05/05/2024</p>
+                  </div>
+                  <strong>2.100.000 đ</strong>
+                  <a class="btn btn--outline btn--sm" href="order-detail.html">Xem chi tiết</a>
+                </article>
+              </div>
+            </div>
+          </section>
+
+          <section class="account-tab-panel" data-profile-panel="addresses">
+            <div class="account-panel">
+              <div class="account-panel__head">
+                <h2><i class="fa-solid fa-location-dot"></i> Sổ địa chỉ</h2>
+                <button class="btn btn--outline btn--sm" type="button"><i class="fa-solid fa-plus"></i> Thêm địa chỉ</button>
+              </div>
+              <div class="account-grid account-grid--two">
+                <article class="account-address-card account-address-card--primary">
+                  <span>Mặc định</span>
+                  <strong>Nhà riêng</strong>
+                  <p>Nguyễn Minh Đức • 0987 123 321</p>
+                  <p>123 Đường Hobby, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh</p>
+                  <div>
+                    <button class="section__link" type="button">Sửa</button>
+                    <button class="section__link section__link--danger" type="button">Xóa</button>
+                  </div>
+                </article>
+                <article class="account-address-card">
+                  <strong>Văn phòng</strong>
+                  <p>Nguyễn Minh Đức • 0909 555 888</p>
+                  <p>45 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh</p>
+                  <div>
+                    <button class="section__link" type="button">Sửa</button>
+                    <button class="section__link section__link--danger" type="button">Xóa</button>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </section>
+
+          <section class="account-tab-panel" data-profile-panel="wishlist">
+            <div class="account-panel">
+              <div class="account-panel__head">
+                <h2><i class="fa-regular fa-heart"></i> Sản phẩm yêu thích</h2>
+                <span class="account-panel__note">8 sản phẩm đang theo dõi</span>
+              </div>
+              <div class="account-wishlist-grid">
+                <article class="account-wishlist-card">
+                  <a href="detail.html?slug=ghost-coffins-commander-kotobukiya-kp826"><img src="assets/images/products/model-kit/ghost-coffins-commander-kotobukiya-kp826/1.jpg" alt="Ghost Mech Coffins Commander"></a>
+                  <span>Kotobukiya</span>
+                  <h3>Ghost Mech Coffins Commander</h3>
+                  <strong>1.990.000 đ</strong>
+                  <button class="btn btn--primary btn--sm" type="button">Thêm vào giỏ</button>
+                </article>
+                <article class="account-wishlist-card">
+                  <a href="detail.html?slug=pokemon-30th-anni-moncolle-singing-pikachu"><img src="assets/images/products/figure/pokemon-30th-anni-moncolle-singing-pikachu/1.jpg" alt="Pokemon Moncolle Singing Pikachu"></a>
+                  <span>Pokemon</span>
+                  <h3>Moncolle Singing Pikachu</h3>
+                  <strong>580.000 đ</strong>
+                  <button class="btn btn--primary btn--sm" type="button">Thêm vào giỏ</button>
+                </article>
+                <article class="account-wishlist-card">
+                  <a href="detail.html?slug=dx-zeztz-driver-inazuma-blaster-special"><img src="assets/images/products/tokusatsu/dx-zeztz-driver-inazuma-blaster-special/1.jpg" alt="DX Zeztz Driver Inazuma Blaster"></a>
+                  <span>Bandai</span>
+                  <h3>DX Zeztz Driver Inazuma Blaster</h3>
+                  <strong>1.250.000 đ</strong>
+                  <button class="btn btn--primary btn--sm" type="button">Thêm vào giỏ</button>
+                </article>
+              </div>
+            </div>
+          </section>
+
+          <section class="account-tab-panel" data-profile-panel="password">
+            <div class="account-panel account-panel--split">
+              <div>
+                <div class="account-panel__head">
+                  <h2><i class="fa-solid fa-lock"></i> Đổi mật khẩu</h2>
+                </div>
+                <form class="account-form account-form--single" onsubmit="return false;">
+                  <label><span>Mật khẩu hiện tại</span><input type="password" placeholder="Nhập mật khẩu hiện tại" aria-label="Mật khẩu hiện tại"></label>
+                  <label><span>Mật khẩu mới</span><input type="password" placeholder="Tối thiểu 8 ký tự" aria-label="Mật khẩu mới"></label>
+                  <label><span>Xác nhận mật khẩu mới</span><input type="password" placeholder="Nhập lại mật khẩu mới" aria-label="Xác nhận mật khẩu mới"></label>
+                  <button class="btn btn--primary" type="submit">Cập nhật mật khẩu</button>
+                </form>
+              </div>
+              <aside class="account-security-card account-security-card--soft">
+                <i class="fa-solid fa-user-shield"></i>
+                <strong>Mẹo bảo mật</strong>
+                <ul>
+                  <li>Dùng mật khẩu riêng cho ichiE Shop.</li>
+                  <li>Không chia sẻ mã đơn và thông tin nhận hàng.</li>
+                  <li>Kiểm tra email xác nhận sau mỗi lần đổi mật khẩu.</li>
+                </ul>
+              </aside>
+            </div>
+          </section>
+        </div>
       </section>
       <!-- #endregion -->
     </main>
@@ -206,28 +498,37 @@
       <div class="site-footer__top">
         <div>
           <a href="index.html" class="brand-bar__logo"><img src="assets/images/logo/ichie-logo.jpg" alt="ichiE Shop" style="height:64px"></a>
-          <p class="site-footer__desc">Thiên đường cho các nhà sưu tầm Gunpla và Tokusatsu hàng đầu tại Việt Nam.</p>
+          <p class="site-footer__desc">Hệ thống bán lẻ mô hình &amp; đồ chơi sưu tầm hàng đầu Việt Nam. Chuyên Gunpla, Figure chính hãng.</p>
+          <div class="site-footer__socials">
+            <a class="social-btn" href="contact.html" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+            <a class="social-btn" href="about.html" aria-label="Website"><i class="fa-solid fa-link"></i></a>
+          </div>
         </div>
         <div class="footer-col">
           <h4>Về chúng tôi</h4>
-          <a href="about.html">Giới thiệu</a>
-          <a href="#">Hệ thống cửa hàng</a>
-          <a href="#">Tuyển dụng</a>
+          <a href="about.html">Giới thiệu ichiE</a>
+          <a href="showcase.html">Góc trưng bày</a>
+          <a href="contact.html">Tuyển dụng</a>
+          <a href="contact.html">Liên hệ</a>
         </div>
         <div class="footer-col">
-          <h4>Hỗ trợ khách hàng</h4>
-          <a href="#">Chính sách vận chuyển</a>
-          <a href="#">Điều khoản dịch vụ</a>
-          <a href="#">Chính sách bảo mật</a>
+          <h4>Chính sách</h4>
+          <a href="checkout.html">Chính sách vận chuyển</a>
+          <a href="contact.html">Chính sách đổi trả</a>
+          <a href="auth.html#login">Bảo mật thông tin</a>
+          <a href="contact.html">Điều khoản dịch vụ</a>
         </div>
         <div class="footer-col">
-          <h4>Liên hệ</h4>
-          <a href="mailto:support@ichie.vn">Email: support@ichie.vn</a>
-          <a href="tel:19001234">Hotline: 1900 1234</a>
+          <h4>Đăng ký nhận tin</h4>
+          <p class="site-footer__desc">Nhận thông báo sớm nhất về các sản phẩm Pre-order hot.</p>
+          <form class="newsletter" onsubmit="return false;">
+            <input type="email" placeholder="Email của bạn" aria-label="Email">
+            <button class="btn btn--primary" type="submit">Gửi</button>
+          </form>
         </div>
       </div>
     </div>
-    <div class="site-footer__bottom">© 2024 ichiE Shop - Hobby &amp; Collectibles Vietnam</div>
+    <div class="site-footer__bottom">© 2024 ichiE Shop - Hobby &amp; Collectibles Vietnam. All rights reserved.</div>
   </footer>
 
   <!-- Cart drawer -->
@@ -243,7 +544,7 @@
     </div>
     <div class="cart-drawer__items" id="cartItems"></div>
     <div class="cart-drawer__foot">
-      <div class="cart-drawer__total"><span>Tổng</span><strong id="cartTotal">0đ</strong></div>
+      <div class="cart-drawer__total"><span>Tổng</span><strong id="cartTotal">0 đ</strong></div>
       <p class="cart-drawer__note">Đã bao gồm thuế. Phí ship tính khi thanh toán.</p>
       <div class="cart-drawer__actions">
         <a href="cart.html" class="btn btn--outline btn--block">Xem giỏ hàng</a>
@@ -255,5 +556,6 @@
   <script src="assets/js/data/products.js"></script>
   <script src="assets/vendor/aos/aos.js"></script>
   <script src="assets/js/main.js"></script>
+  <script src="assets/js/enhance.js"></script>
 </body>
 </html>
