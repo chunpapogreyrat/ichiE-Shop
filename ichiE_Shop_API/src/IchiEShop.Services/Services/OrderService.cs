@@ -1,0 +1,276 @@
+using IchiEShop.Application.Common;
+using IchiEShop.Application.DTOs;
+using IchiEShop.Application.DTOs.Common;
+using IchiEShop.Application.Interfaces.Repositories;
+using IchiEShop.Application.Interfaces.Services;
+using IchiEShop.Entity.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace IchiEShop.Services.Services;
+
+public class OrderService : IOrderService
+{
+    private static readonly Dictionary<string, string> AllowedStatuses = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Pending"]    = "Chờ xử lý",
+        ["Confirmed"]  = "Đã xác nhận & đóng gói",
+        ["Delivering"] = "Đang giao hàng",
+        ["Completed"]  = "Hoàn thành",
+        ["Cancelled"]  = "Đã hủy"
+    };
+
+    private readonly IUnitOfWork _uow;
+    private readonly ICouponService _couponService;
+
+    public OrderService(IUnitOfWork uow, ICouponService couponService)
+    {
+        _uow = uow;
+        _couponService = couponService;
+    }
+
+    public async Task<OrderDto> CreateAsync(CreateOrderDto dto)
+    {
+        if (dto.Items is null || dto.Items.Count == 0)
+            throw new BusinessException("Giỏ hàng trống.");
+
+        await _uow.BeginTransactionAsync();
+        try
+        {
+            var productRepo = _uow.Repository<Product>();
+            var orderItems = new List<OrderItem>();
+            decimal subtotal = 0;
+
+            foreach (var line in dto.Items)
+            {
+                if (line.Quantity < 1)
+                    throw new BusinessException("Số lượng sản phẩm không hợp lệ.");
+
+                var product = await productRepo.Entities.FirstOrDefaultAsync(p => p.Id == line.ProductId);
+                if (product is null)
+                    throw new BusinessException($"Sản phẩm #{line.ProductId} không tồn tại.");
+                if (product.StockQuantity < line.Quantity)
+                    throw new BusinessException($"Sản phẩm '{product.Name}' không đủ tồn kho.");
+
+                var unitPrice = product.SalePrice ?? product.Price;
+                subtotal += unitPrice * line.Quantity;
+
+                orderItems.Add(new OrderItem
+                {
+                    ProductId = product.Id,
+                    ProductName = product.Name,
+                    SKU = product.SKU,
+                    ImageUrl = null,
+                    Quantity = line.Quantity,
+                    UnitPrice = unitPrice
+                });
+
+                product.StockQuantity -= line.Quantity;
+                product.SoldCount += line.Quantity;
+                await productRepo.UpdateAsync(product, saveChanges: false);
+            }
+
+            decimal shippingFee = subtotal >= 500000 ? 0 : 30000;
+
+            decimal discount = 0;
+            Coupon? coupon = null;
+            if (!string.IsNullOrWhiteSpace(dto.CouponCode))
+            {
+                var couponResult = await _couponService.ValidateAsync(dto.CouponCode, subtotal);
+                if (couponResult.Valid)
+                {
+                    discount = couponResult.DiscountAmount;
+                    var code = dto.CouponCode.Trim();
+                    coupon = await _uow.Repository<Coupon>().Entities.FirstOrDefaultAsync(c => c.Code == code);
+                    if (coupon is not null)
+                    {
+                        coupon.UsedCount += 1;
+                        await _uow.Repository<Coupon>().UpdateAsync(coupon, saveChanges: false);
+                    }
+                }
+            }
+
+            var grandTotal = subtotal + shippingFee - discount;
+
+            var order = new Order
+            {
+                OrderCode = await GenerateOrderCodeAsync(),
+                UserId = string.IsNullOrWhiteSpace(dto.UserId) ? null : dto.UserId,
+                CouponId = coupon?.Id,
+                RecipientName = dto.RecipientName,
+                RecipientEmail = dto.RecipientEmail,
+                RecipientPhone = dto.RecipientPhone,
+                ShippingAddress = dto.ShippingAddress,
+                Province = dto.Province,
+                District = dto.District,
+                Ward = dto.Ward,
+                Subtotal = subtotal,
+                ShippingFee = shippingFee,
+                DiscountAmount = discount,
+                GrandTotal = grandTotal,
+                PaymentMethod = string.IsNullOrWhiteSpace(dto.PaymentMethod) ? "COD" : dto.PaymentMethod,
+                PaymentStatus = "Unpaid",
+                OrderStatus = "Pending",
+                ShippingMethod = dto.ShippingMethod,
+                Note = dto.Note,
+                CreatedAt = DateTime.UtcNow,
+                Items = orderItems,
+                Histories = new List<OrderStatusHistory>
+                {
+                    new OrderStatusHistory
+                    {
+                        Status = "Đã đặt hàng",
+                        Note = "Đơn hàng được tạo",
+                        IsEstimated = false,
+                        ChangedAt = DateTime.UtcNow
+                    }
+                }
+            };
+
+            await _uow.Repository<Order>().InsertAsync(order, saveChanges: false);
+            await _uow.CommitTransactionAsync();
+
+            return MapToDto(order);
+        }
+        catch
+        {
+            await _uow.RollbackTransactionAsync();
+            throw;
+        }
+    }
+
+    public async Task<OrderDto?> GetByCodeAsync(string orderCode)
+    {
+        var order = await _uow.Repository<Order>().Entities.AsNoTracking()
+            .Include(o => o.Items)
+            .Include(o => o.Histories)
+            .FirstOrDefaultAsync(o => o.OrderCode == orderCode);
+        return order is null ? null : MapToDto(order);
+    }
+
+    public async Task<IReadOnlyList<OrderSummaryDto>> GetByUserAsync(string userId)
+    {
+        var rows = await _uow.Repository<Order>().Entities.AsNoTracking()
+            .Where(o => o.UserId == userId)
+            .OrderByDescending(o => o.CreatedAt)
+            .Select(o => new OrderSummaryDto
+            {
+                Id = o.Id,
+                OrderCode = o.OrderCode,
+                GrandTotal = o.GrandTotal,
+                OrderStatus = o.OrderStatus,
+                CreatedAt = o.CreatedAt,
+                ItemCount = o.Items.Count
+            })
+            .ToListAsync();
+        return rows;
+    }
+
+    public async Task<PagedResult<OrderAdminListDto>> GetPagedAsync(OrderQueryParams query)
+    {
+        var q = _uow.Repository<Order>().Entities.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(query.Status))
+            q = q.Where(o => o.OrderStatus == query.Status);
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var s = query.Search.Trim();
+            q = q.Where(o => o.OrderCode.Contains(s) || o.RecipientName.Contains(s) || o.RecipientPhone.Contains(s));
+        }
+        q = q.OrderByDescending(o => o.CreatedAt);
+        var total = await q.CountAsync();
+        var page = query.Page < 1 ? 1 : query.Page;
+        var size = query.PageSize is < 1 or > 100 ? 20 : query.PageSize;
+        var items = await q.Skip((page - 1) * size).Take(size).Select(o => new OrderAdminListDto
+        {
+            Id = o.Id,
+            OrderCode = o.OrderCode,
+            RecipientName = o.RecipientName,
+            RecipientPhone = o.RecipientPhone,
+            GrandTotal = o.GrandTotal,
+            PaymentStatus = o.PaymentStatus,
+            OrderStatus = o.OrderStatus,
+            ItemCount = o.Items.Count,
+            CreatedAt = o.CreatedAt
+        }).ToListAsync();
+
+        return new PagedResult<OrderAdminListDto>
+        {
+            Items = items,
+            Page = page,
+            PageSize = size,
+            TotalItems = total
+        };
+    }
+
+    public async Task<OrderDto?> UpdateStatusAsync(string orderCode, string newStatus, string? note)
+    {
+        if (!AllowedStatuses.ContainsKey(newStatus))
+            throw new BusinessException("Trạng thái không hợp lệ.");
+
+        var order = await _uow.Repository<Order>().Entities
+            .Include(o => o.Items)
+            .Include(o => o.Histories)
+            .FirstOrDefaultAsync(o => o.OrderCode == orderCode);
+
+        if (order is null) return null;
+
+        order.OrderStatus = newStatus;
+        order.UpdatedAt = DateTime.UtcNow;
+        order.Histories.Add(new OrderStatusHistory
+        {
+            Status = AllowedStatuses[newStatus],
+            Note = string.IsNullOrWhiteSpace(note) ? AllowedStatuses[newStatus] : note.Trim(),
+            IsEstimated = false,
+            ChangedAt = DateTime.UtcNow
+        });
+
+        await _uow.SaveChangesAsync();
+        return MapToDto(order);
+    }
+
+    private async Task<string> GenerateOrderCodeAsync()
+    {
+        var orderRepo = _uow.Repository<Order>();
+        string code;
+        do
+        {
+            code = "ICE" + DateTime.UtcNow.ToString("yyMMdd") + Random.Shared.Next(1000, 9999);
+        }
+        while (await orderRepo.Entities.AnyAsync(o => o.OrderCode == code));
+        return code;
+    }
+
+    private static OrderDto MapToDto(Order o) => new()
+    {
+        Id = o.Id,
+        OrderCode = o.OrderCode,
+        RecipientName = o.RecipientName,
+        RecipientPhone = o.RecipientPhone,
+        ShippingAddress = o.ShippingAddress,
+        Subtotal = o.Subtotal,
+        ShippingFee = o.ShippingFee,
+        DiscountAmount = o.DiscountAmount,
+        GrandTotal = o.GrandTotal,
+        PaymentMethod = o.PaymentMethod,
+        PaymentStatus = o.PaymentStatus,
+        OrderStatus = o.OrderStatus,
+        ShippingMethod = o.ShippingMethod,
+        CreatedAt = o.CreatedAt,
+        Items = o.Items.Select(i => new OrderItemDto
+        {
+            ProductId = i.ProductId ?? 0,
+            ProductName = i.ProductName,
+            SKU = i.SKU,
+            ImageUrl = i.ImageUrl,
+            Quantity = i.Quantity,
+            UnitPrice = i.UnitPrice,
+            LineTotal = i.Quantity * i.UnitPrice
+        }).ToList(),
+        Histories = o.Histories.OrderBy(h => h.ChangedAt).Select(h => new OrderStatusHistoryDto
+        {
+            Status = h.Status,
+            Note = h.Note,
+            IsEstimated = h.IsEstimated,
+            ChangedAt = h.ChangedAt
+        }).ToList()
+    };
+}

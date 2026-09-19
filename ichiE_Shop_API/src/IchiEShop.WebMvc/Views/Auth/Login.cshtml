@@ -1,0 +1,13 @@
+@model IchiEShop.WebMvc.Models.LoginVm
+@{ ViewData["Title"] = "Đăng nhập"; }
+<h1>Đăng nhập</h1>
+<form method="post" style="max-width:380px;display:flex;flex-direction:column;gap:12px;">
+    <div asp-validation-summary="All" style="color:#c0392b;"></div>
+    <label>Tên đăng nhập</label>
+    <input asp-for="UserName" style="padding:10px;border:1px solid #ccc;border-radius:8px;" />
+    <label>Mật khẩu</label>
+    <input asp-for="Password" type="password" style="padding:10px;border:1px solid #ccc;border-radius:8px;" />
+    <button type="submit" style="padding:10px;background:#e2661f;color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer;">Đăng nhập</button>
+</form>
+<p style="margin-top:12px;">Chưa có tài khoản? <a href="/Auth/Register">Đăng ký</a></p>
+<p style="color:#888;font-size:.85rem;">Demo: admin / Admin@123 · khach / Khach@123</p>

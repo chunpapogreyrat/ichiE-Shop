@@ -1,0 +1,257 @@
+@using IchiEShop.Application.DTOs
+@model IchiEShop.WebMvc.Models.ProductFormVm
+@{
+    var categories = ViewBag.Categories as List<CategoryDto> ?? new();
+    var brands = ViewBag.Brands as List<BrandDto> ?? new();
+    var seriesList = ViewBag.SeriesList as List<SeriesDto> ?? new();
+    var suppliers = ViewBag.Suppliers as List<SupplierDto> ?? new();
+}
+
+<style>
+    .form-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: start; }
+    @@media (max-width: 900px) { .form-layout { grid-template-columns: 1fr; } }
+    
+    .form-section { background: #ffffff; border: 1px solid #d0d7de; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); margin-bottom: 20px; }
+    .form-section__title { font-size: 1rem; font-weight: 700; color: #1f2328; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid #d0d7de; display: flex; align-items: center; gap: 8px; }
+    
+    .form-group { margin-bottom: 16px; }
+    .form-label { display: block; font-size: 0.88rem; font-weight: 600; color: #24292f; margin-bottom: 6px; }
+    .form-label .req { color: #cf222e; }
+    .form-control { width: 100%; padding: 8px 12px; font-size: 0.9rem; border: 1px solid #d0d7de; border-radius: 6px; outline: none; background: #ffffff; color: #24292f; transition: border-color 0.15s, box-shadow 0.15s; }
+    .form-control:focus { border-color: #1f6feb; box-shadow: 0 0 0 3px rgba(31, 111, 235, 0.15); }
+    textarea.form-control { resize: vertical; min-height: 80px; font-family: inherit; }
+    
+    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+    @@media (max-width: 600px) { .form-row-2, .form-row-3 { grid-template-columns: 1fr; } }
+
+    .checkbox-group { display: flex; align-items: center; gap: 8px; margin-top: 10px; cursor: pointer; }
+    .checkbox-group input[type="checkbox"] { width: 18px; height: 18px; accent-color: #1f6feb; cursor: pointer; }
+    .checkbox-label { font-size: 0.9rem; font-weight: 500; color: #24292f; cursor: pointer; }
+
+    .text-danger { color: #cf222e; font-size: 0.82rem; margin-top: 4px; display: block; }
+    .validation-summary-errors { background: #ffebe9; border: 1px solid #ffc1c0; color: #cf222e; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px; font-size: 0.88rem; }
+    .validation-summary-errors ul { margin: 0; padding-left: 20px; }
+
+    .image-preview-card { border: 1px dashed #d0d7de; border-radius: 8px; padding: 16px; text-align: center; background: #f6f8fa; margin-bottom: 16px; }
+    .image-preview-card img { max-height: 140px; max-width: 100%; border-radius: 6px; object-fit: contain; border: 1px solid #d0d7de; background: #ffffff; }
+    .image-preview-note { font-size: 0.8rem; color: #57606a; margin-top: 8px; font-style: italic; }
+
+    .form-actions { display: flex; align-items: center; gap: 10px; margin-top: 20px; }
+    .btn-submit { background: #1f6feb; color: #ffffff; border: 1px solid #1f6feb; padding: 9px 18px; font-size: 0.92rem; font-weight: 600; border-radius: 6px; cursor: pointer; transition: background 0.15s; }
+    .btn-submit:hover { background: #1a5ec8; }
+    .btn-cancel { background: #f6f8fa; color: #24292f; border: 1px solid #d0d7de; padding: 9px 18px; font-size: 0.92rem; font-weight: 600; border-radius: 6px; text-decoration: none; display: inline-flex; align-items: center; transition: background 0.15s; }
+    .btn-cancel:hover { background: #f3f4f6; }
+</style>
+
+<div asp-validation-summary="All" class="validation-summary-errors"></div>
+
+<input type="hidden" asp-for="Id" />
+<input type="hidden" asp-for="PrimaryImageUrl" />
+
+<div class="form-layout">
+    <!-- Cột trái: Thông tin chính, mô tả, thông số kỹ thuật -->
+    <div>
+        <div class="form-section">
+            <h2 class="form-section__title"><i class="fa-solid fa-circle-info"></i> Thông tin cơ bản</h2>
+
+            <div class="form-group">
+                <label asp-for="Name" class="form-label">Tên sản phẩm <span class="req">*</span></label>
+                <input asp-for="Name" class="form-control" placeholder="Nhập tên sản phẩm..." />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label asp-for="Slug" class="form-label">Đường dẫn tĩnh (Slug) <span class="req">*</span></label>
+                    <input asp-for="Slug" class="form-control" placeholder="gundam-aerial-rebuild..." />
+                    <span asp-validation-for="Slug" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="SKU" class="form-label">Mã SKU <span class="req">*</span></label>
+                    <input asp-for="SKU" class="form-control" placeholder="BAN-MG-001..." />
+                    <span asp-validation-for="SKU" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label asp-for="CategoryId" class="form-label">Danh mục <span class="req">*</span></label>
+                    <select asp-for="CategoryId" class="form-control">
+                        <option value="">-- Chọn danh mục --</option>
+                        @foreach (var c in categories)
+                        {
+                            <option value="@c.Id">@c.Title</option>
+                        }
+                    </select>
+                    <span asp-validation-for="CategoryId" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="BrandId" class="form-label">Thương hiệu</label>
+                    <select asp-for="BrandId" class="form-control">
+                        <option value="">-- Không --</option>
+                        @foreach (var b in brands)
+                        {
+                            <option value="@b.Id">@b.Name</option>
+                        }
+                    </select>
+                    <span asp-validation-for="BrandId" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label asp-for="SeriesId" class="form-label">Dòng phim / Series</label>
+                    <select asp-for="SeriesId" class="form-control">
+                        <option value="">-- Không --</option>
+                        @foreach (var s in seriesList)
+                        {
+                            <option value="@s.Id">@s.Name</option>
+                        }
+                    </select>
+                    <span asp-validation-for="SeriesId" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="SupplierId" class="form-label">Nhà cung cấp</label>
+                    <select asp-for="SupplierId" class="form-control">
+                        <option value="">-- Không --</option>
+                        @foreach (var sup in suppliers)
+                        {
+                            <option value="@sup.Id">@sup.Name</option>
+                        }
+                    </select>
+                    <span asp-validation-for="SupplierId" class="text-danger"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h2 class="form-section__title"><i class="fa-solid fa-align-left"></i> Mô tả chi tiết</h2>
+
+            <div class="form-group">
+                <label asp-for="ShortDescription" class="form-label">Mô tả ngắn</label>
+                <textarea asp-for="ShortDescription" rows="2" class="form-control" placeholder="Tóm tắt đặc điểm nổi bật..."></textarea>
+                <span asp-validation-for="ShortDescription" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Description" class="form-label">Mô tả đầy đủ</label>
+                <textarea asp-for="Description" rows="5" class="form-control" placeholder="Nội dung chi tiết sản phẩm..."></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h2 class="form-section__title"><i class="fa-solid fa-ruler-combined"></i> Thông số kỹ thuật</h2>
+
+            <div class="form-row-3">
+                <div class="form-group">
+                    <label asp-for="Grade" class="form-label">Phân cấp (Grade)</label>
+                    <input asp-for="Grade" class="form-control" placeholder="HG, RG, MG, PG..." />
+                    <span asp-validation-for="Grade" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Scale" class="form-label">Tỉ lệ (Scale)</label>
+                    <input asp-for="Scale" class="form-control" placeholder="1/144, 1/100, Non-scale..." />
+                    <span asp-validation-for="Scale" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Material" class="form-label">Chất liệu</label>
+                    <input asp-for="Material" class="form-control" placeholder="PS, ABS, PVC..." />
+                    <span asp-validation-for="Material" class="text-danger"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cột phải: Giá, kho, trạng thái, ảnh, nút bấm -->
+    <div>
+        @if (Model.Id != null && !string.IsNullOrEmpty(Model.PrimaryImageUrl))
+        {
+            <div class="form-section">
+                <h2 class="form-section__title"><i class="fa-solid fa-image"></i> Ảnh đại diện hiện tại</h2>
+                <div class="image-preview-card">
+                    <img src="/@Model.PrimaryImageUrl" alt="@Model.Name" onerror="this.src='/assets/images/placeholder.svg';" />
+                    <div class="image-preview-note">Ảnh quản lý ở bước sau (chỉ đọc)</div>
+                </div>
+            </div>
+        }
+
+        <div class="form-section">
+            <h2 class="form-section__title"><i class="fa-solid fa-tag"></i> Giá & Tồn kho</h2>
+
+            <div class="form-group">
+                <label asp-for="Price" class="form-label">Giá bán (₫) <span class="req">*</span></label>
+                <input asp-for="Price" type="number" step="any" class="form-control" placeholder="0" />
+                <span asp-validation-for="Price" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="SalePrice" class="form-label">Giá khuyến mãi (₫)</label>
+                <input asp-for="SalePrice" type="number" step="any" class="form-control" placeholder="Bỏ trống nếu không có" />
+                <span asp-validation-for="SalePrice" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="OldPrice" class="form-label">Giá gốc / thị trường (₫)</label>
+                <input asp-for="OldPrice" type="number" step="any" class="form-control" placeholder="Bỏ trống nếu không có" />
+                <span asp-validation-for="OldPrice" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="DiscountPercent" class="form-label">Phần trăm giảm giá (%)</label>
+                <input asp-for="DiscountPercent" type="number" min="0" max="100" class="form-control" placeholder="0 - 100" />
+                <span asp-validation-for="DiscountPercent" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="StockQuantity" class="form-label">Số lượng tồn kho <span class="req">*</span></label>
+                <input asp-for="StockQuantity" type="number" min="0" class="form-control" placeholder="0" />
+                <span asp-validation-for="StockQuantity" class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h2 class="form-section__title"><i class="fa-solid fa-sliders"></i> Trạng thái & Hiển thị</h2>
+
+            <div class="form-group">
+                <label asp-for="ProductStatus" class="form-label">Trạng thái sản phẩm</label>
+                <select asp-for="ProductStatus" class="form-control">
+                    <option value="Available">Available (Có sẵn)</option>
+                    <option value="Sale">Sale (Giảm giá)</option>
+                    <option value="New">New (Mới về)</option>
+                    <option value="PreOrder">PreOrder (Đặt trước)</option>
+                </select>
+                <span asp-validation-for="ProductStatus" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label class="checkbox-group">
+                    <input type="checkbox" asp-for="IsFeatured" />
+                    <span class="checkbox-label">Sản phẩm nổi bật (Featured)</span>
+                </label>
+            </div>
+
+            <div class="form-group">
+                <label class="checkbox-group">
+                    <input type="checkbox" asp-for="IsPreOrder" />
+                    <span class="checkbox-label">Cho phép đặt hàng trước (Pre-Order)</span>
+                </label>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn-submit">
+                    <i class="fa-solid fa-floppy-disk"></i> @(Model.Id.HasValue ? "Cập nhật sản phẩm" : "Tạo sản phẩm")
+                </button>
+                <a asp-action="Index" class="btn-cancel">
+                    Hủy bỏ
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

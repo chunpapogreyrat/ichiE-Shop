@@ -1,0 +1,15 @@
+﻿PREMIUM BANDAI KAMEN RIDER EX-AID DX MAXIMUM ZOMBIE & HYPER FUMETSU GASHAT SET
+
+p1 - Tên thương hiệu: Bandai
+p2 - Tên sản phẩm: Premium Bandai Kamen Rider Ex-Aid DX Maximum Zombie & Hyper Fumetsu Gashat Set
+p3 - Tóm tắt mô tả ngắn gọn: Premium Bandai Kamen Rider Ex-Aid DX Maximum Zombie & Hyper Fumetsu Gashat Set — sản phẩm chính hãng do Bandai phân phối. Chi tiết tinh xảo, phù hợp sưu tầm & trưng bày.
+p4 - Số lượng sao: 4.5 / 5 sao
+p5 - Giá nhập và giá bán:
+
+Giá bán: 1.999.000đ
+Giá nhập: Thông tin nội bộ (ước tính chiết khấu đại lý ~20% - 25%).
+p6 - Số lượng sản phẩm: 21
+p7 - Hashtag: #Bandai #KamenRiderEx-Aid #KamenRider #ichiEShop
+p8 - Màu sắc / Phiên bản: Mặc định
+
+[Dữ liệu hệ thống] slug=kamen-rider-ex-aid-maximum-zombie-gashat | category=tokusatsu | images=1.jpg;2.jpg;3.jpg

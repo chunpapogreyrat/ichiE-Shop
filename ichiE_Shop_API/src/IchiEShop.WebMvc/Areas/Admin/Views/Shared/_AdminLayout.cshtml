@@ -1,0 +1,80 @@
+@{
+    var currentCtrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    string activeIf(string ctrl) => string.Equals(currentCtrl, ctrl, StringComparison.OrdinalIgnoreCase) ? " active" : "";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · ichiE Admin</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f6f8fa; color: #24292f; display: flex; min-height: 100vh; }
+        .admin-sidebar { width: 240px; min-width: 240px; background: #161b22; color: #c9d1d9; display: flex; flex-direction: column; position: fixed; top: 0; bottom: 0; left: 0; z-index: 100; border-right: 1px solid #30363d; }
+        .admin-sidebar__brand { padding: 20px; font-size: 1.25rem; font-weight: 800; color: #ffffff; border-bottom: 1px solid #21262d; display: flex; align-items: center; gap: 10px; }
+        .admin-sidebar__brand i { color: #1f6feb; }
+        .admin-sidebar__menu { flex: 1; padding: 16px 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+        .admin-sidebar__link { display: flex; align-items: center; gap: 12px; padding: 10px 14px; color: #8b949e; text-decoration: none; font-size: 0.92rem; font-weight: 500; border-radius: 8px; transition: all 0.15s ease; }
+        .admin-sidebar__link i { width: 18px; text-align: center; }
+        .admin-sidebar__link:hover { color: #f0f6fc; background: #21262d; }
+        .admin-sidebar__link.active { color: #ffffff; background: #1f6feb; font-weight: 600; }
+        .admin-sidebar__divider { height: 1px; background: #30363d; margin: 10px 0; }
+        .admin-sidebar__footer { padding: 16px 20px; border-top: 1px solid #21262d; background: #0d1117; display: flex; flex-direction: column; gap: 10px; }
+        .admin-sidebar__user { font-size: 0.88rem; color: #e6edf3; display: flex; align-items: center; gap: 8px; }
+        .admin-sidebar__user i { color: #58a6ff; }
+        .admin-sidebar__logout-btn { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; background: transparent; border: 1px solid #30363d; border-radius: 6px; color: #f85149; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: background 0.15s; }
+        .admin-sidebar__logout-btn:hover { background: rgba(248, 81, 73, 0.15); border-color: #f85149; }
+        .admin-main { flex: 1; margin-left: 240px; display: flex; flex-direction: column; min-height: 100vh; }
+        .admin-header { height: 60px; background: #ffffff; border-bottom: 1px solid #d0d7de; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; }
+        .admin-header__title { font-size: 1.15rem; font-weight: 700; color: #1f2328; }
+        .admin-content { padding: 28px 32px; flex: 1; }
+    </style>
+</head>
+<body>
+    <aside class="admin-sidebar">
+        <div class="admin-sidebar__brand">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span>ichiE Admin</span>
+        </div>
+        <nav class="admin-sidebar__menu">
+            <a href="/Admin/Dashboard" class="admin-sidebar__link@(activeIf("Dashboard"))"><i class="fa-solid fa-gauge-high"></i> Tổng quan</a>
+            <a href="/Admin/Products" class="admin-sidebar__link@(activeIf("Products"))"><i class="fa-solid fa-box-open"></i> Sản phẩm</a>
+            <a href="/Admin/Orders" class="admin-sidebar__link@(activeIf("Orders"))"><i class="fa-solid fa-receipt"></i> Đơn hàng</a>
+            <a href="/Admin/Blog" class="admin-sidebar__link@(activeIf("Blog"))"><i class="fa-solid fa-newspaper"></i> Blog cộng đồng</a>
+            <a href="/Admin/Consignment" class="admin-sidebar__link@(activeIf("Consignment"))"><i class="fa-solid fa-handshake"></i> Hàng 2nd</a>
+            <a href="/Admin/Contact" class="admin-sidebar__link@(activeIf("Contact"))"><i class="fa-solid fa-envelope"></i> Liên hệ</a>
+            <a href="/Admin/Coupons" class="admin-sidebar__link@(activeIf("Coupons"))"><i class="fa-solid fa-ticket"></i> Coupon</a>
+            <div class="admin-sidebar__divider"></div>
+            <a href="/" class="admin-sidebar__link"><i class="fa-solid fa-arrow-left"></i> Về trang shop</a>
+        </nav>
+        <div class="admin-sidebar__footer">
+            <div class="admin-sidebar__user">
+                <i class="fa-solid fa-circle-user"></i>
+                <span title="@User.Identity?.Name">@User.Identity?.Name</span>
+            </div>
+            <form method="post" action="/Auth/Logout" style="margin:0;">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="admin-sidebar__logout-btn">
+                    <i class="fa-solid fa-right-from-bracket"></i> Đăng xuất
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <div class="admin-main">
+        <header class="admin-header">
+            <h1 class="admin-header__title">@ViewData["Title"]</h1>
+            <div style="font-size:0.85rem; color:#656d76;">
+                Hệ thống quản trị ichiE Shop
+            </div>
+        </header>
+        <main class="admin-content">
+            @RenderBody()
+        </main>
+    </div>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

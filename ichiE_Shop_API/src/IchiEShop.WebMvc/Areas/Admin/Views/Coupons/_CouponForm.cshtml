@@ -1,0 +1,133 @@
+@model IchiEShop.WebMvc.Models.CouponFormVm
+@{
+    var typeOptions = ViewBag.TypeOptions as (string Value, string Label)[] ?? Array.Empty<(string, string)>();
+    var statusOptions = ViewBag.StatusOptions as (string Value, string Label)[] ?? Array.Empty<(string, string)>();
+}
+
+<style>
+    .form-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: start; }
+    @@media (max-width: 900px) { .form-layout { grid-template-columns: 1fr; } }
+
+    .form-section { background: #ffffff; border: 1px solid #d0d7de; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); margin-bottom: 20px; }
+    .form-section__title { font-size: 1rem; font-weight: 700; color: #1f2328; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid #d0d7de; display: flex; align-items: center; gap: 8px; }
+
+    .form-group { margin-bottom: 16px; }
+    .form-label { display: block; font-size: 0.88rem; font-weight: 600; color: #24292f; margin-bottom: 6px; }
+    .form-label .req { color: #cf222e; }
+    .form-control { width: 100%; padding: 8px 12px; font-size: 0.9rem; border: 1px solid #d0d7de; border-radius: 6px; outline: none; background: #ffffff; color: #24292f; transition: border-color 0.15s, box-shadow 0.15s; }
+    .form-control:focus { border-color: #1f6feb; box-shadow: 0 0 0 3px rgba(31, 111, 235, 0.15); }
+    textarea.form-control { resize: vertical; min-height: 80px; font-family: inherit; }
+
+    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @@media (max-width: 600px) { .form-row-2 { grid-template-columns: 1fr; } }
+
+    .text-danger { color: #cf222e; font-size: 0.82rem; margin-top: 4px; display: block; }
+    .validation-summary-errors { background: #ffebe9; border: 1px solid #ffc1c0; color: #cf222e; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px; font-size: 0.88rem; }
+    .validation-summary-errors ul { margin: 0; padding-left: 20px; }
+
+    .form-actions { display: flex; align-items: center; gap: 10px; margin-top: 20px; }
+    .btn-submit { background: #1f6feb; color: #ffffff; border: 1px solid #1f6feb; padding: 9px 18px; font-size: 0.92rem; font-weight: 600; border-radius: 6px; cursor: pointer; transition: background 0.15s; }
+    .btn-submit:hover { background: #1a5ec8; }
+    .btn-cancel { background: #f6f8fa; color: #24292f; border: 1px solid #d0d7de; padding: 9px 18px; font-size: 0.92rem; font-weight: 600; border-radius: 6px; text-decoration: none; display: inline-flex; align-items: center; transition: background 0.15s; }
+    .btn-cancel:hover { background: #f3f4f6; }
+
+    .info-callout { background: #ddf4ff; border: 1px solid #54aeff; border-radius: 6px; padding: 12px 16px; font-size: 0.88rem; color: #0969da; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+</style>
+
+<div asp-validation-summary="All" class="validation-summary-errors"></div>
+
+<input type="hidden" asp-for="Id" />
+<input type="hidden" asp-for="UsedCount" />
+
+<div class="form-layout">
+    <!-- Cột trái: Thông tin chính của coupon -->
+    <div>
+        <div class="form-section">
+            <h2 class="form-section__title"><i class="fa-solid fa-ticket"></i> Thông tin mã giảm giá</h2>
+
+            <div class="form-group">
+                <label asp-for="Code" class="form-label">Mã coupon <span class="req">*</span></label>
+                <input asp-for="Code" class="form-control" placeholder="Ví dụ: SUMMER2024, GUNDAM10..." style="text-transform: uppercase; font-family: monospace; font-weight: 600;" />
+                <span asp-validation-for="Code" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Description" class="form-label">Mô tả</label>
+                <textarea asp-for="Description" class="form-control" placeholder="Mô tả chương trình khuyến mãi..."></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label asp-for="DiscountType" class="form-label">Loại giảm giá <span class="req">*</span></label>
+                    <select asp-for="DiscountType" class="form-control">
+                        @foreach (var opt in typeOptions)
+                        {
+                            <option value="@opt.Value">@opt.Label</option>
+                        }
+                    </select>
+                    <span asp-validation-for="DiscountType" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="DiscountValue" class="form-label">Giá trị giảm <span class="req">*</span></label>
+                    <input asp-for="DiscountValue" class="form-control" type="number" step="any" min="0.01" placeholder="Nhập số tiền hoặc %" />
+                    <span asp-validation-for="DiscountValue" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label asp-for="MinOrderAmount" class="form-label">Đơn hàng tối thiểu (₫)</label>
+                    <input asp-for="MinOrderAmount" class="form-control" type="number" step="1000" min="0" placeholder="0 = không yêu cầu" />
+                    <span asp-validation-for="MinOrderAmount" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="UsageLimit" class="form-label">Giới hạn số lượt dùng</label>
+                    <input asp-for="UsageLimit" class="form-control" type="number" min="0" placeholder="Để trống nếu không giới hạn" />
+                    <span asp-validation-for="UsageLimit" class="text-danger"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cột phải: Trạng thái & Hạn sử dụng -->
+    <div>
+        <div class="form-section">
+            <h2 class="form-section__title"><i class="fa-solid fa-gear"></i> Thiết lập & Trạng thái</h2>
+
+            @if (Model.Id.HasValue)
+            {
+                <div class="info-callout">
+                    <i class="fa-solid fa-circle-info"></i>
+                    <span>Đã sử dụng: <strong>@Model.UsedCount</strong> lượt</span>
+                </div>
+            }
+
+            <div class="form-group">
+                <label asp-for="Status" class="form-label">Trạng thái <span class="req">*</span></label>
+                <select asp-for="Status" class="form-control">
+                    @foreach (var opt in statusOptions)
+                    {
+                        <option value="@opt.Value">@opt.Label</option>
+                    }
+                </select>
+                <span asp-validation-for="Status" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="ExpiryDate" class="form-label">Ngày hết hạn</label>
+                <input asp-for="ExpiryDate" type="date" class="form-control" value="@(Model.ExpiryDate.HasValue ? Model.ExpiryDate.Value.ToString("yyyy-MM-dd") : "")" />
+                <span asp-validation-for="ExpiryDate" class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn-submit">
+                <i class="fa-solid fa-floppy-disk"></i> @(Model.Id.HasValue ? "Lưu thay đổi" : "Tạo coupon")
+            </button>
+            <a asp-action="Index" class="btn-cancel">Hủy</a>
+        </div>
+    </div>
+</div>

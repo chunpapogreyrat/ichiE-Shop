@@ -1,0 +1,39 @@
+@model List<IchiEShop.Application.DTOs.BlogPostDto>
+@{
+    ViewData["Title"] = "Cộng đồng";
+    var items = ViewBag.Items as List<IchiEShop.Application.DTOs.ConsignmentItemDto> ?? new();
+    string img(string? u) => string.IsNullOrEmpty(u) ? "/assets/images/placeholder.svg" : (u.StartsWith("http") ? u : "/" + u);
+}
+<h1 style="font-weight:800;">Cộng đồng ichiE</h1>
+
+<h2 style="font-weight:700;margin-top:24px;">Bài viết</h2>
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;">
+    @foreach (var p in Model)
+    {
+        <a href="/Community/Post/@p.Slug" style="text-decoration:none;color:inherit;border:1px solid #eee;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.05);display:block;">
+            <img src="@img(p.Thumbnail)" alt="@p.Title" style="width:100%;height:150px;object-fit:cover;background:#f2f2f2;">
+            <div style="padding:14px;">
+                <div style="font-size:.7rem;color:#e2661f;text-transform:uppercase;">@p.Source · @p.ReadMinutes phút đọc</div>
+                <h3 style="font-size:1rem;margin:6px 0;line-height:1.3;">@p.Title</h3>
+                <p style="font-size:.85rem;color:#666;margin:0;">@p.Excerpt</p>
+                <div style="font-size:.78rem;color:#999;margin-top:8px;">@p.AuthorName · @p.ViewCount lượt xem</div>
+            </div>
+        </a>
+    }
+</div>
+
+<h2 style="font-weight:700;margin-top:36px;">Chợ hàng 2nd</h2>
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;">
+    @foreach (var it in items)
+    {
+        <div style="border:1px solid #eee;border-radius:12px;padding:16px;background:#fff;">
+            <div style="font-size:.72rem;color:#3d7a58;text-transform:uppercase;">@it.ConditionLabel</div>
+            <h3 style="font-size:.95rem;margin:6px 0;">@it.Name</h3>
+            <div style="font-weight:800;color:#e2661f;">@(it.UsedPrice != null ? it.UsedPrice.Value.ToString("N0") + "₫" : "Chờ định giá")</div>
+            @if (!string.IsNullOrWhiteSpace(it.Description))
+            {
+                <p style="font-size:.82rem;color:#666;margin:6px 0 0;">@it.Description</p>
+            }
+        </div>
+    }
+</div>

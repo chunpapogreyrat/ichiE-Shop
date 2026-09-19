@@ -1,0 +1,15 @@
+﻿HEXA GEAR BULKARM LAMBDA OSTEON - KOTOBUKIYA HG168
+
+p1 - Tên thương hiệu: Kotobukiya
+p2 - Tên sản phẩm: Hexa Gear Bulkarm Lambda Osteon - Kotobukiya HG168
+p3 - Tóm tắt mô tả ngắn gọn: Hexa Gear Bulkarm Lambda Osteon - Kotobukiya HG168 — sản phẩm chính hãng do Kotobukiya phân phối. Chi tiết tinh xảo, phù hợp sưu tầm & trưng bày.
+p4 - Số lượng sao: 4.8 / 5 sao
+p5 - Giá nhập và giá bán:
+
+Giá bán: 1.680.000đ
+Giá nhập: Thông tin nội bộ (ước tính chiết khấu đại lý ~20% - 25%).
+p6 - Số lượng sản phẩm: 29
+p7 - Hashtag: #Kotobukiya #Modelkit #HexaGear #ichiEShop
+p8 - Màu sắc / Phiên bản: Mặc định
+
+[Dữ liệu hệ thống] slug=hexa-gear-bulkarm-lambda-osteon-kotobukiya-hg168 | category=model-kit | images=1.jpg;2.jpg;3.jpg

@@ -1,0 +1,15 @@
+﻿ARCANADEA XENOALMA EXPLODE VOLCALION - KOTOBUKIYA AS009
+
+p1 - Tên thương hiệu: Kotobukiya
+p2 - Tên sản phẩm: Arcanadea XenoAlma Explode Volcalion - Kotobukiya AS009
+p3 - Tóm tắt mô tả ngắn gọn: Arcanadea XenoAlma Explode Volcalion - Kotobukiya AS009 — sản phẩm chính hãng do Kotobukiya phân phối. Chi tiết tinh xảo, phù hợp sưu tầm & trưng bày.
+p4 - Số lượng sao: 4.6 / 5 sao
+p5 - Giá nhập và giá bán:
+
+Giá bán: 1.380.000đ
+Giá nhập: Thông tin nội bộ (ước tính chiết khấu đại lý ~20% - 25%).
+p6 - Số lượng sản phẩm: 27
+p7 - Hashtag: #Kotobukiya #Arcanadea #Modelkit #ichiEShop
+p8 - Màu sắc / Phiên bản: Mặc định
+
+[Dữ liệu hệ thống] slug=arcanadea-xenoalma-volcalion-kotobukiya-as009 | category=model-kit | images=1.jpg;2.jpg;3.jpg

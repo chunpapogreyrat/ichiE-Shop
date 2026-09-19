@@ -1,0 +1,241 @@
+# ichiE Shop — Nền tảng Thương mại Điện tử Mô hình & Đồ chơi Sở thích
+
+> **Đồ án tốt nghiệp**: Hệ thống Web API & Web Client thương mại điện tử chuyên biệt cho mô hình lắp ráp, Figure và Tokusatsu (Gunpla, Scale Figure, Kamen Rider, Super Sentai...).
+
+---
+
+## Mục lục
+
+1. [Giới thiệu](#1-giới-thiệu)
+2. [Kiến trúc hệ thống](#2-kiến-trúc-hệ-thống)
+3. [Công nghệ sử dụng](#3-công-nghệ-sử-dụng)
+4. [Yêu cầu môi trường](#4-yêu-cầu-môi-trường)
+5. [Cấu hình cơ sở dữ liệu & Tự động Seed](#5-cấu-hình-cơ-sở-dữ-liệu--tự-động-seed)
+6. [Hướng dẫn chạy ứng dụng (Development)](#6-hướng-dẫn-chạy-ứng-dụng-development)
+7. [Tài khoản demo](#7-tài-khoản-demo)
+8. [Danh sách tính năng](#8-danh-sách-tính-năng)
+9. [Giải pháp an toàn & Bảo mật](#9-giải-pháp-an-toàn--bảo-mật)
+10. [Kiểm thử tự động (Unit & Integration Tests)](#10-kiểm-thử-tự-động-unit--integration-tests)
+11. [Cấu trúc thư mục dự án](#11-cấu-trúc-thư-mục-dự-án)
+
+---
+
+## 1. Giới thiệu
+
+**ichiE Shop** là giải pháp thương mại điện tử toàn diện được thiết kế chuyên biệt cho cộng đồng người sưu tầm mô hình và đồ chơi sở thích tại Việt Nam:
+- **Backend**: Cung cấp RESTful Web API chuẩn hóa, hiệu năng cao, tích hợp xác thực JWT, ghi log Serilog, tài liệu Swagger tương tác và quản trị phân quyền đa tầng.
+- **Frontend / Client**: Xây dựng trên nền ASP.NET Core MVC (Razor Views) kết nối Server-to-Server qua HTTP Typed `ApiClient` bảo mật, thân thiện với SEO và tối ưu trải nghiệm người dùng.
+- **Tính năng đặc thù**: Ngoài mua sắm sản phẩm mới, hệ thống hỗ trợ **Ký gửi mô hình 2nd hand** (thẩm định chất lượng & định giá chuyên gia), **Blog cộng đồng chia sẻ kinh nghiệm lắp ráp & sơn mô hình**, cùng hệ thống **Mã giảm giá (Coupon)** và tra cứu đơn hàng realtime.
+
+---
+
+## 2. Kiến trúc hệ thống
+
+Dự án áp dụng chặt chẽ mô hình **Clean Architecture** (Onion Architecture) kết hợp các mẫu thiết kế hướng đối tượng: **Repository Pattern**, **Unit of Work**, **Service Layer** và **Decorator Caching**.
+
+```
+                           ┌───────────────────────────┐
+                           │   IchiEShop.WebMvc        │ (MVC Razor Client)
+                           └─────────────┬─────────────┘
+                                         │ HTTP REST (ApiClient)
+                                         ▼
+                           ┌───────────────────────────┐
+                           │   IchiEShop.WebApi        │ (Controllers, Filters, Serilog)
+                           └─────────────┬─────────────┘
+                                         │
+                 ┌───────────────────────┼───────────────────────┐
+                 ▼                       ▼                       ▼
+      ┌───────────────────────┐ ┌─────────────────┐ ┌──────────────────────────┐
+      │  IchiEShop.Services   │ │IchiEShop.Caching│ │IchiEShop.Infrastructure  │
+      └──────────┬────────────┘ └────────┬────────┘ └────────────┬─────────────┘
+                 │                       │                       │
+                 └───────────────────────┼───────────────────────┘
+                                         ▼
+                           ┌───────────────────────────┐
+                           │   IchiEShop.Application   │ (DTOs, Interfaces, Exceptions)
+                           └─────────────┬─────────────┘
+                                         ▼
+                           ┌───────────────────────────┐
+                           │     IchiEShop.Entity      │ (Domain Models, Enums)
+                           └───────────────────────────┘
+```
+
+### Nguyên tắc độc lập & Phụ thuộc 1 chiều:
+1. **IchiEShop.Entity**: Tầng lõi chứa Domain Models thuần túy (`Product`, `Category`, `Order`, `Coupon`, `ConsignmentItem`, `ContactRequest`...), không phụ thuộc bất kỳ thư viện bên ngoài hay cơ sở dữ liệu nào.
+2. **IchiEShop.Application**: Chứa Interfaces (`IRepository`, `IUnitOfWork`, `IProductService`...), DTOs, ViewModels và các ngoại lệ nghiệp vụ (`BusinessException`). **Tuyệt đối không tham chiếu Infrastructure**.
+3. **IchiEShop.Infrastructure**: Hiện thực hạ tầng EF Core 10 DbContext (`IchiEShopDbContext`), cấu hình Fluent API, Repository, UnitOfWork, ASP.NET Core Identity và cơ chế Seed dữ liệu.
+4. **IchiEShop.Caching**: Cung cấp lớp bọc bộ nhớ đệm (`MemoryCache`) cho các danh mục dữ liệu ít biến động (Categories, Brands, Series) nhằm giảm tải truy vấn DB.
+5. **IchiEShop.Services**: Hiện thực toàn bộ logic nghiệp vụ (ProductService, OrderService, CouponService, ConsignmentService, BlogService, ContactService...), thực hiện ánh xạ thủ công Entity ↔ DTO tại `Services/Mappings`.
+6. **IchiEShop.WebApi**: Cổng giao tiếp REST API, tích hợp JWT Authentication, Global Exception Middleware, ApiResponse Envelope Wrapper, Serilog Logging và Swagger OpenAPI.
+7. **IchiEShop.WebMvc**: Ứng dụng Web Client cho khách hàng và Area Admin cho ban quản trị, giao tiếp với API thuần túy qua `ApiClient` bằng HTTP Server-to-Server (không phụ thuộc DbContext hay Service trực tiếp).
+8. **IchiEShop.Test**: Bộ kiểm thử tự động gồm Unit Tests (xUnit + EF InMemory) và Integration Tests (WebApplicationFactory + SQL Test Database).
+
+---
+
+## 3. Công nghệ sử dụng
+
+- **Framework**: .NET 10 (C# 14 / C# 13 modern features)
+- **ORM**: Entity Framework Core 10 (Code-First Migrations, SQL Server Provider)
+- **Cơ sở dữ liệu**: Microsoft SQL Server (hỗ trợ Collation `Vietnamese_CI_AS` tìm kiếm tiếng Việt không phân biệt hoa thường và dấu)
+- **Bảo mật & Danh tính**: ASP.NET Core Identity, JWT (JSON Web Token), Cookie Authentication (MVC Client)
+- **Giao diện Client**: ASP.NET Core MVC (Razor Views), Bootstrap 5, FontAwesome, JavaScript
+- **Logging**: Serilog (`Serilog.AspNetCore`, `Serilog.Sinks.Console`, `Serilog.Sinks.File` rolling hàng ngày)
+- **Tài liệu API**: Swashbuckle Swagger UI (OpenAPI v3) tích hợp nút Authorize Bearer JWT
+- **Bộ nhớ đệm**: Microsoft Extensions Caching Memory (In-Memory Cache)
+- **Kiểm thử**: xUnit, `Microsoft.EntityFrameworkCore.InMemory`, `Microsoft.AspNetCore.Mvc.Testing` (WebApplicationFactory)
+
+---
+
+## 4. Yêu cầu môi trường
+
+- **.NET SDK**: Phiên bản 10.0 trở lên (`dotnet --version`)
+- **Cơ sở dữ liệu**: Microsoft SQL Server 2019 / 2022 hoặc SQL Server Express / LocalDB đang hoạt động tại `localhost`
+- **Công cụ dòng lệnh EF Core**:
+  ```bash
+  dotnet tool install --global dotnet-ef
+  ```
+
+---
+
+## 5. Cấu hình cơ sở dữ liệu & Tự động Seed
+
+Chuỗi kết nối mặc định được cấu hình trong `src/IchiEShop.WebApi/appsettings.json`:
+```json
+"ConnectionStrings": {
+  "IchiEShopDb": "Server=localhost;Database=IchiEShopDb_Code;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True"
+}
+```
+
+> [!NOTE]
+> **Cơ chế Tự động Khởi tạo (Auto Migration & Seeding)**:
+> Khi khởi động ứng dụng Web API lần đầu, lớp `DbInitializer` sẽ:
+> 1. Tự động áp dụng tất cả các bản Migration EF Core chưa chạy (`db.Database.MigrateAsync()`).
+> 2. Khởi tạo sẵn các vai trò: `Admin`, `Staff`, `Warehouse`, `Customer`.
+> 3. Tạo tài khoản mẫu quản trị (`admin`) và khách hàng (`khach`).
+> 4. Nạp dữ liệu danh mục ban đầu gồm **40 sản phẩm chuẩn**, 5 danh mục, 7 thương hiệu, coupon ưu đãi (`GUNDAM15`, `ICHIE2024`, `FREESHIP`, `PREORDER5`) từ tệp kịch bản `seed-catalog.sql`.
+> Bạn **không cần** phải chạy kịch bản SQL thủ công bằng tay.
+
+---
+
+## 6. Hướng dẫn chạy ứng dụng (Development)
+
+Hệ thống bao gồm 2 dự án độc lập, khuyến nghị mở 2 cửa sổ terminal riêng biệt:
+
+### Bước 1: Khởi chạy Web API (Port 5100)
+```bash
+cd src/IchiEShop.WebApi
+dotnet run --urls http://localhost:5100
+```
+- **REST API Root**: `http://localhost:5100`
+- **Tài liệu Swagger UI**: `http://localhost:5100/swagger`
+- **File nhật ký**: sinh tự động tại thư mục `src/IchiEShop.WebApi/logs/ichie-YYYYMMDD.log`
+
+### Bước 2: Khởi chạy Web Client MVC (Port 5200)
+```bash
+cd src/IchiEShop.WebMvc
+dotnet run --urls http://localhost:5200
+```
+- **Cửa hàng (Public)**: `http://localhost:5200`
+- **Khu vực Quản trị (Admin Area)**: `http://localhost:5200/Admin`
+
+*(Lưu ý: Đảm bảo thiết lập `ApiBaseUrl` trong `src/IchiEShop.WebMvc/appsettings.json` trỏ chính xác về `http://localhost:5100/`)*
+
+---
+
+## 7. Tài khoản demo
+
+| Tên đăng nhập | Mật khẩu | Vai trò (Role) | Phạm vi truy cập |
+|---|---|---|---|
+| **admin** | `Admin@123` | **Admin** | Toàn quyền quản trị: Dashboard, Sản phẩm, Đơn hàng, Ký gửi, Blog, Liên hệ, Coupon |
+| **khach** | `Khach@123` | **Customer** | Mua hàng, xem lịch sử đơn của bản thân, gửi bài viết blog, yêu cầu ký gửi |
+
+---
+
+## 8. Danh sách tính năng
+
+### A. Phân hệ Khách hàng (Public & Customer)
+- **Trang chủ**: Banner quảng cáo, sản phẩm mới về, sản phẩm bán chạy, sản phẩm giảm giá, tin tức nổi bật.
+- **Danh mục & Bộ lọc sản phẩm**: Lọc theo danh mục, tìm kiếm từ khóa (tên/SKU), sắp xếp (giá tăng/giảm, mới nhất) và phân trang.
+- **Chi tiết sản phẩm**: Gallery ảnh, bảng thông số kỹ thuật, tình trạng kho, mô tả chi tiết và danh sách đánh giá từ người mua.
+- **Đánh giá sản phẩm**: Xem nhận xét, gửi đánh giá kèm điểm sao (1 - 5 sao).
+- **Giỏ hàng trực tuyến**: Thêm, bớt, cập nhật số lượng, lưu trữ giỏ hàng an toàn qua Session.
+- **Thanh toán & Đặt hàng**: Snapshot giá tại thời điểm mua, tính phí vận chuyển theo giá trị đơn (miễn phí ship cho đơn ≥ 500.000 VNĐ), trừ kho tự động khi tạo đơn.
+- **Áp dụng Mã giảm giá (Coupon)**: Kiểm tra điều kiện đơn hàng tối thiểu, thời hạn, giới hạn số lượt sử dụng và khấu trừ chiết khấu (theo % hoặc số tiền cố định).
+- **Tra cứu đơn hàng**: Tra cứu nhanh hành trình và trạng thái đơn hàng công khai qua Mã đơn (`OrderCode`).
+- **Chợ đồ 2nd Hand (Ký gửi)**: Xem danh sách hàng 2nd đã qua thẩm định, gửi yêu cầu ký gửi kèm ảnh chụp và mô tả tình trạng.
+- **Blog cộng đồng**: Đọc bài viết hướng dẫn lắp ráp/sơn mô hình, gửi bài viết đóng góp từ cộng đồng.
+- **Liên hệ hỗ trợ**: Gửi biểu mẫu yêu cầu tư vấn, giải đáp thắc mắc.
+- **Tài khoản cá nhân**: Đăng ký, đăng nhập JWT, xem hồ sơ cá nhân và theo dõi lịch sử các đơn hàng đã đặt của chính mình.
+
+### B. Phân hệ Quản trị (Admin / Staff)
+- **Bảng điều khiển (Dashboard)**: Thống kê nhanh — số sản phẩm, số đơn hàng, số bài viết blog chờ duyệt, số sản phẩm ký gửi chờ định giá, số liên hệ mới.
+- **Quản lý Sản phẩm**: Danh sách phân trang, tìm kiếm, tạo mới, chỉnh sửa thông tin, cập nhật kho/giá và xóa mềm (Soft Delete).
+- **Quản lý Đơn hàng**: Danh sách đơn hàng toàn hệ thống, lọc theo trạng thái (`Pending`, `Confirmed`, `Delivering`, `Completed`, `Cancelled`), xem chi tiết từng dòng đơn và cập nhật trạng thái đơn kèm ghi nhận lịch sử (`OrderStatusHistory`).
+- **Quản lý Hàng ký gửi (2nd Hand)**: Danh sách yêu cầu ký gửi, xem ảnh chi tiết, chức năng **Định giá & Duyệt bán** (`Approve`), từ chối hoặc đánh dấu đã bán.
+- **Kiểm duyệt Blog cộng đồng**: Lọc bài viết theo nguồn (`Team` / `Community`), trạng thái (`Draft`, `Pending`, `Published`, `Rejected`), xem trước nội dung và thao tác Duyệt xuất bản / Từ chối.
+- **Quản lý Yêu cầu Liên hệ**: Lọc liên hệ theo trạng thái (`New`, `Processing`, `Resolved`), ghi nhận thời điểm xử lý hoàn tất (`ResolvedAt`).
+- **Quản lý Mã giảm giá (Coupon)**: CRUD toàn diện mã coupon, thiết lập loại giảm giá (`Percent` / `Amount`), hạn mức đơn tối thiểu, số lượt dùng tối đa, thời hạn hiệu lực và trạng thái kích hoạt.
+
+---
+
+## 9. Giải pháp an toàn & Bảo mật
+
+- **Chuẩn hóa xác thực JWT**: Token chứa định danh `sub`, tên người dùng và danh sách `roles`, ký bằng khóa bí mật HMAC-SHA256.
+- **Phân quyền đa tầng (RBAC)**: Phân định ranh giới rõ ràng giữa quyền Khách hàng (`Customer`) và quyền Ban quản trị (`Admin`, `Staff`).
+- **Bảo mật cấp đối tượng (Object-Level Authorization)**: Khách hàng chỉ được phép truy vấn và xem lịch sử đơn hàng do chính tài khoản của mình tạo lập (`GET /api/orders/mine`).
+- **Phòng chống tấn công dò mật khẩu (Account Lockout)**: Tự động khóa tài khoản tạm thời nếu nhập sai mật khẩu liên tiếp vượt ngưỡng cho phép.
+- **Kiểm soát nguồn gốc chia sẻ tài nguyên (CORS)**: Cấu hình giới hạn chỉ các domain được phê duyệt mới được phép gọi API.
+- **Phòng chống tấn công CSRF**: Mọi form gửi dữ liệu POST trong ứng dụng WebMvc đều được xác thực với `[ValidateAntiForgeryToken]` và ASP.NET Antiforgery Token.
+- **Xử lý ngoại lệ tập trung**: `GlobalExceptionMiddleware` bắt toàn bộ lỗi phát sinh, chuyển hóa thành phản hồi chuẩn hóa `ApiResponse<T>`, che giấu stack trace nhạy cảm ở môi trường Production.
+- **Toàn vẹn dữ liệu đồng thời**: Sử dụng trường `RowVersion` (Timestamp concurrency token) cho các thực thể nhạy cảm như `Product`, `Order`, `Coupon` để ngăn chặn tranh chấp ghi đè dữ liệu.
+
+---
+
+## 10. Kiểm thử tự động (Unit & Integration Tests)
+
+Hệ thống được trang bị bộ kiểm thử tự động toàn diện gồm **36 test cases** thực thi độc lập và nhanh chóng:
+
+```bash
+dotnet test test/IchiEShop.Test --verbosity normal
+```
+
+### Kết quả kiểm thử:
+- **26 Unit Tests** (Tầng Service):
+  - `ContactServiceTests` (7 tests): Kiểm tra tìm kiếm theo ID, chuyển trạng thái canonical (`New` → `Processing` → `Resolved`), cập nhật tự động `ResolvedAt`, xóa `ResolvedAt` khi quay lại trạng thái trước, bắt ngoại lệ với trạng thái không hợp lệ, chuẩn hóa chữ thường/hoa, lọc phân trang theo trạng thái.
+  - `ConsignmentServiceTests` (6 tests): Kiểm tra quy trình định giá và duyệt bán (`ApproveAsync`), kiểm tra ràng buộc giá > 0, xử lý không tìm thấy, ngăn chặn chuyển `Selling` khi chưa có giá thẩm định, chuyển trạng thái `Rejected`, xử lý trạng thái không hợp lệ.
+  - `CouponServiceTests` (13 tests): Kiểm thử kiểm tra hợp lệ coupon (chiết khấu phần trăm, chiết khấu cố định, mã không tồn tại, mã tạm dừng, mã hết hạn, mã vượt quá số lượt dùng, đơn hàng chưa đạt giá trị tối thiểu); kiểm thử tạo mới (tạo hợp lệ, trùng mã, phần trăm > 100%, loại giảm giá không hợp lệ); kiểm thử xóa (xóa thành công khi chưa dùng, ngăn chặn xóa khi đã có đơn hàng tham chiếu).
+- **10 Integration Tests** (End-to-End API via `WebApplicationFactory`):
+  - Chạy trên cơ sở dữ liệu SQL Server độc lập `IchiEShopDb_IntegrationTest` (tự động xóa và tái tạo seed sạch mỗi lần chạy).
+  - Kiểm tra định dạng vỏ bọc phản hồi `ApiResponse<T>`, phân trang danh sách sản phẩm.
+  - Kiểm tra mã phản hồi chi tiết sản phẩm tồn tại (200) và không tồn tại (404).
+  - Kiểm tra xác thực Bearer token: không có token (401 Unauthorized), token khách hàng gọi API admin (403 Forbidden).
+  - Kiểm tra Admin token tạo sản phẩm thành công (201 Created) và truy xuất lại ngay lập tức.
+  - Kiểm tra tính năng Validation: thiếu tên sản phẩm trả về 400 Bad Request kèm chi tiết lỗi thuộc tính `Name`.
+  - Kiểm tra đăng nhập thất bại khi sai mật khẩu (400/401).
+  - Kiểm thử toàn vẹn quy trình Đặt hàng: kiểm tra tính toán tổng tiền `GrandTotal` (tiền hàng + phí ship tự động) và xác nhận tồn kho `StockQuantity` bị khấu trừ chính xác.
+  - Kiểm tra xác thực Coupon `GUNDAM15` qua API trả về mức giảm giá hợp lệ.
+  - Kiểm tra bảo vệ endpoint quản trị Coupon (401 khi chưa đăng nhập, 200 khi có Admin token).
+
+---
+
+## 11. Cấu trúc thư mục dự án
+
+```
+ichiE_Shop_API/
+├── docs/                                  # Tài liệu dự án & bảng đối chiếu đề cương
+│   └── doi-chieu-de-cuong.md
+├── src/
+│   ├── IchiEShop.Entity/                  # Domain Models, AuditableEntity
+│   ├── IchiEShop.Application/             # Interfaces, DTOs, BusinessException, ApiResponse
+│   ├── IchiEShop.Infrastructure/          # DbContext, Migrations, Repositories, DbInitializer, SQL Seeds
+│   ├── IchiEShop.Caching/                 # MemoryCache Decorators
+│   ├── IchiEShop.Services/                # Business Services, Manual DTO Mappings
+│   ├── IchiEShop.WebApi/                  # ASP.NET Core Web API, Controllers, Middleware, Serilog, Swagger
+│   └── IchiEShop.WebMvc/                  # ASP.NET Core MVC Client (Public Views + Area Admin)
+├── test/
+│   └── IchiEShop.Test/                    # xUnit Test Suite (Unit Tests & Integration Tests)
+│       ├── Services/                      # Unit tests cho Service Layer
+│       ├── Integration/                   # End-to-End API integration tests
+│       └── TestSupport/                   # TestDbContext, TestUnitOfWork, InMemory Helpers
+└── README.md                              # Tài liệu hướng dẫn tổng quan dự án
+```

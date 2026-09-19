@@ -1,0 +1,6 @@
+@IchiEShop.WebApi_HostAddress = http://localhost:5230
+
+GET {{IchiEShop.WebApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

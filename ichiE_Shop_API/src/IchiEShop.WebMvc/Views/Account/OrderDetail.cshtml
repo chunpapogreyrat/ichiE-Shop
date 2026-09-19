@@ -1,0 +1,50 @@
+@model IchiEShop.Application.DTOs.OrderDto
+@{ ViewData["Title"] = "Đơn " + Model.OrderCode; string img(string? u) => string.IsNullOrEmpty(u) ? "/assets/images/placeholder.svg" : "/" + u; }
+<a href="/Account/MyOrders" style="color:#888;text-decoration:none;font-size:.9rem;">‹ Về đơn của tôi</a>
+<h1 style="font-weight:800;margin:8px 0;">Đơn @Model.OrderCode</h1>
+<div style="display:flex;gap:14px;color:#666;margin-bottom:16px;flex-wrap:wrap;">
+    <span>@Model.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+    <span>· Trạng thái: <b>@Model.OrderStatus</b></span>
+    <span>· @Model.PaymentMethod (@Model.PaymentStatus)</span>
+</div>
+
+<div style="display:grid;grid-template-columns:1.6fr 1fr;gap:28px;align-items:start;">
+    <div>
+        <h3 style="font-weight:700;">Sản phẩm</h3>
+        <table style="width:100%;border-collapse:collapse;">
+            <tbody>
+            @foreach (var it in Model.Items)
+            {
+                <tr style="border-bottom:1px solid #f0f0f0;">
+                    <td style="padding:8px;display:flex;gap:10px;align-items:center;"><img src="@img(it.ImageUrl)" style="width:46px;height:46px;object-fit:cover;border-radius:6px;border:1px solid #eee;"><span>@it.ProductName</span></td>
+                    <td style="white-space:nowrap;">@it.Quantity × @it.UnitPrice.ToString("N0")₫</td>
+                    <td style="text-align:right;font-weight:600;">@it.LineTotal.ToString("N0")₫</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+
+        <h3 style="font-weight:700;margin-top:24px;">Lịch sử trạng thái</h3>
+        <ul style="list-style:none;padding:0;">
+            @foreach (var h in Model.Histories)
+            {
+                <li style="padding:8px 0;border-bottom:1px solid #f5f5f5;">
+                    <b>@h.Status</b> @(h.IsEstimated ? "(dự kiến)" : "") <span style="color:#999;font-size:.85rem;">@(h.ChangedAt?.ToLocalTime().ToString("dd/MM HH:mm"))</span>
+                    @if (!string.IsNullOrWhiteSpace(h.Note)) { <div style="color:#777;font-size:.85rem;">@h.Note</div> }
+                </li>
+            }
+        </ul>
+    </div>
+
+    <div style="border:1px solid #eee;border-radius:12px;padding:18px;background:#fff;">
+        <h3 style="font-weight:700;margin-top:0;">Giao đến</h3>
+        <p style="margin:0 0 16px;line-height:1.6;">@Model.RecipientName · @Model.RecipientPhone<br>@Model.ShippingAddress</p>
+        <h3 style="font-weight:700;">Thanh toán</h3>
+        <table style="width:100%;font-size:.92rem;">
+            <tr><td style="color:#888;padding:4px 0;">Tạm tính</td><td style="text-align:right;">@Model.Subtotal.ToString("N0")₫</td></tr>
+            <tr><td style="color:#888;padding:4px 0;">Phí ship</td><td style="text-align:right;">@Model.ShippingFee.ToString("N0")₫</td></tr>
+            <tr><td style="color:#888;padding:4px 0;">Giảm giá</td><td style="text-align:right;color:#27ae60;">-@Model.DiscountAmount.ToString("N0")₫</td></tr>
+            <tr style="border-top:1px solid #eee;"><td style="padding:8px 0;font-weight:800;">Tổng cộng</td><td style="text-align:right;font-weight:800;color:#e2661f;">@Model.GrandTotal.ToString("N0")₫</td></tr>
+        </table>
+    </div>
+</div>

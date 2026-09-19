@@ -1,0 +1,11 @@
+@{ ViewData["Title"] = "Đặt hàng thành công"; }
+<div style="text-align:center;padding:48px 16px;">
+    <div style="font-size:3rem;color:#27ae60;">✓</div>
+    <h1 style="font-weight:800;">Đặt hàng thành công!</h1>
+    <p>Mã đơn của bạn: <b style="color:#e2661f;font-size:1.2rem;">@ViewBag.Code</b></p>
+    <p style="color:#666;">Cảm ơn bạn đã mua sắm tại ichiE Shop.</p>
+    <div style="margin-top:20px;display:flex;gap:12px;justify-content:center;">
+        <a href="/Products" style="padding:10px 20px;border:1px solid #ddd;border-radius:8px;text-decoration:none;color:#333;">Tiếp tục mua</a>
+        <a href="/Account/MyOrders" style="padding:10px 20px;background:#e2661f;color:#fff;border-radius:8px;text-decoration:none;">Xem đơn của tôi</a>
+    </div>
+</div>

@@ -1,0 +1,172 @@
+@using IchiEShop.Application.DTOs
+@model ContactRequestDto
+@{
+    ViewData["Title"] = "Chi tiết liên hệ: " + (Model.Code ?? ("#" + Model.Id));
+    var statusOptions = ViewBag.StatusOptions as (string Value, string Label)[] ?? Array.Empty<(string, string)>();
+
+    var statusClass = Model.Status switch
+    {
+        "New" => "badge-new",
+        "Processing" => "badge-processing",
+        "Resolved" => "badge-resolved",
+        _ => "badge-new"
+    };
+    var currentStatusLabel = statusOptions.FirstOrDefault(s => s.Value == Model.Status).Label ?? Model.Status;
+}
+
+<style>
+    .detail-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: start; }
+    @@media (max-width: 900px) { .detail-layout { grid-template-columns: 1fr; } }
+
+    .detail-section { background: #ffffff; border: 1px solid #d0d7de; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); margin-bottom: 20px; }
+    .detail-section__title { font-size: 1rem; font-weight: 700; color: #1f2328; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid #d0d7de; display: flex; align-items: center; gap: 8px; }
+
+    .alert-banner { padding: 12px 16px; border-radius: 6px; margin-bottom: 20px; font-size: 0.9rem; display: flex; align-items: center; gap: 10px; }
+    .alert-banner--success { background: #dafbe1; color: #1a7f37; border: 1px solid #aceebb; }
+    .alert-banner--error { background: #ffebe9; color: #cf222e; border: 1px solid #ffc1c0; }
+
+    .header-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+    .header-title { font-size: 1.25rem; font-weight: 800; color: #1f2328; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+    .badge { display: inline-block; padding: 4px 10px; font-size: 0.8rem; font-weight: 600; border-radius: 12px; }
+    .badge-new { background: #fff8c5; color: #9a6700; }
+    .badge-processing { background: #ddf4ff; color: #0969da; }
+    .badge-resolved { background: #dafbe1; color: #1a7f37; }
+
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; font-size: 0.88rem; }
+    .info-label { color: #57606a; font-weight: 500; }
+    .info-value { color: #1f2328; font-weight: 600; }
+
+    .desc-box { font-size: 0.92rem; color: #24292f; line-height: 1.7; white-space: pre-wrap; word-break: break-word; background: #f6f8fa; padding: 14px 16px; border-radius: 6px; border: 1px solid #d0d7de; margin-top: 12px; }
+
+    .btn-action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 9px 16px; font-size: 0.9rem; font-weight: 600; border-radius: 6px; cursor: pointer; border: 1px solid transparent; transition: all 0.15s ease; margin-bottom: 10px; }
+    .btn-processing { background: #0969da; color: #ffffff; border-color: #0969da; }
+    .btn-processing:hover { background: #0756b3; }
+    .btn-resolved { background: #1a7f37; color: #ffffff; border-color: #1a7f37; }
+    .btn-resolved:hover { background: #15662c; }
+    .btn-reopen { background: #f6f8fa; color: #24292f; border-color: #d0d7de; }
+    .btn-reopen:hover { background: #f3f4f6; }
+</style>
+
+<div style="margin-bottom: 16px;">
+    <a asp-action="Index" style="color: #656d76; text-decoration: none; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 6px;">
+        <i class="fa-solid fa-arrow-left"></i> Quay lại danh sách liên hệ
+    </a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert-banner alert-banner--success">
+        <i class="fa-solid fa-circle-check"></i>
+        <span>@TempData["Success"]</span>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert-banner alert-banner--error">
+        <i class="fa-solid fa-circle-exclamation"></i>
+        <span>@TempData["Error"]</span>
+    </div>
+}
+
+<div class="header-bar">
+    <div class="header-title">
+        <span>Liên hệ @(Model.Code ?? ("#" + Model.Id))</span>
+        <span class="badge @statusClass">@currentStatusLabel</span>
+    </div>
+</div>
+
+<div class="detail-layout">
+    <!-- Cột trái: Thông tin & Nội dung -->
+    <div>
+        <div class="detail-section">
+            <h2 class="detail-section__title"><i class="fa-solid fa-circle-info"></i> Thông tin người gửi</h2>
+            <div class="info-grid">
+                <div>
+                    <div class="info-label">Họ và tên:</div>
+                    <div class="info-value">@Model.FullName</div>
+                </div>
+                <div>
+                    <div class="info-label">Mã liên hệ:</div>
+                    <div class="info-value" style="font-family: monospace;">@(Model.Code ?? "—")</div>
+                </div>
+                <div>
+                    <div class="info-label">Email:</div>
+                    <div class="info-value">@(string.IsNullOrEmpty(Model.Email) ? "—" : Model.Email)</div>
+                </div>
+                <div>
+                    <div class="info-label">Số điện thoại:</div>
+                    <div class="info-value">@(string.IsNullOrEmpty(Model.Phone) ? "—" : Model.Phone)</div>
+                </div>
+                <div>
+                    <div class="info-label">Chủ đề:</div>
+                    <div class="info-value">@(string.IsNullOrEmpty(Model.Subject) ? "—" : Model.Subject)</div>
+                </div>
+                <div>
+                    <div class="info-label">Ngày gửi:</div>
+                    <div class="info-value">@Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</div>
+                </div>
+                <div>
+                    <div class="info-label">Ngày xử lý:</div>
+                    <div class="info-value">
+                        @if (Model.ResolvedAt.HasValue)
+                        {
+                            <span style="color: #1a7f37;">@Model.ResolvedAt.Value.ToString("dd/MM/yyyy HH:mm")</span>
+                        }
+                        else
+                        {
+                            <span style="color: #57606a; font-weight: normal;">Chưa xử lý</span>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <h3 style="font-size: 0.92rem; font-weight: 600; color: #1f2328; margin-top: 20px;">Nội dung tin nhắn:</h3>
+            <div class="desc-box">@Model.Message</div>
+        </div>
+    </div>
+
+    <!-- Cột phải: Xử lý trạng thái -->
+    <div>
+        <div class="detail-section">
+            <h2 class="detail-section__title"><i class="fa-solid fa-sliders"></i> Xử lý yêu cầu</h2>
+
+            @if (Model.Status != "Processing")
+            {
+                <form asp-action="UpdateStatus" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <input type="hidden" name="status" value="Processing" />
+                    <button type="submit" class="btn-action btn-processing">
+                        <i class="fa-solid fa-spinner"></i> Bắt đầu xử lý
+                    </button>
+                </form>
+            }
+
+            @if (Model.Status != "Resolved")
+            {
+                <form asp-action="UpdateStatus" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <input type="hidden" name="status" value="Resolved" />
+                    <button type="submit" class="btn-action btn-resolved">
+                        <i class="fa-solid fa-circle-check"></i> Đánh dấu đã xử lý
+                    </button>
+                </form>
+            }
+
+            @if (Model.Status != "New")
+            {
+                <form asp-action="UpdateStatus" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <input type="hidden" name="status" value="New" />
+                    <button type="submit" class="btn-action btn-reopen">
+                        <i class="fa-solid fa-rotate-left"></i> Mở lại (Mới)
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+</div>
