@@ -6,12 +6,128 @@
   const $$ = (s, ctx = document) => Array.from(ctx.querySelectorAll(s));
   const vnd = (n) => (n || 0).toLocaleString('vi-VN') + ' đ';
   const stars = () => '<i class="fa-solid fa-star"></i>'.repeat(5);
+  const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const prefersReducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Hàm chuẩn hoá dữ liệu dò sản phẩm
+  // Công dụng: Đưa tên/ảnh về cùng một dạng để tìm slug chi tiết sản phẩm ổn định.
+  function normalizeLookup(value) {
+    return String(value || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+  }
+
+  // Hàm lấy slug từ đường dẫn ảnh sản phẩm
+  // Công dụng: Tận dụng cấu trúc assets/images/products/nhom-san-pham/slug/anh.jpg khi item chưa có slug.
+  function productSlugFromImage(img) {
+    const match = String(img || '').match(/assets\/images\/products\/[^/]+\/([^/]+)\//);
+    return match ? match[1] : '';
+  }
+
+  // Hàm lấy slug chi tiết sản phẩm
+  // Công dụng: Dò slug theo slug có sẵn, đường dẫn ảnh hoặc tên để mọi điểm bấm sản phẩm đều về trang chi tiết.
+  function productSlugOf(item) {
+    if (!item) return '';
+    if (item.slug) return item.slug;
+    const products = D.products || [];
+    const imgSlug = productSlugFromImage(item.img);
+    if (imgSlug) return imgSlug;
+
+    const itemImg = String(item.img || '');
+    const byImg = itemImg ? products.find((p) => p.img && (p.img === itemImg || p.img.includes(itemImg) || itemImg.includes(p.img))) : null;
+    if (byImg?.slug) return byImg.slug;
+
+    const itemName = normalizeLookup(item.name);
+    const byName = itemName ? products.find((p) => normalizeLookup(p.name) === itemName) : null;
+    if (byName?.slug) return byName.slug;
+
+    const softName = itemName ? products.find((p) => {
+      const name = normalizeLookup(p.name);
+      return name && (name.includes(itemName) || itemName.includes(name));
+    }) : null;
+    return softName?.slug || '';
+  }
+
+  // Hàm tạo link trang chi tiết sản phẩm
+  // Công dụng: Dùng chung cho card, best seller, giỏ hàng và các danh sách gợi ý.
+  function productDetailLink(item) {
+    const slug = productSlugOf(item);
+    return slug ? `detail.html?slug=${encodeURIComponent(slug)}` : 'detail.html';
+  }
+
+  // Hàm lấy dữ liệu sản phẩm từ một card trên giao diện
+  // Công dụng: Cho phép card tĩnh vẫn tự điều hướng về trang chi tiết dựa trên tên và ảnh.
+  function productInfoFromCard(card) {
+    return {
+      name: (card?.querySelector('.card__name')?.textContent || '').trim(),
+      img: card?.querySelector('img')?.getAttribute('src') || ''
+    };
+  }
+
+  // Hàm tạo class trạng thái card trang chủ
+  // Công dụng: Gắn LED/hiệu ứng riêng cho sản phẩm mới, sale hoặc pre-order.
+  function homeCardStateClass(product) {
+    if (product?.tag === 'preorder') return 'product-card--preorder';
+    if (product?.sale) return 'product-card--sale';
+    if (product?.tag === 'new') return 'product-card--new';
+    return 'product-card--standard';
+  }
+
+  // Hàm tạo nhóm thao tác nhanh trên ảnh sản phẩm
+  // Công dụng: Hiện nút yêu thích và xem nhanh khi hover mà không làm rối bố cục card.
+  function cardQuickActions(href, name) {
+    return `
+      <div class="card__quick" aria-label="Thao tác nhanh">
+        <button class="card__quick-btn js-wish" type="button" aria-label="Yêu thích ${name}"><i class="fa-regular fa-heart"></i></button>
+        <a class="card__quick-btn" href="${href}" aria-label="Xem chi tiết ${name}"><i class="fa-regular fa-eye"></i></a>
+      </div>`;
+  }
+
+  // Hàm làm icon giỏ hàng nảy lên
+  // Công dụng: Báo hiệu trực quan khi vừa có sản phẩm rơi vào giỏ
+  function bumpCart() {
+    const cart = $('#openCart'); if (!cart) return;
+    cart.classList.remove('is-bumping');
+    void cart.offsetWidth;
+    cart.classList.add('is-bumping');
+  }
+
+  // Hàm tạo hiệu ứng ngôi sao bay vào giỏ hàng
+  // Công dụng: Bắn 1 ngôi sao từ nút "thêm" bay theo vòng cung tới icon giỏ; xong thì gọi onDone (vd mở giỏ)
+  function flyToCart(origin, onDone) {
+    const cart = $('#openCart');
+    if (!cart || !origin || prefersReducedMotion()) { bumpCart(); if (onDone) onDone(); return; }
+    const o = origin.getBoundingClientRect();
+    const t = cart.getBoundingClientRect();
+    const startX = o.left + o.width / 2, startY = o.top + o.height / 2;
+    const dx = (t.left + t.width / 2) - startX, dy = (t.top + t.height / 2) - startY;
+    const star = document.createElement('i');
+    star.className = 'fly-star fa-solid fa-star';
+    star.style.left = startX + 'px';
+    star.style.top = startY + 'px';
+    document.body.appendChild(star);
+    // Đảm bảo luôn dọn sao + nảy giỏ + mở giỏ, dù animation bị trình duyệt throttle (tab nền)
+    let done = false;
+    const finish = () => { if (done) return; done = true; star.remove(); bumpCart(); if (onDone) onDone(); };
+    const anim = star.animate([
+      { transform: 'translate(-50%,-50%) scale(.4) rotate(0deg)', opacity: 0 },
+      { transform: 'translate(-50%,-50%) scale(1.25) rotate(40deg)', opacity: 1, offset: 0.18 },
+      { transform: `translate(calc(-50% + ${dx * 0.5}px), calc(-50% + ${dy * 0.5 - 90}px)) scale(1.15) rotate(180deg)`, opacity: 1, offset: 0.6 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.25) rotate(320deg)`, opacity: .35 }
+    ], { duration: 780, easing: 'cubic-bezier(.5,-0.1,.7,1)' });
+    anim.onfinish = finish;
+    anim.oncancel = finish;
+    setTimeout(finish, 880);
+  }
 
   /* ---------- Render: Best Seller ---------- */
   function renderBestSellers() {
     const box = $('#bestSeller'); if (!box || !D.bestSellers) return;
     box.innerHTML = D.bestSellers.map((p) => `
-      <a class="bs-item" href="detail.html">
+      <a class="bs-item" href="${productDetailLink(p)}">
         <img class="bs-item__img" src="${p.img}" alt="${p.name}">
         <div>
           <div class="bs-item__name">${p.name}</div>
@@ -21,11 +137,26 @@
   }
 
   /* ---------- Render: Series circles ---------- */
+  // Hàm lấy link series trang chủ
+  // Công dụng: Gắn từng series về đúng bộ lọc sản phẩm thay vì chỉ trỏ chung về products.html
+  function getSeriesLink(label) {
+    const key = String(label || '').toLowerCase();
+    if (key.includes('gundam')) return 'products.html?category=gundam';
+    if (key.includes('kamen')) return 'products.html?category=tokusatsu&search=kamen%20rider';
+    if (key.includes('nendoroid')) return 'products.html?category=figure&search=nendoroid';
+    if (key.includes('pok')) return 'products.html?category=figure&search=pokemon';
+    if (key.includes('demon')) return 'products.html?category=figure&search=demon%20slayer';
+    return 'products.html?search=' + encodeURIComponent(label || '');
+  }
+
   function renderSeries() {
     const box = $('#seriesRow'); if (!box || !D.series) return;
-    box.innerHTML = D.series.map((s) => `
-      <a class="series-item" href="products.html">
-        <span class="series-item__circle"><i class="fa-solid ${s.icon}"></i></span>
+    // Hàm render icon series trang chủ
+    // Công dụng: Chỉ hiển thị series có ảnh icon chính thức để hàng danh mục luôn gọn và đồng bộ.
+    const series = D.series.filter((s) => s.img);
+    box.innerHTML = series.map((s, index) => `
+      <a class="series-item${index === 0 ? ' is-active' : ''}" href="${getSeriesLink(s.label)}">
+        <span class="series-item__circle"><img src="${s.img}" alt="${s.label}" loading="lazy"></span>
         <span class="series-item__label">${s.label}</span>
       </a>`).join('');
   }
@@ -33,15 +164,20 @@
   /* ---------- Render: Deals ---------- */
   function renderDeals() {
     const box = $('#dealGrid'); if (!box || !D.deals) return;
-    box.innerHTML = D.deals.map((p) => `
-      <article class="card">
+    box.innerHTML = D.deals.map((p) => {
+      const href = productDetailLink(p);
+      return `
+      <article class="card sale-card product-card--sale" data-detail-href="${href}">
         <div class="card__media">
-          <span class="card__badge badge badge--sale">-${p.off}%</span>
-          <img src="${p.img}" alt="${p.name}">
+          <a class="card__link card__media-link" href="${href}" aria-label="Xem chi tiết ${p.name}">
+            <span class="card__badge badge badge--sale">-${p.off}%</span>
+            <img src="${p.img}" alt="${p.name}">
+          </a>
+          ${cardQuickActions(href, p.name)}
         </div>
         <div class="card__body">
           <span class="card__brand">${p.brand}</span>
-          <h3 class="card__name">${p.name}</h3>
+          <a class="card__link" href="${href}"><h3 class="card__name">${p.name}</h3></a>
           <div class="card__rating"><i class="fa-solid fa-star"></i> <span>${p.rating}</span></div>
           <div class="card__price-row">
             <div class="card__prices">
@@ -51,7 +187,8 @@
             <button class="card__add card__add--circle js-add" aria-label="Thêm vào giỏ"><i class="fa-solid fa-cart-plus"></i></button>
           </div>
         </div>
-      </article>`).join('');
+      </article>`;
+    }).join('');
   }
 
   /* ---------- Render: New & Pre-order ---------- */
@@ -64,16 +201,20 @@
   function renderNew(filter = 'all') {
     const box = $('#newGrid'); if (!box || !D.newArrivals) return;
     const items = D.newArrivals.filter((p) => filter === 'all' || p.group === filter);
-    box.innerHTML = items.map((p) => `
-      <article class="card">
+    box.innerHTML = items.map((p) => {
+      const href = productDetailLink(p);
+      return `
+      <article class="card ${homeCardStateClass(p)}" data-detail-href="${href}">
         <div class="card__media">
-          ${badgeFor(p)}
-          <button class="card__wish js-wish" aria-label="Yêu thích"><i class="fa-regular fa-heart"></i></button>
-          <img src="${p.img}" alt="${p.name}">
+          <a class="card__link card__media-link" href="${href}" aria-label="Xem chi tiết ${p.name}">
+            ${badgeFor(p)}
+            <img src="${p.img}" alt="${p.name}">
+          </a>
+          ${cardQuickActions(href, p.name)}
         </div>
         <div class="card__body">
           <span class="card__brand">${p.brand}</span>
-          <h3 class="card__name">${p.name}</h3>
+          <a class="card__link" href="${href}"><h3 class="card__name">${p.name}</h3></a>
           <p class="card__spec">${p.spec}</p>
           <div class="card__rating">${stars()} <span>(${p.reviews} đánh giá)</span></div>
           <div class="card__price-row">
@@ -81,7 +222,8 @@
             <button class="btn btn--primary btn--sm js-add"><i class="fa-solid fa-cart-plus"></i> Thêm</button>
           </div>
         </div>
-      </article>`).join('');
+      </article>`;
+    }).join('');
   }
 
   /* ---------- Countdown ---------- */
@@ -104,7 +246,7 @@
 
   function seedCart() {
     const src = (D.deals || []).slice(0, 2);
-    cart = src.map((p) => ({ name: p.name, price: p.price, img: p.img, variant: p.brand || 'Standard', qty: 1 }));
+    cart = src.map((p) => ({ name: p.name, price: p.price, img: p.img, variant: p.brand || 'Standard', slug: productSlugOf(p), qty: 1 }));
   }
 
   function cartCount() { return cart.reduce((s, i) => s + i.qty, 0); }
@@ -115,11 +257,15 @@
     if (!cart.length) {
       wrap.innerHTML = '<div class="cart-empty"><i class="fa-solid fa-cart-shopping"></i>Giỏ hàng đang trống</div>';
     } else {
-      wrap.innerHTML = cart.map((it, idx) => `
+      wrap.innerHTML = cart.map((it, idx) => {
+        const href = productDetailLink(it);
+        return `
         <div class="cart-line" data-idx="${idx}">
-          <img class="cart-line__img" src="${it.img}" alt="${it.name}">
+          <a class="cart-line__media" href="${href}" aria-label="Xem chi tiết ${it.name}">
+            <img class="cart-line__img" src="${it.img}" alt="${it.name}">
+          </a>
           <div class="cart-line__info">
-            <div class="cart-line__name">${it.name}</div>
+            <a class="cart-line__name" href="${href}">${it.name}</a>
             <div class="cart-line__variant">${it.variant}</div>
             <div class="cart-line__price">${vnd(it.price)}</div>
             <div class="cart-line__qty">
@@ -129,7 +275,8 @@
             </div>
           </div>
           <button class="cart-line__rm js-rm" aria-label="Xoá"><i class="fa-solid fa-trash-can"></i></button>
-        </div>`).join('');
+        </div>`;
+      }).join('');
     }
     const total = cartTotal(), count = cartCount();
     const badge = $('#cartBadge'); if (badge) badge.textContent = count;
@@ -148,6 +295,7 @@
   }
 
   function addToCart(item) {
+    item.slug = item.slug || productSlugOf(item);
     const found = cart.find((i) => i.name === item.name && i.variant === item.variant);
     if (found) found.qty += 1; else cart.push(Object.assign({ qty: 1 }, item));
     renderCart();
@@ -171,8 +319,18 @@
       const price = parseInt((card.querySelector('.card__price')?.textContent || '0').replace(/[^\d]/g, ''), 10) || 0;
       const img = card.querySelector('img')?.getAttribute('src');
       const variant = (card.querySelector('.card__brand')?.textContent || 'Standard').trim();
-      addToCart({ name, price, img, variant });
-      openCart();
+      addToCart({ name, price, img, variant, slug: productSlugOf({ name, img }) });
+      showAddedState(btn);
+      flyToCart(btn, openCart);
+    });
+
+    // Điều hướng khi bấm vào vùng trống của card sản phẩm
+    // Công dụng: Giữ nút thêm giỏ/yêu thích hoạt động riêng, còn phần card còn lại dẫn về chi tiết.
+    document.addEventListener('click', (e) => {
+      const card = e.target.closest('.card'); if (!card) return;
+      if (e.target.closest('a, button, input, select, textarea, label')) return;
+      const href = card.dataset.detailHref || card.querySelector('a[href^="detail.html"]')?.getAttribute('href') || productDetailLink(productInfoFromCard(card));
+      if (href) window.location.href = href;
     });
 
     // Tăng/giảm/xoá trong drawer
@@ -185,6 +343,25 @@
       else return;
       renderCart();
     });
+  }
+
+  // Hàm báo trạng thái đã thêm vào giỏ
+  // Công dụng: Đổi nội dung nút trong một giây, giữ nguyên kích thước card và tránh người dùng bấm nhầm liên tiếp.
+  function showAddedState(button) {
+    if (!button) return;
+    const oldHtml = button.dataset.oldHtml || button.innerHTML;
+    button.dataset.oldHtml = oldHtml;
+    clearTimeout(button._addedTimer);
+    button.classList.add('is-added');
+    button.setAttribute('aria-label', 'Đã thêm vào giỏ');
+    button.innerHTML = button.classList.contains('card__add--circle')
+      ? '<i class="fa-solid fa-check"></i>'
+      : '<i class="fa-solid fa-check"></i> Đã thêm';
+    button._addedTimer = setTimeout(() => {
+      button.classList.remove('is-added');
+      button.innerHTML = oldHtml;
+      button.setAttribute('aria-label', 'Thêm vào giỏ');
+    }, 1000);
   }
 
   /* ---------- Wishlist toggle ---------- */
@@ -234,45 +411,79 @@
   }
 
   /* ---------- Hero banner slider ---------- */
+  // Hàm khởi tạo banner xếp thẻ
+  // Công dụng: Kế thừa cách luân phiên DOM của SKT Gaming Store để vòng lặp liền mạch và vẫn giữ nguyên ảnh ichiE.
   function initHeroSlider() {
     const root = $('#heroSlider'), track = $('#heroTrack'); if (!root || !track) return;
-    const slides = $$('.hero-slider__slide', track); const real = slides.length; if (!real) return;
+    const slides = $$('.hero-slider__slide', track); const total = slides.length; if (!total) return;
     const dotsWrap = $('#heroDots'); if (!dotsWrap) return;
     dotsWrap.innerHTML = slides.map((_, i) => `<button data-i="${i}" aria-label="Banner ${i + 1}">${i + 1}</button>`).join('');
     const dots = $$('button', dotsWrap);
-    // Closed loop: [clone 6] [1] [2] ... [6] [clone 1].
-    track.insertBefore(slides[real - 1].cloneNode(true), slides[0]);
-    track.appendChild(slides[0].cloneNode(true));
-    let cur = 1, animating = false, timer = null;
-    const setX = (anim) => {
-      track.style.transition = anim ? 'transform .6s ease' : 'none';
-      track.style.transform = `translateX(${-cur * 100}%)`;
-    };
-    const realIndex = () => (cur - 1 + real) % real;
-    const dotsUpd = () => { const a = realIndex(); dots.forEach((d, k) => d.classList.toggle('is-active', k === a)); };
-    const next = () => { if (animating) return; animating = true; cur++; setX(true); dotsUpd(); };
-    const prev = () => {
-      if (animating) return;
-      animating = true; cur--; setX(true); dotsUpd();
-    };
-    const goTo = (i) => { const target = i + 1; if (animating || target === cur) return; animating = true; cur = target; setX(true); dotsUpd(); };
-    track.addEventListener('transitionend', (e) => {
-      if (e.propertyName !== 'transform') return;
-      animating = false;
-      if (cur === real + 1) { cur = 1; setX(false); dotsUpd(); return; }
-      if (cur === 0) { cur = real; setX(false); dotsUpd(); return; }
-      dotsUpd();
+    const bg = $('#heroBg'), current = $('#heroCurrent'), progress = $('#heroProgress');
+    let locked = false, timer = null;
+
+    // Hàm đồng bộ trạng thái banner đang xem
+    // Công dụng: Cập nhật nền, số thứ tự, chấm điều hướng và thanh thời gian sau mỗi lần xoay thẻ.
+    function updateHero() {
+      const active = track.firstElementChild; if (!active) return;
+      const index = Number(active.dataset.bannerIndex || 0);
+      const src = active.querySelector('img')?.getAttribute('src');
+      if (bg && src) bg.style.backgroundImage = `url("${src}")`;
+      if (current) current.textContent = String(index + 1).padStart(2, '0');
+      dots.forEach((dot, dotIndex) => dot.classList.toggle('is-active', dotIndex === index));
+      Array.from(track.children).forEach((slide, position) => slide.setAttribute('aria-hidden', position === 0 ? 'false' : 'true'));
+      if (progress) {
+        progress.classList.remove('is-running');
+        void progress.offsetWidth;
+        progress.classList.add('is-running');
+      }
+    }
+
+    // Hàm xoay banner tới hoặc lui một bước
+    // Công dụng: Di chuyển node đầu/cuối thay vì kéo cả track nên điểm nối vòng không bị giật.
+    function rotate(direction) {
+      if (locked) return;
+      locked = true;
+      root.classList.add('is-switching');
+      if (direction > 0) track.appendChild(track.firstElementChild);
+      else track.insertBefore(track.lastElementChild, track.firstElementChild);
+      updateHero();
+      setTimeout(() => { locked = false; root.classList.remove('is-switching'); }, 620);
+    }
+
+    function goTo(index) {
+      let guard = total;
+      while (Number(track.firstElementChild?.dataset.bannerIndex) !== index && guard > 0) {
+        track.appendChild(track.firstElementChild);
+        guard--;
+      }
+      updateHero();
+    }
+
+    function stop() { clearInterval(timer); timer = null; root.classList.add('is-paused'); }
+    function start() {
+      if (prefersReducedMotion() || timer) return;
+      root.classList.remove('is-paused');
+      timer = setInterval(() => rotate(1), 4300);
+    }
+    function reset() { stop(); start(); }
+
+    $('#heroNext')?.addEventListener('click', () => { rotate(1); reset(); });
+    $('#heroPrev')?.addEventListener('click', () => { rotate(-1); reset(); });
+    dotsWrap.addEventListener('click', (event) => {
+      const button = event.target.closest('button'); if (!button) return;
+      goTo(Number(button.dataset.i)); reset();
     });
-    const start = () => { timer = setInterval(next, 4500); };
-    const reset = () => { clearInterval(timer); start(); };
-    $('#heroNext')?.addEventListener('click', () => { next(); reset(); });
-    $('#heroPrev')?.addEventListener('click', () => { prev(); reset(); });
-    $('#heroNextText')?.addEventListener('click', () => { next(); reset(); });
-    $('#heroPrevText')?.addEventListener('click', () => { prev(); reset(); });
-    dotsWrap.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { goTo(+b.dataset.i); reset(); } });
-    root.addEventListener('mouseenter', () => clearInterval(timer));
+    track.addEventListener('click', (event) => {
+      const preview = event.target.closest('.hero-slider__slide');
+      if (!preview || preview === track.firstElementChild) return;
+      goTo(Number(preview.dataset.bannerIndex)); reset();
+    });
+    root.addEventListener('mouseenter', stop);
     root.addEventListener('mouseleave', start);
-    setX(false); dotsUpd(); start();
+    root.addEventListener('focusin', stop);
+    root.addEventListener('focusout', start);
+    updateHero(); start();
   }
 
   /* ---------- Page motion / AOS ---------- */
@@ -285,21 +496,60 @@
       });
     };
 
-    setAos('.layout > .nav-rail', 'fade-right', 0);
-    setAos('.main > section', 'fade-up', 90);
-    setAos('.series-item', 'zoom-in', 70);
-    setAos('.sale-box .card', 'fade-up', 80);
-    setAos('#newGrid .card', 'fade-up', 80);
-    setAos('.bs-item', 'fade-right', 55);
-    setAos('.site-footer__top > *', 'fade-up', 80);
+    const isHomePage = document.body.classList.contains('home-page');
+    const isAboutPage = Boolean($('.about-page'));
+    if (isHomePage) {
+      // nav-rail KHÔNG dùng AOS — tránh AOS chèn transform xung đột với drawer mobile
+      setAos('.trust-bar', 'fade-up', 0);
+      setAos('.home-quick-card', 'fade-up', 70);
+      setAos('.main .section__head, .sale-box__head', 'fade-up', 0);
+      setAos('.series-item', 'fade-up', 65);
+      setAos('.sale-box .card:not([data-sale-clone])', 'fade-up', 70);
+      setAos('#newGrid .card', 'fade-up', 70);
+      setAos('.partner-chip', 'fade-up', 60);
+    } else {
+      // nav-rail KHÔNG dùng AOS — tránh AOS chèn transform xung đột với drawer mobile
+      setAos('.main > section', 'fade-up', 90);
+      setAos('.site-footer__top > *', 'fade-up', 80);
+
+      // Reveal hạt mịn theo từng trang — stagger từng thẻ/dòng cho cảm giác sang trọng khi cuộn.
+      // (đều là phần tử "lá" nằm trong section -> tạo hiệu ứng đổ tầng, không phá layout)
+      setAos('.products-page__head, .product-filter-card', 'fade-up', 0);
+      setAos('.catalog-card', 'fade-up', 55);
+      setAos('.cart-page-item', 'fade-up', 60);
+      setAos('.cart-mini-card', 'fade-up', 55);
+      setAos('.coupon-box, .summary-card, .cart-trust, .ship-progress', 'fade-left', 60);
+      setAos('.checkout-card', 'fade-up', 70);
+      setAos('.shipping-option, .payment-option', 'fade-up', 55);
+      setAos('.checkout-summary__card', 'fade-left', 0);
+      setAos('.related-grid .card, .related-carousel .card', 'fade-up', 55);
+      setAos('.review-card', 'fade-up', 55);
+      setAos('.order-history-card', 'fade-up', 65);
+      setAos('.order-product-line', 'fade-up', 55);
+      setAos('.payment-summary, .order-products, .order-shipping-info', 'fade-up', 70);
+      setAos('.order-success-summary, .order-tracker, .order-success-banner', 'fade-up', 70);
+      setAos('.account-stat-card', 'zoom-in', 60);
+      setAos('.account-panel, .account-card, .account-menu, .account-menu--tabs', 'fade-up', 65);
+      setAos('.contact-info-card a, .contact-support-card > div', 'fade-up', 55);
+      setAos('.setup-card', 'fade-up', 45);
+      setAos('.setups-filter__btn', 'zoom-in', 40);
+
+      if (isAboutPage) {
+        setAos('.about-stats article', 'fade-up', 70);
+        setAos('.about-info-card', 'fade-up', 90);
+        setAos('.about-value-card', 'fade-up', 90);
+        setAos('.team-card, .about-team-card--photo, .about-team-card', 'fade-up', 90);
+        setAos('.about-cta', 'zoom-in', 0);
+      }
+    }
 
     if (window.AOS) {
       window.AOS.init({
-        duration: 720,
+        duration: isAboutPage ? 920 : (isHomePage ? 560 : 720),
         easing: 'ease-out-cubic',
-        once: true,
-        offset: 80,
-        mirror: false
+        once: !isAboutPage,
+        offset: isAboutPage ? 70 : 80,
+        mirror: isAboutPage
       });
       setTimeout(() => window.AOS.refresh(), 120);
     } else {
@@ -336,8 +586,65 @@
   function initSaleCarousel() {
     const track = $('#dealGrid'); if (!track) return;
     const step = () => { const c = track.querySelector('.card'); return c ? c.offsetWidth + 20 : 300; };
-    $('#dealNext')?.addEventListener('click', () => track.scrollBy({ left: step(), behavior: 'smooth' }));
-    $('#dealPrev')?.addEventListener('click', () => track.scrollBy({ left: -step(), behavior: 'smooth' }));
+
+    // Hàm nhân đôi item sale
+    // Công dụng: Tạo đường ray đủ dài để carousel tự chạy vòng lặp vô tận mà không giật về đầu.
+    function prepareInfiniteTrack() {
+      if (track.dataset.loopReady === 'true') return;
+      const items = Array.from(track.children);
+      items.forEach((item) => {
+        const clone = item.cloneNode(true);
+        clone.setAttribute('aria-hidden', 'true');
+        clone.dataset.saleClone = 'true';
+        track.appendChild(clone);
+      });
+      track.dataset.loopReady = 'true';
+    }
+
+    // Hàm giữ vị trí trong nửa đầu track
+    // Công dụng: Khi đã chạy hết bộ sản phẩm gốc, lùi scrollLeft đúng một vòng để mắt nhìn vẫn liền mạch.
+    function normalizeLoop() {
+      const loopWidth = track.scrollWidth / 2;
+      if (!loopWidth) return;
+      if (track.scrollLeft >= loopWidth) track.scrollLeft -= loopWidth;
+      if (track.scrollLeft < 0) track.scrollLeft += loopWidth;
+    }
+
+    prepareInfiniteTrack();
+    $('#dealNext')?.addEventListener('click', () => {
+      normalizeLoop();
+      track.scrollBy({ left: step(), behavior: 'smooth' });
+    });
+    $('#dealPrev')?.addEventListener('click', () => {
+      normalizeLoop();
+      track.scrollBy({ left: -step(), behavior: 'smooth' });
+    });
+
+    if (prefersReducedMotion()) return;
+    let last = performance.now(), frame = 0, paused = false, manualPauseUntil = 0;
+    const speed = 78;
+
+    // Hàm chạy carousel sale theo thời gian thực
+    // Công dụng: Giữ tốc độ ổn định trên mọi màn hình và nối vòng bằng requestAnimationFrame.
+    function animate(now) {
+      const delta = Math.min(now - last, 48);
+      last = now;
+      if (!paused && now >= manualPauseUntil && !document.hidden) {
+        track.scrollLeft += (delta / 1000) * speed;
+        normalizeLoop();
+      }
+      frame = requestAnimationFrame(animate);
+    }
+
+    const pauseTemporarily = () => { manualPauseUntil = performance.now() + 900; };
+    $('#dealNext')?.addEventListener('click', pauseTemporarily);
+    $('#dealPrev')?.addEventListener('click', pauseTemporarily);
+    track.addEventListener('mouseenter', () => { paused = true; });
+    track.addEventListener('mouseleave', () => { paused = false; last = performance.now(); });
+    track.addEventListener('focusin', () => { paused = true; });
+    track.addEventListener('focusout', () => { paused = false; last = performance.now(); });
+    frame = requestAnimationFrame(animate);
+    window.addEventListener('pagehide', () => cancelAnimationFrame(frame), { once: true });
   }
 
   /* ---------- Search suggestions ---------- */
@@ -347,56 +654,444 @@
     document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) wrap.classList.remove('is-open'); });
   }
 
+  /* ---------- Back to top (chèn động, dùng chung mọi trang) ---------- */
+  function initBackToTop() {
+    const btn = document.createElement('button');
+    btn.className = 'back-to-top';
+    btn.id = 'backToTop';
+    btn.setAttribute('aria-label', 'Lên đầu trang');
+    btn.innerHTML = '<i class="fa-solid fa-chevron-up"></i>';
+    document.body.appendChild(btn);
+    const onScroll = () => btn.classList.toggle('is-show', window.scrollY > 500);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  }
+
   /* #region PRODUCT-DETAIL */
+  // Hàm dựng dải sao theo điểm đánh giá
+  // Công dụng: Render sao đầy/nửa/rỗng cho đúng số điểm thực của sản phẩm
+  function ratingStars(rating) {
+    const full = Math.floor(rating);
+    const half = rating - full >= 0.5;
+    return '<i class="fa-solid fa-star"></i>'.repeat(full)
+      + (half ? '<i class="fa-solid fa-star-half-stroke"></i>' : '')
+      + '<i class="fa-regular fa-star"></i>'.repeat(Math.max(0, 5 - full - (half ? 1 : 0)));
+  }
+
+  // Hàm lấy tên grade đầy đủ
+  // Công dụng: Đổi mã grade ngắn thành nhãn dễ đọc cho khách
+  function getGradeLabel(grade) {
+    const labels = {
+      rg: 'Real Grade (RG)', mg: 'Master Grade (MG)', hg: 'High Grade (HG)',
+      pg: 'Perfect Grade (PG)', sd: 'Super Deformed (SD)', dx: 'DX Henshin (Tokusatsu)',
+      figure: 'Figure sơn sẵn', 'model-kit': 'Model kit lắp ráp'
+    };
+    return labels[grade] || 'Model kit lắp ráp';
+  }
+
+  // Hàm đoán chất liệu theo danh mục
+  // Công dụng: Cung cấp thông số chất liệu hợp lý cho bảng thông số kỹ thuật
+  function getMaterialLabel(category) {
+    const labels = {
+      gundam: 'Nhựa PS / ABS', 'model-kit': 'Nhựa PS / ABS / PE',
+      figure: 'PVC / ABS (sơn sẵn)', tokusatsu: 'ABS + linh kiện điện tử (đèn/âm thanh)',
+      accessory: 'Nhựa & phụ kiện kim loại'
+    };
+    return labels[category] || 'Nhựa cao cấp';
+  }
+
   // Hàm khởi tạo trang chi tiết sản phẩm
-  // Công dụng: Gắn sự kiện đổi ảnh, chọn phiên bản, chỉnh số lượng và thêm sản phẩm vào giỏ
+  // Công dụng: Render động sản phẩm theo ?slug=, dựng gallery/thông số/tabs/đánh giá/sản phẩm tương tự và gắn tương tác
   function initProductDetail() {
-    const detail = $('#detailProduct'); if (!detail) return;
-    const mainImage = $('#detailMainImage');
-    const qtyText = $('#detailQty');
-    let qty = 1;
+    const root = $('#detailProduct'); if (!root) return;
+    const list = D.products || [];
+    if (!list.length) return;
 
-    // Hàm đổi ảnh chính của sản phẩm
-    // Công dụng: Lấy ảnh từ thumbnail được bấm và cập nhật trạng thái đang chọn
-    $('#detailThumbs')?.addEventListener('click', (e) => {
-      const thumb = e.target.closest('.product-detail__thumb'); if (!thumb || !mainImage) return;
-      $$('.product-detail__thumb').forEach((item) => item.classList.remove('is-active'));
-      thumb.classList.add('is-active');
-      mainImage.src = thumb.dataset.img;
-      detail.dataset.img = thumb.dataset.img;
+    const slug = new URLSearchParams(location.search).get('slug');
+    const found = list.findIndex((p) => p.slug === slug);
+    const index = found >= 0 ? found : 0;
+    const product = list[index];
+
+    // Thông tin suy luận từ data (tái dùng helper của trang sản phẩm)
+    const grade = getProductGrade(product);
+    const scale = getProductScale(product);
+    const catLabel = getProductCategoryLabel(product.category);
+    const isPreorder = /pre-?order|\bdx\b/i.test(product.name);
+    const onSale = isCatalogSale(product, index);
+    const oldPrice = onSale ? Math.round(product.price * 1.15) : 0;
+    const saving = onSale ? oldPrice - product.price : 0;
+    const reviewCount = Math.max(12, Math.round(product.stock * 3 + product.stars * 9));
+    const folder = product.img.replace(/\d+\.[a-z]+$/i, '');
+    const ext = (product.img.match(/\.[a-z]+$/i) || ['.jpg'])[0];
+
+    const variants = product.category === 'figure' ? ['Bản tiêu chuẩn', 'Bản giới hạn']
+      : product.category === 'tokusatsu' ? ['Standard', 'Special Set']
+        : ['Standard', 'Ver.Ka', 'Clear'];
+
+    const state = { qty: 1, variant: variants[0], img: product.img };
+    document.title = product.name + ' - ichiE Shop';
+
+    // ----- Breadcrumb -----
+    $('#detailCrumb').innerHTML = `
+      <a href="index.html">Trang chủ</a>
+      <i class="fa-solid fa-chevron-right"></i>
+      <a href="products.html?cat=${product.category}">${catLabel}</a>
+      <i class="fa-solid fa-chevron-right"></i>
+      <span>${product.name}</span>`;
+
+    // ----- Gallery: carousel ảnh (slide track + mũi tên + thumbnail đồng bộ) -----
+    const galleryBadge = onSale ? '<span class="product-detail__sale badge badge--sale">-15%</span>'
+      : isPreorder ? '<span class="product-detail__sale badge badge--preorder">Pre-order</span>' : '';
+    $('#detailGallery').innerHTML = `
+      ${galleryBadge}
+      <button class="product-detail__zoom js-detail-zoom" type="button" aria-label="Phóng to ảnh"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
+      <div class="product-detail__image">
+        <div class="product-detail__track" id="detailTrack">
+          <div class="product-detail__slide"><img src="${product.img}" alt="${product.name}"></div>
+        </div>
+        <button class="product-detail__gnav product-detail__gnav--prev" id="galleryPrev" type="button" aria-label="Ảnh trước"><i class="fa-solid fa-chevron-left"></i></button>
+        <button class="product-detail__gnav product-detail__gnav--next" id="galleryNext" type="button" aria-label="Ảnh sau"><i class="fa-solid fa-chevron-right"></i></button>
+      </div>
+      <div class="product-detail__thumbs" id="detailThumbs" aria-label="Ảnh sản phẩm"></div>`;
+
+    // Dò các ảnh thực có trong thư mục rồi dựng carousel (tránh slide rỗng / ảnh vỡ)
+    const candidates = [1, 2, 3, 4].map((n) => `${folder}${n}${ext}`);
+    const probe = (src) => new Promise((res) => { const im = new Image(); im.onload = () => res(src); im.onerror = () => res(null); im.src = src; });
+    Promise.all(candidates.map(probe)).then((res) => {
+      const imgs = res.filter(Boolean);
+      buildGallery(imgs.length ? imgs : [product.img]);
     });
 
-    // Hàm chọn phiên bản sản phẩm
-    // Công dụng: Lưu phiên bản khách đang chọn để đưa vào giỏ hàng
-    $$('.detail-variant').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        $$('.detail-variant').forEach((item) => item.classList.remove('is-active'));
-        btn.classList.add('is-active');
-        detail.dataset.variant = btn.dataset.variant || 'Standard';
-      });
-    });
+    // Hàm dựng gallery dạng carousel vòng lặp vô tận
+    // Công dụng: Clone ảnh đầu/cuối để trượt 1→2→3→1 liền mạch cùng 1 chiều (không tua ngược), kèm auto-play + đồng bộ thumbnail
+    function buildGallery(imgs) {
+      const track = $('#detailTrack'), thumbsBox = $('#detailThumbs');
+      const real = imgs.length;
+      thumbsBox.innerHTML = imgs.map((src, i) => `
+        <button class="product-detail__thumb${i === 0 ? ' is-active' : ''}" type="button" data-i="${i}" aria-label="Ảnh ${i + 1}">
+          <img src="${src}" alt="${product.name} ảnh ${i + 1}">
+        </button>`).join('');
 
-    // Hàm cập nhật số lượng sản phẩm
-    // Công dụng: Tăng/giảm số lượng nhưng không cho nhỏ hơn 1
-    $$('.detail-qty-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        qty = Math.max(1, qty + (+btn.dataset.step || 0));
-        if (qtyText) qtyText.textContent = qty;
-      });
-    });
+      // Một ảnh: không cần carousel
+      if (real <= 1) {
+        track.innerHTML = `<div class="product-detail__slide"><img src="${imgs[0]}" alt="${product.name}"></div>`;
+        $('#galleryPrev').style.display = 'none';
+        $('#galleryNext').style.display = 'none';
+        state.img = imgs[0];
+        return;
+      }
 
-    // Hàm thêm sản phẩm chi tiết vào giỏ hàng
-    // Công dụng: Đưa đúng tên, giá, ảnh, phiên bản và số lượng đang chọn vào cart drawer
-    $('.js-detail-add')?.addEventListener('click', () => {
-      const item = {
-        name: detail.dataset.name || 'Sản phẩm ichiE',
-        price: +detail.dataset.price || 0,
-        img: detail.dataset.img || mainImage?.getAttribute('src') || '',
-        variant: detail.dataset.variant || 'Standard'
+      // [clone ảnh cuối][ảnh 1..n][clone ảnh đầu] để lặp liền mạch
+      const order = [imgs[real - 1], ...imgs, imgs[0]];
+      track.innerHTML = order.map((src) => `<div class="product-detail__slide"><img src="${src}" alt="${product.name}"></div>`).join('');
+
+      const DUR = 500;
+      let cur = 1, animating = false;
+      const setX = (anim) => {
+        track.style.transition = anim ? `transform ${DUR}ms ease` : 'none';
+        track.style.transform = `translateX(${-cur * 100}%)`;
       };
-      for (let i = 0; i < qty; i++) addToCart(item);
-      openCart();
+      const realIndex = () => (cur - 1 + real) % real;
+      const sync = () => {
+        const a = realIndex();
+        $$('.product-detail__thumb', thumbsBox).forEach((t, k) => t.classList.toggle('is-active', k === a));
+        state.img = imgs[a];
+      };
+      // Trượt tới vị trí (gồm cả slide clone); xong thì "nhảy thầm" về slide thực để lặp vô tận.
+      // Dùng setTimeout thay transitionend để không bị kẹt khi tab nền/animation bị throttle.
+      const slideTo = (target) => {
+        if (animating) return;
+        animating = true;
+        cur = target;
+        setX(true);
+        sync();
+        window.setTimeout(() => {
+          if (cur === real + 1) { cur = 1; setX(false); }   // qua clone-đầu → về ảnh 1
+          else if (cur === 0) { cur = real; setX(false); }  // qua clone-cuối → về ảnh n
+          animating = false;
+        }, DUR + 30);
+      };
+      const next = () => slideTo(cur + 1);
+      const prev = () => slideTo(cur - 1);
+      const goTo = (i) => { if (i === realIndex()) return; slideTo(i + 1); };
+
+      // Auto-play: trượt liên tục phải→trái, dừng khi hover
+      let timer = null;
+      function stop() { window.clearInterval(timer); }
+      const start = () => { stop(); timer = window.setInterval(next, 4000); };
+
+      $('#galleryPrev').style.display = '';
+      $('#galleryNext').style.display = '';
+      $('#galleryNext').addEventListener('click', () => { next(); start(); });
+      $('#galleryPrev').addEventListener('click', () => { prev(); start(); });
+      thumbsBox.addEventListener('click', (e) => { const t = e.target.closest('.product-detail__thumb'); if (t) { goTo(+t.dataset.i); start(); } });
+      const gallery = $('.product-detail__gallery');
+      gallery.addEventListener('mouseenter', stop);
+      gallery.addEventListener('mouseleave', start);
+
+      setX(false); sync(); start();
+    }
+
+    // ----- Panel thông tin & mua hàng -----
+    const stockHtml = isPreorder
+      ? '<span class="product-detail__stock product-detail__stock--pre"><i class="fa-solid fa-box-open"></i> Pre-order · đặt cọc giữ hàng</span>'
+      : product.stock > 0
+        ? `<span class="product-detail__stock"><i class="fa-regular fa-circle-check"></i> Còn hàng (${product.stock})</span>`
+        : '<span class="product-detail__stock product-detail__stock--out"><i class="fa-regular fa-circle-xmark"></i> Tạm hết hàng</span>';
+    $('#detailPanel').innerHTML = `
+      <span class="product-detail__brand">${product.brand || 'ichiE'}</span>
+      <h1>${product.name}</h1>
+      <p class="product-detail__desc">${catLabel} · ${getGradeLabel(grade)}${scale !== 'non-scale' ? ' · tỉ lệ ' + scale : ''}.</p>
+      <div class="product-detail__meta">
+        <span class="product-detail__stars">${ratingStars(product.stars)}</span>
+        <span>${product.stars.toFixed(1)} · ${reviewCount} đánh giá</span>
+        ${stockHtml}
+      </div>
+      <div class="product-detail__price-row">
+        <strong>${vnd(product.price)}</strong>
+        ${onSale ? `<del>${vnd(oldPrice)}</del>` : ''}
+      </div>
+      ${onSale ? `<span class="product-detail__saving"><i class="fa-solid fa-tag"></i> Tiết kiệm ${vnd(saving)}</span>` : ''}
+      <div class="product-detail__specs">
+        <span><i class="fa-solid fa-layer-group"></i> ${getGradeLabel(grade)}</span>
+        <span><i class="fa-solid fa-expand"></i> ${scale !== 'non-scale' ? 'Tỉ lệ ' + scale : 'Non-scale'}</span>
+        <span><i class="fa-solid fa-cubes"></i> ${catLabel}</span>
+        <span><i class="fa-solid fa-certificate"></i> Hàng chính hãng</span>
+      </div>
+      <div class="product-detail__variants">
+        <span>Phiên bản:</span>
+        ${variants.map((v, i) => `<button class="detail-variant${i === 0 ? ' is-active' : ''}" type="button" data-variant="${v}">${v}</button>`).join('')}
+      </div>
+      <div class="product-detail__buy-row">
+        <div class="qty-control" aria-label="Số lượng">
+          <button class="detail-qty-btn" type="button" data-step="-1" aria-label="Giảm số lượng">-</button>
+          <span id="detailQty">1</span>
+          <button class="detail-qty-btn" type="button" data-step="1" aria-label="Tăng số lượng">+</button>
+        </div>
+        <button class="btn btn--primary product-detail__cart js-detail-add" type="button"><i class="fa-solid fa-cart-plus"></i> Thêm vào giỏ</button>
+      </div>
+      <button class="btn btn--outline btn--block product-detail__buy-now js-detail-buy" type="button"><i class="fa-solid fa-bolt"></i> Mua ngay</button>
+      <div class="product-detail__policies">
+        <span><i class="fa-solid fa-truck-fast"></i> Freeship đơn 500K+</span>
+        <span><i class="fa-solid fa-certificate"></i> Chính hãng 100%</span>
+        <span><i class="fa-solid fa-rotate"></i> Đổi trả 7 ngày</span>
+      </div>`;
+
+    // ----- Tab: Mô tả chi tiết -----
+    $('#detailDesc').innerHTML = `
+      <p><strong>${product.name}</strong> là ${getGradeLabel(grade).toLowerCase()} thuộc thương hiệu <strong>${product.brand}</strong>, nằm trong dòng ${catLabel.toLowerCase()} được giới sưu tầm đánh giá ${product.stars.toFixed(1)}/5.</p>
+      <ul class="detail-desc__list">
+        <li><i class="fa-solid fa-check"></i> Khớp đa điểm, tạo dáng linh hoạt, chi tiết khuôn sắc nét.</li>
+        <li><i class="fa-solid fa-check"></i> Màu sắc tách chi tiết, hạn chế sơn dặm khi lắp ráp.</li>
+        <li><i class="fa-solid fa-check"></i> Hộp & linh kiện nguyên seal, nhập khẩu chính hãng từ Nhật Bản.</li>
+        <li><i class="fa-solid fa-check"></i> Phù hợp cho cả người mới và modeler lâu năm trưng bày bộ sưu tập.</li>
+      </ul>`;
+
+    // ----- Tab: Thông số kỹ thuật -----
+    const specRows = [
+      ['Thương hiệu', product.brand],
+      ['Danh mục', catLabel],
+      ['Grade', getGradeLabel(grade)],
+      ['Tỉ lệ', scale !== 'non-scale' ? scale : 'Non-scale'],
+      ['Chất liệu', getMaterialLabel(product.category)],
+      ['Tình trạng', isPreorder ? 'Pre-order' : product.stock > 0 ? 'Còn hàng' : 'Tạm hết hàng'],
+      ['Mã sản phẩm', product.slug.toUpperCase().slice(-14)],
+      ['Xuất xứ', 'Nhật Bản']
+    ];
+    $('#detailSpec').innerHTML = `<table class="spec-table"><tbody>${specRows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</tbody></table>`;
+
+    // ----- Tab: Đánh giá (tổng quan + thanh phân phối + form) -----
+    const five = Math.min(96, Math.round(product.stars / 5 * 100));
+    const four = Math.round((100 - five) * 0.62);
+    const three = Math.round((100 - five - four) * 0.7);
+    const two = Math.round((100 - five - four - three) * 0.6);
+    const one = Math.max(0, 100 - five - four - three - two);
+    const dist = [five, four, three, two, one];
+    $('#detailReviewCount').textContent = reviewCount;
+    $('#detailReview').innerHTML = `
+      <div class="review-summary">
+        <div class="review-summary__score">
+          <strong>${product.stars.toFixed(1)}</strong>
+          <div class="review-summary__stars">${ratingStars(product.stars)}</div>
+          <span>${reviewCount} đánh giá</span>
+        </div>
+        <div class="review-summary__bars">
+          ${[5, 4, 3, 2, 1].map((s, i) => `
+            <div class="review-bar"><span>${s} sao</span><div class="review-bar__track"><i style="width:${dist[i]}%"></i></div><em>${dist[i]}%</em></div>`).join('')}
+        </div>
+      </div>
+      <div class="review-grid" id="reviewList">
+        <article class="review-card">
+          <span class="review-card__avatar">NH</span>
+          <div>
+            <h3>Nguyễn Huy</h3>
+            <div class="review-card__stars">${ratingStars(5)}</div>
+            <p>Chi tiết sắc nét, khớp cứng cáp. Build xong ${product.name} rất hài lòng với độ vững của mô hình.</p>
+          </div>
+        </article>
+        <article class="review-card">
+          <span class="review-card__avatar">AT</span>
+          <div>
+            <h3>Anh Tuấn</h3>
+            <div class="review-card__stars">${ratingStars(4.5)}</div>
+            <p>Shop đóng gói rất kỹ, box không móp méo. Giao hàng nhanh, hàng chính hãng nguyên seal.</p>
+          </div>
+        </article>
+      </div>
+      <div class="review-write">
+        <h3><i class="fa-solid fa-pen"></i> Viết bình luận của bạn</h3>
+        <input type="text" id="reviewName" class="review-write__name" placeholder="Tên của bạn (vd: Minh Quân)" maxlength="40">
+        <div class="review-write__stars">
+          <span>Đánh giá:</span>
+          <div class="review-card__picker" id="detailStarPicker" role="radiogroup" aria-label="Chấm sao">
+            ${[1, 2, 3, 4, 5].map((n) => `<i class="fa-regular fa-star" data-val="${n}" role="radio" aria-label="${n} sao"></i>`).join('')}
+          </div>
+        </div>
+        <textarea id="reviewText" class="review-write__text" rows="3" placeholder="Chia sẻ cảm nhận của bạn về ${catLabel.toLowerCase()} này..."></textarea>
+        <button class="btn btn--primary js-detail-review" type="button"><i class="fa-solid fa-paper-plane"></i> Gửi bình luận</button>
+        <p class="review-write__msg" id="reviewMsg" role="status"></p>
+      </div>`;
+
+    // ----- Sản phẩm tương tự (ưu tiên cùng danh mục, lấy nhiều để trượt carousel) -----
+    let related = list.filter((p) => p.category === product.category && p.slug !== product.slug);
+    if (related.length < 6) {
+      const extra = list.filter((p) => p.slug !== product.slug && !related.includes(p));
+      related = related.concat(extra);
+    }
+    related = related.slice(0, 12);
+    $('#relatedGrid').innerHTML = related.map((p, index) => {
+      const href = productDetailLink(p);
+      return `
+      <article class="card ${catalogCardStateClass(p, index)}" data-detail-href="${href}">
+        <div class="card__media">
+          <a class="card__link card__media-link" href="${href}" aria-label="Xem chi tiết ${p.name}">
+            ${getCatalogBadge(p, index)}
+            <img src="${p.img}" alt="${p.name}">
+          </a>
+          ${cardQuickActions(href, p.name)}
+        </div>
+        <div class="card__body">
+          <span class="card__brand">${p.brand}</span>
+          <a class="card__link" href="${href}"><h3 class="card__name">${p.name}</h3></a>
+          <div class="card__rating"><i class="fa-solid fa-star"></i> <span>${p.stars.toFixed(1)}</span></div>
+          <div class="card__price-row">
+            <span class="card__price">${vnd(p.price)}</span>
+            <button class="card__add card__add--circle js-add" type="button" aria-label="Thêm vào giỏ"><i class="fa-solid fa-cart-plus"></i></button>
+          </div>
+        </div>
+      </article>`;
+    }).join('');
+
+    // ----- Lightbox phóng ảnh -----
+    function openLightbox(src) {
+      const box = $('#detailLightbox'); if (!box) return;
+      const img = $('#lightboxImg'); if (img) img.src = src;
+      box.classList.add('is-open');
+      box.setAttribute('aria-hidden', 'false');
+    }
+    function closeLightbox() {
+      const box = $('#detailLightbox'); if (!box) return;
+      box.classList.remove('is-open');
+      box.setAttribute('aria-hidden', 'true');
+    }
+
+    // ----- Zoom ảnh chính (thumbnail & mũi tên đã xử lý trong buildGallery) -----
+    $('#detailGallery').addEventListener('click', (e) => {
+      if (e.target.closest('.js-detail-zoom')) openLightbox(state.img);
     });
+
+    // ----- Tương tác panel: phiên bản, số lượng, thêm giỏ, mua ngay -----
+    const panel = $('#detailPanel');
+    const buildItem = () => ({ name: product.name, price: product.price, img: state.img, variant: state.variant, slug: product.slug });
+    panel.addEventListener('click', (e) => {
+      const variant = e.target.closest('.detail-variant');
+      if (variant) {
+        $$('.detail-variant', panel).forEach((b) => b.classList.remove('is-active'));
+        variant.classList.add('is-active');
+        state.variant = variant.dataset.variant || variants[0];
+        return;
+      }
+      const step = e.target.closest('.detail-qty-btn');
+      if (step) {
+        state.qty = Math.max(1, state.qty + (+step.dataset.step || 0));
+        $('#detailQty').textContent = state.qty;
+        return;
+      }
+      if (e.target.closest('.js-detail-add')) {
+        for (let i = 0; i < state.qty; i++) addToCart(buildItem());
+        flyToCart(e.target.closest('.js-detail-add'), openCart);
+        return;
+      }
+      if (e.target.closest('.js-detail-buy')) {
+        for (let i = 0; i < state.qty; i++) addToCart(buildItem());
+        window.location.href = 'checkout.html';
+      }
+    });
+
+    // ----- Tabs mô tả / thông số / đánh giá -----
+    const tabs = $('#detailTabs');
+    tabs.addEventListener('click', (e) => {
+      const btn = e.target.closest('.detail-tabs__btn'); if (!btn) return;
+      const key = btn.dataset.tab;
+      $$('.detail-tabs__btn', tabs).forEach((b) => b.classList.toggle('is-active', b === btn));
+      $$('.detail-tabs__panel', tabs).forEach((p) => p.classList.toggle('is-active', p.dataset.tab === key));
+    });
+
+    // ----- Bộ chọn sao + viết bình luận thật -----
+    const review = $('#detailReview');
+    let pickedRating = 0;
+    let liveCount = reviewCount;
+    review.addEventListener('click', (e) => {
+      const star = e.target.closest('#detailStarPicker i');
+      if (star) {
+        pickedRating = +star.dataset.val;
+        $$('#detailStarPicker i').forEach((s) => {
+          s.className = +s.dataset.val <= pickedRating ? 'fa-solid fa-star' : 'fa-regular fa-star';
+        });
+        return;
+      }
+      if (!e.target.closest('.js-detail-review')) return;
+
+      const msg = $('#reviewMsg');
+      const name = ($('#reviewName').value || '').trim() || 'Khách ichiE';
+      const text = ($('#reviewText').value || '').trim();
+      if (!pickedRating) { msg.textContent = 'Bạn hãy chọn số sao trước nhé.'; msg.className = 'review-write__msg is-err'; return; }
+      if (!text) { msg.textContent = 'Bạn hãy nhập nội dung bình luận.'; msg.className = 'review-write__msg is-err'; return; }
+
+      const initials = name.split(/\s+/).filter(Boolean).slice(-2).map((w) => w[0]).join('').toUpperCase().slice(0, 2) || 'K';
+      const card = document.createElement('article');
+      card.className = 'review-card review-card--mine';
+      card.innerHTML = `
+        <span class="review-card__avatar">${escapeHtml(initials)}</span>
+        <div>
+          <h3>${escapeHtml(name)} <span class="review-card__tag">Bình luận của bạn</span></h3>
+          <div class="review-card__stars">${ratingStars(pickedRating)}</div>
+          <p>${escapeHtml(text)}</p>
+        </div>`;
+      $('#reviewList').prepend(card);
+
+      liveCount += 1;
+      $('#detailReviewCount').textContent = liveCount;
+      $('#reviewName').value = '';
+      $('#reviewText').value = '';
+      pickedRating = 0;
+      $$('#detailStarPicker i').forEach((s) => { s.className = 'fa-regular fa-star'; });
+      msg.textContent = 'Cảm ơn bạn! Bình luận đã được đăng.';
+      msg.className = 'review-write__msg is-ok';
+    });
+
+    // ----- Đóng lightbox -----
+    $('#detailLightbox')?.addEventListener('click', (e) => {
+      if (e.target.id === 'detailLightbox' || e.target.closest('.lightbox__close')) closeLightbox();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
+
+    // ----- Carousel sản phẩm tương tự (trượt prev/next) -----
+    const relCar = $('#relatedGrid');
+    const relStep = () => { const c = relCar.querySelector('.card'); return c ? c.offsetWidth + 20 : 320; };
+    $('#relatedNext')?.addEventListener('click', () => relCar.scrollBy({ left: relStep(), behavior: 'smooth' }));
+    $('#relatedPrev')?.addEventListener('click', () => relCar.scrollBy({ left: -relStep(), behavior: 'smooth' }));
   }
   /* #endregion */
 
@@ -458,15 +1153,16 @@
   function cartPageItemTemplate(item, index) {
     const badge = item.badge ? `<span class="cart-page-item__badge badge ${item.badge === 'Sale' ? 'badge--sale' : 'badge--preorder'}">${item.badge}</span>` : '';
     const oldPrice = item.oldPrice ? `<del>${vndCart(item.oldPrice)}</del>` : '';
+    const href = productDetailLink(item);
     return `
       <article class="cart-page-item" data-index="${index}">
-        <div class="cart-page-item__media">
+        <a class="cart-page-item__media" href="${href}" aria-label="Xem chi tiết ${item.name}">
           ${badge}
           <img src="${item.img}" alt="${item.name}">
-        </div>
+        </a>
         <div class="cart-page-item__info">
           <span class="cart-page-item__brand">${item.brand}</span>
-          <h3 class="cart-page-item__name">${item.name}</h3>
+          <a class="cart-page-item__link" href="${href}"><h3 class="cart-page-item__name">${item.name}</h3></a>
           <span class="cart-page-item__meta">${item.meta}</span>
           <div class="qty-control cart-page-item__qty" aria-label="Số lượng">
             <button type="button" class="cart-page-qty" data-step="-1" aria-label="Giảm số lượng">-</button>
@@ -659,6 +1355,33 @@
   /* #endregion */
 
   /* #region ACCOUNT-PAGES */
+  // Hàm khởi tạo tab trang cá nhân
+  // Công dụng: Chuyển nhanh giữa tổng quan, thông tin, đơn hàng, địa chỉ, wishlist và đổi mật khẩu
+  function initProfileAccount() {
+    const tabs = $('#profileTabs');
+    if (!tabs) return;
+
+    const buttons = $$('[data-profile-tab]', tabs);
+    const panels = $$('[data-profile-panel]', tabs);
+
+    const openProfilePanel = (key) => {
+      buttons.forEach((button) => {
+        button.classList.toggle('is-active', button.dataset.profileTab === key);
+      });
+      panels.forEach((panel) => {
+        panel.classList.toggle('is-active', panel.dataset.profilePanel === key);
+      });
+      if (window.AOS) window.AOS.refresh();
+    };
+
+    tabs.addEventListener('click', (e) => {
+      const tabButton = e.target.closest('[data-profile-tab]');
+      const jumpButton = e.target.closest('[data-profile-jump]');
+      if (!tabButton && !jumpButton) return;
+      openProfilePanel((tabButton || jumpButton).dataset.profileTab || jumpButton.dataset.profileJump);
+    });
+  }
+
   // Hàm khởi tạo bộ lọc lịch sử đơn hàng
   // Công dụng: Cho khách lọc đơn theo trạng thái mà không cần tải lại trang
   function initOrderHistoryTabs() {
@@ -682,12 +1405,64 @@
   const PRODUCT_PAGE_SIZE = 6;
   let productPageState = {
     category: 'all',
+    brand: 'all',
+    tag: 'all',
+    search: '',
     grade: 'all',
     scale: 'all',
     price: 'all',
     sort: 'newest',
     page: 1
   };
+
+  // Hàm chuẩn hóa chuỗi tìm kiếm sản phẩm
+  // Công dụng: So sánh brand, tên và query không phân biệt dấu/khoảng trắng
+  function normalizeQuery(value) {
+    return String(value || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+  }
+
+  // Hàm áp dụng tham số URL vào bộ lọc sản phẩm
+  // Công dụng: Cho các link từ trang chủ/sidebar mở đúng danh mục, brand, tag hoặc từ khóa
+  function applyProductQueryParams() {
+    if (!$('#productGrid')) return;
+    const params = new URLSearchParams(window.location.search);
+    const category = params.get('category') || params.get('cat');
+    const brand = params.get('brand');
+    const tag = params.get('tag');
+    const search = params.get('search') || params.get('q');
+    const grade = params.get('grade');
+    const scale = params.get('scale');
+    const price = params.get('price');
+    const sort = params.get('sort');
+
+    if (category) productPageState.category = category;
+    if (brand) productPageState.brand = brand;
+    if (tag) productPageState.tag = tag;
+    if (search) productPageState.search = search;
+    if (grade) productPageState.grade = grade;
+    if (scale) productPageState.scale = scale;
+    if (price) productPageState.price = price;
+    if (sort) productPageState.sort = sort;
+
+    const tabs = $('#productCategoryTabs');
+    if (tabs) {
+      $$('button[data-category]', tabs).forEach((button) => {
+        button.classList.toggle('is-active', button.dataset.category === productPageState.category);
+      });
+      if (!$('button.is-active[data-category]', tabs)) {
+        $('button[data-category="all"]', tabs)?.classList.add('is-active');
+      }
+    }
+    const gradeSelect = $('#productGrade'); if (gradeSelect) gradeSelect.value = productPageState.grade;
+    const scaleSelect = $('#productScale'); if (scaleSelect) scaleSelect.value = productPageState.scale;
+    const priceSelect = $('#productPrice'); if (priceSelect) priceSelect.value = productPageState.price;
+    const sortSelect = $('#productSort'); if (sortSelect) sortSelect.value = productPageState.sort;
+  }
 
   // Hàm lấy nhãn danh mục sản phẩm
   // Công dụng: Chuyển mã danh mục trong data thành tiếng Việt hiển thị trên giao diện
@@ -739,6 +1514,17 @@
     return '';
   }
 
+  // Hàm tạo class trạng thái card catalog
+  // Công dụng: Đồng bộ LED, spotlight và trạng thái hàng giữa products.html và trang chủ.
+  function catalogCardStateClass(product, index) {
+    const name = (product.name || '').toLowerCase();
+    if ((product.stock || 0) <= 0) return 'product-card--out';
+    if (name.includes('pre-order') || name.includes('preorder') || name.includes('dx')) return 'product-card--preorder';
+    if (isCatalogSale(product, index)) return 'product-card--sale';
+    if (index % 4 === 0) return 'product-card--new';
+    return 'product-card--standard';
+  }
+
   // Hàm kiểm tra sản phẩm đang giảm giá
   // Công dụng: Giữ badge sale và giá cũ đồng bộ với nhau trên card sản phẩm
   function isCatalogSale(product, index) {
@@ -759,10 +1545,17 @@
   function getFilteredProducts() {
     const products = (D.products || []).filter((product) => {
       const categoryOk = productPageState.category === 'all' || product.category === productPageState.category;
+      const brandOk = productPageState.brand === 'all' || normalizeQuery(product.brand).includes(normalizeQuery(productPageState.brand));
+      const searchText = `${product.name || ''} ${product.brand || ''} ${product.category || ''}`;
+      const searchOk = !productPageState.search || normalizeQuery(searchText).includes(normalizeQuery(productPageState.search));
+      const tagKey = normalizeQuery(`${product.name || ''} ${product.tag || ''} ${product.group || ''}`);
+      const preorderOk = productPageState.tag !== 'preorder' || tagKey.includes('preorder') || tagKey.includes('pre order') || tagKey.includes('dx');
+      const saleOk = productPageState.tag !== 'sale' || isCatalogSale(product, D.products.indexOf(product));
+      const tagOk = productPageState.tag === 'all' || preorderOk && saleOk;
       const gradeOk = productPageState.grade === 'all' || getProductGrade(product) === productPageState.grade;
       const scaleOk = productPageState.scale === 'all' || getProductScale(product) === productPageState.scale;
       const priceOk = matchProductPrice(product, productPageState.price);
-      return categoryOk && gradeOk && scaleOk && priceOk;
+      return categoryOk && brandOk && searchOk && tagOk && gradeOk && scaleOk && priceOk;
     });
 
     if (productPageState.sort === 'price-asc') return products.sort((a, b) => a.price - b.price);
@@ -775,17 +1568,19 @@
   // Công dụng: Render ảnh, thương hiệu, tên, nhãn, đánh giá, giá và nút thêm giỏ hàng
   function productCardTemplate(product, index) {
     const oldPrice = isCatalogSale(product, index) ? `<span class="card__old">${vnd(Math.round(product.price * 1.15))}</span>` : '';
+    const href = productDetailLink(product);
     return `
-      <article class="card catalog-card">
-        <a class="catalog-card__link" href="detail.html">
-          <div class="card__media">
+      <article class="card catalog-card ${catalogCardStateClass(product, index)}" data-detail-href="${href}">
+        <div class="card__media">
+          <a class="catalog-card__link card__media-link" href="${href}" aria-label="Xem chi tiết ${product.name}">
             ${getCatalogBadge(product, index)}
             <img src="${product.img}" alt="${product.name}">
-          </div>
-        </a>
+          </a>
+          ${cardQuickActions(href, product.name)}
+        </div>
         <div class="card__body">
           <span class="card__brand">${product.brand}</span>
-          <h3 class="card__name">${product.name}</h3>
+          <a class="catalog-card__link" href="${href}"><h3 class="card__name">${product.name}</h3></a>
           <div class="catalog-card__meta">
             <span>${getProductCategoryLabel(product.category)} · ${getProductScale(product)}</span>
             <span>${product.stock > 0 ? 'Còn hàng' : 'Tạm hết'}</span>
@@ -841,6 +1636,7 @@
   // Công dụng: Gắn sự kiện cho tab danh mục, bộ lọc, sắp xếp và nút phân trang
   function initProductsPage() {
     if (!$('#productGrid')) return;
+    applyProductQueryParams();
     const tabs = $('#productCategoryTabs');
     tabs?.addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-category]'); if (!btn) return;
@@ -883,19 +1679,280 @@
   /* #endregion */
 
   /* #region SHOWCASE-PAGE */
-  // Hàm khởi tạo form showcase liên hệ
-  // Công dụng: Hiển thị phản hồi xác nhận khi khách gửi tin nhắn ở trang showcase
-  function initShowcaseForm() {
-    const form = $('#showcaseForm');
-    if (!form) return;
+  // Hàm khởi tạo bộ lọc Góc Trưng Bày
+  // Công dụng: Lọc các góc trưng bày theo danh mục (Gundam/Tokusatsu/Figure/Model Kit) không tải lại trang
+  function initShowcaseFilter() {
+    const filter = $('#showcaseFilter'), gallery = $('#setupGallery');
+    if (!filter || !gallery) return;
+    filter.setAttribute('data-aos', 'fade-up');
+    filter.setAttribute('data-aos-delay', '90');
+    filter.setAttribute('data-aos-duration', '560');
+    $$('.setup-card', gallery).forEach((card, index) => {
+      card.setAttribute('data-aos', index % 3 === 1 ? 'fade-up' : (index % 3 === 2 ? 'fade-left' : 'fade-right'));
+      card.setAttribute('data-aos-delay', String(Math.min(140 + index * 65, 530)));
+      card.setAttribute('data-aos-duration', '620');
+      card.setAttribute('data-aos-once', 'true');
+    });
+    const buttons = $$('.setups-filter__btn', filter);
+    buttons.forEach((button) => {
+      button.setAttribute('role', 'tab');
+      button.setAttribute('aria-selected', button.classList.contains('is-active') ? 'true' : 'false');
+      button.addEventListener('click', () => {
+        const cat = button.dataset.cat || 'all';
+        buttons.forEach((item) => {
+          const active = item === button;
+          item.classList.toggle('is-active', active);
+          item.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        $$('.setup-card', gallery).forEach((card) => {
+          const visible = cat === 'all' || card.dataset.cat === cat;
+          card.classList.toggle('is-hidden', !visible);
+          if (visible && !prefersReducedMotion()) {
+            card.animate([
+              { opacity: 0, transform: 'translateY(14px) scale(.98)' },
+              { opacity: 1, transform: 'translateY(0) scale(1)' }
+            ], { duration: 420, easing: 'cubic-bezier(.22,.61,.36,1)', fill: 'both' });
+          }
+        });
+        if (window.AOS) window.AOS.refresh();
+      });
+    });
+  }
 
-    const message = document.createElement('p');
-    message.className = 'showcase-form__message';
-    message.setAttribute('role', 'status');
-    form.appendChild(message);
+  // Hàm khởi tạo lightbox Góc Trưng Bày
+  // Công dụng: Cho phép xem ảnh lớn, chuyển ảnh bằng nút hoặc bàn phím và vẫn giữ hotspot hoạt động độc lập.
+  function initShowcaseLightbox() {
+    const gallery = $('#setupGallery');
+    if (!gallery) return;
+    const cards = $$('.setup-card', gallery);
+    cards.forEach((card) => {
+      const imageWrap = $('.setup-card__image', card);
+      if (!imageWrap) return;
+      imageWrap.setAttribute('tabindex', '0');
+      imageWrap.setAttribute('role', 'button');
+      imageWrap.setAttribute('aria-label', `Xem ảnh lớn: ${$('.setup-card__name', card)?.textContent || 'Góc trưng bày'}`);
+    });
 
-    form.addEventListener('submit', () => {
-      message.textContent = 'ichiE đã nhận tin nhắn. Tụi mình sẽ liên hệ lại trong thời gian sớm nhất.';
+    const lightbox = document.createElement('div');
+    lightbox.className = 'showcase-lightbox';
+    lightbox.setAttribute('role', 'dialog');
+    lightbox.setAttribute('aria-modal', 'true');
+    lightbox.setAttribute('aria-label', 'Xem ảnh bộ sưu tập');
+    lightbox.innerHTML = `
+      <button class="showcase-lightbox__close" type="button" aria-label="Đóng ảnh"><i class="fa-solid fa-xmark"></i></button>
+      <button class="showcase-lightbox__nav showcase-lightbox__nav--prev" type="button" aria-label="Ảnh trước"><i class="fa-solid fa-chevron-left"></i></button>
+      <figure class="showcase-lightbox__figure">
+        <img class="showcase-lightbox__image" alt="">
+        <figcaption class="showcase-lightbox__caption"></figcaption>
+      </figure>
+      <button class="showcase-lightbox__nav showcase-lightbox__nav--next" type="button" aria-label="Ảnh tiếp theo"><i class="fa-solid fa-chevron-right"></i></button>`;
+    document.body.appendChild(lightbox);
+
+    const lightboxImage = $('.showcase-lightbox__image', lightbox);
+    const caption = $('.showcase-lightbox__caption', lightbox);
+    let activeCard = null;
+
+    // Hàm hiển thị một card trong lightbox
+    // Công dụng: Đồng bộ ảnh, mô tả và vị trí điều hướng theo nhóm card đang được lọc.
+    function showCard(card) {
+      const image = $('img', card); if (!image) return;
+      activeCard = card;
+      lightboxImage.src = image.currentSrc || image.src;
+      lightboxImage.alt = image.alt || '';
+      caption.textContent = $('.setup-card__name', card)?.textContent || image.alt || '';
+    }
+
+    function open(card) {
+      showCard(card);
+      lightbox.classList.add('is-open');
+      document.body.classList.add('has-lightbox');
+      $('.showcase-lightbox__close', lightbox)?.focus();
+    }
+    function close() {
+      lightbox.classList.remove('is-open');
+      document.body.classList.remove('has-lightbox');
+      $('.setup-card__image', activeCard)?.focus();
+    }
+    function move(direction) {
+      const visibleCards = cards.filter((card) => !card.classList.contains('is-hidden'));
+      if (!visibleCards.length) return;
+      const currentIndex = Math.max(visibleCards.indexOf(activeCard), 0);
+      showCard(visibleCards[(currentIndex + direction + visibleCards.length) % visibleCards.length]);
+    }
+
+    gallery.addEventListener('click', (event) => {
+      if (event.target.closest('.hotspot')) return;
+      const imageWrap = event.target.closest('.setup-card__image');
+      const card = imageWrap?.closest('.setup-card');
+      if (card) open(card);
+    });
+    gallery.addEventListener('keydown', (event) => {
+      if ((event.key === 'Enter' || event.key === ' ') && event.target.classList.contains('setup-card__image')) {
+        event.preventDefault();
+        open(event.target.closest('.setup-card'));
+      }
+    });
+    $('.showcase-lightbox__close', lightbox)?.addEventListener('click', close);
+    $('.showcase-lightbox__nav--prev', lightbox)?.addEventListener('click', () => move(-1));
+    $('.showcase-lightbox__nav--next', lightbox)?.addEventListener('click', () => move(1));
+    lightbox.addEventListener('click', (event) => { if (event.target === lightbox) close(); });
+    document.addEventListener('keydown', (event) => {
+      if (!lightbox.classList.contains('is-open')) return;
+      if (event.key === 'Escape') close();
+      if (event.key === 'ArrowLeft') move(-1);
+      if (event.key === 'ArrowRight') move(1);
+    });
+  }
+
+  // Hàm khởi tạo chiều sâu tương tác trang 404
+  // Công dụng: Cho khung mô hình phản hồi nhẹ theo con trỏ trên desktop, không chạy trên mobile hoặc chế độ giảm chuyển động.
+  function initErrorPageEffects() {
+    const page = $('.error-page');
+    if (!page) return;
+    const code = $('.error-page__code', page);
+    const divider = $('.error-page__divider', page);
+    const title = $('.error-page__title', page);
+    const description = $('.error-page__desc', page);
+    const actions = $('.error-actions', page);
+    const links = $('.error-links', page);
+    const art = $('.error-art', page);
+    const motionParts = [
+      [code, 'zoom-in', 0, 680],
+      [divider, 'fade-right', 100, 520],
+      [title, 'fade-up', 150, 560],
+      [description, 'fade-up', 210, 580],
+      [actions, 'fade-up', 280, 600],
+      [links, 'fade-up', 350, 620],
+      [art, 'fade-left', 160, 720]
+    ];
+    motionParts.forEach(([element, effect, delay, duration]) => {
+      if (!element) return;
+      element.setAttribute('data-aos', effect);
+      element.setAttribute('data-aos-delay', String(delay));
+      element.setAttribute('data-aos-duration', String(duration));
+      element.setAttribute('data-aos-once', 'true');
+    });
+    $$('.error-links a', page).forEach((link, index) => {
+      link.setAttribute('data-aos', 'zoom-in');
+      link.setAttribute('data-aos-delay', String(410 + index * 70));
+      link.setAttribute('data-aos-duration', '480');
+      link.setAttribute('data-aos-once', 'true');
+    });
+
+    if (!art || prefersReducedMotion() || window.matchMedia('(max-width: 991px)').matches) return;
+    const frame = $('.error-art__frame', art); if (!frame) return;
+    art.addEventListener('mousemove', (event) => {
+      const rect = art.getBoundingClientRect();
+      const rotateY = ((event.clientX - rect.left) / rect.width - .5) * 4;
+      const rotateX = (.5 - (event.clientY - rect.top) / rect.height) * 4;
+      frame.style.transform = `perspective(900px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+    });
+    art.addEventListener('mouseleave', () => { frame.style.transform = ''; });
+  }
+  /* #endregion */
+
+  /* #region ABOUT-PAGE */
+  // Hàm khởi tạo hiệu ứng trang About
+  // Công dụng: Tạo particle nền, chạy số thống kê, tilt card theo chuột và làm trang About sống động hơn mẫu tĩnh
+  function initAboutPageEffects() {
+    const page = $('.about-page');
+    if (!page) return;
+    page.classList.add('is-about-ready');
+
+    const reduced = prefersReducedMotion();
+    const hero = $('.about-hero', page);
+    if (hero && !reduced && !$('.about-particle', hero)) {
+      const particleCount = 16;
+      for (let i = 0; i < particleCount; i++) {
+        const particle = document.createElement('span');
+        particle.className = 'about-particle';
+        particle.style.setProperty('--x', `${8 + Math.random() * 84}%`);
+        particle.style.setProperty('--y', `${10 + Math.random() * 76}%`);
+        particle.style.setProperty('--size', `${12 + Math.random() * 28}px`);
+        particle.style.setProperty('--speed', `${5 + Math.random() * 5}s`);
+        particle.style.setProperty('--delay', `${Math.random() * -7}s`);
+        particle.style.setProperty('--drift', `${Math.random() > 0.5 ? 1 : -1}${18 + Math.random() * 42}px`);
+        hero.appendChild(particle);
+      }
+    }
+
+    const runCounter = (el) => {
+      if (el.dataset.counted === 'true') return;
+      el.dataset.counted = 'true';
+      const target = Number(el.dataset.count || '0');
+      const suffix = el.dataset.suffix || '';
+      const duration = reduced ? 1 : 1150;
+      const started = performance.now();
+      const parent = el.closest('article');
+      parent?.classList.add('is-counted');
+
+      const tick = (now) => {
+        const progress = Math.min((now - started) / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        el.textContent = `${Math.round(target * eased)}${suffix}`;
+        if (progress < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    };
+
+    const counters = $$('.about-stats strong[data-count]', page);
+    const counterHost = $('.about-stats', page);
+    const runAllCounters = () => counters.forEach(runCounter);
+    const isCounterHostVisible = () => {
+      if (!counterHost) return false;
+      const rect = counterHost.getBoundingClientRect();
+      return rect.top < window.innerHeight * 0.82 && rect.bottom > 0;
+    };
+    let countersDone = false;
+    let counterTimer = null;
+    const triggerCounters = () => {
+      if (countersDone || !isCounterHostVisible()) return;
+      countersDone = true;
+      runAllCounters();
+      window.removeEventListener('scroll', triggerCounters);
+      window.removeEventListener('resize', triggerCounters);
+      if (counterTimer) window.clearInterval(counterTimer);
+    };
+
+    window.addEventListener('scroll', triggerCounters, { passive: true });
+    window.addEventListener('resize', triggerCounters);
+    window.setTimeout(triggerCounters, 180);
+    let counterChecks = 0;
+    counterTimer = window.setInterval(() => {
+      triggerCounters();
+      counterChecks += 1;
+      if (countersDone || counterChecks > 36) window.clearInterval(counterTimer);
+    }, 220);
+
+    if (counterHost && 'IntersectionObserver' in window) {
+      const countObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          triggerCounters();
+          countObserver.unobserve(entry.target);
+        });
+      }, { rootMargin: '0px 0px -12% 0px', threshold: 0.2 });
+      countObserver.observe(counterHost);
+    } else {
+      triggerCounters();
+    }
+
+    if (reduced) return;
+    const tiltItems = $$('.about-info-card, .about-value-card, .about-team-card--photo, .about-hero__image', page);
+    tiltItems.forEach((card) => {
+      card.addEventListener('pointermove', (e) => {
+        const rect = card.getBoundingClientRect();
+        const px = (e.clientX - rect.left) / rect.width;
+        const py = (e.clientY - rect.top) / rect.height;
+        const rotateY = (px - 0.5) * 8;
+        const rotateX = (0.5 - py) * 7;
+        card.style.setProperty('--mx', `${Math.round(px * 100)}%`);
+        card.style.setProperty('--my', `${Math.round(py * 100)}%`);
+        card.style.transform = `perspective(900px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-4px)`;
+      });
+      card.addEventListener('pointerleave', () => {
+        card.style.transform = '';
+      });
     });
   }
   /* #endregion */
@@ -1025,14 +2082,19 @@
     initHeroSlider();
     initSaleCarousel();
     initSearch();
+    initBackToTop();
     initProductDetail();
     initCartPage();
     initCheckoutPage();
+    initProfileAccount();
     initOrderHistoryTabs();
     initProductsPage();
-    initShowcaseForm();
+    initShowcaseFilter();
+    initShowcaseLightbox();
+    initErrorPageEffects();
     initAuthPage();
     initContactForm();
     initMotionEnhancements();
+    initAboutPageEffects();
   });
 })();

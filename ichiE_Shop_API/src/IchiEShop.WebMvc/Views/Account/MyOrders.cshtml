@@ -1,0 +1,24 @@
+@model List<IchiEShop.Application.DTOs.OrderSummaryDto>
+@{ ViewData["Title"] = "Đơn của tôi"; }
+<h1 style="font-weight:800;">Đơn hàng của tôi</h1>
+@if (Model.Count == 0)
+{
+    <p>Bạn chưa có đơn hàng nào. <a href="/Products">Mua sắm ngay</a></p>
+}
+else
+{
+    <table style="width:100%;border-collapse:collapse;margin-top:12px;">
+        <thead><tr style="text-align:left;border-bottom:2px solid #eee;"><th style="padding:8px;">Mã đơn</th><th>Tổng tiền</th><th>Trạng thái</th><th>Ngày</th></tr></thead>
+        <tbody>
+        @foreach (var o in Model)
+        {
+            <tr style="border-bottom:1px solid #f0f0f0;">
+                <td style="padding:10px 8px;"><a href="/Account/OrderDetail?code=@o.OrderCode" style="color:#e2661f;font-weight:600;text-decoration:none;">@o.OrderCode</a></td>
+                <td>@o.GrandTotal.ToString("N0")₫</td>
+                <td>@o.OrderStatus</td>
+                <td>@o.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}

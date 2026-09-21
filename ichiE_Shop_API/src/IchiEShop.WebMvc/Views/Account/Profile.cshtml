@@ -1,0 +1,14 @@
+@model IchiEShop.Application.DTOs.AuthResponseDto
+@{ ViewData["Title"] = "Trang cá nhân"; var initial = string.IsNullOrEmpty(Model.FullName) ? "U" : Model.FullName.Substring(0,1).ToUpper(); }
+<h1 style="font-weight:800;">Trang cá nhân</h1>
+<div style="max-width:520px;border:1px solid #eee;border-radius:12px;padding:24px;background:#fff;margin-top:16px;">
+    <div style="display:flex;gap:16px;align-items:center;margin-bottom:18px;">
+        <div style="width:64px;height:64px;border-radius:50%;background:#e2661f;color:#fff;display:grid;place-items:center;font-size:1.6rem;font-weight:800;">@initial</div>
+        <div><strong style="font-size:1.2rem;">@Model.FullName</strong><div style="color:#888;">@string.Join(", ", Model.Roles)</div></div>
+    </div>
+    <table style="width:100%;font-size:.95rem;">
+        <tr><td style="padding:8px 0;color:#888;width:130px;">Tên đăng nhập</td><td>@Model.UserName</td></tr>
+        <tr><td style="padding:8px 0;color:#888;">Email</td><td>@(Model.Email ?? "—")</td></tr>
+    </table>
+    <a href="/Account/MyOrders" style="display:inline-block;margin-top:14px;color:#e2661f;text-decoration:none;font-weight:600;">Xem đơn hàng của tôi →</a>
+</div>

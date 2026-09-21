@@ -1,0 +1,113 @@
+using IchiEShop.Application.Common;
+using IchiEShop.Application.DTOs;
+using IchiEShop.Application.DTOs.Common;
+using IchiEShop.Application.Interfaces.Repositories;
+using IchiEShop.Application.Interfaces.Services;
+using IchiEShop.Entity.Models;
+using IchiEShop.Services.Mappings;
+using Microsoft.EntityFrameworkCore;
+
+namespace IchiEShop.Services.Services;
+
+public class ConsignmentService : IConsignmentService
+{
+    private static readonly string[] AllowedConditions = { "like-new", "good", "painted", "missing" };
+    private static readonly string[] AllowedStatuses = { "PendingPricing", "Selling", "Sold", "Rejected" };
+    private readonly IUnitOfWork _uow;
+    public ConsignmentService(IUnitOfWork uow) => _uow = uow;
+
+    public async Task<IReadOnlyList<ConsignmentItemDto>> GetSellingAsync()
+    {
+        var list = await _uow.Repository<ConsignmentItem>().Entities.AsNoTracking()
+            .Where(c => c.Status == "Selling").OrderByDescending(c => c.Id).ToListAsync();
+        return list.Select(c => c.ToDto()).ToList();
+    }
+
+    public async Task<ConsignmentItemDto> SubmitAsync(SubmitConsignmentDto dto)
+    {
+        var condition = AllowedConditions.Contains(dto.Condition) ? dto.Condition : "good";
+        var item = new ConsignmentItem
+        {
+            Name = dto.Name,
+            CategoryCode = dto.CategoryCode,
+            Condition = condition,
+            ConditionLabel = dto.ConditionLabel,
+            OriginalPrice = dto.OriginalPrice,
+            UsedPrice = null,
+            SellerName = dto.SellerName,
+            SellerContact = dto.SellerContact,
+            Description = dto.Description,
+            BaseProductSlug = dto.BaseProductSlug,
+            Status = "PendingPricing",
+            CreatedAt = DateTime.UtcNow
+        };
+        await _uow.Repository<ConsignmentItem>().InsertAsync(item);
+        return item.ToDto();
+    }
+
+    public async Task<PagedResult<ConsignmentAdminDto>> GetPagedAdminAsync(ConsignmentQueryParams query)
+    {
+        var q = _uow.Repository<ConsignmentItem>().Entities.AsNoTracking().AsQueryable();
+        if (!string.IsNullOrWhiteSpace(query.Status))
+            q = q.Where(c => c.Status == query.Status);
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var s = query.Search.Trim();
+            q = q.Where(c => c.Name.Contains(s) || (c.SellerName != null && c.SellerName.Contains(s)));
+        }
+        q = q.OrderByDescending(c => c.CreatedAt);
+        var total = await q.CountAsync();
+        var page = query.Page < 1 ? 1 : query.Page;
+        var size = query.PageSize is < 1 or > 100 ? 20 : query.PageSize;
+        var entities = await q.Skip((page - 1) * size).Take(size).ToListAsync();
+        return new PagedResult<ConsignmentAdminDto>
+        {
+            Items = entities.Select(e => e.ToAdminDto()).ToList(),
+            Page = page,
+            PageSize = size,
+            TotalItems = total
+        };
+    }
+
+    public async Task<ConsignmentAdminDto?> GetAdminByIdAsync(int id)
+    {
+        var item = await _uow.Repository<ConsignmentItem>().Entities.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == id);
+        return item?.ToAdminDto();
+    }
+
+    public async Task<ConsignmentAdminDto?> ApproveAsync(int id, decimal usedPrice)
+    {
+        if (usedPrice <= 0)
+            throw new BusinessException("Giá bán phải lớn hơn 0.");
+
+        var item = await _uow.Repository<ConsignmentItem>().Entities
+            .FirstOrDefaultAsync(c => c.Id == id);
+        if (item is null) return null;
+
+        item.UsedPrice = usedPrice;
+        item.Status = "Selling";
+        item.UpdatedAt = DateTime.UtcNow;
+        await _uow.SaveChangesAsync();
+        return item.ToAdminDto();
+    }
+
+    public async Task<ConsignmentAdminDto?> UpdateStatusAsync(int id, string status)
+    {
+        var canonical = AllowedStatuses.FirstOrDefault(s => s.Equals(status, StringComparison.OrdinalIgnoreCase));
+        if (canonical is null)
+            throw new BusinessException("Trạng thái không hợp lệ.");
+
+        var item = await _uow.Repository<ConsignmentItem>().Entities
+            .FirstOrDefaultAsync(c => c.Id == id);
+        if (item is null) return null;
+
+        if (canonical == "Selling" && item.UsedPrice is null)
+            throw new BusinessException("Cần định giá trước khi mở bán.");
+
+        item.Status = canonical;
+        item.UpdatedAt = DateTime.UtcNow;
+        await _uow.SaveChangesAsync();
+        return item.ToAdminDto();
+    }
+}

@@ -1,0 +1,144 @@
+@using IchiEShop.Application.DTOs
+@model ConsignmentAdminDto
+@{
+    ViewData["Title"] = "Chi tiết ký gửi: " + Model.Name;
+    var statusOptions = ViewBag.StatusOptions as (string Value, string Label)[] ?? Array.Empty<(string, string)>();
+    string StatusLabel(string s) => statusOptions.FirstOrDefault(o => o.Value == s).Label ?? s;
+    var statusClass = Model.Status switch
+    {
+        "PendingPricing" => "badge-pending",
+        "Selling" => "badge-published",
+        "Sold" => "badge-sold",
+        "Rejected" => "badge-rejected",
+        _ => "badge-draft"
+    };
+    var conditionText = !string.IsNullOrWhiteSpace(Model.ConditionLabel) ? Model.ConditionLabel! : Model.Condition switch
+    {
+        "like-new" => "Như mới",
+        "good" => "Tốt",
+        "painted" => "Đã sơn/custom",
+        "missing" => "Thiếu phụ kiện",
+        _ => Model.Condition
+    };
+}
+
+<style>
+    .detail-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: start; }
+    @@media (max-width: 900px) { .detail-layout { grid-template-columns: 1fr; } }
+    .detail-section { background: #fff; border: 1px solid #d0d7de; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); margin-bottom: 20px; }
+    .detail-section__title { font-size: 1rem; font-weight: 700; color: #1f2328; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid #d0d7de; display: flex; align-items: center; gap: 8px; }
+    .alert-banner { padding: 12px 16px; border-radius: 6px; margin-bottom: 20px; font-size: 0.9rem; display: flex; align-items: center; gap: 10px; }
+    .alert-banner--success { background: #dafbe1; color: #1a7f37; border: 1px solid #aceebb; }
+    .alert-banner--error { background: #ffebe9; color: #cf222e; border: 1px solid #ffc1c0; }
+    .header-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+    .header-title { font-size: 1.25rem; font-weight: 800; color: #1f2328; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .badge { display: inline-block; padding: 4px 10px; font-size: 0.8rem; font-weight: 600; border-radius: 12px; }
+    .badge-pending { background: #fff8c5; color: #9a6700; }
+    .badge-published { background: #dafbe1; color: #1a7f37; }
+    .badge-sold { background: #ddf4ff; color: #0969da; }
+    .badge-rejected { background: #ffebe9; color: #cf222e; }
+    .badge-draft { background: #eaeef2; color: #57606a; }
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; font-size: 0.88rem; }
+    .info-label { color: #57606a; font-weight: 500; }
+    .info-value { color: #1f2328; font-weight: 600; }
+    .desc-box { font-size: 0.92rem; color: #24292f; line-height: 1.7; white-space: pre-wrap; word-break: break-word; background: #f6f8fa; padding: 12px 16px; border-radius: 6px; margin-top: 16px; }
+    .price-now { font-size: 1.4rem; font-weight: 800; color: #1a7f37; }
+    .price-none { font-size: 0.95rem; font-weight: 600; color: #bc4c00; }
+    .form-control { width: 100%; padding: 8px 12px; font-size: 0.9rem; border: 1px solid #d0d7de; border-radius: 6px; outline: none; margin-bottom: 12px; }
+    .form-control:focus { border-color: #1f6feb; box-shadow: 0 0 0 3px rgba(31,111,235,0.15); }
+    .btn-action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 9px 16px; font-size: 0.9rem; font-weight: 600; border-radius: 6px; cursor: pointer; border: 1px solid transparent; }
+    .btn-approve { background: #1a7f37; color: #fff; border-color: #1a7f37; }
+    .btn-approve:hover { background: #15662c; }
+    .btn-reject { background: #cf222e; color: #fff; border-color: #cf222e; margin-bottom: 10px; }
+    .btn-reject:hover { background: #a41b24; }
+    .btn-sold { background: #0969da; color: #fff; border-color: #0969da; }
+    .btn-sold:hover { background: #0757ba; }
+</style>
+
+<div style="margin-bottom:16px;">
+    <a asp-action="Index" style="color:#656d76; text-decoration:none; font-size:0.88rem;"><i class="fa-solid fa-arrow-left"></i> Quay lại danh sách</a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert-banner alert-banner--success"><i class="fa-solid fa-circle-check"></i> <span>@TempData["Success"]</span></div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert-banner alert-banner--error"><i class="fa-solid fa-circle-exclamation"></i> <span>@TempData["Error"]</span></div>
+}
+
+<div class="header-bar">
+    <div class="header-title">
+        <span>@Model.Name</span>
+        <span class="badge @statusClass">@StatusLabel(Model.Status)</span>
+    </div>
+</div>
+
+<div class="detail-layout">
+    <div>
+        <div class="detail-section">
+            <h2 class="detail-section__title"><i class="fa-solid fa-circle-info"></i> Thông tin món ký gửi</h2>
+            <div class="info-grid">
+                <div><div class="info-label">Tình trạng:</div><div class="info-value">@conditionText</div></div>
+                <div><div class="info-label">Danh mục:</div><div class="info-value">@(string.IsNullOrEmpty(Model.CategoryCode) ? "—" : Model.CategoryCode)</div></div>
+                <div><div class="info-label">Giá gốc:</div><div class="info-value">@(Model.OriginalPrice.HasValue ? Model.OriginalPrice.Value.ToString("N0") + " ₫" : "—")</div></div>
+                <div><div class="info-label">Sản phẩm gốc:</div><div class="info-value">@(string.IsNullOrEmpty(Model.BaseProductSlug) ? "—" : Model.BaseProductSlug)</div></div>
+                <div><div class="info-label">Người ký gửi:</div><div class="info-value">@(string.IsNullOrEmpty(Model.SellerName) ? "—" : Model.SellerName)</div></div>
+                <div><div class="info-label">Liên hệ:</div><div class="info-value">@(string.IsNullOrEmpty(Model.SellerContact) ? "—" : Model.SellerContact)</div></div>
+                <div style="grid-column:1 / -1;"><div class="info-label">Ngày gửi:</div><div class="info-value">@Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</div></div>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(Model.Description))
+            {
+                <div class="desc-box">@Model.Description</div>
+            }
+        </div>
+    </div>
+
+    <div>
+        <div class="detail-section">
+            <h2 class="detail-section__title"><i class="fa-solid fa-tag"></i> Giá bán</h2>
+            @if (Model.UsedPrice.HasValue)
+            {
+                <div class="price-now">@Model.UsedPrice.Value.ToString("N0") ₫</div>
+            }
+            else
+            {
+                <div class="price-none">Chưa định giá</div>
+            }
+        </div>
+
+        <div class="detail-section">
+            <h2 class="detail-section__title"><i class="fa-solid fa-gavel"></i> Kiểm duyệt & định giá</h2>
+
+            <form asp-action="SetPricing" method="post" style="margin:0 0 16px;">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <label style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:6px;">Giá bán (₫):</label>
+                <input type="number" name="usedPrice" min="1" step="1" required class="form-control"
+                       value="@(Model.UsedPrice.HasValue ? ((decimal)Model.UsedPrice).ToString("0") : "")"
+                       placeholder="Nhập giá bán để mở bán..." />
+                <button type="submit" class="btn-action btn-approve"><i class="fa-solid fa-check"></i> Định giá & mở bán</button>
+            </form>
+
+            <div style="height:1px; background:#d0d7de; margin:16px 0;"></div>
+
+            <form asp-action="UpdateStatus" method="post" style="margin:0;">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <input type="hidden" name="status" value="Rejected" />
+                <button type="submit" class="btn-action btn-reject"><i class="fa-solid fa-xmark"></i> Từ chối</button>
+            </form>
+
+            @if (Model.Status == "Selling")
+            {
+                <form asp-action="UpdateStatus" method="post" style="margin:0;">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <input type="hidden" name="status" value="Sold" />
+                    <button type="submit" class="btn-action btn-sold"><i class="fa-solid fa-box-archive"></i> Đánh dấu đã bán</button>
+                </form>
+            }
+        </div>
+    </div>
+</div>

@@ -1,0 +1,15 @@
+﻿DIORAMA 1:64 MÔ HÌNH CỬA HÀNG TIỆN LỢI 7-ELEVEN SCJ426
+
+p1 - Tên thương hiệu: Shou Cang Jia
+p2 - Tên sản phẩm: Diorama 1:64 Mô hình cửa hàng tiện lợi 7-Eleven SCJ426
+p3 - Tóm tắt mô tả ngắn gọn: Diorama 1:64 Mô hình cửa hàng tiện lợi 7-Eleven SCJ426 — sản phẩm chính hãng do Shou Cang Jia phân phối. Chi tiết tinh xảo, phù hợp sưu tầm & trưng bày.
+p4 - Số lượng sao: 4.8 / 5 sao
+p5 - Giá nhập và giá bán:
+
+Giá bán: 1.080.000đ
+Giá nhập: Thông tin nội bộ (ước tính chiết khấu đại lý ~20% - 25%).
+p6 - Số lượng sản phẩm: 29
+p7 - Hashtag: #ShouCangJia #Tiểucảnh #Diorama1:64 #ichiEShop
+p8 - Màu sắc / Phiên bản: Mặc định
+
+[Dữ liệu hệ thống] slug=diorama-cua-hang-7-eleven-scj426 | category=figure | images=1.jpg;2.jpg;3.jpg

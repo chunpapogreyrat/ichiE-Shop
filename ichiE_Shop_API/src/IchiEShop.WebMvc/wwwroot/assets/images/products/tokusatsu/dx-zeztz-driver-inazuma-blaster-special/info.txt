@@ -1,0 +1,15 @@
+﻿DX ZEZTZ DRIVER & INAZUMA BLASTER SPECIAL SET
+
+p1 - Tên thương hiệu: Bandai Namco
+p2 - Tên sản phẩm: DX Zeztz Driver & Inazuma Blaster Special Set
+p3 - Tóm tắt mô tả ngắn gọn: DX Zeztz Driver & Inazuma Blaster Special Set — sản phẩm chính hãng do Bandai Namco phân phối. Chi tiết tinh xảo, phù hợp sưu tầm & trưng bày.
+p4 - Số lượng sao: 4.6 / 5 sao
+p5 - Giá nhập và giá bán:
+
+Giá bán: 2.890.000đ
+Giá nhập: Thông tin nội bộ (ước tính chiết khấu đại lý ~20% - 25%).
+p6 - Số lượng sản phẩm: 27
+p7 - Hashtag: #BandaiNamco #KamenRider #KamenRiderZeztz #Bandai #ichiEShop
+p8 - Màu sắc / Phiên bản: Mặc định
+
+[Dữ liệu hệ thống] slug=dx-zeztz-driver-inazuma-blaster-special | category=tokusatsu | images=1.jpg;2.jpg;3.jpg

@@ -1,0 +1,60 @@
+using IchiEShop.Application.Interfaces.Common;
+using IchiEShop.Application.Interfaces.Repositories;
+using IchiEShop.Application.Interfaces.Services;
+using IchiEShop.Caching.Extensions;
+using IchiEShop.Entity.Models;
+using IchiEShop.Infrastructure.Context;
+using IchiEShop.Infrastructure.Persistence;
+using IchiEShop.Infrastructure.Repositories;
+using IchiEShop.Services.Services;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace IchiEShop.Services.Extensions;
+
+public static class ServiceCollectionExtensions
+{
+    public static IServiceCollection AddIchiEShopInfrastructure(
+        this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddDbContext<IchiEShopDbContext>(options =>
+            options.UseSqlServer(configuration.GetConnectionString("IchiEShopDb")));
+
+        services.AddScoped<Func<IchiEShopDbContext>>(provider =>
+            () => provider.GetService<IchiEShopDbContext>()!);
+        services.AddScoped<DbFactoryContext>();
+        services.AddScoped<IApplicationDbContext, ApplicationDbContext>();
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+        services.AddIdentityCore<ApplicationUser>(options =>
+        {
+            options.Lockout.MaxFailedAccessAttempts = 5;
+            options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+            options.Lockout.AllowedForNewUsers = true;
+            options.User.RequireUniqueEmail = true;
+        })
+            .AddRoles<IdentityRole>()
+            .AddEntityFrameworkStores<IchiEShopDbContext>();
+
+        return services;
+    }
+
+    public static IServiceCollection AddIchiEShopServices(this IServiceCollection services)
+    {
+        services.AddScoped<IProductService, ProductService>();
+        services.AddCacheServices();
+        services.AddScoped<ICategoryService, CategoryService>();
+        services.AddScoped<IBrandService, BrandService>();
+        services.AddScoped<ISeriesService, SeriesService>();
+        services.AddScoped<ISupplierService, SupplierService>();
+        services.AddScoped<IReviewService, ReviewService>();
+        services.AddScoped<ICouponService, CouponService>();
+        services.AddScoped<IOrderService, OrderService>();
+        services.AddScoped<IBlogService, BlogService>();
+        services.AddScoped<IConsignmentService, ConsignmentService>();
+        services.AddScoped<IContactService, ContactService>();
+        return services;
+    }
+}

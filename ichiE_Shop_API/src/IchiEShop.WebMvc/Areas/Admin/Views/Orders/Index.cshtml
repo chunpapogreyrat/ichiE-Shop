@@ -1,0 +1,226 @@
+@using IchiEShop.Application.DTOs
+@using IchiEShop.Application.DTOs.Common
+@model PagedResult<OrderAdminListDto>
+@{
+    ViewData["Title"] = "Quản lý đơn hàng";
+    var statusOptions = ViewBag.StatusOptions as (string Value, string Label)[] ?? Array.Empty<(string, string)>();
+    string? currentStatus = ViewBag.Status as string;
+    string? currentSearch = ViewBag.Search as string;
+}
+
+<style>
+    .admin-card { background: #ffffff; border: 1px solid #d0d7de; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); overflow: hidden; }
+    .alert-banner { padding: 12px 16px; border-radius: 6px; margin-bottom: 20px; font-size: 0.9rem; display: flex; align-items: center; gap: 10px; }
+    .alert-banner--success { background: #dafbe1; color: #1a7f37; border: 1px solid #aceebb; }
+    .alert-banner--error { background: #ffebe9; color: #cf222e; border: 1px solid #ffc1c0; }
+
+    .toolbar-container { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+    .toolbar-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .form-control-sm { height: 36px; padding: 6px 12px; font-size: 0.88rem; border: 1px solid #d0d7de; border-radius: 6px; outline: none; background: #ffffff; color: #24292f; }
+    .form-control-sm:focus { border-color: #1f6feb; box-shadow: 0 0 0 3px rgba(31, 111, 235, 0.15); }
+
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; font-size: 0.88rem; font-weight: 600; border-radius: 6px; border: 1px solid transparent; text-decoration: none; cursor: pointer; transition: all 0.15s ease; }
+    .btn-secondary { background: #f6f8fa; color: #24292f; border-color: #d0d7de; }
+    .btn-secondary:hover { background: #f3f4f6; }
+    .btn-detail-outline { background: transparent; color: #0969da; border: 1px solid #d0d7de; padding: 5px 12px; font-size: 0.82rem; border-radius: 6px; text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+    .btn-detail-outline:hover { background: #ddf4ff; border-color: #0969da; }
+
+    .table-responsive { width: 100%; overflow-x: auto; }
+    .admin-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; text-align: left; }
+    .admin-table th { background: #f6f8fa; color: #57606a; font-weight: 600; padding: 12px 16px; border-bottom: 1px solid #d0d7de; white-space: nowrap; }
+    .admin-table td { padding: 12px 16px; border-bottom: 1px solid #d0d7de; vertical-align: middle; color: #24292f; }
+    .admin-table tr:hover td { background: #fcfdfe; }
+
+    .order-code { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; font-weight: 700; color: #0969da; }
+
+    .badge { display: inline-block; padding: 3px 8px; font-size: 0.75rem; font-weight: 600; border-radius: 12px; }
+    .badge-pending { background: #fff8c5; color: #9a6700; }
+    .badge-confirmed { background: #ddf4ff; color: #0969da; }
+    .badge-delivering { background: #fbefff; color: #8250df; }
+    .badge-completed { background: #dafbe1; color: #1a7f37; }
+    .badge-cancelled { background: #ffebe9; color: #cf222e; }
+
+    .badge-paid { background: #dafbe1; color: #1a7f37; }
+    .badge-unpaid { background: #eaeef2; color: #57606a; }
+
+    .pagination-bar { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; font-size: 0.85rem; color: #57606a; border-top: 1px solid #d0d7de; background: #ffffff; }
+    .pagination-links { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
+    .pagination-link { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; padding: 0 8px; border-radius: 6px; border: 1px solid #d0d7de; color: #24292f; text-decoration: none; font-weight: 500; }
+    .pagination-link:hover { background: #f6f8fa; }
+    .pagination-link.active { background: #1f6feb; color: #ffffff; border-color: #1f6feb; font-weight: 600; }
+    .pagination-link.disabled { opacity: 0.4; pointer-events: none; cursor: not-allowed; }
+</style>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert-banner alert-banner--success">
+        <i class="fa-solid fa-circle-check"></i>
+        <span>@TempData["Success"]</span>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert-banner alert-banner--error">
+        <i class="fa-solid fa-circle-exclamation"></i>
+        <span>@TempData["Error"]</span>
+    </div>
+}
+
+<div class="toolbar-container">
+    <form method="get" asp-action="Index" class="toolbar-form">
+        <input type="text" name="search" value="@currentSearch" placeholder="Mã đơn, tên, SĐT..." class="form-control-sm" style="width: 220px;" />
+
+        <select name="status" class="form-control-sm">
+            <option value="">-- Tất cả trạng thái --</option>
+            @foreach (var opt in statusOptions)
+            {
+                <option value="@opt.Value" selected="@(currentStatus == opt.Value ? "selected" : null)">@opt.Label</option>
+            }
+        </select>
+
+        <button type="submit" class="btn btn-secondary">
+            <i class="fa-solid fa-magnifying-glass"></i> Lọc
+        </button>
+
+        @if (!string.IsNullOrWhiteSpace(currentSearch) || !string.IsNullOrWhiteSpace(currentStatus))
+        {
+            <a asp-action="Index" class="btn btn-secondary" title="Xóa bộ lọc">
+                <i class="fa-solid fa-xmark"></i> Xóa lọc
+            </a>
+        }
+    </form>
+</div>
+
+<div class="admin-card">
+    <div class="table-responsive">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th style="width: 140px;">Mã đơn</th>
+                    <th>Khách hàng</th>
+                    <th style="width: 80px; text-align: center;">Số món</th>
+                    <th style="width: 130px; text-align: right;">Tổng tiền</th>
+                    <th style="width: 110px; text-align: center;">Thanh toán</th>
+                    <th style="width: 150px; text-align: center;">Trạng thái</th>
+                    <th style="width: 140px; text-align: center;">Ngày tạo</th>
+                    <th style="width: 90px; text-align: right;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" style="text-align:center; padding: 40px; color:#656d76;">
+                            <i class="fa-solid fa-receipt" style="font-size: 2rem; margin-bottom: 8px; display: block; opacity: 0.5;"></i>
+                            Không có đơn hàng nào phù hợp.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model.Items)
+                    {
+                        var statusClass = item.OrderStatus switch
+                        {
+                            "Pending" => "badge-pending",
+                            "Confirmed" => "badge-confirmed",
+                            "Delivering" => "badge-delivering",
+                            "Completed" => "badge-completed",
+                            "Cancelled" => "badge-cancelled",
+                            _ => "badge-pending"
+                        };
+
+                        var statusLabel = statusOptions.FirstOrDefault(s => s.Value == item.OrderStatus).Label ?? item.OrderStatus;
+
+                        <tr>
+                            <td>
+                                <span class="order-code">@item.OrderCode</span>
+                            </td>
+                            <td>
+                                <div style="font-weight: 600;">@item.RecipientName</div>
+                                <div style="font-size: 0.8rem; color: #57606a;">@item.RecipientPhone</div>
+                            </td>
+                            <td style="text-align: center; font-weight: 600;">
+                                @item.ItemCount
+                            </td>
+                            <td style="text-align: right; font-weight: 700; color: #1f2328;">
+                                @item.GrandTotal.ToString("N0") ₫
+                            </td>
+                            <td style="text-align: center;">
+                                <span class="badge @(item.PaymentStatus == "Paid" ? "badge-paid" : "badge-unpaid")">
+                                    @(item.PaymentStatus == "Paid" ? "Đã thanh toán" : "Chưa thanh toán")
+                                </span>
+                            </td>
+                            <td style="text-align: center;">
+                                <span class="badge @statusClass">@statusLabel</span>
+                            </td>
+                            <td style="text-align: center; font-size: 0.82rem; color: #57606a;">
+                                @item.CreatedAt.ToString("dd/MM/yyyy HH:mm")
+                            </td>
+                            <td style="text-align: right;">
+                                <a asp-action="Detail" asp-route-code="@item.OrderCode" class="btn-detail-outline" title="Xem chi tiết">
+                                    <i class="fa-solid fa-eye"></i> Xem
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.TotalPages > 1)
+    {
+        <div class="pagination-bar">
+            <div>
+                Hiển thị trang <strong>@Model.Page</strong> / <strong>@Model.TotalPages</strong> (Tổng số: <strong>@Model.TotalItems</strong> đơn hàng)
+            </div>
+            <nav>
+                <ul class="pagination-links">
+                    <li>
+                        <a asp-action="Index"
+                           asp-route-page="@(Model.Page - 1)"
+                           asp-route-status="@currentStatus"
+                           asp-route-search="@currentSearch"
+                           class="pagination-link @(Model.Page <= 1 ? "disabled" : "")"
+                           title="Trang trước">
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </a>
+                    </li>
+
+                    @for (int p = 1; p <= Model.TotalPages; p++)
+                    {
+                        if (p == 1 || p == Model.TotalPages || (p >= Model.Page - 2 && p <= Model.Page + 2))
+                        {
+                            <li>
+                                <a asp-action="Index"
+                                   asp-route-page="@p"
+                                   asp-route-status="@currentStatus"
+                                   asp-route-search="@currentSearch"
+                                   class="pagination-link @(p == Model.Page ? "active" : "")">
+                                    @p
+                                </a>
+                            </li>
+                        }
+                        else if (p == Model.Page - 3 || p == Model.Page + 3)
+                        {
+                            <li style="display:flex; align-items:center; padding: 0 4px; color:#8b949e;">...</li>
+                        }
+                    }
+
+                    <li>
+                        <a asp-action="Index"
+                           asp-route-page="@(Model.Page + 1)"
+                           asp-route-status="@currentStatus"
+                           asp-route-search="@currentSearch"
+                           class="pagination-link @(Model.Page >= Model.TotalPages ? "disabled" : "")"
+                           title="Trang sau">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+</div>

@@ -1,0 +1,60 @@
+@model IchiEShop.Application.DTOs.ProductDetailDto
+@{
+    ViewData["Title"] = Model.Name;
+    string img(string? u) => string.IsNullOrEmpty(u) ? "/assets/images/placeholder.svg" : "/" + u;
+    var gallery = Model.Images.Count > 0 ? Model.Images : new List<string> { Model.PrimaryImageUrl ?? "" };
+}
+
+<a href="/Products" style="color:#888;text-decoration:none;font-size:.9rem;">‹ Quay lại danh sách</a>
+
+<div style="display:grid;grid-template-columns:minmax(280px,1fr) 1.2fr;gap:32px;margin-top:16px;align-items:start;">
+    <div>
+        <img id="mainImg" src="@img(gallery[0])" alt="@Model.Name" style="width:100%;border:1px solid #eee;border-radius:14px;background:#fff;" />
+        @if (gallery.Count > 1)
+        {
+            <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+                @foreach (var g in gallery)
+                {
+                    <img src="@img(g)" alt="thumb" onclick="document.getElementById('mainImg').src=this.src"
+                         style="width:64px;height:64px;object-fit:cover;border:1px solid #ddd;border-radius:8px;cursor:pointer;" />
+                }
+            </div>
+        }
+    </div>
+
+    <div>
+        <div style="font-size:.75rem;color:#e2661f;text-transform:uppercase;letter-spacing:.05em;">@Model.ProductStatus · @Model.SKU</div>
+        <h1 style="font-weight:800;margin:6px 0;">@Model.Name</h1>
+        <div style="display:flex;gap:16px;color:#666;font-size:.9rem;margin-bottom:12px;">
+            <span><i class="fa-solid fa-star" style="color:#f0a500;"></i> @Model.Rating.ToString("0.0") (@Model.ReviewCount)</span>
+            <span>Đã bán @Model.SoldCount</span>
+            <span>Còn @Model.StockQuantity</span>
+        </div>
+        <div style="font-size:1.8rem;font-weight:800;color:#e2661f;">@((Model.SalePrice ?? Model.Price).ToString("N0"))₫</div>
+        @if (Model.SalePrice != null && Model.OldPrice != null)
+        {
+            <div style="color:#999;text-decoration:line-through;">@Model.OldPrice.Value.ToString("N0")₫</div>
+        }
+
+        <table style="margin:16px 0;font-size:.92rem;color:#444;">
+            <tr><td style="padding:4px 16px 4px 0;color:#888;">Grade</td><td>@(Model.Grade ?? "—")</td></tr>
+            <tr><td style="padding:4px 16px 4px 0;color:#888;">Tỉ lệ</td><td>@(Model.Scale ?? "—")</td></tr>
+            <tr><td style="padding:4px 16px 4px 0;color:#888;">Chất liệu</td><td>@(Model.Material ?? "—")</td></tr>
+        </table>
+
+        <div style="display:flex;gap:12px;margin:16px 0;">
+            <form method="post" action="/Cart/Add" style="margin:0;">
+                <input type="hidden" name="productId" value="@Model.Id" />
+                <button type="submit" style="padding:12px 28px;background:#e2661f;color:#fff;border:none;border-radius:10px;font-weight:700;cursor:pointer;"><i class="fa-solid fa-cart-plus"></i> Thêm vào giỏ</button>
+            </form>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(Model.Description))
+        {
+            <div style="margin-top:20px;">
+                <h3 style="font-weight:700;">Mô tả</h3>
+                <p style="color:#555;line-height:1.7;white-space:pre-line;">@Model.Description</p>
+            </div>
+        }
+    </div>
+</div>

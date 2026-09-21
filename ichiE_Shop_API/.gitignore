@@ -1,0 +1,40 @@
+# ---- .NET build output ----
+[Bb]in/
+[Oo]bj/
+[Oo]ut/
+artifacts/
+
+# ---- Logs (Serilog) ----
+logs/
+*.log
+
+# ---- User / IDE ----
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+.idea/
+*.DotSettings.user
+
+# ---- Test results ----
+[Tt]est[Rr]esults/
+[Tt]est[Rr]esult*/
+*.trx
+*.coverage
+*.coveragexml
+coverage*.json
+coverage*.xml
+
+# ---- Rider / MSBuild ----
+*.cache
+project.lock.json
+*.nupkg
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+
+# ---- Secrets (dev) ----
+appsettings.*.local.json
+secrets.json

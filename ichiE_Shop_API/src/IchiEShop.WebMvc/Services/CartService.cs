@@ -1,0 +1,39 @@
+using System.Text.Json;
+using IchiEShop.WebMvc.Models;
+
+namespace IchiEShop.WebMvc.Services;
+
+public class CartService
+{
+    private const string Key = "cart";
+    private readonly IHttpContextAccessor _ctx;
+    public CartService(IHttpContextAccessor ctx) => _ctx = ctx;
+    private ISession Session => _ctx.HttpContext!.Session;
+
+    public List<CartItem> GetItems()
+    {
+        var json = Session.GetString(Key);
+        return string.IsNullOrEmpty(json) ? new() : (JsonSerializer.Deserialize<List<CartItem>>(json) ?? new());
+    }
+    private void Save(List<CartItem> items) => Session.SetString(Key, JsonSerializer.Serialize(items));
+
+    public void Add(int productId, int qty)
+    {
+        var items = GetItems();
+        var it = items.FirstOrDefault(x => x.ProductId == productId);
+        if (it is null) items.Add(new CartItem { ProductId = productId, Quantity = Math.Max(1, qty) });
+        else it.Quantity += Math.Max(1, qty);
+        Save(items);
+    }
+    public void Update(int productId, int qty)
+    {
+        var items = GetItems();
+        var it = items.FirstOrDefault(x => x.ProductId == productId);
+        if (it is null) return;
+        if (qty <= 0) items.Remove(it); else it.Quantity = qty;
+        Save(items);
+    }
+    public void Remove(int productId) { var items = GetItems(); items.RemoveAll(x => x.ProductId == productId); Save(items); }
+    public void Clear() => Session.Remove(Key);
+    public int Count() => GetItems().Sum(x => x.Quantity);
+}

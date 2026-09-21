@@ -1,0 +1,21 @@
+@model IchiEShop.WebMvc.Models.ProductFormVm
+@{
+    ViewData["Title"] = "Sửa sản phẩm: " + Model.Name;
+}
+
+<div style="margin-bottom: 20px;">
+    <a asp-action="Index" style="color: #656d76; text-decoration: none; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 6px;">
+        <i class="fa-solid fa-arrow-left"></i> Quay lại danh sách
+    </a>
+</div>
+
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+    @Html.AntiForgeryToken()
+    <partial name="_ProductForm" model="Model" />
+</form>
+
+@section Scripts {
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+    <script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>
+}

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="ichiE Shop">
+  <rect width="400" height="400" fill="#E6F1FB"/>
+  <g fill="none" stroke="#378ADD" stroke-width="10" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="132" y="126" width="136" height="136" rx="18"/>
+    <path d="M132 168 h136 M200 126 v136"/>
+    <circle cx="166" cy="200" r="9" fill="#378ADD" stroke="none"/>
+    <circle cx="234" cy="200" r="9" fill="#378ADD" stroke="none"/>
+  </g>
+  <text x="200" y="322" font-family="Nunito, system-ui, sans-serif" font-size="40" font-weight="700" fill="#185FA5" text-anchor="middle">ichiE</text>
+</svg>

@@ -27,7 +27,6 @@
       <span class="announce-bar__item"><i class="fa-solid fa-lock"></i> Thanh toán COD · MoMo · VNPay an toàn</span>
     </div>
   </div>
-
   <!-- Brand bar -->
   <header class="brand-bar">
     <div class="brand-bar__inner">
@@ -36,12 +35,11 @@
         <a href="index.html" class="brand-bar__logo"><img src="assets/images/logo/ichie-logo.jpg" alt="ichiE Shop"></a>
       </div>
       <nav class="brand-links" aria-label="Thương hiệu">
-        <a href="products.html?brand=bandai" class="is-active">Bandai</a>
+        <a href="products.html?brand=bandai">Bandai</a>
         <a href="products.html?brand=good-smile">Good Smile</a>
         <a href="products.html?brand=kotobukiya">Kotobukiya</a>
         <a href="products.html?brand=tamashii">Tamashii</a>
         <a href="products.html?brand=max-factory">Max Factory</a>
-        <a href="contact.html">Liên hệ</a>
       </nav>
       <div class="brand-bar__actions">
         <div class="search-wrap" id="searchWrap">
@@ -51,18 +49,17 @@
           </form>
           <div class="search-suggest" id="searchSuggest">
             <div class="search-suggest__title">TÌM KIẾM PHỔ BIẾN</div>
-            <a href="products.html"><i class="fa-solid fa-magnifying-glass"></i> RG Nu Gundam</a>
-            <a href="products.html"><i class="fa-solid fa-magnifying-glass"></i> Nendoroid</a>
-            <a href="products.html"><i class="fa-solid fa-magnifying-glass"></i> Kamen Rider DX</a>
-            <a href="products.html"><i class="fa-solid fa-magnifying-glass"></i> Frame Arms Girl</a>
+            <a href="products.html?search=RG%20Nu%20Gundam"><i class="fa-solid fa-magnifying-glass"></i> RG Nu Gundam</a>
+            <a href="products.html?search=Nendoroid"><i class="fa-solid fa-magnifying-glass"></i> Nendoroid</a>
+            <a href="products.html?category=tokusatsu&grade=dx"><i class="fa-solid fa-magnifying-glass"></i> Kamen Rider DX</a>
+            <a href="products.html?search=Frame%20Arms%20Girl"><i class="fa-solid fa-magnifying-glass"></i> Frame Arms Girl</a>
           </div>
         </div>
-        <a class="icon-btn" href="profile.html" aria-label="Tài khoản"><i class="fa-regular fa-user"></i></a>
         <button class="icon-btn" id="openCart" aria-label="Giỏ hàng"><i class="fa-solid fa-cart-shopping"></i><span class="icon-btn__badge" id="cartBadge">0</span></button>
       </div>
     </div>
   </header>
-  <div class="rail-backdrop" id="railBackdrop"></div>
+<div class="rail-backdrop" id="railBackdrop"></div>
 
   <div class="layout container">
     <!-- Nav rail -->
@@ -72,14 +69,57 @@
         <span>Hobby Portal VN</span>
       </div>
       <a href="index.html" class="rail-link"><i class="fa-solid fa-house"></i> Trang chủ</a>
-      <a href="products.html" class="rail-link"><i class="fa-regular fa-clock"></i> Hàng mới về</a>
-      <a href="products.html" class="rail-link"><i class="fa-solid fa-tag"></i> Khuyến mãi</a>
-      <a href="products.html" class="rail-link rail-link--preorder"><i class="fa-solid fa-wand-magic-sparkles"></i> Pre-order</a>
-      <a href="profile.html" class="rail-link"><i class="fa-regular fa-user"></i> Tài khoản</a>
-      <a href="order-history.html" class="rail-link"><i class="fa-solid fa-box"></i> Lịch sử đơn hàng</a>
+
+      <nav class="rail-tree" aria-label="Danh mục sản phẩm">
+        <details class="rail-tree__root">
+          <summary class="rail-tree__root-sum"><i class="fa-solid fa-store"></i><span>New Toy</span><i class="fa-solid fa-chevron-down rail-tree__caret"></i></summary>
+          <div class="rail-tree__root-children">
+            <a class="rail-tree__all" href="products.html"><i class="fa-solid fa-grip"></i> Tất cả sản phẩm</a>
+            <details class="rail-tree__group" open>
+              <summary><i class="fa-solid fa-robot"></i><span>Gunpla</span><i class="fa-solid fa-chevron-down"></i></summary>
+              <div class="rail-tree__children">
+                <a href="products.html?category=gundam&grade=hg">High Grade (HG)</a>
+                <a href="products.html?category=gundam&grade=rg">Real Grade (RG)</a>
+                <a href="products.html?category=gundam&grade=mg">Master Grade (MG)</a>
+                <a href="products.html?category=gundam&search=blockcross">Blockcross Collection</a>
+              </div>
+            </details>
+            <details class="rail-tree__group">
+              <summary><i class="fa-solid fa-mask"></i><span>Tokusatsu</span><i class="fa-solid fa-chevron-down"></i></summary>
+              <div class="rail-tree__children">
+                <a href="products.html?category=tokusatsu&grade=dx">DX Henshin Gear</a>
+                <a href="products.html?category=tokusatsu&search=kamen%20rider">Kamen Rider</a>
+                <a href="products.html?category=tokusatsu&tag=preorder">Pre-order Belt</a>
+              </div>
+            </details>
+            <details class="rail-tree__group">
+              <summary><i class="fa-solid fa-child-reaching"></i><span>Figure</span><i class="fa-solid fa-chevron-down"></i></summary>
+              <div class="rail-tree__children">
+                <a href="products.html?category=figure&search=kotobukiya">Kotobukiya Figure</a>
+                <a href="products.html?category=figure&search=pokemon">Pokémon Figure</a>
+                <a href="products.html?category=figure&search=marvel">Marvel Collectibles</a>
+              </div>
+            </details>
+            <details class="rail-tree__group">
+              <summary><i class="fa-solid fa-cubes"></i><span>Model Kit &amp; Phụ kiện</span><i class="fa-solid fa-chevron-down"></i></summary>
+              <div class="rail-tree__children">
+                <a href="products.html?category=model-kit">Model Kit</a>
+                <a href="products.html?category=accessory">Dụng cụ & phụ kiện</a>
+                <a href="products.html?brand=kotobukiya">Kotobukiya Kit</a>
+              </div>
+            </details>
+          </div>
+        </details>
+      </nav>
+
       <a href="about.html" class="rail-link is-active"><i class="fa-regular fa-circle-question"></i> Về chúng tôi</a>
       <a href="contact.html" class="rail-link"><i class="fa-regular fa-envelope"></i> Liên hệ</a>
-      <a href="cart.html" class="rail-link nav-rail__cart"><i class="fa-solid fa-cart-shopping"></i> Xem giỏ hàng</a>
+      <a href="showcase.html" class="rail-link"><i class="fa-regular fa-images"></i> Trưng bày</a>
+
+      <div class="rail-section-title">KHÁCH HÀNG</div>
+      <a href="profile.html" class="rail-link"><i class="fa-regular fa-user"></i> Hồ sơ</a>
+      <a href="order-history.html" class="rail-link"><i class="fa-solid fa-box"></i> Đơn hàng</a>
+      <a href="products.html?wishlist=true" class="rail-link"><i class="fa-regular fa-heart"></i> Yêu thích</a>
 
       <div class="rail-section-title">BEST SELLER</div>
       <div class="best-seller" id="bestSeller"></div>
@@ -98,7 +138,7 @@
           <a href="order-history.html"><i class="fa-solid fa-box"></i> Đơn hàng của tôi</a>
           <a href="contact.html"><i class="fa-regular fa-envelope"></i> Liên hệ hỗ trợ</a>
           <hr>
-          <a href="#" class="rail-profile__logout"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</a>
+          <a href="auth.html#login" class="rail-profile__logout"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</a>
         </div>
       </div>
     </aside>
@@ -106,120 +146,135 @@
     <!-- Main -->
     <main class="main about-page">
       <!-- #region ABOUT-HERO -->
-      <section class="about-hero">
+      <section class="about-hero" data-aos="fade-up">
         <div class="about-hero__grid" aria-hidden="true"></div>
         <div class="about-hero__glow" aria-hidden="true"></div>
+        <div class="about-hero__scan" aria-hidden="true"></div>
         <nav class="breadcrumb" aria-label="Đường dẫn">
           <a href="index.html">Trang chủ</a>
           <i class="fa-solid fa-chevron-right"></i>
           <span>Về chúng tôi</span>
         </nav>
         <div class="about-hero__copy">
-          <span class="about-hero__tag">Collector Hobby Portal</span>
+          <span class="about-hero__tag"><i class="fa-solid fa-gem"></i> Collector Hobby Portal</span>
           <h1>Về ichiE Shop</h1>
-          <p>Thiên đường mô hình Gundam, Tokusatsu và figure anime cho dân sưu tầm. Nơi đam mê được trân trọng và lan tỏa.</p>
+          <p>Nền tảng mô hình chính hãng được xây dựng bởi đội ngũ yêu mô hình, hiểu hệ thống và chăm chút từng trải nghiệm mua sắm của collector Việt Nam.</p>
           <div class="about-hero__actions">
             <a class="btn btn--primary" href="products.html">Khám phá ngay</a>
             <a class="btn btn--outline" href="contact.html">Gia nhập cộng đồng</a>
           </div>
         </div>
-        <div class="about-hero__image">
+        <div class="about-hero__image" data-aos="zoom-in" data-aos-delay="120">
           <img src="assets/images/banners/banner-03.png" alt="Bộ sưu tập mô hình ichiE Shop">
         </div>
       </section>
       <!-- #endregion -->
 
       <!-- #region ABOUT-STATS -->
-      <section class="about-stats" aria-label="Số liệu ichiE Shop">
-        <article><strong>5<span>+</span></strong><small>Năm kinh nghiệm</small></article>
-        <article><strong>2000<span>+</span></strong><small>Sản phẩm chính hãng</small></article>
-        <article><strong>15<span>+</span></strong><small>Thương hiệu hợp tác</small></article>
-        <article><strong>10k<span>+</span></strong><small>Khách hàng tin tưởng</small></article>
+      <section class="about-stats" aria-label="Số liệu ichiE Shop" data-aos="fade-up" data-aos-delay="160">
+        <article><strong data-count="2">0</strong><small>Thành viên nòng cốt</small></article>
+        <article><strong data-count="40" data-suffix="+">0</strong><small>Sản phẩm demo</small></article>
+        <article><strong data-count="5">0</strong><small>Nhóm danh mục</small></article>
+        <article><strong data-count="24" data-suffix="/7">0</strong><small>Luôn sẵn sàng hỗ trợ</small></article>
       </section>
       <!-- #endregion -->
 
       <!-- #region ABOUT-STORY -->
       <section class="about-story">
         <div class="about-story__cards">
-          <article class="about-info-card">
+          <article class="about-info-card" data-aos="fade-right">
             <span><i class="fa-regular fa-lightbulb"></i></span>
             <h2>Tầm nhìn</h2>
-            <p>Trở thành biểu tượng của văn hóa sưu tầm tại Việt Nam, kiến tạo một không gian sưu tầm đủ mới mẻ để khám phá và đủ tin cậy để gắn bó lâu dài.</p>
+            <p>Trở thành cửa hàng mô hình trực tuyến gọn gàng, đáng tin và đủ đẹp để collector cảm thấy hứng thú ngay từ lần đầu ghé thăm.</p>
           </article>
-          <article class="about-info-card">
+          <article class="about-info-card" data-aos="fade-right" data-aos-delay="100">
             <span><i class="fa-regular fa-flag"></i></span>
             <h2>Sứ mệnh</h2>
-            <p>Cung cấp sản phẩm mô hình chính hãng với trải nghiệm dịch vụ chuẩn mực, giúp cộng đồng Collector yên tâm chơi, trưng bày và kết nối.</p>
+            <p>Kết hợp tư duy phân tích hệ thống, thiết kế giao diện và nội dung sản phẩm rõ ràng để tạo ra hành trình mua sắm mượt mà, dễ tin cậy.</p>
           </article>
         </div>
-        <div class="about-story__image">
+        <div class="about-story__image" data-aos="fade-left">
           <img src="assets/images/banners/banner-01.png" alt="Tokusatsu chính hãng tại ichiE Shop">
         </div>
       </section>
       <!-- #endregion -->
 
       <!-- #region ABOUT-VALUES -->
-      <section class="about-values">
+      <section class="about-values" data-aos="fade-up">
         <div class="about-section-title">
           <h2>Giá trị cốt lõi</h2>
           <span></span>
         </div>
         <div class="about-value-grid">
-          <article class="about-value-card">
+          <article class="about-value-card" data-aos="fade-up" data-aos-delay="0">
             <span><i class="fa-solid fa-certificate"></i></span>
-            <h3>Chính hãng 100%</h3>
-            <p>Cam kết tuyệt đối với nguồn gốc sản phẩm, chỉ nhập phân phối từ thương hiệu tin cậy như Bandai, Good Smile, Kotobukiya.</p>
+            <h3>Rõ ràng & chính xác</h3>
+            <p>Thông tin sản phẩm, giá, trạng thái hàng và quy trình đặt mua được trình bày minh bạch để người dùng ra quyết định nhanh.</p>
           </article>
-          <article class="about-value-card">
+          <article class="about-value-card" data-aos="fade-up" data-aos-delay="100">
             <span><i class="fa-regular fa-heart"></i></span>
-            <h3>Đam mê dẫn lối</h3>
-            <p>Đội ngũ ichiE cũng là những người chơi mô hình, nên từng tư vấn đều đi cùng sự hiểu biết và tình yêu thật với sản phẩm.</p>
+            <h3>Đam mê có kỷ luật</h3>
+            <p>ichiE giữ cảm xúc của một shop hobby nhưng vận hành bằng cấu trúc code, module và dữ liệu có thể mở rộng lâu dài.</p>
           </article>
-          <article class="about-value-card">
+          <article class="about-value-card" data-aos="fade-up" data-aos-delay="200">
             <span><i class="fa-solid fa-users"></i></span>
-            <h3>Cộng đồng Modeler</h3>
-            <p>Xây dựng sân chơi lành mạnh, chia sẻ kỹ thuật và tổ chức các buổi offline giao lưu cho anh em đam mê mô hình tại Việt Nam.</p>
+            <h3>Trải nghiệm collector</h3>
+            <p>Mỗi trang được thiết kế để người sưu tầm dễ xem ảnh, lọc sản phẩm, theo dõi đơn hàng và quay lại mua sắm tự nhiên.</p>
           </article>
         </div>
       </section>
       <!-- #endregion -->
 
       <!-- #region ABOUT-TEAM -->
-      <section class="about-team">
+      <section class="about-team" data-aos="fade-up">
         <div class="about-section-title">
-          <h2>Đội ngũ của chúng tôi</h2>
-          <p>Những con người đứng sau giấc mơ ichiE</p>
+          <h2>Đội ngũ chuyên gia</h2>
+          <p>Những người trực tiếp xây dựng trải nghiệm ichiE Shop</p>
         </div>
-        <div class="about-team-grid">
-          <article class="about-team-card about-team-card--blue">
-            <span>TL</span>
-            <h3>Trần Hoàng Long</h3>
-            <p>Founder &amp; CEO</p>
+        <div class="team-grid">
+          <article class="team-card" data-aos="fade-up" data-aos-delay="0">
+            <div class="team-card__avatar">
+              <img src="assets/images/avatars/trung.png" alt="Trần Đức Trung">
+            </div>
+            <div class="team-card__info">
+              <h3 class="team-card__name">Trần Đức Trung</h3>
+              <span class="team-card__role">Leader · Full Stack</span>
+              <p class="team-card__desc">Phân tích hệ thống, thiết kế cấu trúc dữ liệu, xây dựng frontend/backend và điều phối hướng phát triển ichiE Shop.</p>
+            </div>
+            <ul class="team-card__socials" aria-label="Kết nối với Trần Đức Trung">
+              <li><a href="javascript:void(0)" aria-disabled="true" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a></li>
+              <li><a href="javascript:void(0)" aria-disabled="true" aria-label="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a></li>
+              <li><a href="javascript:void(0)" aria-disabled="true" aria-label="GitHub"><i class="fa-brands fa-github"></i></a></li>
+              <li><a href="mailto:hotro@ichie.vn" aria-label="Email"><i class="fa-solid fa-envelope"></i></a></li>
+              <li><a href="javascript:void(0)" aria-disabled="true" aria-label="Discord"><i class="fa-brands fa-discord"></i></a></li>
+            </ul>
           </article>
-          <article class="about-team-card about-team-card--amber">
-            <span>NA</span>
-            <h3>Nguyễn Minh Anh</h3>
-            <p>Product Curator</p>
-          </article>
-          <article class="about-team-card about-team-card--dark">
-            <span>QH</span>
-            <h3>Lê Quang Huy</h3>
-            <p>Technical Modeler</p>
-          </article>
-          <article class="about-team-card about-team-card--soft">
-            <span>TV</span>
-            <h3>Phạm Thảo Vy</h3>
-            <p>Community Lead</p>
+          <article class="team-card" data-aos="fade-up" data-aos-delay="120">
+            <div class="team-card__avatar">
+              <img src="assets/images/avatars/nguyen-trong-dai.png" alt="Nguyễn Trọng Đại">
+            </div>
+            <div class="team-card__info">
+              <h3 class="team-card__name">Nguyễn Trọng Đại</h3>
+              <span class="team-card__role">Frontend UI/UX &amp; QA</span>
+              <p class="team-card__desc">Tinh chỉnh giao diện, kiểm thử trải nghiệm, chuẩn hóa nội dung sản phẩm và hoàn thiện luồng mua hàng.</p>
+            </div>
+            <ul class="team-card__socials" aria-label="Kết nối với Nguyễn Trọng Đại">
+              <li><a href="javascript:void(0)" aria-disabled="true" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a></li>
+              <li><a href="javascript:void(0)" aria-disabled="true" aria-label="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a></li>
+              <li><a href="javascript:void(0)" aria-disabled="true" aria-label="GitHub"><i class="fa-brands fa-github"></i></a></li>
+              <li><a href="mailto:hotro@ichie.vn" aria-label="Email"><i class="fa-solid fa-envelope"></i></a></li>
+              <li><a href="javascript:void(0)" aria-disabled="true" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a></li>
+            </ul>
           </article>
         </div>
       </section>
       <!-- #endregion -->
 
       <!-- #region ABOUT-CTA -->
-      <section class="about-cta">
-        <h2>Mở rộng bộ sưu tập của bạn</h2>
-        <p>Đừng bỏ lỡ những mẫu Gundam hiếm và Figure hot nhất. Bắt đầu hành trình sưu tầm cùng ichiE ngay hôm nay.</p>
-        <a class="btn btn--amber" href="products.html">Mua sắm ngay</a>
+      <section class="about-cta" data-aos="zoom-in">
+        <h2>Cùng tụi mình xây dựng ichiE Shop</h2>
+        <p>Mỗi trang trong ichiE được hoàn thiện để vừa đẹp, vừa dễ mở rộng, vừa phục vụ đúng thói quen mua sắm của cộng đồng collector.</p>
+        <a class="btn btn--amber" href="products.html">Khám phá bộ sưu tập</a>
       </section>
       <!-- #endregion -->
     </main>
@@ -231,14 +286,37 @@
       <div class="site-footer__top">
         <div>
           <a href="index.html" class="brand-bar__logo"><img src="assets/images/logo/ichie-logo.jpg" alt="ichiE Shop" style="height:64px"></a>
-          <p class="site-footer__desc">Cửa hàng mô hình và đồ chơi sưu tầm chính hãng dành cho cộng đồng Gunpla, Tokusatsu và Figure.</p>
+          <p class="site-footer__desc">Hệ thống bán lẻ mô hình &amp; đồ chơi sưu tầm hàng đầu Việt Nam. Chuyên Gunpla, Figure chính hãng.</p>
+          <div class="site-footer__socials">
+            <a class="social-btn" href="contact.html" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+            <a class="social-btn" href="about.html" aria-label="Website"><i class="fa-solid fa-link"></i></a>
+          </div>
         </div>
-        <div class="footer-col"><h4>Sản phẩm</h4><a href="products.html">Gunpla Bandai</a><a href="products.html">Anime Figure</a><a href="products.html">Tokusatsu Kit</a><a href="products.html">Phụ kiện công cụ</a></div>
-        <div class="footer-col"><h4>Thông tin</h4><a href="about.html">Về chúng tôi</a><a href="contact.html">Chính sách vận chuyển</a><a href="contact.html">Điều khoản dịch vụ</a><a href="contact.html">Liên hệ</a></div>
-        <div class="footer-col"><h4>Theo dõi</h4><a href="#">Facebook</a><a href="#">Messenger</a><a href="#">Email hỗ trợ</a></div>
+        <div class="footer-col">
+          <h4>Về chúng tôi</h4>
+          <a href="about.html">Giới thiệu ichiE</a>
+          <a href="showcase.html">Góc trưng bày</a>
+          <a href="contact.html">Tuyển dụng</a>
+          <a href="contact.html">Liên hệ</a>
+        </div>
+        <div class="footer-col">
+          <h4>Chính sách</h4>
+          <a href="checkout.html">Chính sách vận chuyển</a>
+          <a href="contact.html">Chính sách đổi trả</a>
+          <a href="auth.html#login">Bảo mật thông tin</a>
+          <a href="contact.html">Điều khoản dịch vụ</a>
+        </div>
+        <div class="footer-col">
+          <h4>Đăng ký nhận tin</h4>
+          <p class="site-footer__desc">Nhận thông báo sớm nhất về các sản phẩm Pre-order hot.</p>
+          <form class="newsletter" onsubmit="return false;">
+            <input type="email" placeholder="Email của bạn" aria-label="Email">
+            <button class="btn btn--primary" type="submit">Gửi</button>
+          </form>
+        </div>
       </div>
     </div>
-    <div class="site-footer__bottom">© 2024 ichiE Shop - Hobby &amp; Collectibles Vietnam</div>
+    <div class="site-footer__bottom">© 2024 ichiE Shop - Hobby &amp; Collectibles Vietnam. All rights reserved.</div>
   </footer>
 
   <!-- Cart drawer -->
@@ -254,7 +332,7 @@
     </div>
     <div class="cart-drawer__items" id="cartItems"></div>
     <div class="cart-drawer__foot">
-      <div class="cart-drawer__total"><span>Tổng</span><strong id="cartTotal">0đ</strong></div>
+      <div class="cart-drawer__total"><span>Tổng</span><strong id="cartTotal">0 đ</strong></div>
       <p class="cart-drawer__note">Đã bao gồm thuế. Phí ship tính khi thanh toán.</p>
       <div class="cart-drawer__actions">
         <a href="cart.html" class="btn btn--outline btn--block">Xem giỏ hàng</a>
@@ -266,5 +344,6 @@
   <script src="assets/js/data/products.js"></script>
   <script src="assets/vendor/aos/aos.js"></script>
   <script src="assets/js/main.js"></script>
+  <script src="assets/js/enhance.js"></script>
 </body>
 </html>

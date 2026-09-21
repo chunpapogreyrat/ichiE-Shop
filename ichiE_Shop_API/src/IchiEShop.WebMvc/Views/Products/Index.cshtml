@@ -1,0 +1,74 @@
+@model IchiEShop.Application.DTOs.Common.PagedResult<IchiEShop.Application.DTOs.ProductDto>
+@{
+    ViewData["Title"] = "Sản phẩm";
+    var cats = ViewBag.Categories as List<IchiEShop.Application.DTOs.CategoryDto> ?? new();
+    var curCat = ViewBag.CategoryId as int?;
+    var curSearch = ViewBag.Search as string;
+    var curSort = ViewBag.Sort as string;
+    string img(string? u) => string.IsNullOrEmpty(u) ? "/assets/images/placeholder.svg" : "/" + u;
+}
+
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px;">
+    <h1 style="font-weight:800;margin:0;">Sản phẩm <span style="color:#888;font-size:1rem;font-weight:400;">(@Model.TotalItems)</span></h1>
+    <form method="get" style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input type="hidden" name="search" value="@curSearch" />
+        <select name="categoryId" onchange="this.form.submit()" style="padding:8px;border:1px solid #ddd;border-radius:8px;">
+            <option value="">Tất cả danh mục</option>
+            @foreach (var c in cats)
+            {
+                <option value="@c.Id" selected="@(curCat == c.Id)">@c.Title</option>
+            }
+        </select>
+        <select name="sort" onchange="this.form.submit()" style="padding:8px;border:1px solid #ddd;border-radius:8px;">
+            <option value="">Mới nhất</option>
+            <option value="price_asc" selected="@(curSort == "price_asc")">Giá tăng dần</option>
+            <option value="price_desc" selected="@(curSort == "price_desc")">Giá giảm dần</option>
+        </select>
+    </form>
+</div>
+
+@if (Model.Items.Count == 0)
+{
+    <p>Không có sản phẩm phù hợp.</p>
+}
+else
+{
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px;">
+        @foreach (var p in Model.Items)
+        {
+            <article class="product-card catalog-card product-card--standard" data-detail-href="/Products/Detail/@p.Id">
+                <div class="product-card__media">
+                    <a class="product-card__media-link" href="/Products/Detail/@p.Id" aria-label="Xem @p.Name">
+                        <img class="product-card__image" src="@img(p.PrimaryImageUrl)" alt="@p.Name" loading="lazy">
+                    </a>
+                </div>
+                <div class="product-card__body">
+                    <div class="product-card__meta"><span>@p.Grade @p.Scale</span></div>
+                    <a class="product-card__title-link" href="/Products/Detail/@p.Id"><h3 class="product-card__title">@p.Name</h3></a>
+                    <div class="product-card__rating"><i class="fa-solid fa-star"></i> <span>@p.Rating.ToString("0.0")</span></div>
+                    <div class="product-card__actions">
+                        <div class="product-card__price">
+                            <span class="product-card__price-current">@((p.SalePrice ?? p.Price).ToString("N0"))₫</span>
+                        </div>
+                        <form method="post" action="/Cart/Add" style="margin:0;">
+                            <input type="hidden" name="productId" value="@p.Id" />
+                            <button class="product-card__add product-card__add--circle" type="submit" aria-label="Thêm vào giỏ"><i class="fa-solid fa-cart-plus"></i></button>
+                        </form>
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+
+    <div style="display:flex;justify-content:center;gap:12px;align-items:center;margin-top:28px;">
+        @if (Model.Page > 1)
+        {
+            <a href="?page=@(Model.Page-1)&categoryId=@curCat&search=@curSearch&sort=@curSort" style="padding:8px 16px;border:1px solid #ddd;border-radius:8px;text-decoration:none;color:#333;">‹ Trước</a>
+        }
+        <span style="color:#666;">Trang @Model.Page / @Model.TotalPages</span>
+        @if (Model.Page < Model.TotalPages)
+        {
+            <a href="?page=@(Model.Page+1)&categoryId=@curCat&search=@curSearch&sort=@curSort" style="padding:8px 16px;border:1px solid #ddd;border-radius:8px;text-decoration:none;color:#333;">Sau ›</a>
+        }
+    </div>
+}

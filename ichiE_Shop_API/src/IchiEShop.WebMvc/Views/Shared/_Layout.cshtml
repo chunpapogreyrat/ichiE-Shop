@@ -1,0 +1,115 @@
+@{
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
+    string activeIf(string c) => string.Equals(ctrl, c, StringComparison.OrdinalIgnoreCase) ? " is-active" : "";
+    var isAuth = User.Identity?.IsAuthenticated == true;
+    var fullName = User.FindFirst("fullName")?.Value;
+    if (string.IsNullOrWhiteSpace(fullName)) fullName = isAuth ? (User.Identity?.Name ?? "Bạn") : "Khách";
+    var initial = string.IsNullOrWhiteSpace(fullName) ? "K" : fullName.Trim().Substring(0, 1).ToUpper();
+}
+@inject IchiEShop.WebMvc.Services.CartService Cart
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - ichiE Shop</title>
+    <link rel="stylesheet" href="~/assets/css/tokens.css" />
+    <link rel="stylesheet" href="~/assets/css/base.css" />
+    <link rel="stylesheet" href="~/assets/css/components.css" />
+    <link rel="stylesheet" href="~/assets/css/pages.css" />
+    <link rel="stylesheet" href="~/assets/css/page-polish.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body>
+    <header class="brand-bar">
+        <div class="brand-bar__inner">
+            <div class="brand-bar__left">
+                <button class="icon-btn brand-bar__burger" id="railToggle" aria-label="Mở menu"><i class="fa-solid fa-bars"></i></button>
+                <a href="/" class="brand-bar__logo"><img src="~/assets/images/logo/ichie-logo.jpg" alt="ichiE Shop"></a>
+            </div>
+            <div class="search-wrap" id="searchWrap">
+                <form class="search-bar" role="search" action="/Products" method="get">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    <input type="search" name="search" id="searchInput" placeholder="Tìm Gundam, figure, Kamen Rider..." aria-label="Tìm kiếm">
+                </form>
+            </div>
+            <div class="brand-bar__actions">
+                <a href="@(isAuth ? "/Account/MyOrders" : "/Auth/Login")" class="icon-btn" aria-label="Tài khoản"><i class="fa-regular fa-user"></i></a>
+                <a href="/Cart" class="icon-btn" aria-label="Giỏ hàng"><i class="fa-solid fa-cart-shopping"></i><span class="icon-btn__badge">@Cart.Count()</span></a>
+            </div>
+        </div>
+    </header>
+    <div class="rail-backdrop" id="railBackdrop"></div>
+
+    <div class="layout container">
+        <aside class="nav-rail" id="navRail">
+            <div class="nav-rail__brand">
+                <strong>ichiE Collector</strong>
+                <span>Hobby Portal VN</span>
+            </div>
+            <a href="/" class="rail-link@(activeIf("Home"))"><i class="fa-solid fa-house"></i> Trang chủ</a>
+            <a href="/Products" class="rail-link@(activeIf("Products"))"><i class="fa-solid fa-store"></i> Sản phẩm</a>
+            <a href="/Home/About" class="rail-link"><i class="fa-regular fa-circle-question"></i> Về chúng tôi</a>
+            <a href="/Home/Contact" class="rail-link"><i class="fa-regular fa-envelope"></i> Liên hệ</a>
+            <a href="/Community" class="rail-link@(activeIf("Community"))"><i class="fa-solid fa-users"></i> Cộng đồng</a>
+
+            <div class="rail-profile is-authed@(isAuth ? "" : "")" id="railProfile">
+                <button class="rail-profile__btn" id="profileBtn" aria-haspopup="true" aria-expanded="false">
+                    <span class="rail-profile__avatar">@initial</span>
+                    <span class="rail-profile__meta">
+                        <strong>@fullName</strong>
+                        <small>@(isAuth ? "Tài khoản của bạn" : "Đăng nhập / Đăng ký")</small>
+                    </span>
+                    <i class="fa-solid fa-chevron-up rail-profile__caret" aria-hidden="true"></i>
+                </button>
+                <div class="rail-profile__menu" id="profileMenu" role="menu">
+                    @if (isAuth)
+                    {
+                        @if (User.IsInRole("Admin") || User.IsInRole("Staff"))
+                        {
+                            <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index"><i class="fa-solid fa-gauge-high"></i> Quản trị</a>
+                        }
+                        <a href="/Account/Profile"><i class="fa-regular fa-user"></i> Trang cá nhân</a>
+                        <a href="/Account/MyOrders"><i class="fa-solid fa-box"></i> Đơn hàng của tôi</a>
+                        <a href="/Home/Contact"><i class="fa-regular fa-envelope"></i> Liên hệ hỗ trợ</a>
+                        <hr>
+                        <form method="post" action="/Auth/Logout" style="margin:0;">
+                            <button type="submit" class="rail-profile__logout" style="background:none;border:none;width:100%;text-align:left;cursor:pointer;"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <a href="/Auth/Login"><i class="fa-solid fa-right-to-bracket"></i> Đăng nhập</a>
+                        <a href="/Auth/Register"><i class="fa-regular fa-user"></i> Đăng ký</a>
+                    }
+                </div>
+            </div>
+        </aside>
+
+        <main class="main">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer style="padding:24px;text-align:center;border-top:1px solid var(--line,#e5e5e5);color:#888;font-size:.9rem;">
+        © 2026 ichiE Shop — Gundam · Tokusatsu · Figure
+    </footer>
+
+    <script>
+        (function () {
+            var rail = document.getElementById('navRail');
+            var bd = document.getElementById('railBackdrop');
+            var open = document.getElementById('railToggle');
+            function toggleRail(s) { if (rail) rail.classList.toggle('is-open', s); if (bd) bd.classList.toggle('is-open', s); }
+            if (open) open.addEventListener('click', function () { toggleRail(true); });
+            if (bd) bd.addEventListener('click', function () { toggleRail(false); });
+
+            var profWrap = document.getElementById('railProfile');
+            var profBtn = document.getElementById('profileBtn');
+            if (profBtn) profBtn.addEventListener('click', function (e) { e.stopPropagation(); if (profWrap) profWrap.classList.toggle('is-open'); });
+            document.addEventListener('click', function (e) { if (profWrap && !profWrap.contains(e.target)) profWrap.classList.remove('is-open'); });
+        })();
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

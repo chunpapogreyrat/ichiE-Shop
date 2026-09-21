@@ -1,0 +1,15 @@
+﻿POKEMON 30TH ANNIVERSARY MONCOLLE TOXTRICITY SET
+
+p1 - Tên thương hiệu: Takara Tomy
+p2 - Tên sản phẩm: Pokemon 30th Anniversary Moncolle Toxtricity Set
+p3 - Tóm tắt mô tả ngắn gọn: Pokemon 30th Anniversary Moncolle Toxtricity Set — sản phẩm chính hãng do Takara Tomy phân phối. Chi tiết tinh xảo, phù hợp sưu tầm & trưng bày.
+p4 - Số lượng sao: 4.6 / 5 sao
+p5 - Giá nhập và giá bán:
+
+Giá bán: 319.000đ
+Giá nhập: Thông tin nội bộ (ước tính chiết khấu đại lý ~20% - 25%).
+p6 - Số lượng sản phẩm: 27
+p7 - Hashtag: #TakaraTomy #môhìnhpokemon #Moncolle #ichiEShop
+p8 - Màu sắc / Phiên bản: Mặc định
+
+[Dữ liệu hệ thống] slug=pokemon-30th-anni-moncolle-toxtricity-set | category=figure | images=1.jpg;2.jpg;3.jpg
