@@ -1,39 +1,269 @@
 @model List<IchiEShop.Application.DTOs.BlogPostDto>
 @{
     ViewData["Title"] = "Cộng đồng";
-    var items = ViewBag.Items as List<IchiEShop.Application.DTOs.ConsignmentItemDto> ?? new();
-    string img(string? u) => string.IsNullOrEmpty(u) ? "/assets/images/placeholder.svg" : (u.StartsWith("http") ? u : "/" + u);
+    ViewData["MainClass"] = "community-page";
+
+    var categories = ViewBag.Categories as Dictionary<int, IchiEShop.Application.DTOs.BlogCategoryDto> ?? new();
+    var usedItems = ViewBag.UsedItems as List<IchiEShop.Application.DTOs.ConsignmentItemDto> ?? new();
+    var slugToProductId = ViewBag.SlugToProductId as Dictionary<string, int> ?? new();
+
+    string catSlug(int id) => categories.TryGetValue(id, out var c) ? c.Slug : "news";
+    string catLabel(int id) => categories.TryGetValue(id, out var c) ? c.Title : "Cộng đồng";
+    string img(string? u) => string.IsNullOrEmpty(u) ? "assets/images/placeholder.svg" : u!.TrimStart('/');
+    string fmtDate(DateTime? d) => d.HasValue ? d.Value.ToString("dd/MM/yyyy") : "";
+
+    // Hero slider: bám đúng logic initCommunityHero gốc — ưu tiên bài Featured, bù bằng bài mới nhất, tối đa 4
+    var featured = Model.Where(p => p.IsFeatured).ToList();
+    var others = Model.Where(p => !p.IsFeatured).OrderByDescending(p => p.PublishedAt).ToList();
+    var slides = featured.Concat(others).Take(4).ToList();
 }
-<h1 style="font-weight:800;">Cộng đồng ichiE</h1>
 
-<h2 style="font-weight:700;margin-top:24px;">Bài viết</h2>
-<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;">
-    @foreach (var p in Model)
-    {
-        <a href="/Community/Post/@p.Slug" style="text-decoration:none;color:inherit;border:1px solid #eee;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.05);display:block;">
-            <img src="@img(p.Thumbnail)" alt="@p.Title" style="width:100%;height:150px;object-fit:cover;background:#f2f2f2;">
-            <div style="padding:14px;">
-                <div style="font-size:.7rem;color:#e2661f;text-transform:uppercase;">@p.Source · @p.ReadMinutes phút đọc</div>
-                <h3 style="font-size:1rem;margin:6px 0;line-height:1.3;">@p.Title</h3>
-                <p style="font-size:.85rem;color:#666;margin:0;">@p.Excerpt</p>
-                <div style="font-size:.78rem;color:#999;margin-top:8px;">@p.AuthorName · @p.ViewCount lượt xem</div>
-            </div>
-        </a>
-    }
-</div>
-
-<h2 style="font-weight:700;margin-top:36px;">Chợ hàng 2nd</h2>
-<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;">
-    @foreach (var it in items)
-    {
-        <div style="border:1px solid #eee;border-radius:12px;padding:16px;background:#fff;">
-            <div style="font-size:.72rem;color:#3d7a58;text-transform:uppercase;">@it.ConditionLabel</div>
-            <h3 style="font-size:.95rem;margin:6px 0;">@it.Name</h3>
-            <div style="font-weight:800;color:#e2661f;">@(it.UsedPrice != null ? it.UsedPrice.Value.ToString("N0") + "₫" : "Chờ định giá")</div>
-            @if (!string.IsNullOrWhiteSpace(it.Description))
+<!-- #region COMMUNITY-HERO (carousel bài nổi bật) -->
+<section class="community-topbar">
+    <span class="community-hero__tag">CỘNG ĐỒNG ICHIE</span>
+    <h1 class="community-topbar__title">Blog &amp; Chợ đồ 2nd</h1>
+    <p class="community-hero__sub">Nơi chia sẻ bài viết, review, hướng dẫn build mô hình — và mua bán đồ chơi đã qua sử dụng giữa các collector.</p>
+</section>
+@if (slides.Count > 0)
+{
+    <section class="community-hero-slider" aria-label="Bài viết nổi bật">
+        <div class="chs__track" id="chsTrack">
+            @for (var i = 0; i < slides.Count; i++)
             {
-                <p style="font-size:.82rem;color:#666;margin:6px 0 0;">@it.Description</p>
+                var p = slides[i];
+                <article class="chs__slide@(i == 0 ? " is-active" : "")">
+                    <div class="chs__bg" data-bg="@Url.Content("~/" + img(p.Thumbnail))"></div>
+                    <div class="chs__overlay"></div>
+                    <div class="chs__content">
+                        <span class="blog-tag blog-tag--@catSlug(p.BlogCategoryId)">@catLabel(p.BlogCategoryId)</span>
+                        <h2 class="chs__title"><a href="/Community/Post/@p.Slug">@p.Title</a></h2>
+                        <p class="chs__excerpt">@p.Excerpt</p>
+                        <div class="chs__meta"><span><i class="fa-regular fa-user"></i> @p.AuthorName</span><span><i class="fa-regular fa-calendar"></i> @fmtDate(p.PublishedAt)</span><span><i class="fa-regular fa-clock"></i> @(p.ReadMinutes) phút đọc</span></div>
+                        <a class="btn btn--primary" href="/Community/Post/@p.Slug">Đọc bài viết <i class="fa-solid fa-arrow-right"></i></a>
+                    </div>
+                </article>
             }
         </div>
-    }
-</div>
+        <button class="chs__arrow chs__arrow--prev" id="chsPrev" aria-label="Bài trước"><i class="fa-solid fa-chevron-left"></i></button>
+        <button class="chs__arrow chs__arrow--next" id="chsNext" aria-label="Bài sau"><i class="fa-solid fa-chevron-right"></i></button>
+        <div class="chs__dots" id="chsDots">
+            @for (var i = 0; i < slides.Count; i++)
+            {
+                <button class="chs__dot@(i == 0 ? " is-active" : "")" type="button" data-go="@i" aria-label="Bài @(i + 1)"></button>
+            }
+        </div>
+        <span class="chs__progress" id="chsProgress" aria-hidden="true"></span>
+    </section>
+}
+<!-- #endregion -->
+
+<!-- #region COMMUNITY-BLOG -->
+<section class="community-section" id="blog" data-aos="fade-up">
+    <div class="section__head">
+        <h2 class="section__title"><i class="fa-regular fa-newspaper"></i> Blog cộng đồng</h2>
+        <a href="#market" class="section__link">Xem chợ 2nd ↓</a>
+    </div>
+    <div class="community-filter" id="communityBlogFilter" role="tablist" aria-label="Lọc chủ đề">
+        <button class="community-filter__btn is-active" type="button" data-cat="all">Tất cả</button>
+        <button class="community-filter__btn" type="button" data-cat="news">Tin tức</button>
+        <button class="community-filter__btn" type="button" data-cat="review">Review</button>
+        <button class="community-filter__btn" type="button" data-cat="guide">Hướng dẫn build</button>
+        <button class="community-filter__btn" type="button" data-cat="event">Sự kiện</button>
+        <button class="community-filter__btn" type="button" data-cat="care">Mẹo bảo quản</button>
+    </div>
+    <div class="blog-grid" id="communityBlogGrid">
+        @if (Model.Count == 0)
+        {
+            <div class="community-empty"><i class="fa-regular fa-newspaper"></i>Chưa có bài viết trong mục này.</div>
+        }
+        else
+        {
+            @foreach (var p in Model)
+            {
+                <article class="blog-card" data-cat="@catSlug(p.BlogCategoryId)">
+                    <a class="blog-card__media" href="/Community/Post/@p.Slug"><img src="~/@img(p.Thumbnail)" alt="@p.Title" onerror="this.src='/assets/images/placeholder.svg'" loading="lazy"></a>
+                    <div class="blog-card__body">
+                        <span class="blog-tag blog-tag--@catSlug(p.BlogCategoryId)">@catLabel(p.BlogCategoryId)</span>
+                        <h3 class="blog-card__title"><a href="/Community/Post/@p.Slug">@p.Title</a></h3>
+                        <p class="blog-card__excerpt">@p.Excerpt</p>
+                        <div class="blog-meta">
+                            <span><i class="fa-regular fa-calendar"></i> @fmtDate(p.PublishedAt)</span>
+                            <span><i class="fa-regular fa-clock"></i> @(p.ReadMinutes) phút</span>
+                        </div>
+                    </div>
+                </article>
+            }
+        }
+    </div>
+</section>
+<!-- #endregion -->
+
+<!-- #region COMMUNITY-MARKET (Hàng 2nd) -->
+<section class="community-section community-market" id="market" data-aos="fade-up">
+    <div class="section__head">
+        <div>
+            <h2 class="section__title"><i class="fa-solid fa-tags"></i> Chợ đồ cũ · Hàng 2nd</h2>
+            <p class="community-market__sub">Săn deal đồ chơi đã qua sử dụng — tình trạng kiểm định rõ ràng.</p>
+        </div>
+    </div>
+    <div class="community-filter" id="communityUsedFilter" role="tablist" aria-label="Lọc tình trạng">
+        <button class="community-filter__btn is-active" type="button" data-cond="all">Tất cả</button>
+        <button class="community-filter__btn" type="button" data-cond="like-new">Như mới</button>
+        <button class="community-filter__btn" type="button" data-cond="good">Tốt · còn box</button>
+        <button class="community-filter__btn" type="button" data-cond="painted">Đã sơn/custom</button>
+        <button class="community-filter__btn" type="button" data-cond="missing">Thiếu phụ kiện</button>
+    </div>
+    <div class="used-grid" id="communityUsedGrid">
+        @if (usedItems.Count == 0)
+        {
+            <div class="community-empty"><i class="fa-solid fa-box-open"></i>Chưa có món nào ở tình trạng này.</div>
+        }
+        else
+        {
+            @foreach (var it in usedItems)
+            {
+                var off = (it.OriginalPrice.HasValue && it.UsedPrice.HasValue && it.OriginalPrice > it.UsedPrice)
+                    ? (int)Math.Round((1 - it.UsedPrice.Value / it.OriginalPrice.Value) * 100) : 0;
+                var detailHref = (!string.IsNullOrEmpty(it.BaseProductSlug) && slugToProductId.TryGetValue(it.BaseProductSlug, out var pid))
+                    ? $"/Products/Detail?id={pid}" : "/Products";
+                <article class="product-card product-card--used" data-cond="@it.Condition">
+                    <div class="product-card__media">
+                        <a class="product-card__media-link" href="@detailHref" aria-label="Xem chi tiết @it.Name">
+                            <span class="product-card__badge badge--used">2ND</span>
+                            @if (off > 0)
+                            {
+                                <span class="used-off">-@(off)%</span>
+                            }
+                            <img class="product-card__image" src="~/assets/images/placeholder.svg" alt="@it.Name" loading="lazy">
+                        </a>
+                    </div>
+                    <div class="product-card__body">
+                        <span class="used-cond used-cond--@it.Condition"><i class="fa-solid fa-circle-check"></i> @it.ConditionLabel</span>
+                        <a href="@detailHref"><h3 class="product-card__title">@it.Name</h3></a>
+                        <p class="used-note">@it.Description</p>
+                        <div class="product-card__actions">
+                            <div class="product-card__price">
+                                @if (it.OriginalPrice.HasValue)
+                                {
+                                    <span class="product-card__old">@it.OriginalPrice.Value.ToString("N0")đ</span>
+                                }
+                                <span class="product-card__price-current">@(it.UsedPrice?.ToString("N0") ?? "Đang định giá")@(it.UsedPrice.HasValue ? "đ" : "")</span>
+                            </div>
+                            <a class="btn btn--primary btn--sm" href="@detailHref">Xem</a>
+                        </div>
+                    </div>
+                </article>
+            }
+        }
+    </div>
+    <div class="sell-cta" id="sell" data-aos="fade-up">
+        <div class="sell-cta__main">
+            <span class="community-hero__tag">KÝ GỬI ĐỒ 2ND</span>
+            <h3 class="sell-cta__title">Bạn có đồ cũ muốn bán?</h3>
+            <p class="sell-cta__desc">Ký gửi tại ichiE — shop kiểm định, định giá và đăng bán giúp bạn ngay tại khu chợ 2nd này. Không mất phí đăng tin.</p>
+            <ul class="sell-steps sell-steps--row">
+                <li><span class="sell-steps__ic"><i class="fa-solid fa-pen-to-square"></i></span><div><strong>1. Gửi thông tin</strong><span>Mô tả món đồ kèm ảnh</span></div></li>
+                <li><span class="sell-steps__ic"><i class="fa-solid fa-tags"></i></span><div><strong>2. Shop định giá</strong><span>Báo giá trong 24 giờ</span></div></li>
+                <li><span class="sell-steps__ic"><i class="fa-solid fa-hand-holding-dollar"></i></span><div><strong>3. Nhận tiền</strong><span>Ký gửi hoặc bán đứt</span></div></li>
+            </ul>
+        </div>
+        <a class="btn btn--primary sell-cta__btn" href="/Home/Contact#sell"><i class="fa-solid fa-paper-plane"></i> Gửi thông tin ký gửi</a>
+    </div>
+</section>
+<!-- #endregion -->
+
+@section Scripts {
+    <script>
+        (function () {
+            // ----- Lọc blog theo chủ đề (client-side, data thật đã render sẵn — không dùng D.blogPosts của main.js) -----
+            var blogFilter = document.getElementById('communityBlogFilter');
+            var blogGrid = document.getElementById('communityBlogGrid');
+            if (blogFilter && blogGrid) {
+                var blogCards = Array.prototype.slice.call(blogGrid.querySelectorAll('.blog-card'));
+                blogFilter.addEventListener('click', function (e) {
+                    var btn = e.target.closest('.community-filter__btn'); if (!btn) return;
+                    Array.prototype.forEach.call(blogFilter.querySelectorAll('.community-filter__btn'), function (b) { b.classList.toggle('is-active', b === btn); });
+                    var cat = btn.dataset.cat || 'all';
+                    var visible = 0;
+                    blogCards.forEach(function (card) {
+                        var show = cat === 'all' || card.dataset.cat === cat;
+                        card.style.display = show ? '' : 'none';
+                        if (show) visible++;
+                    });
+                    var empty = blogGrid.querySelector('.community-empty');
+                    if (visible === 0 && !empty) {
+                        empty = document.createElement('div');
+                        empty.className = 'community-empty';
+                        empty.innerHTML = '<i class="fa-regular fa-newspaper"></i>Chưa có bài viết trong mục này.';
+                        blogGrid.appendChild(empty);
+                    } else if (empty) {
+                        empty.style.display = visible === 0 ? '' : 'none';
+                    }
+                });
+            }
+
+            // ----- Lọc chợ 2nd theo tình trạng -----
+            var usedFilter = document.getElementById('communityUsedFilter');
+            var usedGrid = document.getElementById('communityUsedGrid');
+            if (usedFilter && usedGrid) {
+                var usedCards = Array.prototype.slice.call(usedGrid.querySelectorAll('.product-card--used'));
+                usedFilter.addEventListener('click', function (e) {
+                    var btn = e.target.closest('.community-filter__btn'); if (!btn) return;
+                    Array.prototype.forEach.call(usedFilter.querySelectorAll('.community-filter__btn'), function (b) { b.classList.toggle('is-active', b === btn); });
+                    var cond = btn.dataset.cond || 'all';
+                    usedCards.forEach(function (card) {
+                        card.style.display = (cond === 'all' || card.dataset.cond === cond) ? '' : 'none';
+                    });
+                });
+            }
+
+            // ----- Carousel "Bài viết nổi bật" — bám đúng hiệu ứng initCommunityHero gốc (fade + autoplay + dots) -----
+            var track = document.getElementById('chsTrack');
+            if (track) {
+                // Gán ảnh nền qua JS (không inline style trong markup) — bám đúng cách main.js gốc set background-image
+                Array.prototype.forEach.call(track.querySelectorAll('.chs__bg[data-bg]'), function (bg) {
+                    bg.style.backgroundImage = 'url(' + bg.dataset.bg + ')';
+                });
+                var slideEls = Array.prototype.slice.call(track.querySelectorAll('.chs__slide'));
+                var dotsBox = document.getElementById('chsDots');
+                var dotEls = dotsBox ? Array.prototype.slice.call(dotsBox.querySelectorAll('.chs__dot')) : [];
+                var progress = document.getElementById('chsProgress');
+                var DUR = 5000;
+                var idx = 0, timer = null;
+
+                function paintProgress() {
+                    if (!progress) return;
+                    progress.classList.remove('is-running');
+                    void progress.offsetWidth;
+                    progress.classList.add('is-running');
+                }
+                function show(n) {
+                    idx = (n + slideEls.length) % slideEls.length;
+                    slideEls.forEach(function (el, i) { el.classList.toggle('is-active', i === idx); });
+                    dotEls.forEach(function (el, i) { el.classList.toggle('is-active', i === idx); });
+                    paintProgress();
+                }
+                function stop() { if (timer) { clearTimeout(timer); timer = null; } }
+                function play() {
+                    stop();
+                    if (slideEls.length < 2 || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+                    paintProgress();
+                    timer = setTimeout(function loop() { show(idx + 1); timer = setTimeout(loop, DUR); }, DUR);
+                }
+
+                var nextBtn = document.getElementById('chsNext');
+                var prevBtn = document.getElementById('chsPrev');
+                if (nextBtn) nextBtn.addEventListener('click', function () { show(idx + 1); play(); });
+                if (prevBtn) prevBtn.addEventListener('click', function () { show(idx - 1); play(); });
+                dotEls.forEach(function (d) { d.addEventListener('click', function () { show(parseInt(d.dataset.go, 10)); play(); }); });
+
+                var root = track.closest('.community-hero-slider');
+                if (root) {
+                    root.addEventListener('mouseenter', stop);
+                    root.addEventListener('mouseleave', play);
+                }
+                play();
+            }
+        })();
+    </script>
+}

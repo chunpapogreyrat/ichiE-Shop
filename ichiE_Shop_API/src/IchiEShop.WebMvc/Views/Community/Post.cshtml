@@ -1,10 +1,162 @@
-@model IchiEShop.Application.DTOs.BlogPostDetailDto
-@{ ViewData["Title"] = Model.Title; string img(string? u) => string.IsNullOrEmpty(u) ? "/assets/images/placeholder.svg" : (u.StartsWith("http") ? u : "/" + u); }
-<a href="/Community" style="color:#888;text-decoration:none;font-size:.9rem;">‹ Về Cộng đồng</a>
-<article style="max-width:760px;margin:16px auto;">
-    <div style="font-size:.75rem;color:#e2661f;text-transform:uppercase;">@Model.Source · @Model.ReadMinutes phút đọc</div>
-    <h1 style="font-weight:800;margin:8px 0;">@Model.Title</h1>
-    <div style="color:#999;font-size:.85rem;margin-bottom:16px;">@Model.AuthorName · @Model.ViewCount lượt xem</div>
-    <img src="@img(Model.Thumbnail)" alt="@Model.Title" style="width:100%;border-radius:14px;margin-bottom:20px;">
-    <div style="line-height:1.8;color:#333;white-space:pre-line;">@Model.Content</div>
-</article>
+@model IchiEShop.WebMvc.Models.BlogPostVm
+@{
+    var post = Model.Post;
+    ViewData["Title"] = post.Title;
+    ViewData["MainClass"] = "blog-post-page";
+
+    string catSlug(int id) => Model.CategoryLookup.TryGetValue(id, out var c) ? c.Slug : "news";
+    string catLabel(int id) => Model.CategoryLookup.TryGetValue(id, out var c) ? c.Title : "Cộng đồng";
+    string img(string? u) => string.IsNullOrEmpty(u) ? "assets/images/placeholder.svg" : u!.TrimStart('/');
+    string fmtDate(DateTime? d) => d.HasValue ? d.Value.ToString("dd/MM/yyyy") : "";
+    var shareUrl = Uri.EscapeDataString($"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.Path}");
+
+    // Nội dung bài "Team" (nội bộ viết, tin cậy) mới render HTML thật (có <h3> cho mục lục);
+    // bài "Community" (ai cũng gửi được qua form công khai) LUÔN hiển thị dạng văn bản thường — chống XSS.
+    var isTrustedHtml = post.Source == "Team" && !string.IsNullOrWhiteSpace(post.Content);
+}
+
+<nav class="breadcrumb" aria-label="Đường dẫn">
+    <a href="/">Trang chủ</a>
+    <i class="fa-solid fa-chevron-right"></i>
+    <a href="/Community">Cộng đồng</a>
+    <i class="fa-solid fa-chevron-right"></i>
+    <span id="postBreadcrumbTitle">@post.Title</span>
+</nav>
+
+<div class="post-layout">
+    <div class="post-main">
+        <article class="post-article" id="postArticleReal" data-aos="fade-up">
+            <span class="blog-tag blog-tag--@catSlug(post.BlogCategoryId)">@catLabel(post.BlogCategoryId)</span>
+            <h1 class="post-title">@post.Title</h1>
+            <div class="post-meta">
+                <span><i class="fa-regular fa-user"></i> @post.AuthorName</span>
+                <span><i class="fa-regular fa-calendar"></i> @fmtDate(post.PublishedAt)</span>
+                <span><i class="fa-regular fa-clock"></i> @(post.ReadMinutes) phút đọc</span>
+            </div>
+            <div class="post-cover"><img src="~/@img(post.Thumbnail)" alt="@post.Title" onerror="this.src='/assets/images/placeholder.svg'"></div>
+            <div class="post-body">
+                @if (isTrustedHtml)
+                {
+                    @Html.Raw(post.Content)
+                }
+                else if (!string.IsNullOrWhiteSpace(post.Content))
+                {
+                    <p>@post.Content</p>
+                }
+                else
+                {
+                    <p>@post.Excerpt</p>
+                }
+            </div>
+            <div class="post-share">
+                <span class="post-share__label">Chia sẻ bài viết:</span>
+                <a class="post-share__btn" href="https://www.facebook.com/sharer/sharer.php?u=@shareUrl" target="_blank" rel="noopener" aria-label="Chia sẻ Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+                <a class="post-share__btn" href="https://twitter.com/intent/tweet?url=@shareUrl" target="_blank" rel="noopener" aria-label="Chia sẻ X"><i class="fa-brands fa-x-twitter"></i></a>
+                <a class="post-share__btn" href="https://t.me/share/url?url=@shareUrl" target="_blank" rel="noopener" aria-label="Chia sẻ Telegram"><i class="fa-brands fa-telegram"></i></a>
+            </div>
+            <div class="post-author">
+                <span class="post-author__avatar"><i class="fa-solid fa-pen-nib"></i></span>
+                <div>
+                    <strong>@post.AuthorName</strong>
+                    <span>Đội ngũ nội dung ichiE — chia sẻ kiến thức &amp; trải nghiệm mô hình.</span>
+                </div>
+            </div>
+        </article>
+        <a href="/Community" class="post-back"><i class="fa-solid fa-arrow-left"></i> Về trang Cộng đồng</a>
+    </div>
+
+    <aside class="post-side">
+        <section class="post-widget post-widget--toc" id="postTocBox" hidden>
+            <h3 class="post-widget__title"><i class="fa-solid fa-list-ul"></i> Nội dung bài viết</h3>
+            <nav class="post-toc" id="postToc" aria-label="Mục lục"></nav>
+        </section>
+
+        <section class="post-widget">
+            <h3 class="post-widget__title"><i class="fa-regular fa-newspaper"></i> Bài viết mới nhất</h3>
+            <div class="post-mini-list" id="postLatest">
+                @foreach (var p in Model.Latest)
+                {
+                    <a class="post-mini" href="/Community/Post/@p.Slug">
+                        <img src="~/@img(p.Thumbnail)" alt="@p.Title" onerror="this.src='/assets/images/placeholder.svg'" loading="lazy">
+                        <div>
+                            <strong>@p.Title</strong>
+                            <span><i class="fa-regular fa-calendar"></i> @fmtDate(p.PublishedAt)</span>
+                        </div>
+                    </a>
+                }
+            </div>
+        </section>
+
+        <section class="post-widget">
+            <h3 class="post-widget__title"><i class="fa-solid fa-tags"></i> Chủ đề</h3>
+            <div class="post-topics" id="postTopics">
+                @foreach (var kv in Model.TopicCounts)
+                {
+                    <a class="post-topic@(kv.Key == post.BlogCategoryId ? " is-active" : "")" href="/Community#blog">
+                        <span>@catLabel(kv.Key)</span><em>@kv.Value</em>
+                    </a>
+                }
+            </div>
+        </section>
+
+        <section class="post-widget post-widget--cta">
+            <span class="post-cta__ic"><i class="fa-solid fa-hand-holding-dollar"></i></span>
+            <h3>Có đồ cũ muốn bán?</h3>
+            <p>Ký gửi tại ichiE — shop định giá và liên hệ lại trong 24 giờ.</p>
+            <a class="btn btn--primary btn--block" href="/Home/Contact#sell">Gửi thông tin ký gửi</a>
+        </section>
+    </aside>
+</div>
+
+@if (Model.Related.Count > 0)
+{
+    <section class="community-section" data-aos="fade-up">
+        <div class="section__head">
+            <h2 class="section__title"><i class="fa-regular fa-newspaper"></i> Bài viết liên quan</h2>
+            <a href="/Community" class="section__link">Xem tất cả</a>
+        </div>
+        <div class="blog-grid" id="relatedPosts">
+            @foreach (var p in Model.Related)
+            {
+                <article class="blog-card">
+                    <a class="blog-card__media" href="/Community/Post/@p.Slug"><img src="~/@img(p.Thumbnail)" alt="@p.Title" onerror="this.src='/assets/images/placeholder.svg'" loading="lazy"></a>
+                    <div class="blog-card__body">
+                        <span class="blog-tag blog-tag--@catSlug(p.BlogCategoryId)">@catLabel(p.BlogCategoryId)</span>
+                        <h3 class="blog-card__title"><a href="/Community/Post/@p.Slug">@p.Title</a></h3>
+                        <div class="blog-meta"><span><i class="fa-regular fa-calendar"></i> @fmtDate(p.PublishedAt)</span><span><i class="fa-regular fa-clock"></i> @(p.ReadMinutes) phút</span></div>
+                    </div>
+                </article>
+            }
+        </div>
+    </section>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            // Mục lục tự sinh từ các tiêu đề h3 trong bài (chỉ bài "Team" mới có HTML thật nên mới có h3) + scroll-spy
+            var article = document.getElementById('postArticleReal');
+            var tocBox = document.getElementById('postTocBox');
+            var toc = document.getElementById('postToc');
+            if (article && toc) {
+                var heads = Array.prototype.slice.call(article.querySelectorAll('.post-body h3'));
+                if (heads.length >= 2) {
+                    heads.forEach(function (h, i) { if (!h.id) h.id = 'muc-' + (i + 1); });
+                    toc.innerHTML = heads.map(function (h, i) {
+                        return '<a href="#' + h.id + '" class="post-toc__link' + (i === 0 ? ' is-active' : '') + '" data-toc="' + h.id + '">' + h.textContent + '</a>';
+                    }).join('');
+                    if (tocBox) tocBox.hidden = false;
+
+                    var links = Array.prototype.slice.call(toc.querySelectorAll('.post-toc__link'));
+                    var spy = function () {
+                        var current = heads[0].id;
+                        heads.forEach(function (h) { if (h.getBoundingClientRect().top <= 160) current = h.id; });
+                        links.forEach(function (a) { a.classList.toggle('is-active', a.dataset.toc === current); });
+                    };
+                    window.addEventListener('scroll', spy, { passive: true });
+                    spy();
+                }
+            }
+        })();
+    </script>
+}
