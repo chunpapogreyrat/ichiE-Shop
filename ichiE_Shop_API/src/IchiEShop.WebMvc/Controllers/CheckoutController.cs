@@ -8,6 +8,9 @@ namespace IchiEShop.WebMvc.Controllers;
 
 public class CheckoutController : Controller
 {
+    // Bám ĐÚNG công thức server thật (OrderService.CreateAsync) để hiển thị xem trước khớp số tiền sẽ bị tính khi đặt hàng
+    private const decimal FreeshipThreshold = 500_000m;
+
     private readonly CartService _cart;
     private readonly ApiClient _api;
 
@@ -30,6 +33,10 @@ public class CheckoutController : Controller
                 Name = p.Name,
                 Image = p.PrimaryImageUrl,
                 Price = p.SalePrice ?? p.Price,
+                OldPrice = p.OldPrice,
+                ProductStatus = p.ProductStatus,
+                Grade = p.Grade,
+                Scale = p.Scale,
                 Quantity = it.Quantity
             });
         }
@@ -40,11 +47,30 @@ public class CheckoutController : Controller
     {
         var cart = await BuildCartAsync();
         if (cart.Lines.Count == 0) return RedirectToAction("Index", "Cart");
+
+        var couponCode = _cart.GetCouponCode();
+        decimal discount = 0;
+        if (!string.IsNullOrEmpty(couponCode) && cart.Subtotal > 0)
+        {
+            var (ok, data, _) = await _api.PostAsync<CouponValidationResult>("api/coupons/validate",
+                new { code = couponCode, subtotal = cart.Subtotal });
+            if (ok && data is { Valid: true }) discount = data.DiscountAmount;
+            else couponCode = null; // mã không còn hợp lệ theo tạm tính hiện tại
+        }
+
+        var shippingFee = cart.Subtotal >= FreeshipThreshold ? 0 : 30_000m;
+        var total = Math.Max(cart.Subtotal + shippingFee - discount, 0);
+
         ViewBag.Cart = cart;
-        return View(new CheckoutVm { CouponCode = _cart.GetCouponCode() });
+        ViewBag.ShippingFee = shippingFee;
+        ViewBag.Discount = discount;
+        ViewBag.Total = total;
+
+        return View(new CheckoutVm { CouponCode = couponCode });
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Place(CheckoutVm vm)
     {
         var items = _cart.GetItems();
@@ -61,8 +87,11 @@ public class CheckoutController : Controller
             recipientPhone = vm.RecipientPhone,
             recipientEmail = vm.RecipientEmail,
             shippingAddress = vm.ShippingAddress,
+            province = vm.Province,
+            district = vm.District,
             note = vm.Note,
             paymentMethod = vm.PaymentMethod,
+            shippingMethod = vm.ShippingMethod,
             couponCode = vm.CouponCode,
             userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value,
             items = items.Select(i => new { productId = i.ProductId, quantity = i.Quantity })
@@ -78,9 +107,10 @@ public class CheckoutController : Controller
         return RedirectToAction("Success", new { code = data.OrderCode });
     }
 
-    public IActionResult Success(string code)
+    public async Task<IActionResult> Success(string code)
     {
-        ViewBag.Code = code;
-        return View();
+        var order = await _api.GetAsync<OrderDto>($"api/orders/{code}");
+        if (order is null) return RedirectToAction("Index", "Home");
+        return View(order);
     }
 }
