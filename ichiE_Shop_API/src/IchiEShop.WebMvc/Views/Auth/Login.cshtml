@@ -1,13 +1,269 @@
-@model IchiEShop.WebMvc.Models.LoginVm
-@{ ViewData["Title"] = "Đăng nhập"; }
-<h1>Đăng nhập</h1>
-<form method="post" style="max-width:380px;display:flex;flex-direction:column;gap:12px;">
-    <div asp-validation-summary="All" style="color:#c0392b;"></div>
-    <label>Tên đăng nhập</label>
-    <input asp-for="UserName" style="padding:10px;border:1px solid #ccc;border-radius:8px;" />
-    <label>Mật khẩu</label>
-    <input asp-for="Password" type="password" style="padding:10px;border:1px solid #ccc;border-radius:8px;" />
-    <button type="submit" style="padding:10px;background:#e2661f;color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer;">Đăng nhập</button>
-</form>
-<p style="margin-top:12px;">Chưa có tài khoản? <a href="/Auth/Register">Đăng ký</a></p>
-<p style="color:#888;font-size:.85rem;">Demo: admin / Admin@123 · khach / Khach@123</p>
+@{
+    Layout = null; // auth.html có shell riêng (auth-topbar), KHÔNG dùng brand-bar/nav-rail/footer của _Layout
+    ViewData["Title"] = "Tài khoản";
+    var returnUrl = ViewData["ReturnUrl"] as string ?? "";
+    var authError = TempData["AuthError"] as string;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"] - ichiE Shop</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
+    <link rel="stylesheet" href="~/assets/css/tokens.css">
+    <link rel="stylesheet" href="~/assets/css/base.css">
+    <link rel="stylesheet" href="~/assets/css/components.css">
+</head>
+<body class="auth-page" data-auth-view="login">
+    <div class="auth-bg" aria-hidden="true"></div>
+
+    <header class="auth-topbar">
+        <a href="/" class="auth-logo"><img src="~/assets/images/logo/ichie-logo.jpg" alt="ichiE Shop"></a>
+        <a href="/" class="auth-back"><i class="fa-solid fa-arrow-left"></i> Trở về trang chủ</a>
+    </header>
+
+    <!-- #region AUTH-PAGE -->
+    <main class="auth-shell auth-shell--slider">
+        <section class="auth-visual" aria-label="Không gian ichiE Collector">
+            <div class="auth-visual__image">
+                <img src="~/assets/images/banners/auth-community-background.png" alt="Không gian cộng đồng collector của ichiE Shop" loading="lazy">
+            </div>
+            <div class="auth-visual__content">
+                <span class="auth-visual__eyebrow">ichiE Collector</span>
+                <h1>Mở kho mô hình của bạn</h1>
+                <p>Đăng nhập để theo dõi đơn hàng, lưu wishlist, nhận thông tin pre-order và ưu đãi dành riêng cho collector.</p>
+                <div class="auth-visual__stats">
+                    <span><strong>2000+</strong>Sản phẩm</span>
+                    <span><strong>100%</strong>Chính hãng</span>
+                    <span><strong>24/7</strong>Hỗ trợ</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="auth-card" id="authCard" aria-label="Khu vực tài khoản">
+            <div class="auth-tabs" role="tablist" aria-label="Chọn tác vụ tài khoản">
+                <button type="button" class="is-active" data-auth-target="login">Đăng nhập</button>
+                <button type="button" data-auth-target="register">Đăng ký</button>
+                <button type="button" data-auth-target="forgot">Quên mật khẩu</button>
+            </div>
+
+            <div class="auth-views">
+                <form class="auth-view auth-view--login is-active" id="loginFormReal" data-view="login" method="post" action="/Auth/Login">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="returnUrl" id="loginReturnUrl" value="@returnUrl" />
+                    <span class="auth-view__badge"><i class="fa-solid fa-user-astronaut"></i> Collector Portal</span>
+                    <h2>Đăng nhập</h2>
+                    <p>Chào mừng bạn quay lại ichiE Shop.</p>
+
+                    <div class="auth-socials">
+                        <button type="button" aria-label="Đăng nhập bằng Google"><i class="fa-brands fa-google"></i></button>
+                        <button type="button" aria-label="Đăng nhập bằng Facebook"><i class="fa-brands fa-facebook-f"></i></button>
+                    </div>
+                    <span class="auth-hint">hoặc dùng tài khoản của bạn</span>
+
+                    <label class="auth-field">
+                        <span>Email hoặc tài khoản</span>
+                        <div>
+                            <i class="fa-regular fa-envelope"></i>
+                            <input type="text" name="UserName" placeholder="collector@ichie.vn" autocomplete="username" required>
+                        </div>
+                    </label>
+                    <label class="auth-field">
+                        <span>Mật khẩu</span>
+                        <div>
+                            <i class="fa-solid fa-lock"></i>
+                            <input type="password" name="Password" placeholder="Nhập mật khẩu" autocomplete="current-password" required>
+                            <button class="auth-eye toggle-auth-password" type="button" aria-label="Hiện mật khẩu"><i class="fa-regular fa-eye"></i></button>
+                        </div>
+                    </label>
+
+                    <div class="auth-row">
+                        <label class="auth-check"><input type="checkbox"> Ghi nhớ tôi</label>
+                        <button type="button" class="auth-link" data-auth-target="forgot">Quên mật khẩu?</button>
+                    </div>
+                    <button class="btn btn--primary auth-submit" type="submit">Đăng nhập</button>
+                    <p class="auth-switch">Chưa có tài khoản? <button type="button" data-auth-target="register">Đăng ký ngay</button></p>
+                </form>
+
+                <form class="auth-view auth-view--register" id="registerFormReal" data-view="register" method="post" action="/Auth/Register">
+                    @Html.AntiForgeryToken()
+                    <span class="auth-view__badge"><i class="fa-solid fa-gift"></i> Member Benefit</span>
+                    <h2>Tạo tài khoản</h2>
+                    <p>Tham gia cộng đồng collector và nhận ưu đãi riêng.</p>
+
+                    <label class="auth-field">
+                        <span>Họ và tên</span>
+                        <div>
+                            <i class="fa-regular fa-user"></i>
+                            <input type="text" name="FullName" placeholder="Nguyễn Minh Đức" autocomplete="name" required>
+                        </div>
+                    </label>
+                    <label class="auth-field">
+                        <span>Email</span>
+                        <div>
+                            <i class="fa-regular fa-envelope"></i>
+                            <input type="email" name="Email" placeholder="collector@ichie.vn" autocomplete="email" required>
+                        </div>
+                    </label>
+                    <label class="auth-field">
+                        <span>Mật khẩu</span>
+                        <div>
+                            <i class="fa-solid fa-lock"></i>
+                            <input type="password" name="Password" id="registerPasswordReal" placeholder="Tối thiểu 6 ký tự" autocomplete="new-password" required minlength="6">
+                            <button class="auth-eye toggle-auth-password" type="button" aria-label="Hiện mật khẩu"><i class="fa-regular fa-eye"></i></button>
+                        </div>
+                    </label>
+                    <label class="auth-field">
+                        <span>Xác nhận mật khẩu</span>
+                        <div>
+                            <i class="fa-solid fa-shield-halved"></i>
+                            <input type="password" name="ConfirmPassword" id="registerPasswordConfirmReal" placeholder="Nhập lại mật khẩu" autocomplete="new-password" required>
+                            <button class="auth-eye toggle-auth-password" type="button" aria-label="Hiện mật khẩu"><i class="fa-regular fa-eye"></i></button>
+                        </div>
+                    </label>
+                    <label class="auth-check auth-check--full"><input type="checkbox" required> Tôi đồng ý với điều khoản dịch vụ của ichiE Shop</label>
+                    <button class="btn btn--primary auth-submit" type="submit">Tạo tài khoản</button>
+                </form>
+
+                <form class="auth-view auth-view--forgot" id="forgotForm" data-view="forgot">
+                    <span class="auth-view__badge"><i class="fa-solid fa-key"></i> Khôi phục tài khoản</span>
+                    <h2>Quên mật khẩu</h2>
+                    <p>Nhập email đã đăng ký, ichiE sẽ gửi liên kết đặt lại mật khẩu cho bạn.</p>
+
+                    <label class="auth-field">
+                        <span>Email của bạn</span>
+                        <div>
+                            <i class="fa-regular fa-envelope"></i>
+                            <input type="email" id="forgotEmail" placeholder="collector@ichie.vn" autocomplete="email" required>
+                        </div>
+                    </label>
+                    <button class="btn btn--primary auth-submit" type="submit">Gửi link đặt lại</button>
+                    <p class="auth-switch"><button type="button" data-auth-target="login"><i class="fa-solid fa-arrow-left"></i> Quay lại đăng nhập</button></p>
+                </form>
+            </div>
+
+            <div class="auth-overlay-box" aria-label="Chuyển chế độ tài khoản">
+                <div class="auth-overlay">
+                    <div class="auth-overlay-panel auth-overlay-panel--left">
+                        <span class="auth-overlay__badge">ichiE Member</span>
+                        <h2>Chào mừng trở lại!</h2>
+                        <p>Đăng nhập để kiểm tra đơn hàng, wishlist và ưu đãi riêng cho collector.</p>
+                        <button class="auth-overlay__btn" type="button" data-auth-target="login">Đăng nhập</button>
+                    </div>
+                    <div class="auth-overlay-panel auth-overlay-panel--right">
+                        <span class="auth-overlay__badge">Collector mới</span>
+                        <h2>Bắt đầu bộ sưu tập</h2>
+                        <p>Tạo tài khoản để theo dõi pre-order, tích điểm và lưu sản phẩm yêu thích.</p>
+                        <button class="auth-overlay__btn" type="button" data-auth-target="register">Đăng ký ngay</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+    <!-- #endregion -->
+
+    <script src="~/assets/js/main.js" asp-append-version="true"></script>
+    <script src="~/assets/js/enhance.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            var initialError = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(authError));
+
+            function tokenOf(form) {
+                var el = form.querySelector('input[name="__RequestVerificationToken"]');
+                return el ? el.value : '';
+            }
+
+            // Hiện thông báo lỗi/thành công ngay trong form (bám đúng .auth-message của main.js: setAuthMessage)
+            function showMessage(form, type, text) {
+                if (!form) return;
+                var msg = form.querySelector('.auth-message');
+                if (!msg) {
+                    msg = document.createElement('div');
+                    var submitBtn = form.querySelector('.auth-submit');
+                    form.insertBefore(msg, submitBtn);
+                }
+                msg.className = 'auth-message auth-message--' + type;
+                msg.textContent = text;
+            }
+
+            function postAjax(form) {
+                var body = new URLSearchParams(new FormData(form));
+                return fetch(form.action, {
+                    method: 'POST',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    body: body,
+                    credentials: 'same-origin'
+                }).then(function (r) { return r.json(); });
+            }
+
+            // Đăng nhập thật — thay handler demo của main.js (đã đổi id loginForm -> loginFormReal để né)
+            var loginForm = document.getElementById('loginFormReal');
+            if (loginForm) {
+                loginForm.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    var btn = loginForm.querySelector('.auth-submit');
+                    btn.disabled = true;
+                    postAjax(loginForm).then(function (data) {
+                        if (data.success) {
+                            showMessage(loginForm, 'ok', 'Đăng nhập thành công. Đang đưa bạn vào ichiE Shop...');
+                            window.setTimeout(function () { window.location.href = data.redirectUrl || '/'; }, 500);
+                        } else {
+                            btn.disabled = false;
+                            showMessage(loginForm, 'err', data.message || 'Đăng nhập thất bại.');
+                        }
+                    }).catch(function () {
+                        btn.disabled = false;
+                        showMessage(loginForm, 'err', 'Không kết nối được máy chủ.');
+                    });
+                });
+            }
+
+            // Đăng ký thật — kiểm tra khớp mật khẩu client-side trước (giữ hiệu ứng rung của thiết kế gốc)
+            var registerForm = document.getElementById('registerFormReal');
+            var authCardEl = document.getElementById('authCard');
+            if (registerForm) {
+                registerForm.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    var pass = document.getElementById('registerPasswordReal').value;
+                    var confirm = document.getElementById('registerPasswordConfirmReal').value;
+                    if (pass !== confirm) {
+                        showMessage(registerForm, 'err', 'Mật khẩu xác nhận chưa khớp. Bạn kiểm tra lại giúp ichiE nhé.');
+                        if (authCardEl) {
+                            authCardEl.classList.remove('is-shaking');
+                            void authCardEl.offsetWidth;
+                            authCardEl.classList.add('is-shaking');
+                        }
+                        return;
+                    }
+                    var btn = registerForm.querySelector('.auth-submit');
+                    btn.disabled = true;
+                    postAjax(registerForm).then(function (data) {
+                        if (data.success) {
+                            showMessage(registerForm, 'ok', 'Tạo tài khoản thành công! Đang đưa bạn vào ichiE Shop...');
+                            window.setTimeout(function () { window.location.href = data.redirectUrl || '/'; }, 600);
+                        } else {
+                            btn.disabled = false;
+                            showMessage(registerForm, 'err', data.message || 'Đăng ký thất bại.');
+                        }
+                    }).catch(function () {
+                        btn.disabled = false;
+                        showMessage(registerForm, 'err', 'Không kết nối được máy chủ.');
+                    });
+                });
+            }
+
+            // Hiện lỗi từ lần submit trước (trường hợp JS không kịp chạy AJAX, fallback redirect kèm TempData)
+            if (initialError) {
+                var view = (location.hash || '#login').replace('#', '');
+                var targetForm = view === 'register' ? registerForm : loginForm;
+                window.setTimeout(function () { showMessage(targetForm, 'err', initialError); }, 50);
+            }
+        })();
+    </script>
+</body>
+</html>
