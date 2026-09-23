@@ -7,183 +7,102 @@
     string? currentSearch = ViewBag.Search as string;
     int? currentCategoryId = ViewBag.CategoryId as int?;
     string? currentSort = ViewBag.Sort as string;
+
+    string badgeTone(string status) => status switch
+    {
+        "Available" => "green", "Sale" => "red", "New" => "blue", "PreOrder" => "amber", _ => "gray"
+    };
+    string img(string? u) => string.IsNullOrEmpty(u) ? "/assets/images/placeholder.svg" : "/" + u;
 }
-
-<style>
-    .admin-card { background: #ffffff; border: 1px solid #d0d7de; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); overflow: hidden; }
-    .alert-banner { padding: 12px 16px; border-radius: 6px; margin-bottom: 20px; font-size: 0.9rem; display: flex; align-items: center; gap: 10px; }
-    .alert-banner--success { background: #dafbe1; color: #1a7f37; border: 1px solid #aceebb; }
-    .alert-banner--error { background: #ffebe9; color: #cf222e; border: 1px solid #ffc1c0; }
-
-    .toolbar-container { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
-    .toolbar-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-    .form-control-sm { height: 36px; padding: 6px 12px; font-size: 0.88rem; border: 1px solid #d0d7de; border-radius: 6px; outline: none; background: #ffffff; color: #24292f; }
-    .form-control-sm:focus { border-color: #1f6feb; box-shadow: 0 0 0 3px rgba(31, 111, 235, 0.15); }
-
-    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; font-size: 0.88rem; font-weight: 600; border-radius: 6px; border: 1px solid transparent; text-decoration: none; cursor: pointer; transition: all 0.15s ease; }
-    .btn-primary { background: #1f6feb; color: #ffffff; border-color: #1f6feb; }
-    .btn-primary:hover { background: #1a5ec8; }
-    .btn-secondary { background: #f6f8fa; color: #24292f; border-color: #d0d7de; }
-    .btn-secondary:hover { background: #f3f4f6; }
-    .btn-danger-outline { background: transparent; color: #cf222e; border-color: #d0d7de; padding: 5px 10px; font-size: 0.82rem; }
-    .btn-danger-outline:hover { background: #ffebe9; border-color: #cf222e; }
-    .btn-edit-outline { background: transparent; color: #0969da; border: 1px solid #d0d7de; padding: 5px 10px; font-size: 0.82rem; border-radius: 6px; text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
-    .btn-edit-outline:hover { background: #ddf4ff; border-color: #0969da; }
-
-    .table-responsive { width: 100%; overflow-x: auto; }
-    .admin-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; text-align: left; }
-    .admin-table th { background: #f6f8fa; color: #57606a; font-weight: 600; padding: 12px 16px; border-bottom: 1px solid #d0d7de; white-space: nowrap; }
-    .admin-table td { padding: 12px 16px; border-bottom: 1px solid #d0d7de; vertical-align: middle; color: #24292f; }
-    .admin-table tr:hover td { background: #fcfdfe; }
-
-    .prod-thumb { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; border: 1px solid #d0d7de; background: #f6f8fa; display: block; }
-    .prod-sku { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; font-size: 0.82rem; background: #f6f8fa; padding: 2px 6px; border-radius: 4px; border: 1px solid #e1e4e8; }
-
-    .badge { display: inline-block; padding: 3px 8px; font-size: 0.75rem; font-weight: 600; border-radius: 12px; }
-    .badge-available { background: #dafbe1; color: #1a7f37; }
-    .badge-sale { background: #ffebe9; color: #cf222e; }
-    .badge-new { background: #ddf4ff; color: #0969da; }
-    .badge-preorder { background: #fbefff; color: #8250df; }
-    .badge-other { background: #eaeef2; color: #57606a; }
-
-    .pagination-bar { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; font-size: 0.85rem; color: #57606a; border-top: 1px solid #d0d7de; background: #ffffff; }
-    .pagination-links { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
-    .pagination-link { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; padding: 0 8px; border-radius: 6px; border: 1px solid #d0d7de; color: #24292f; text-decoration: none; font-weight: 500; }
-    .pagination-link:hover { background: #f6f8fa; }
-    .pagination-link.active { background: #1f6feb; color: #ffffff; border-color: #1f6feb; font-weight: 600; }
-    .pagination-link.disabled { opacity: 0.4; pointer-events: none; cursor: not-allowed; }
-</style>
 
 @if (TempData["Success"] != null)
 {
-    <div class="alert-banner alert-banner--success">
-        <i class="fa-solid fa-circle-check"></i>
-        <span>@TempData["Success"]</span>
-    </div>
+    <div class="admin-alert admin-alert--success"><i class="fa-solid fa-circle-check"></i> @TempData["Success"]</div>
 }
-
 @if (TempData["Error"] != null)
 {
-    <div class="alert-banner alert-banner--error">
-        <i class="fa-solid fa-circle-exclamation"></i>
-        <span>@TempData["Error"]</span>
-    </div>
+    <div class="admin-alert admin-alert--error"><i class="fa-solid fa-circle-exclamation"></i> @TempData["Error"]</div>
 }
 
-<div class="toolbar-container">
-    <form method="get" asp-action="Index" class="toolbar-form">
-        <input type="text" name="search" value="@currentSearch" placeholder="Tìm tên, SKU..." class="form-control-sm" style="width: 220px;" />
-
-        <select name="categoryId" class="form-control-sm">
-            <option value="">-- Tất cả danh mục --</option>
-            @foreach (var c in categories)
-            {
-                <option value="@c.Id" selected="@(currentCategoryId == c.Id ? "selected" : null)">@c.Title</option>
-            }
-        </select>
-
-        <select name="sort" class="form-control-sm">
-            <option value="" selected="@(string.IsNullOrEmpty(currentSort) ? "selected" : null)">Mặc định</option>
-            <option value="newest" selected="@(currentSort == "newest" ? "selected" : null)">Mới nhất</option>
-            <option value="price_asc" selected="@(currentSort == "price_asc" ? "selected" : null)">Giá tăng dần</option>
-            <option value="price_desc" selected="@(currentSort == "price_desc" ? "selected" : null)">Giá giảm dần</option>
-        </select>
-
-        <button type="submit" class="btn btn-secondary">
-            <i class="fa-solid fa-magnifying-glass"></i> Lọc
+<div class="admin-page-head" data-aos="fade-down">
+    <div>
+        <h1>Quản lý sản phẩm</h1>
+        <p>@Model.TotalItems sản phẩm đang hiển thị</p>
+    </div>
+    <div class="admin-actions">
+        <button class="admin-btn admin-btn--primary" type="button" data-modal-url="/Admin/Products/Create" data-modal-title="Thêm sản phẩm mới">
+            <i class="fa-solid fa-plus"></i> Thêm sản phẩm
         </button>
-
-        @if (!string.IsNullOrWhiteSpace(currentSearch) || currentCategoryId.HasValue || !string.IsNullOrWhiteSpace(currentSort))
-        {
-            <a asp-action="Index" class="btn btn-secondary" title="Xóa bộ lọc">
-                <i class="fa-solid fa-xmark"></i> Xóa lọc
-            </a>
-        }
-    </form>
-
-    <a asp-action="Create" class="btn btn-primary">
-        <i class="fa-solid fa-plus"></i> Thêm sản phẩm
-    </a>
+    </div>
 </div>
 
-<div class="admin-card">
-    <div class="table-responsive">
+<form method="get" asp-action="Index" class="admin-toolbar" data-aos="fade-up">
+    <input type="text" name="search" value="@currentSearch" placeholder="Tìm tên, SKU..." class="admin-input">
+    <select name="categoryId" class="admin-select" onchange="this.form.submit()">
+        <option value="">-- Tất cả danh mục --</option>
+        @foreach (var c in categories)
+        {
+            <option value="@c.Id" selected="@(currentCategoryId == c.Id ? "selected" : null)">@c.Title</option>
+        }
+    </select>
+    <select name="sort" class="admin-select" onchange="this.form.submit()">
+        <option value="" selected="@(string.IsNullOrEmpty(currentSort) ? "selected" : null)">Mặc định</option>
+        <option value="newest" selected="@(currentSort == "newest" ? "selected" : null)">Mới nhất</option>
+        <option value="price_asc" selected="@(currentSort == "price_asc" ? "selected" : null)">Giá tăng dần</option>
+        <option value="price_desc" selected="@(currentSort == "price_desc" ? "selected" : null)">Giá giảm dần</option>
+    </select>
+    <div class="admin-toolbar__spacer"></div>
+    <button type="submit" class="admin-btn admin-btn--ghost"><i class="fa-solid fa-filter"></i> Lọc</button>
+    @if (!string.IsNullOrWhiteSpace(currentSearch) || currentCategoryId.HasValue || !string.IsNullOrWhiteSpace(currentSort))
+    {
+        <a asp-action="Index" class="admin-btn admin-btn--ghost" title="Xóa bộ lọc"><i class="fa-solid fa-xmark"></i> Xóa lọc</a>
+    }
+</form>
+
+<section class="admin-panel" data-aos="fade-up" data-aos-delay="80">
+    <div class="admin-table-wrap">
         <table class="admin-table">
             <thead>
-                <tr>
-                    <th style="width: 60px;">Ảnh</th>
-                    <th>Tên sản phẩm</th>
-                    <th style="width: 130px;">SKU</th>
-                    <th style="width: 120px;">Giá bán</th>
-                    <th style="width: 80px; text-align: center;">Kho</th>
-                    <th style="width: 110px; text-align: center;">Trạng thái</th>
-                    <th style="width: 140px; text-align: right;">Thao tác</th>
-                </tr>
+                <tr><th>Sản phẩm</th><th>SKU</th><th>Giá</th><th>Tồn kho</th><th>Trạng thái</th><th></th></tr>
             </thead>
             <tbody>
                 @if (Model.Items.Count == 0)
                 {
-                    <tr>
-                        <td colspan="7" style="text-align:center; padding: 40px; color:#656d76;">
-                            <i class="fa-solid fa-box-open" style="font-size: 2rem; margin-bottom: 8px; display: block; opacity: 0.5;"></i>
-                            Không có sản phẩm nào phù hợp.
-                        </td>
-                    </tr>
+                    <tr><td colspan="6"><div class="admin-empty"><i class="fa-solid fa-box-open"></i><br>Không có sản phẩm nào phù hợp.</div></td></tr>
                 }
                 else
                 {
                     @foreach (var item in Model.Items)
                     {
-                        var statusClass = item.ProductStatus switch
-                        {
-                            "Available" => "badge-available",
-                            "Sale" => "badge-sale",
-                            "New" => "badge-new",
-                            "PreOrder" => "badge-preorder",
-                            _ => "badge-other"
-                        };
-
                         <tr>
                             <td>
-                                <img src="/@(string.IsNullOrEmpty(item.PrimaryImageUrl) ? "assets/images/placeholder.svg" : item.PrimaryImageUrl)"
-                                     alt="@item.Name"
-                                     class="prod-thumb"
-                                     onerror="this.src='/assets/images/placeholder.svg';" />
+                                <div class="admin-table__product">
+                                    <img class="admin-table__thumb" src="@img(item.PrimaryImageUrl)" alt="@item.Name" onerror="this.src='/assets/images/placeholder.svg';">
+                                    <div>
+                                        <div class="admin-table__name">@item.Name</div>
+                                        <div class="admin-table__muted">@item.Slug</div>
+                                    </div>
+                                </div>
                             </td>
-                            <td>
-                                <div style="font-weight: 600; line-height: 1.3;">@item.Name</div>
-                                <div style="font-size: 0.78rem; color: #57606a;">@item.Slug</div>
-                            </td>
-                            <td>
-                                <span class="prod-sku">@item.SKU</span>
-                            </td>
-                            <td>
+                            <td>@item.SKU</td>
+                            <td class="admin-accent">
                                 @if (item.SalePrice.HasValue && item.SalePrice < item.Price)
                                 {
-                                    <div style="font-weight: 600; color: #cf222e;">@item.SalePrice.Value.ToString("N0") ₫</div>
-                                    <div style="font-size: 0.75rem; text-decoration: line-through; color: #8b949e;">@item.Price.ToString("N0") ₫</div>
+                                    @item.SalePrice.Value.ToString("N0")<text> đ</text>
                                 }
                                 else
                                 {
-                                    <div style="font-weight: 600; color: #1f2328;">@item.Price.ToString("N0") ₫</div>
+                                    @item.Price.ToString("N0")<text> đ</text>
                                 }
                             </td>
-                            <td style="text-align: center; font-weight: 600;">
-                                @item.StockQuantity
-                            </td>
-                            <td style="text-align: center;">
-                                <span class="badge @statusClass">@item.ProductStatus</span>
-                            </td>
-                            <td style="text-align: right;">
-                                <div style="display: inline-flex; align-items: center; gap: 8px;">
-                                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn-edit-outline" title="Chỉnh sửa">
-                                        <i class="fa-solid fa-pen-to-square"></i> Sửa
-                                    </a>
-                                    <form asp-action="Delete" asp-route-id="@item.Id" method="post" style="margin: 0; display: inline;" onsubmit="return confirm('Xóa sản phẩm này? Thao tác này không thể hoàn tác.')">
+                            <td>@item.StockQuantity</td>
+                            <td><span class="admin-badge admin-badge--@badgeTone(item.ProductStatus)">@item.ProductStatus</span></td>
+                            <td>
+                                <div class="admin-table__actions">
+                                    <button class="admin-icon-btn" type="button" data-modal-url="/Admin/Products/Edit/@item.Id" data-modal-title="Sửa sản phẩm" title="Sửa"><i class="fa-solid fa-pen"></i></button>
+                                    <form asp-action="Delete" asp-route-id="@item.Id" method="post" onsubmit="return confirm('Xóa sản phẩm này? Thao tác này không thể hoàn tác.')">
                                         @Html.AntiForgeryToken()
-                                        <button type="submit" class="btn btn-danger-outline" title="Xóa sản phẩm">
-                                            <i class="fa-solid fa-trash-can"></i> Xóa
-                                        </button>
+                                        <button type="submit" class="admin-icon-btn admin-icon-btn--danger" title="Xóa"><i class="fa-solid fa-trash-can"></i></button>
                                     </form>
                                 </div>
                             </td>
@@ -196,58 +115,84 @@
 
     @if (Model.TotalPages > 1)
     {
-        <div class="pagination-bar">
-            <div>
-                Hiển thị trang <strong>@Model.Page</strong> / <strong>@Model.TotalPages</strong> (Tổng số: <strong>@Model.TotalItems</strong> sản phẩm)
-            </div>
-            <nav>
-                <ul class="pagination-links">
-                    <li>
-                        <a asp-action="Index"
-                           asp-route-page="@(Model.Page - 1)"
-                           asp-route-search="@currentSearch"
-                           asp-route-categoryId="@currentCategoryId"
-                           asp-route-sort="@currentSort"
-                           class="pagination-link @(Model.Page <= 1 ? "disabled" : "")"
-                           title="Trang trước">
-                            <i class="fa-solid fa-chevron-left"></i>
-                        </a>
-                    </li>
-
-                    @for (int p = 1; p <= Model.TotalPages; p++)
+        <div class="admin-pagination">
+            <span class="admin-muted">Trang <strong>@Model.Page</strong> / <strong>@Model.TotalPages</strong> (@Model.TotalItems sản phẩm)</span>
+            <ul class="admin-pagination__links">
+                <li><a asp-action="Index" asp-route-page="@(Model.Page - 1)" asp-route-search="@currentSearch" asp-route-categoryId="@currentCategoryId" asp-route-sort="@currentSort" class="admin-pagination__link @(Model.Page <= 1 ? "is-disabled" : "")"><i class="fa-solid fa-chevron-left"></i></a></li>
+                @for (int p = 1; p <= Model.TotalPages; p++)
+                {
+                    if (p == 1 || p == Model.TotalPages || (p >= Model.Page - 2 && p <= Model.Page + 2))
                     {
-                        if (p == 1 || p == Model.TotalPages || (p >= Model.Page - 2 && p <= Model.Page + 2))
-                        {
-                            <li>
-                                <a asp-action="Index"
-                                   asp-route-page="@p"
-                                   asp-route-search="@currentSearch"
-                                   asp-route-categoryId="@currentCategoryId"
-                                   asp-route-sort="@currentSort"
-                                   class="pagination-link @(p == Model.Page ? "active" : "")">
-                                    @p
-                                </a>
-                            </li>
-                        }
-                        else if (p == Model.Page - 3 || p == Model.Page + 3)
-                        {
-                            <li style="display:flex; align-items:center; padding: 0 4px; color:#8b949e;">...</li>
-                        }
+                        <li><a asp-action="Index" asp-route-page="@p" asp-route-search="@currentSearch" asp-route-categoryId="@currentCategoryId" asp-route-sort="@currentSort" class="admin-pagination__link @(p == Model.Page ? "is-active" : "")">@p</a></li>
                     }
-
-                    <li>
-                        <a asp-action="Index"
-                           asp-route-page="@(Model.Page + 1)"
-                           asp-route-search="@currentSearch"
-                           asp-route-categoryId="@currentCategoryId"
-                           asp-route-sort="@currentSort"
-                           class="pagination-link @(Model.Page >= Model.TotalPages ? "disabled" : "")"
-                           title="Trang sau">
-                            <i class="fa-solid fa-chevron-right"></i>
-                        </a>
-                    </li>
-                </ul>
-            </nav>
+                    else if (p == Model.Page - 3 || p == Model.Page + 3)
+                    {
+                        <li class="admin-pagination__ellipsis">...</li>
+                    }
+                }
+                <li><a asp-action="Index" asp-route-page="@(Model.Page + 1)" asp-route-search="@currentSearch" asp-route-categoryId="@currentCategoryId" asp-route-sort="@currentSort" class="admin-pagination__link @(Model.Page >= Model.TotalPages ? "is-disabled" : "")"><i class="fa-solid fa-chevron-right"></i></a></li>
+            </ul>
         </div>
     }
-</div>
+</section>
+
+@section Scripts {
+    <script>
+        (function () {
+            var modal = document.getElementById('adminModal');
+            var modalTitle = document.getElementById('adminModalTitle');
+            var modalBody = document.getElementById('adminModalBody');
+            var modalFoot = modal ? modal.querySelector('.admin-modal__foot') : null;
+
+            function openFormModal(url, title) {
+                fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                    .then(function (r) { return r.text(); })
+                    .then(function (html) {
+                        modalTitle.textContent = title || 'Sản phẩm';
+                        modalBody.innerHTML = html;
+                        if (modalFoot) modalFoot.style.display = 'none';
+                        modal.classList.add('is-open');
+                    });
+            }
+
+            document.addEventListener('click', function (e) {
+                var btn = e.target.closest('[data-modal-url]');
+                if (!btn) return;
+                openFormModal(btn.dataset.modalUrl, btn.dataset.modalTitle);
+            });
+
+            if (modalBody) {
+                modalBody.addEventListener('submit', function (e) {
+                    var form = e.target.closest('#productForm');
+                    if (!form) return;
+                    e.preventDefault();
+                    var submitBtn = form.querySelector('button[type="submit"]');
+                    if (submitBtn) submitBtn.disabled = true;
+
+                    fetch(form.action, {
+                        method: 'POST',
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        body: new FormData(form),
+                        credentials: 'same-origin'
+                    }).then(function (r) {
+                        var ct = r.headers.get('content-type') || '';
+                        if (ct.indexOf('application/json') !== -1) return r.json().then(function (data) { return { json: data }; });
+                        return r.text().then(function (html) { return { html: html }; });
+                    }).then(function (result) {
+                        if (result.json && result.json.success) {
+                            window.location.reload();
+                            return;
+                        }
+                        if (result.html) {
+                            modalBody.innerHTML = result.html;
+                        }
+                        if (submitBtn) submitBtn.disabled = false;
+                    }).catch(function () {
+                        if (submitBtn) submitBtn.disabled = false;
+                        alert('Không kết nối được máy chủ.');
+                    });
+                });
+            }
+        })();
+    </script>
+}
