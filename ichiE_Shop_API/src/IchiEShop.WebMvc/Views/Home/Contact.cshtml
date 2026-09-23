@@ -1,24 +1,362 @@
 @model IchiEShop.WebMvc.Models.ContactVm
-@{ ViewData["Title"] = "Liên hệ"; }
-<h1 style="font-weight:800;">Liên hệ</h1>
-@if (TempData["ContactCode"] != null)
-{
-    <div style="background:#e8f5e9;color:#2e7d32;padding:12px 16px;border-radius:8px;margin:12px 0;">✓ Đã gửi liên hệ! Mã: <b>@TempData["ContactCode"]</b>. Chúng tôi sẽ phản hồi sớm.</div>
+@{
+    ViewData["Title"] = "Liên hệ";
+    ViewData["MainClass"] = "contact-page";
+    var blogCategories = ViewBag.BlogCategories as List<IchiEShop.Application.DTOs.BlogCategoryDto> ?? new();
+    var productCategories = ViewBag.ProductCategories as List<IchiEShop.Application.DTOs.CategoryDto> ?? new();
 }
-<div style="display:grid;grid-template-columns:1.3fr 1fr;gap:32px;margin-top:16px;align-items:start;">
-    <form method="post" style="display:flex;flex-direction:column;gap:12px;">
-        <div asp-validation-summary="All" style="color:#c0392b;"></div>
-        <label>Họ tên *</label><input asp-for="FullName" style="padding:10px;border:1px solid #ccc;border-radius:8px;" />
-        <label>Email</label><input asp-for="Email" style="padding:10px;border:1px solid #ccc;border-radius:8px;" />
-        <label>Điện thoại</label><input asp-for="Phone" style="padding:10px;border:1px solid #ccc;border-radius:8px;" />
-        <label>Tiêu đề</label><input asp-for="Subject" style="padding:10px;border:1px solid #ccc;border-radius:8px;" />
-        <label>Nội dung *</label><textarea asp-for="Message" rows="4" style="padding:10px;border:1px solid #ccc;border-radius:8px;"></textarea>
-        <button type="submit" style="padding:12px;background:#e2661f;color:#fff;border:none;border-radius:10px;font-weight:700;cursor:pointer;">Gửi liên hệ</button>
-    </form>
-    <div style="border:1px solid #eee;border-radius:12px;padding:20px;background:#fff;line-height:2;">
-        <h3 style="margin-top:0;font-weight:700;">Thông tin</h3>
-        <div><i class="fa-solid fa-location-dot" style="color:#e2661f;"></i> TP. Hồ Chí Minh</div>
-        <div><i class="fa-solid fa-envelope" style="color:#e2661f;"></i> support@ichie.vn</div>
-        <div><i class="fa-solid fa-phone" style="color:#e2661f;"></i> 0900 123 456</div>
+
+<!-- #region CONTACT-HERO -->
+<section class="contact-hero">
+    <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="/">Trang chủ</a>
+        <i class="fa-solid fa-chevron-right"></i>
+        <span>Liên hệ</span>
+    </nav>
+    <div>
+        <span class="contact-hero__eyebrow">ichiE Support</span>
+        <h1>Liên hệ ichiE Shop</h1>
+        <p>Đội ngũ ichiE luôn sẵn sàng hỗ trợ tư vấn Gunpla, figure, Tokusatsu, pre-order và trạng thái đơn hàng của bạn.</p>
     </div>
-</div>
+</section>
+<!-- #endregion -->
+
+<!-- #region CONTACT-CONTENT -->
+<section class="contact-layout">
+    <div class="contact-main">
+        <section class="contact-card contact-form-card">
+            <div class="contact-section-head">
+                <span><i class="fa-regular fa-paper-plane"></i></span>
+                <div>
+                    <h2>Gửi yêu cầu tới ichiE</h2>
+                    <p>Chọn đúng mục bạn cần: hỗ trợ chung, gửi bài viết cho Cộng đồng, hay bán lại đồ cũ cho shop.</p>
+                </div>
+            </div>
+
+            <div class="tabs contact-tabs" role="tablist" aria-label="Loại yêu cầu">
+                <button class="tab is-active contact-tab-btn" type="button" data-target="general" role="tab" aria-selected="true"><i class="fa-regular fa-comment-dots"></i> Liên hệ chung</button>
+                <button class="tab contact-tab-btn" type="button" data-target="article" role="tab" aria-selected="false"><i class="fa-regular fa-newspaper"></i> Gửi bài viết</button>
+                <button class="tab contact-tab-btn" type="button" data-target="sell" role="tab" aria-selected="false"><i class="fa-solid fa-tags"></i> Bán đồ cũ</button>
+            </div>
+
+            <!-- Panel: Liên hệ chung -->
+            <div class="contact-tab-panel is-active" data-panel="general">
+                <form class="contact-form" id="contactGeneralForm">
+                    @Html.AntiForgeryToken()
+                    <label>
+                        <span>Họ và tên</span>
+                        <input type="text" name="name" placeholder="Nguyễn Minh Đức" autocomplete="name">
+                    </label>
+                    <label>
+                        <span>Số điện thoại</span>
+                        <input type="tel" name="phone" placeholder="0900 123 456" autocomplete="tel">
+                    </label>
+                    <label>
+                        <span>Email</span>
+                        <input type="email" name="email" placeholder="collector@ichie.vn" autocomplete="email">
+                    </label>
+                    <label>
+                        <span>Chủ đề</span>
+                        <select name="topic">
+                            <option>Tư vấn sản phẩm</option>
+                            <option>Pre-order / đặt cọc</option>
+                            <option>Kiểm tra đơn hàng</option>
+                            <option>Bảo hành / đổi trả</option>
+                            <option>Hợp tác với ichiE</option>
+                        </select>
+                    </label>
+                    <label class="contact-form__wide">
+                        <span>Nội dung</span>
+                        <textarea name="message" placeholder="Bạn cần ichiE hỗ trợ điều gì?"></textarea>
+                    </label>
+                    <button class="btn btn--primary contact-form__submit" type="submit"><i class="fa-regular fa-paper-plane"></i> Gửi liên hệ</button>
+                </form>
+            </div>
+
+            <!-- Panel: Gửi bài viết cho Blog cộng đồng -->
+            <div class="contact-tab-panel" data-panel="article">
+                <p class="contact-tab-intro">Chia sẻ bài review, hướng dẫn build hay trải nghiệm mua sắm — ichiE sẽ kiểm duyệt và đăng tại mục <a href="/Community">Cộng đồng</a> kèm tên bạn.</p>
+                <form class="sell-form" id="communityArticleForm" novalidate>
+                    @Html.AntiForgeryToken()
+                    <div class="sell-form__grid">
+                        <label class="sell-field sell-field--wide"><span>Tiêu đề bài viết *</span><input type="text" name="title" placeholder="VD: Trải nghiệm build RG Nu Gundam" required></label>
+                        <label class="sell-field"><span>Chủ đề</span>
+                            <select name="category">
+                                @foreach (var c in blogCategories)
+                                {
+                                    <option value="@c.Id">@c.Title</option>
+                                }
+                            </select>
+                        </label>
+                        <label class="sell-field"><span>Bút danh hiển thị *</span><input type="text" name="authorName" placeholder="Tên hoặc nickname" required></label>
+                        <label class="sell-field sell-field--wide"><span>Nội dung bài viết *</span><textarea name="content" rows="5" placeholder="Chia sẻ nội dung, trải nghiệm, mô tả chi tiết..." required></textarea></label>
+                        <div class="sell-field sell-field--wide">
+                            <span>Ảnh minh họa</span>
+                            <button type="button" class="sell-upload" id="articleUploadBox">
+                                <input type="file" id="articlePhotos" accept="image/*" multiple hidden>
+                                <i class="fa-solid fa-cloud-arrow-up"></i>
+                                <span id="articleUploadText">Bấm để chọn ảnh (tối đa 6)</span>
+                            </button>
+                        </div>
+                        <label class="sell-field sell-field--wide"><span>Email / SĐT liên hệ *</span><input type="text" name="contact" placeholder="Để ichiE phản hồi kết quả duyệt bài" required></label>
+                    </div>
+                    <div class="sell-form__foot">
+                        <p class="sell-form__note"><i class="fa-solid fa-shield-halved"></i> Bài viết được kiểm duyệt trước khi đăng.</p>
+                        <button type="submit" class="btn btn--primary"><i class="fa-solid fa-paper-plane"></i> Gửi bài viết</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Panel: Bán đồ cũ / Ký gửi -->
+            <div class="contact-tab-panel" data-panel="sell">
+                <div class="sell-block sell-block--embedded">
+                    <div class="sell-block__intro">
+                        <span class="community-hero__tag">KÝ GỬI ĐỒ 2ND</span>
+                        <h3 class="sell-block__title">Bán đồ cũ cho ichiE</h3>
+                        <p class="sell-block__desc">Điền thông tin món đồ của bạn — shop định giá và liên hệ lại trong 24 giờ. Minh bạch, không mất phí đăng.</p>
+                        <ul class="sell-steps">
+                            <li><span class="sell-steps__ic"><i class="fa-solid fa-pen-to-square"></i></span><div><strong>1. Gửi thông tin</strong><span>Mô tả món đồ kèm ảnh</span></div></li>
+                            <li><span class="sell-steps__ic"><i class="fa-solid fa-tags"></i></span><div><strong>2. Shop định giá</strong><span>Báo giá trong 24 giờ</span></div></li>
+                            <li><span class="sell-steps__ic"><i class="fa-solid fa-hand-holding-dollar"></i></span><div><strong>3. Nhận tiền</strong><span>Ký gửi hoặc bán đứt</span></div></li>
+                        </ul>
+                    </div>
+                    <form class="sell-form" id="contactSellForm" novalidate>
+                        @Html.AntiForgeryToken()
+                        <div class="sell-form__grid">
+                            <label class="sell-field"><span>Tên món đồ *</span><input type="text" name="itemName" placeholder="VD: RG Nu Gundam Ver.Ka" required></label>
+                            <label class="sell-field"><span>Danh mục</span>
+                                <select name="category">
+                                    @foreach (var c in productCategories.Where(c => c.IsActive))
+                                    {
+                                        <option value="@c.Slug">@c.Title</option>
+                                    }
+                                    <option value="other">Khác</option>
+                                </select>
+                            </label>
+                            <label class="sell-field"><span>Tình trạng *</span>
+                                <select name="condition" required>
+                                    <option value="">-- Chọn tình trạng --</option>
+                                    <option value="like-new">Như mới (99%)</option>
+                                    <option value="good">Tốt · còn box</option>
+                                    <option value="painted">Đã sơn / custom</option>
+                                    <option value="missing">Thiếu phụ kiện</option>
+                                </select>
+                            </label>
+                            <label class="sell-field"><span>Giá mong muốn</span><input type="text" name="price" placeholder="VD: 250.000đ" inputmode="numeric"></label>
+                            <label class="sell-field sell-field--wide"><span>Mô tả chi tiết</span><textarea name="desc" rows="3" placeholder="Tình trạng, phụ kiện kèm theo, lý do bán..."></textarea></label>
+                            <div class="sell-field sell-field--wide">
+                                <span>Ảnh sản phẩm</span>
+                                <button type="button" class="sell-upload" id="sellUploadBox">
+                                    <input type="file" id="sellPhotos" accept="image/*" multiple hidden>
+                                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                                    <span id="sellUploadText">Bấm để chọn ảnh (tối đa 6)</span>
+                                </button>
+                            </div>
+                            <label class="sell-field"><span>Họ tên *</span><input type="text" name="contactName" placeholder="Tên của bạn" autocomplete="name" required></label>
+                            <label class="sell-field"><span>SĐT / Email *</span><input type="text" name="contact" placeholder="Để shop liên hệ lại" required></label>
+                        </div>
+                        <div class="sell-form__foot">
+                            <p class="sell-form__note"><i class="fa-solid fa-shield-halved"></i> Thông tin chỉ dùng để định giá &amp; liên hệ.</p>
+                            <button type="submit" class="btn btn--primary"><i class="fa-solid fa-paper-plane"></i> Gửi thông tin ký gửi</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <section class="contact-card contact-map">
+            <iframe class="contact-map__frame" src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3917.0881711924126!2d106.70909717479437!3d10.956712155842874!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3174d751e024b99d%3A0x20b3f9b4c8fdc732!2zVHLGsOG7nW5nIMSQ4bqhaSBo4buNYyBLaW5oIHThur8gLSBL4bu5IHRodeG6rXQgQsOsbmggRMawxqFuZw!5e0!3m2!1svi!2s!4v1787318971546!5m2!1svi!2s" title="Bản đồ ichiE Shop" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        </section>
+    </div>
+
+    <aside class="contact-side">
+        <section class="contact-card contact-info-card">
+            <h2>Thông tin liên hệ</h2>
+            <a href="tel:19001234"><i class="fa-solid fa-phone"></i><span><strong>Hotline</strong>1900 1234</span></a>
+            <a href="mailto:support@ichie.vn"><i class="fa-regular fa-envelope"></i><span><strong>Email</strong>support@ichie.vn</span></a>
+            <a href="https://m.me/ichieshop" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-facebook-messenger"></i><span><strong>Messenger</strong>m.me/ichieshop</span></a>
+            <a href="https://maps.google.com" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-map-location-dot"></i><span><strong>Cửa hàng</strong>Thứ 2 - Chủ nhật, 9:00 - 21:00</span></a>
+        </section>
+
+        <section class="contact-card contact-support-card">
+            <h2>Hỗ trợ nhanh</h2>
+            <div><i class="fa-solid fa-box-open"></i><span>Tra cứu tình trạng đơn hàng và thời gian giao dự kiến.</span></div>
+            <div><i class="fa-solid fa-shield-halved"></i><span>Tư vấn chính sách bảo hành, đổi trả và kiểm tra lỗi sản phẩm.</span></div>
+            <div><i class="fa-solid fa-wand-magic-sparkles"></i><span>Nhận thông tin đợt pre-order và lịch về hàng mới.</span></div>
+            <div><i class="fa-regular fa-newspaper"></i><span>Nhận bài viết chia sẻ và yêu cầu ký gửi đồ 2nd từ cộng đồng.</span></div>
+        </section>
+    </aside>
+</section>
+<!-- #endregion -->
+
+@section Scripts {
+    <script>
+        (function () {
+            function escapeHtml(s) {
+                return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+                });
+            }
+
+            // ----- Liên hệ chung: AJAX thật, hiện kết quả server trả về (thay cho message giả của main.js) -----
+            var generalForm = document.getElementById('contactGeneralForm');
+            if (generalForm) {
+                var msg = document.createElement('p');
+                msg.className = 'contact-form__message';
+                msg.setAttribute('role', 'status');
+                generalForm.appendChild(msg);
+
+                generalForm.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    var token = generalForm.querySelector('[name="__RequestVerificationToken"]').value;
+                    var body = new URLSearchParams();
+                    body.set('__RequestVerificationToken', token);
+                    body.set('FullName', generalForm.querySelector('[name="name"]').value.trim());
+                    body.set('Phone', generalForm.querySelector('[name="phone"]').value.trim());
+                    body.set('Email', generalForm.querySelector('[name="email"]').value.trim());
+                    body.set('Subject', generalForm.querySelector('[name="topic"]').value);
+                    body.set('Message', generalForm.querySelector('[name="message"]').value.trim());
+
+                    var submitBtn = generalForm.querySelector('.contact-form__submit');
+                    if (submitBtn) submitBtn.disabled = true;
+                    msg.classList.remove('is-err');
+                    msg.textContent = '';
+
+                    fetch('/Home/Contact', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+                        body: body.toString(),
+                        credentials: 'same-origin'
+                    }).then(function (r) { return r.json(); })
+                        .then(function (data) {
+                            if (data.success) {
+                                msg.textContent = 'ichiE đã nhận thông tin (mã ' + data.code + '). Tụi mình sẽ phản hồi bạn trong vòng 24 giờ làm việc.';
+                                generalForm.reset();
+                            } else {
+                                msg.classList.add('is-err');
+                                msg.textContent = data.message || 'Gửi liên hệ thất bại, bạn thử lại sau nhé.';
+                            }
+                        })
+                        .catch(function () {
+                            msg.classList.add('is-err');
+                            msg.textContent = 'Không kết nối được máy chủ.';
+                        })
+                        .finally(function () { if (submitBtn) submitBtn.disabled = false; });
+                });
+            }
+
+            // ----- Chọn ảnh (mock hiển thị, backend chưa hỗ trợ upload file) -----
+            function wireUploadBox(boxId, inputId, textId) {
+                var box = document.getElementById(boxId), input = document.getElementById(inputId), text = document.getElementById(textId);
+                if (!box || !input) return;
+                box.addEventListener('click', function () { input.click(); });
+                input.addEventListener('change', function () {
+                    var n = input.files.length;
+                    if (text) text.textContent = n ? ('Đã chọn ' + n + ' ảnh') : 'Bấm để chọn ảnh (tối đa 6)';
+                    box.classList.toggle('has-files', n > 0);
+                });
+            }
+            wireUploadBox('articleUploadBox', 'articlePhotos', 'articleUploadText');
+            wireUploadBox('sellUploadBox', 'sellPhotos', 'sellUploadText');
+
+            function wireRequiredForm(form, onSubmit) {
+                Array.prototype.forEach.call(form.querySelectorAll('input,select,textarea'), function (el) {
+                    var clear = function () { el.classList.remove('is-invalid'); };
+                    el.addEventListener('input', clear);
+                    el.addEventListener('change', clear);
+                });
+                form.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    var ok = true, firstBad = null;
+                    Array.prototype.forEach.call(form.querySelectorAll('[required]'), function (f) {
+                        var bad = !String(f.value).trim();
+                        f.classList.toggle('is-invalid', bad);
+                        if (bad && !firstBad) firstBad = f;
+                        if (bad) ok = false;
+                    });
+                    if (!ok) { if (firstBad) firstBad.focus(); return; }
+                    onSubmit();
+                });
+            }
+
+            // ----- Gửi bài viết: AJAX thật tới api/blog/submit -----
+            var articleForm = document.getElementById('communityArticleForm');
+            if (articleForm) {
+                wireRequiredForm(articleForm, function () {
+                    var titleVal = articleForm.querySelector('[name="title"]').value.trim();
+                    var token = articleForm.querySelector('[name="__RequestVerificationToken"]').value;
+                    var body = new URLSearchParams();
+                    body.set('__RequestVerificationToken', token);
+                    body.set('Title', titleVal);
+                    body.set('CategoryId', articleForm.querySelector('[name="category"]').value);
+                    body.set('AuthorName', articleForm.querySelector('[name="authorName"]').value.trim());
+                    body.set('Content', articleForm.querySelector('[name="content"]').value.trim());
+                    body.set('Contact', articleForm.querySelector('[name="contact"]').value.trim());
+
+                    fetch('/Home/SubmitArticle', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+                        body: body.toString(),
+                        credentials: 'same-origin'
+                    }).then(function (r) { return r.json(); })
+                        .then(function (data) {
+                            var panel = articleForm.closest('.contact-tab-panel');
+                            if (data.success && panel) {
+                                panel.innerHTML = '<div class="sell-success">' +
+                                    '<span class="sell-success__ic"><i class="fa-solid fa-circle-check"></i></span>' +
+                                    '<h3>Đã nhận bài viết!</h3>' +
+                                    '<p>Cảm ơn bạn đã chia sẻ <strong>' + escapeHtml(data.title) + '</strong>. ichiE sẽ kiểm duyệt và đăng bài trong 2-3 ngày làm việc, kết quả sẽ được gửi qua liên hệ bạn cung cấp.</p>' +
+                                    '<button type="button" class="btn btn--outline" id="articleAgain"><i class="fa-solid fa-plus"></i> Gửi bài khác</button></div>';
+                                var again = document.getElementById('articleAgain');
+                                if (again) again.addEventListener('click', function () { location.reload(); });
+                            } else {
+                                alert(data.message || 'Gửi bài viết thất bại, bạn thử lại sau nhé.');
+                            }
+                        })
+                        .catch(function () { alert('Không kết nối được máy chủ.'); });
+                });
+            }
+
+            // ----- Ký gửi đồ cũ: AJAX thật tới api/consignment/submit -----
+            var sellForm = document.getElementById('contactSellForm');
+            if (sellForm) {
+                wireRequiredForm(sellForm, function () {
+                    var itemName = sellForm.querySelector('[name="itemName"]').value.trim();
+                    var token = sellForm.querySelector('[name="__RequestVerificationToken"]').value;
+                    var body = new URLSearchParams();
+                    body.set('__RequestVerificationToken', token);
+                    body.set('ItemName', itemName);
+                    body.set('CategoryCode', sellForm.querySelector('[name="category"]').value);
+                    body.set('Condition', sellForm.querySelector('[name="condition"]').value);
+                    body.set('Price', sellForm.querySelector('[name="price"]').value.trim());
+                    body.set('Desc', sellForm.querySelector('[name="desc"]').value.trim());
+                    body.set('ContactName', sellForm.querySelector('[name="contactName"]').value.trim());
+                    body.set('Contact', sellForm.querySelector('[name="contact"]').value.trim());
+
+                    fetch('/Home/SubmitConsignment', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+                        body: body.toString(),
+                        credentials: 'same-origin'
+                    }).then(function (r) { return r.json(); })
+                        .then(function (data) {
+                            var block = sellForm.closest('.sell-block');
+                            if (data.success && block) {
+                                block.classList.add('is-sent');
+                                block.innerHTML = '<div class="sell-success">' +
+                                    '<span class="sell-success__ic"><i class="fa-solid fa-circle-check"></i></span>' +
+                                    '<h3>Đã nhận thông tin ký gửi!</h3>' +
+                                    '<p>Cảm ơn bạn. Shop sẽ định giá <strong>' + escapeHtml(data.name) + '</strong> và liên hệ lại trong vòng 24 giờ.</p>' +
+                                    '<button type="button" class="btn btn--outline" id="sellAgain"><i class="fa-solid fa-plus"></i> Gửi món khác</button></div>';
+                                var again = document.getElementById('sellAgain');
+                                if (again) again.addEventListener('click', function () { location.reload(); });
+                            } else {
+                                alert(data.message || 'Gửi thông tin ký gửi thất bại, bạn thử lại sau nhé.');
+                            }
+                        })
+                        .catch(function () { alert('Không kết nối được máy chủ.'); });
+                });
+            }
+        })();
+    </script>
+}

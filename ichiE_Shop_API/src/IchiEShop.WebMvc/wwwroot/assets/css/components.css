@@ -1697,6 +1697,7 @@ body[data-auth-view="register"] .auth-overlay{transform:translateX(50%);}
 .contact-form__wide{grid-column:1/-1;}
 .contact-form__submit{grid-column:1/-1;justify-self:start;height:54px;padding-inline:26px;}
 .contact-form__message{grid-column:1/-1;margin:0;color:var(--c-green);font-weight:800;}
+.contact-form__message.is-err{color:var(--c-red-dark);}
 .contact-map{min-height:320px;overflow:hidden;position:relative;padding:0;background:var(--c-surface-2);}
 .contact-map__frame{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;}
 .contact-map div{position:absolute;inset:auto 24px 24px 24px;background:rgba(255,255,255,.94);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);}

@@ -8,8 +8,22 @@ namespace IchiEShop.WebMvc.Controllers;
 
 public class HomeController : Controller
 {
+    private static readonly Dictionary<string, string> ConditionLabels = new()
+    {
+        ["like-new"] = "Như mới (99%)",
+        ["good"] = "Tốt · còn box",
+        ["painted"] = "Đã sơn / custom",
+        ["missing"] = "Thiếu phụ kiện"
+    };
+
     private readonly ApiClient _api;
     public HomeController(ApiClient api) => _api = api;
+
+    private bool IsAjax() =>
+        string.Equals(Request.Headers["X-Requested-With"], "XMLHttpRequest", StringComparison.OrdinalIgnoreCase);
+
+    private string? FirstModelError() =>
+        ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).FirstOrDefault();
 
     public async Task<IActionResult> Index()
     {
@@ -27,20 +41,91 @@ public class HomeController : Controller
         return View(vm);
     }
 
-    public IActionResult About() => View();
+    public async Task<IActionResult> About()
+    {
+        var paged = await _api.GetAsync<PagedResult<ProductDto>>("api/products?pageSize=1");
+        var categories = await _api.GetAsync<List<CategoryDto>>("api/categories") ?? new List<CategoryDto>();
+        ViewBag.ProductCount = paged?.TotalItems ?? 0;
+        ViewBag.CategoryCount = categories.Count(c => c.IsActive);
+        return View();
+    }
 
     [HttpGet]
-    public IActionResult Contact() => View(new ContactVm());
+    public async Task<IActionResult> Contact()
+    {
+        ViewBag.BlogCategories = await _api.GetAsync<List<BlogCategoryDto>>("api/blog/categories") ?? new List<BlogCategoryDto>();
+        ViewBag.ProductCategories = await _api.GetAsync<List<CategoryDto>>("api/categories") ?? new List<CategoryDto>();
+        return View(new ContactVm());
+    }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Contact(ContactVm vm)
     {
-        if (!ModelState.IsValid) return View(vm);
+        if (!ModelState.IsValid)
+        {
+            if (IsAjax()) return Json(new { success = false, message = FirstModelError() ?? "Vui lòng kiểm tra lại thông tin." });
+            return View(vm);
+        }
         var (ok, data, error) = await _api.PostAsync<ContactRequestDto>("api/contact",
             new { fullName = vm.FullName, email = vm.Email, phone = vm.Phone, subject = vm.Subject, message = vm.Message });
-        if (!ok) { ModelState.AddModelError(string.Empty, error ?? "Gửi liên hệ thất bại."); return View(vm); }
+        if (!ok)
+        {
+            if (IsAjax()) return Json(new { success = false, message = error ?? "Gửi liên hệ thất bại." });
+            ModelState.AddModelError(string.Empty, error ?? "Gửi liên hệ thất bại.");
+            return View(vm);
+        }
+        if (IsAjax()) return Json(new { success = true, code = data?.Code ?? "OK" });
         TempData["ContactCode"] = data?.Code ?? "OK";
         return RedirectToAction(nameof(Contact));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SubmitArticle(ArticleSubmitVm vm)
+    {
+        if (!ModelState.IsValid)
+            return Json(new { success = false, message = FirstModelError() ?? "Vui lòng điền đủ thông tin bắt buộc." });
+
+        var (ok, _, error) = await _api.PostAsync<BlogPostDto>("api/blog/submit", new
+        {
+            blogCategoryId = vm.CategoryId,
+            title = vm.Title,
+            content = vm.Content,
+            submitterName = vm.AuthorName,
+            submitterContact = vm.Contact
+        });
+        if (!ok) return Json(new { success = false, message = error ?? "Gửi bài viết thất bại." });
+        return Json(new { success = true, title = vm.Title });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SubmitConsignment(ConsignmentSubmitVm vm)
+    {
+        if (!ModelState.IsValid)
+            return Json(new { success = false, message = FirstModelError() ?? "Vui lòng điền đủ thông tin bắt buộc." });
+
+        decimal? price = null;
+        if (!string.IsNullOrWhiteSpace(vm.Price))
+        {
+            var digits = new string(vm.Price.Where(char.IsDigit).ToArray());
+            if (digits.Length > 0 && decimal.TryParse(digits, out var p)) price = p;
+        }
+
+        var (ok, _, error) = await _api.PostAsync<ConsignmentItemDto>("api/consignment/submit", new
+        {
+            name = vm.ItemName,
+            categoryCode = vm.CategoryCode,
+            condition = vm.Condition,
+            conditionLabel = ConditionLabels.GetValueOrDefault(vm.Condition, vm.Condition),
+            originalPrice = price,
+            sellerName = vm.ContactName,
+            sellerContact = vm.Contact,
+            description = vm.Desc
+        });
+        if (!ok) return Json(new { success = false, message = error ?? "Gửi thông tin ký gửi thất bại." });
+        return Json(new { success = true, name = vm.ItemName });
     }
 
     public IActionResult Error() => View();
