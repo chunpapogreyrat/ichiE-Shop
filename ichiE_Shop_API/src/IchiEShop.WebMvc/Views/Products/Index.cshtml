@@ -1,74 +1,312 @@
 @model IchiEShop.Application.DTOs.Common.PagedResult<IchiEShop.Application.DTOs.ProductDto>
+@using System.Globalization
 @{
     ViewData["Title"] = "Sản phẩm";
-    var cats = ViewBag.Categories as List<IchiEShop.Application.DTOs.CategoryDto> ?? new();
-    var curCat = ViewBag.CategoryId as int?;
-    var curSearch = ViewBag.Search as string;
-    var curSort = ViewBag.Sort as string;
-    string img(string? u) => string.IsNullOrEmpty(u) ? "/assets/images/placeholder.svg" : "/" + u;
+    ViewData["MainClass"] = "products-page";
+
+    var cats = ViewBag.Categories as List<IchiEShop.Application.DTOs.CategoryDto> ?? new List<IchiEShop.Application.DTOs.CategoryDto>();
+    var catSlug = cats.GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.First().Slug);
+    var initialCategory = ViewBag.InitialCategory as string ?? "all";
+    var initialSearch = ViewBag.InitialSearch as string ?? "";
+    var initialGrade = ViewBag.InitialGrade as string ?? "";
+
+    // Nhãn danh mục ngắn (bám getProductCategoryLabel của main.js)
+    var catLabel = new Dictionary<string, string>
+    {
+        ["gundam"] = "Gunpla",
+        ["model-kit"] = "Model kit",
+        ["figure"] = "Figure",
+        ["tokusatsu"] = "Tokusatsu",
+        ["accessory"] = "Phụ kiện"
+    };
+    string labelOf(string slug) => catLabel.TryGetValue(slug, out var l) ? l : "Sưu tầm";
+
+    // Options grade/scale lấy từ DATA THẬT (DB chỉ có Standard/DX, Non-scale/1-64 — không hardcode như trang tĩnh)
+    var grades = Model.Items.Where(p => !string.IsNullOrWhiteSpace(p.Grade)).Select(p => p.Grade!).Distinct().OrderBy(x => x).ToList();
+    var scales = Model.Items.Where(p => !string.IsNullOrWhiteSpace(p.Scale)).Select(p => p.Scale!).Distinct().OrderBy(x => x).ToList();
+
+    string img(string? u) => string.IsNullOrEmpty(u) ? "/assets/images/placeholder.svg" : "/" + u.TrimStart('/');
+    string inv(decimal d) => d.ToString(CultureInfo.InvariantCulture);
 }
 
-<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px;">
-    <h1 style="font-weight:800;margin:0;">Sản phẩm <span style="color:#888;font-size:1rem;font-weight:400;">(@Model.TotalItems)</span></h1>
-    <form method="get" style="display:flex;gap:8px;flex-wrap:wrap;">
-        <input type="hidden" name="search" value="@curSearch" />
-        <select name="categoryId" onchange="this.form.submit()" style="padding:8px;border:1px solid #ddd;border-radius:8px;">
-            <option value="">Tất cả danh mục</option>
-            @foreach (var c in cats)
+<!-- #region PRODUCTS-HEADER -->
+<section class="products-page__head">
+    <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="/">Trang chủ</a>
+        <i class="fa-solid fa-chevron-right"></i>
+        <span>Sản phẩm</span>
+    </nav>
+    <div>
+        <h1>Bộ Sưu Tập Mô Hình</h1>
+        <p>Khám phá thế giới Gunpla và figure chính hãng với đa dạng phân khúc và tỉ lệ.</p>
+    </div>
+</section>
+<!-- #endregion -->
+
+<!-- #region PRODUCTS-FILTER -->
+<section class="product-filter-card" aria-label="Bộ lọc sản phẩm">
+    <div class="filter-chip-row" id="productCategoryTabs">
+        <span>Danh mục:</span>
+        <button type="button" class="filter-chip is-active" data-category="all">Tất cả</button>
+        @foreach (var c in cats)
+        {
+            <button type="button" class="filter-chip" data-category="@c.Slug">@labelOf(c.Slug)</button>
+        }
+    </div>
+    <div class="filter-toolbar">
+        <select class="filter-select" id="productGrade" aria-label="Lọc theo grade">
+            <option value="all">Grade</option>
+            @foreach (var g in grades)
             {
-                <option value="@c.Id" selected="@(curCat == c.Id)">@c.Title</option>
+                <option value="@g">@g</option>
             }
         </select>
-        <select name="sort" onchange="this.form.submit()" style="padding:8px;border:1px solid #ddd;border-radius:8px;">
-            <option value="">Mới nhất</option>
-            <option value="price_asc" selected="@(curSort == "price_asc")">Giá tăng dần</option>
-            <option value="price_desc" selected="@(curSort == "price_desc")">Giá giảm dần</option>
+        <select class="filter-select" id="productScale" aria-label="Lọc theo tỉ lệ">
+            <option value="all">Tỉ lệ</option>
+            @foreach (var s in scales)
+            {
+                <option value="@s">@s</option>
+            }
         </select>
-    </form>
-</div>
+        <select class="filter-select" id="productPrice" aria-label="Lọc theo khoảng giá">
+            <option value="all">Khoảng giá</option>
+            <option value="under-500">Dưới 500.000đ</option>
+            <option value="500-1500">500.000đ - 1.500.000đ</option>
+            <option value="over-1500">Trên 1.500.000đ</option>
+        </select>
+        <div class="filter-toolbar__spacer"></div>
+        <span id="productResultCount">Hiển thị @Model.Items.Count sản phẩm</span>
+        <label class="filter-sort">
+            <span>Sắp xếp:</span>
+            <select id="productSort" aria-label="Sắp xếp sản phẩm">
+                <option value="newest">Mới nhất</option>
+                <option value="price-asc">Giá tăng dần</option>
+                <option value="price-desc">Giá giảm dần</option>
+                <option value="rating">Đánh giá cao</option>
+            </select>
+        </label>
+    </div>
+</section>
+<!-- #endregion -->
 
-@if (Model.Items.Count == 0)
-{
-    <p>Không có sản phẩm phù hợp.</p>
-}
-else
-{
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px;">
+<!-- #region PRODUCTS-LIST -->
+<section class="products-catalog" aria-label="Danh sách sản phẩm">
+    <div class="products-grid" id="catalogGrid" data-init-category="@initialCategory" data-init-search="@initialSearch" data-init-grade="@initialGrade">
         @foreach (var p in Model.Items)
         {
-            <article class="product-card catalog-card product-card--standard" data-detail-href="/Products/Detail/@p.Id">
+            var slug = catSlug.TryGetValue(p.CategoryId, out var sv) ? sv : "";
+            var isSale = p.ProductStatus == "Sale" || (p.SalePrice.HasValue && p.SalePrice < p.Price);
+            var eff = (p.SalePrice.HasValue && p.SalePrice < p.Price) ? p.SalePrice.Value : p.Price;
+            var oldPrice = p.OldPrice.HasValue && p.OldPrice > p.Price
+                ? p.OldPrice.Value
+                : (p.SalePrice.HasValue && p.SalePrice < p.Price ? p.Price : (decimal?)null);
+
+            var stateClass = "product-card--standard";
+            if (p.StockQuantity <= 0 && p.ProductStatus != "PreOrder") { stateClass = "product-card--out"; }
+            else if (isSale) { stateClass = "product-card--sale"; }
+            else if (p.ProductStatus == "PreOrder") { stateClass = "product-card--preorder"; }
+            else if (p.ProductStatus == "New") { stateClass = "product-card--new"; }
+
+            <article class="product-card catalog-card @stateClass"
+                     data-detail-href="/Products/Detail?id=@p.Id"
+                     data-category="@slug"
+                     data-grade="@(p.Grade ?? "")"
+                     data-scale="@(p.Scale ?? "")"
+                     data-price="@inv(eff)"
+                     data-rating="@inv(p.Rating)"
+                     data-name="@p.Name.ToLower()">
                 <div class="product-card__media">
-                    <a class="product-card__media-link" href="/Products/Detail/@p.Id" aria-label="Xem @p.Name">
-                        <img class="product-card__image" src="@img(p.PrimaryImageUrl)" alt="@p.Name" loading="lazy">
+                    <a class="catalog-card__link product-card__media-link" href="/Products/Detail?id=@p.Id" aria-label="Xem chi tiết @p.Name">
+                        @if (isSale)
+                        {
+                            var pct = p.DiscountPercent.HasValue && p.DiscountPercent > 0
+                                ? p.DiscountPercent.Value
+                                : (p.OldPrice.HasValue && p.OldPrice > 0 ? (int)Math.Round((1 - (p.Price / p.OldPrice.Value)) * 100) : 0);
+                            <span class="product-card__badge badge badge--sale">-@(pct)%</span>
+                        }
+                        else if (p.ProductStatus == "PreOrder")
+                        {
+                            <span class="product-card__badge badge badge--preorder">Pre-order</span>
+                        }
+                        else if (p.ProductStatus == "New")
+                        {
+                            <span class="product-card__badge badge badge--new">Mới</span>
+                        }
+                        <img class="product-card__image" src="@img(p.PrimaryImageUrl)" alt="@p.Name" onerror="this.src='/assets/images/placeholder.svg'" loading="lazy">
                     </a>
                 </div>
                 <div class="product-card__body">
-                    <div class="product-card__meta"><span>@p.Grade @p.Scale</span></div>
-                    <a class="product-card__title-link" href="/Products/Detail/@p.Id"><h3 class="product-card__title">@p.Name</h3></a>
+                    <div class="product-card__meta">
+                        <span class="product-card__brand">@(string.IsNullOrEmpty(p.Grade) ? "ichiE" : p.Grade)</span>
+                        <span>@labelOf(slug) · @(string.IsNullOrEmpty(p.Scale) ? "Non-scale" : p.Scale)</span>
+                        <span>@(p.StockQuantity > 0 || p.ProductStatus == "PreOrder" ? "Còn hàng" : "Tạm hết")</span>
+                    </div>
+                    <a class="catalog-card__link product-card__title-link" href="/Products/Detail?id=@p.Id"><h3 class="product-card__title">@p.Name</h3></a>
                     <div class="product-card__rating"><i class="fa-solid fa-star"></i> <span>@p.Rating.ToString("0.0")</span></div>
                     <div class="product-card__actions">
                         <div class="product-card__price">
-                            <span class="product-card__price-current">@((p.SalePrice ?? p.Price).ToString("N0"))₫</span>
+                            @if (oldPrice.HasValue)
+                            {
+                                <span class="product-card__old">@oldPrice.Value.ToString("N0")đ</span>
+                            }
+                            <span class="product-card__price-current">@eff.ToString("N0")đ</span>
                         </div>
-                        <form method="post" action="/Cart/Add" style="margin:0;">
+                        <form asp-controller="Cart" asp-action="Add" method="post" class="d-none-inline">
+                            @Html.AntiForgeryToken()
                             <input type="hidden" name="productId" value="@p.Id" />
-                            <button class="product-card__add product-card__add--circle" type="submit" aria-label="Thêm vào giỏ"><i class="fa-solid fa-cart-plus"></i></button>
+                            <input type="hidden" name="quantity" value="1" />
+                            <button class="product-card__add product-card__add--circle js-add" type="submit" aria-label="Thêm vào giỏ"><i class="fa-solid fa-cart-plus"></i></button>
                         </form>
                     </div>
                 </div>
             </article>
         }
     </div>
+    <div class="product-pagination" id="productPagination" aria-label="Phân trang sản phẩm"></div>
+</section>
+<!-- #endregion -->
 
-    <div style="display:flex;justify-content:center;gap:12px;align-items:center;margin-top:28px;">
-        @if (Model.Page > 1)
-        {
-            <a href="?page=@(Model.Page-1)&categoryId=@curCat&search=@curSearch&sort=@curSort" style="padding:8px 16px;border:1px solid #ddd;border-radius:8px;text-decoration:none;color:#333;">‹ Trước</a>
-        }
-        <span style="color:#666;">Trang @Model.Page / @Model.TotalPages</span>
-        @if (Model.Page < Model.TotalPages)
-        {
-            <a href="?page=@(Model.Page+1)&categoryId=@curCat&search=@curSearch&sort=@curSort" style="padding:8px 16px;border:1px solid #ddd;border-radius:8px;text-decoration:none;color:#333;">Sau ›</a>
-        }
-    </div>
+@section Scripts {
+    <script>
+        (function () {
+            var grid = document.getElementById('catalogGrid');
+            if (!grid) return;
+
+            var PAGE_SIZE = 6; // bám products.html
+            var allCards = Array.prototype.slice.call(grid.querySelectorAll('.product-card'));
+            var order = new Map();
+            allCards.forEach(function (c, i) { order.set(c, i); }); // thứ tự gốc = mới nhất (server sort=newest)
+
+            var state = {
+                category: (grid.dataset.initCategory && grid.dataset.initCategory !== '') ? grid.dataset.initCategory : 'all',
+                grade: 'all', scale: 'all', price: 'all', sort: 'newest',
+                search: (grid.dataset.initSearch || ''),
+                page: 1
+            };
+
+            function norm(s) {
+                return (s || '').toString().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+            }
+            function matchPrice(price, range) {
+                if (range === 'under-500') return price < 500000;
+                if (range === '500-1500') return price >= 500000 && price <= 1500000;
+                if (range === 'over-1500') return price > 1500000;
+                return true;
+            }
+
+            function renderPagination(totalPages) {
+                var box = document.getElementById('productPagination');
+                if (!box) return;
+                if (totalPages <= 1) { box.innerHTML = ''; return; }
+                var html = '<button type="button" data-page="' + (state.page - 1) + '" ' + (state.page === 1 ? 'disabled' : '') + ' aria-label="Trang trước"><i class="fa-solid fa-chevron-left"></i></button>';
+                for (var i = 1; i <= totalPages; i++) {
+                    html += '<button type="button" class="' + (i === state.page ? 'is-active' : '') + '" data-page="' + i + '">' + i + '</button>';
+                }
+                html += '<button type="button" data-page="' + (state.page + 1) + '" ' + (state.page === totalPages ? 'disabled' : '') + '>Tiếp</button>';
+                box.innerHTML = html;
+            }
+
+            function apply() {
+                var search = norm(state.search);
+                var matched = allCards.filter(function (card) {
+                    var d = card.dataset;
+                    if (state.category !== 'all' && d.category !== state.category) return false;
+                    if (state.grade !== 'all' && d.grade !== state.grade) return false;
+                    if (state.scale !== 'all' && d.scale !== state.scale) return false;
+                    if (!matchPrice(parseFloat(d.price) || 0, state.price)) return false;
+                    if (search && norm(d.name).indexOf(search) === -1) return false;
+                    return true;
+                });
+
+                if (state.sort === 'price-asc') matched.sort(function (a, b) { return (parseFloat(a.dataset.price) || 0) - (parseFloat(b.dataset.price) || 0); });
+                else if (state.sort === 'price-desc') matched.sort(function (a, b) { return (parseFloat(b.dataset.price) || 0) - (parseFloat(a.dataset.price) || 0); });
+                else if (state.sort === 'rating') matched.sort(function (a, b) { return (parseFloat(b.dataset.rating) || 0) - (parseFloat(a.dataset.rating) || 0); });
+                else matched.sort(function (a, b) { return order.get(a) - order.get(b); });
+
+                var totalPages = Math.max(Math.ceil(matched.length / PAGE_SIZE), 1);
+                if (state.page > totalPages) state.page = totalPages;
+                var start = (state.page - 1) * PAGE_SIZE;
+                var visible = matched.slice(start, start + PAGE_SIZE);
+
+                allCards.forEach(function (c) { c.style.display = 'none'; });
+                visible.forEach(function (c) { c.style.display = ''; grid.appendChild(c); });
+
+                var empty = grid.querySelector('.products-empty');
+                if (matched.length === 0) {
+                    if (!empty) {
+                        empty = document.createElement('div');
+                        empty.className = 'products-empty';
+                        empty.innerHTML = '<i class="fa-solid fa-box-open"></i>Chưa tìm thấy sản phẩm phù hợp với bộ lọc.';
+                        grid.appendChild(empty);
+                    }
+                    empty.style.display = '';
+                } else if (empty) {
+                    empty.style.display = 'none';
+                }
+
+                var count = document.getElementById('productResultCount');
+                if (count) count.textContent = 'Hiển thị ' + matched.length + ' sản phẩm';
+                renderPagination(totalPages);
+            }
+
+            // Đồng bộ chip danh mục ban đầu theo query (?category=slug)
+            var tabs = document.getElementById('productCategoryTabs');
+            if (tabs) {
+                tabs.querySelectorAll('button[data-category]').forEach(function (b) {
+                    b.classList.toggle('is-active', b.dataset.category === state.category);
+                });
+                if (!tabs.querySelector('button.is-active[data-category]')) {
+                    var allBtn = tabs.querySelector('button[data-category="all"]');
+                    if (allBtn) allBtn.classList.add('is-active');
+                    state.category = 'all';
+                }
+                tabs.addEventListener('click', function (e) {
+                    var btn = e.target.closest('button[data-category]');
+                    if (!btn) return;
+                    tabs.querySelectorAll('button[data-category]').forEach(function (item) { item.classList.remove('is-active'); });
+                    btn.classList.add('is-active');
+                    state.category = btn.dataset.category || 'all';
+                    state.page = 1;
+                    apply();
+                });
+            }
+
+            // Đồng bộ grade ban đầu theo query (?grade=...) — so khớp không phân biệt hoa/thường
+            // vì URL gợi ý tìm kiếm dùng chữ thường (vd "dx") còn option thực lấy từ data ("DX").
+            var initGrade = grid.dataset.initGrade || '';
+            if (initGrade) {
+                var gradeSelect = document.getElementById('productGrade');
+                var matchOpt = gradeSelect ? Array.prototype.slice.call(gradeSelect.options).find(function (o) {
+                    return o.value.toLowerCase() === initGrade.toLowerCase();
+                }) : null;
+                if (matchOpt) {
+                    gradeSelect.value = matchOpt.value;
+                    state.grade = matchOpt.value;
+                }
+            }
+
+            function bindSelect(id, key) {
+                var el = document.getElementById(id);
+                if (!el) return;
+                el.addEventListener('change', function (e) { state[key] = e.target.value; state.page = 1; apply(); });
+            }
+            bindSelect('productGrade', 'grade');
+            bindSelect('productScale', 'scale');
+            bindSelect('productPrice', 'price');
+            bindSelect('productSort', 'sort');
+
+            var pag = document.getElementById('productPagination');
+            if (pag) {
+                pag.addEventListener('click', function (e) {
+                    var btn = e.target.closest('button[data-page]');
+                    if (!btn || btn.disabled) return;
+                    state.page = parseInt(btn.dataset.page, 10) || 1;
+                    apply();
+                    grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+            }
+
+            apply();
+        })();
+    </script>
 }

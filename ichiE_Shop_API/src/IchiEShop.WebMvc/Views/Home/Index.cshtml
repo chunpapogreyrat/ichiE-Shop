@@ -1,24 +1,244 @@
-@model IReadOnlyList<IchiEShop.Application.DTOs.ProductDto>
-@{ ViewData["Title"] = "Trang chủ"; }
-
-<h1 style="font-weight:800;">Sản phẩm mới nhất</h1>
-<p style="color:#666;">Dữ liệu lấy trực tiếp từ Web API ichiE Shop.</p>
-
-@if (Model.Count == 0)
-{
-    <p style="color:#c0392b;">Không tải được sản phẩm — kiểm tra Web API đang chạy tại ApiBaseUrl.</p>
+@model IchiEShop.WebMvc.Models.HomeIndexVm
+@{
+    ViewData["Title"] = "Trang chủ - Mô hình Gundam, Tokusatsu & Figure chính hãng";
 }
-else
-{
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px;margin-top:20px;">
-        @foreach (var p in Model)
-        {
-            <div style="border:1px solid #eee;border-radius:12px;padding:16px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.05);">
-                <div style="font-size:.72rem;color:#e2661f;text-transform:uppercase;letter-spacing:.05em;">@p.ProductStatus</div>
-                <h3 style="font-size:1rem;margin:8px 0;min-height:46px;line-height:1.3;">@p.Name</h3>
-                <div style="font-weight:800;color:#e2661f;font-size:1.05rem;">@((p.SalePrice ?? p.Price).ToString("N0"))đ</div>
-                <div style="font-size:.8rem;color:#888;margin-top:4px;">Còn @p.StockQuantity · ⭐ @p.Rating</div>
-            </div>
-        }
+
+<script>document.body.classList.add('home-page');</script>
+
+<!-- 1. Hero banner slider: kế thừa cơ chế xếp thẻ của SKT Gaming Store, giữ ảnh ichiE -->
+<section class="hero-slider hero-slider--stack" id="heroSlider" aria-label="Banner nổi bật">
+    <div class="hero-slider__bg" id="heroBg" aria-hidden="true"></div>
+    <div class="hero-slider__track" id="heroTrack">
+        <article class="hero-slider__slide" data-banner-index="0"><img src="~/assets/images/banners/banner-01.png" alt="Banner ichiE Shop số 1"></article>
+        <article class="hero-slider__slide" data-banner-index="1"><img src="~/assets/images/banners/banner-02.png" alt="Banner ichiE Shop số 2"></article>
+        <article class="hero-slider__slide" data-banner-index="2"><img src="~/assets/images/banners/banner-03.png" alt="Banner ichiE Shop số 3"></article>
+        <article class="hero-slider__slide" data-banner-index="3"><img src="~/assets/images/banners/banner-04.png" alt="Banner ichiE Shop số 4"></article>
+        <article class="hero-slider__slide" data-banner-index="4"><img src="~/assets/images/banners/banner-05.png" alt="Banner ichiE Shop số 5"></article>
+        <article class="hero-slider__slide" data-banner-index="5"><img src="~/assets/images/banners/banner-06.png" alt="Banner ichiE Shop số 6"></article>
+        <article class="hero-slider__slide" data-banner-index="6"><img src="~/assets/images/banners/banner-07.png" alt="Banner ichiE Shop số 7"></article>
     </div>
+    <div class="hero-slider__counter" aria-hidden="true"><strong id="heroCurrent">01</strong><span>/ 07</span></div>
+    <div class="hero-slider__control">
+        <button class="hero-slider__nav hero-slider__nav--prev" id="heroPrev" aria-label="Banner trước"><i class="fa-solid fa-chevron-left"></i></button>
+        <div class="hero-slider__dots" id="heroDots"></div>
+        <span class="hero-slider__progress" aria-hidden="true"><span id="heroProgress"></span></span>
+        <button class="hero-slider__nav hero-slider__nav--next" id="heroNext" aria-label="Banner sau"><i class="fa-solid fa-chevron-right"></i></button>
+    </div>
+</section>
+
+<!-- 2. Trust bar: cam kết dịch vụ -->
+<section class="trust-bar" aria-label="Cam kết dịch vụ">
+    <div class="trust-bar__item">
+        <i class="fa-solid fa-certificate"></i>
+        <div><strong>Chính hãng 100%</strong><span>Bandai · Good Smile · Kotobukiya</span></div>
+    </div>
+    <div class="trust-bar__item">
+        <i class="fa-solid fa-truck-fast"></i>
+        <div><strong>Freeship đơn 500K+</strong><span>Giao nhanh toàn quốc</span></div>
+    </div>
+    <div class="trust-bar__item">
+        <i class="fa-solid fa-rotate-left"></i>
+        <div><strong>Đổi trả 7 ngày</strong><span>Lỗi đổi mới miễn phí</span></div>
+    </div>
+    <div class="trust-bar__item">
+        <i class="fa-solid fa-comment-dots"></i>
+        <div><strong>Đánh giá thật</strong><span>Từ cộng đồng modeler</span></div>
+    </div>
+</section>
+
+<!-- 3. Lối tắt mua sắm -->
+<section class="home-quick-grid" aria-label="Lối tắt mua sắm">
+    <a class="home-quick-card" href="/Products?category=gundam">
+        <span class="home-quick-card__icon"><img src="~/assets/images/icon/gundam-seed.webp" alt="Mô hình Gunpla" loading="lazy"></span>
+        <strong>Gunpla mới về</strong>
+        <small>HG, RG, MG và các mẫu Blockcross đang có sẵn.</small>
+    </a>
+    <a class="home-quick-card" href="/Products?category=tokusatsu&amp;tag=preorder">
+        <span class="home-quick-card__icon"><img src="~/assets/images/icon/kamen-rider.webp" alt="Đồ chơi Tokusatsu" loading="lazy"></span>
+        <strong>Pre-order Tokusatsu</strong>
+        <small>Đặt cọc DX belt, driver và henshin gear chính hãng.</small>
+    </a>
+    <a class="home-quick-card" href="/Products?category=accessory">
+        <span class="home-quick-card__icon"><img src="~/assets/images/icon/build-kit-tools.svg" alt="Dụng cụ và phụ kiện build kit" loading="lazy"></span>
+        <strong>Phụ kiện build kit</strong>
+        <small>Decal, weapon unit, display base và dụng cụ hỗ trợ.</small>
+    </a>
+</section>
+
+@if (Model.Series.Any())
+{
+    <section class="home-band home-band--white">
+        <div class="section__head">
+            <h2 class="section__title">Mua theo series</h2>
+            <a href="/Products" class="section__link">Xem tất cả</a>
+        </div>
+        <div class="series-row" id="seriesRow">
+            @for (var i = 0; i < Model.Series.Count; i++)
+            {
+                var s = Model.Series[i];
+                var icon = (s.Icon ?? "").TrimStart('/');
+                var seriesUrl = "/Products?search=" + Uri.EscapeDataString(s.Name);
+                <a class="series-item@(i == 0 ? " is-active" : "")" href="@seriesUrl">
+                    <span class="series-item__circle"><img src="~/@icon" alt="@s.Name" loading="lazy"></span>
+                    <span class="series-item__label">@s.Name</span>
+                </a>
+            }
+        </div>
+    </section>
 }
+
+@if (Model.Deals.Any())
+{
+    <section class="sale-box">
+        <div class="sale-box__head">
+            <h2 class="sale-box__title"><i class="fa-solid fa-bolt"></i> SALE TRONG NGÀY</h2>
+            <div class="countdown" id="countdown"></div>
+            <span class="sale-line"></span>
+            <div class="sale-nav">
+                <button class="sale-nav__btn" id="dealPrev" aria-label="Trước"><i class="fa-solid fa-chevron-left"></i></button>
+                <button class="sale-nav__btn" id="dealNext" aria-label="Tiếp"><i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+        </div>
+        <div class="sale-carousel" id="dealGrid">
+            @foreach (var p in Model.Deals)
+            {
+                var off = p.DiscountPercent.HasValue && p.DiscountPercent > 0
+                    ? p.DiscountPercent.Value
+                    : (p.OldPrice.HasValue && p.OldPrice > 0 ? (int)Math.Round((1 - (p.Price / p.OldPrice.Value)) * 100) : 0);
+                var oldPrice = p.OldPrice.HasValue && p.OldPrice > p.Price ? p.OldPrice.Value : (decimal?)null;
+                var img = string.IsNullOrEmpty(p.PrimaryImageUrl) ? "assets/images/placeholder.svg" : p.PrimaryImageUrl.TrimStart('/');
+                <article class="product-card sale-card product-card--sale" data-detail-href="/Products/Detail?id=@p.Id">
+                    <div class="product-card__media">
+                        <a class="product-card__media-link" href="/Products/Detail?id=@p.Id" aria-label="Xem chi tiết @p.Name">
+                            <span class="product-card__badge badge badge--sale">-@(off)%</span>
+                            <img class="product-card__image" src="~/@img" alt="@p.Name" onerror="this.src='/assets/images/placeholder.svg'" loading="lazy">
+                        </a>
+                    </div>
+                    <div class="product-card__body">
+                        <div class="product-card__meta"><span class="product-card__brand">@p.Grade</span></div>
+                        <a class="product-card__title-link" href="/Products/Detail?id=@p.Id"><h3 class="product-card__title">@p.Name</h3></a>
+                        <div class="product-card__rating"><i class="fa-solid fa-star"></i> <span>@p.Rating.ToString("0.0")</span></div>
+                        <div class="product-card__actions">
+                            <div class="product-card__price">
+                                @if (oldPrice.HasValue)
+                                {
+                                    <span class="product-card__old">@oldPrice.Value.ToString("N0")đ</span>
+                                }
+                                <span class="product-card__price-current">@p.Price.ToString("N0")đ</span>
+                            </div>
+                            <form asp-controller="Cart" asp-action="Add" method="post" class="d-none-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="productId" value="@p.Id" />
+                                <input type="hidden" name="quantity" value="1" />
+                                <button class="product-card__add product-card__add--circle js-add" type="submit" aria-label="Thêm vào giỏ"><i class="fa-solid fa-cart-plus"></i></button>
+                            </form>
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+    </section>
+}
+
+<!-- 4. Hàng mới & Pre-order -->
+<section class="home-band home-band--white">
+    <div class="section__head">
+        <h2 class="section__title">Hàng mới &amp; Pre-order</h2>
+        <div class="tabs">
+            <button class="tab js-tab is-active" data-filter="all">Tất cả</button>
+            <button class="tab js-tab" data-filter="new">Hàng mới</button>
+            <button class="tab js-tab" data-filter="preorder">Pre-order</button>
+        </div>
+    </div>
+
+    @if (Model == null || Model.NewArrivals.Count == 0)
+    {
+        <div class="products-empty">
+            <i class="fa-solid fa-box-open"></i>
+            <p>Hiện chưa có sản phẩm nào được hiển thị. Vui lòng quay lại sau!</p>
+        </div>
+    }
+    else
+    {
+        <div class="products-grid">
+            @foreach (var p in Model.NewArrivals)
+            {
+                var stateClass = "";
+                if (p.ProductStatus == "Sale" || (p.SalePrice.HasValue && p.SalePrice < p.Price))
+                {
+                    stateClass = " product-card--sale";
+                }
+                else if (p.ProductStatus == "New")
+                {
+                    stateClass = " product-card--new";
+                }
+                else if (p.ProductStatus == "PreOrder")
+                {
+                    stateClass = " product-card--preorder";
+                }
+
+                <article class="product-card catalog-card@(stateClass)" data-detail-href="/Products/Detail?id=@p.Id">
+                    <div class="product-card__media">
+                        <a class="catalog-card__link product-card__media-link" href="/Products/Detail?id=@p.Id" aria-label="Xem chi tiết @p.Name">
+                            @if (p.ProductStatus == "Sale" || (p.SalePrice.HasValue && p.SalePrice < p.Price))
+                            {
+                                var pct = p.DiscountPercent > 0 ? p.DiscountPercent : (p.Price > 0 ? (int)Math.Round((1 - (p.SalePrice!.Value / p.Price)) * 100) : 0);
+                                <span class="product-card__badge badge badge--sale">-@(pct)%</span>
+                            }
+                            else if (p.ProductStatus == "New")
+                            {
+                                <span class="product-card__badge badge badge--new">Mới</span>
+                            }
+                            else if (p.ProductStatus == "PreOrder")
+                            {
+                                <span class="product-card__badge badge badge--preorder">Pre-order</span>
+                            }
+                            <img class="product-card__image" src="~/@(string.IsNullOrEmpty(p.PrimaryImageUrl) ? "assets/images/placeholder.svg" : p.PrimaryImageUrl.TrimStart('/'))" alt="@p.Name" onerror="this.src='/assets/images/placeholder.svg'" loading="lazy">
+                        </a>
+                    </div>
+                    <div class="product-card__body">
+                        <div class="product-card__meta">
+                            <span class="product-card__brand">@p.Grade</span>
+                            <span>@p.Scale</span>
+                        </div>
+                        <a class="catalog-card__link product-card__title-link" href="/Products/Detail?id=@p.Id"><h3 class="product-card__title">@p.Name</h3></a>
+                        <div class="product-card__rating"><i class="fa-solid fa-star"></i> <span>@p.Rating.ToString("0.0")</span></div>
+                        <div class="product-card__actions">
+                            <div class="product-card__price">
+                                @if (p.SalePrice.HasValue && p.SalePrice < p.Price)
+                                {
+                                    <span class="product-card__price-current">@p.SalePrice.Value.ToString("N0")đ</span>
+                                    <span class="product-card__price-old product-card__old">@p.Price.ToString("N0")đ</span>
+                                }
+                                else
+                                {
+                                    <span class="product-card__price-current">@p.Price.ToString("N0")đ</span>
+                                }
+                            </div>
+                            <form asp-controller="Cart" asp-action="Add" method="post" class="d-none-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="productId" value="@p.Id" />
+                                <input type="hidden" name="quantity" value="1" />
+                                <button class="product-card__add product-card__add--circle js-add" type="submit" aria-label="Thêm vào giỏ"><i class="fa-solid fa-cart-plus"></i></button>
+                            </form>
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+<!-- 5. Partners -->
+<section class="partners-section home-band home-band--soft">
+    <div class="section__head"><h2 class="section__title">Thương hiệu hợp tác</h2></div>
+    <div class="partners">
+        <a class="partner-chip" href="/Products?brand=bandai"><img src="~/assets/images/brands/bandai.svg" alt="Bandai" loading="lazy"><span>Bandai</span></a>
+        <a class="partner-chip" href="/Products?brand=good-smile"><img src="~/assets/images/brands/good-smile-company.svg" alt="Good Smile Company" loading="lazy"><span>Good Smile</span></a>
+        <a class="partner-chip" href="/Products?brand=kotobukiya"><img src="~/assets/images/brands/kotobukiya.webp" alt="Kotobukiya" loading="lazy"><span>Kotobukiya</span></a>
+        <a class="partner-chip" href="/Products?brand=megahouse"><img src="~/assets/images/brands/megahouse.svg" alt="MegaHouse" loading="lazy"><span>MegaHouse</span></a>
+        <a class="partner-chip" href="/Products?brand=tamashii"><img src="~/assets/images/brands/tamashii-nations.svg" alt="Tamashii Nations" loading="lazy"><span>Tamashii Nations</span></a>
+        <a class="partner-chip" href="/Products?brand=banpresto"><img src="~/assets/images/brands/banpresto.svg" alt="Banpresto" loading="lazy"><span>Banpresto</span></a>
+        <a class="partner-chip" href="/Products?brand=max-factory"><img src="~/assets/images/brands/max-factory.svg" alt="Max Factory" loading="lazy"><span>Max Factory</span></a>
+    </div>
+</section>

@@ -6,6 +6,7 @@ namespace IchiEShop.WebMvc.Services;
 public class CartService
 {
     private const string Key = "cart";
+    private const string CouponKey = "cart_coupon";
     private readonly IHttpContextAccessor _ctx;
     public CartService(IHttpContextAccessor ctx) => _ctx = ctx;
     private ISession Session => _ctx.HttpContext!.Session;
@@ -34,6 +35,14 @@ public class CartService
         Save(items);
     }
     public void Remove(int productId) { var items = GetItems(); items.RemoveAll(x => x.ProductId == productId); Save(items); }
-    public void Clear() => Session.Remove(Key);
+    public void Clear() { Session.Remove(Key); Session.Remove(CouponKey); }
     public int Count() => GetItems().Sum(x => x.Quantity);
+
+    // Mã giảm giá đang áp dụng cho giỏ hàng (lưu song song với item, dùng chung cho Cart/Index + prefill Checkout)
+    public string? GetCouponCode() => Session.GetString(CouponKey);
+    public void SetCouponCode(string? code)
+    {
+        if (string.IsNullOrWhiteSpace(code)) Session.Remove(CouponKey);
+        else Session.SetString(CouponKey, code.Trim().ToUpperInvariant());
+    }
 }

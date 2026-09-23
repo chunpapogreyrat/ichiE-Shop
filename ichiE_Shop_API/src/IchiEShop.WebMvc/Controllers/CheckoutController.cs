@@ -41,7 +41,7 @@ public class CheckoutController : Controller
         var cart = await BuildCartAsync();
         if (cart.Lines.Count == 0) return RedirectToAction("Index", "Cart");
         ViewBag.Cart = cart;
-        return View(new CheckoutVm());
+        return View(new CheckoutVm { CouponCode = _cart.GetCouponCode() });
     }
 
     [HttpPost]

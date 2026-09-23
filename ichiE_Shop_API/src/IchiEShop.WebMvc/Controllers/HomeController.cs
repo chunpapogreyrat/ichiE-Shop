@@ -13,8 +13,18 @@ public class HomeController : Controller
 
     public async Task<IActionResult> Index()
     {
-        var paged = await _api.GetAsync<PagedResult<ProductDto>>("api/products?pageSize=8&sort=newest");
-        return View(paged?.Items ?? new List<ProductDto>());
+        var paged = await _api.GetAsync<PagedResult<ProductDto>>("api/products?pageSize=100&sort=newest");
+        var all = paged?.Items ?? new List<ProductDto>();
+        var series = await _api.GetAsync<List<SeriesDto>>("api/series") ?? new List<SeriesDto>();
+
+        var vm = new HomeIndexVm
+        {
+            NewArrivals = all.Take(8).ToList(),
+            Deals = all.Where(p => p.ProductStatus == "Sale"
+                                || (p.SalePrice.HasValue && p.SalePrice < p.Price)).Take(12).ToList(),
+            Series = series.Where(s => !string.IsNullOrEmpty(s.Icon)).ToList()
+        };
+        return View(vm);
     }
 
     public IActionResult About() => View();

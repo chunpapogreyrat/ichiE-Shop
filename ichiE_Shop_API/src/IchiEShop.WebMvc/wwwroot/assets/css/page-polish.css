@@ -317,3 +317,15 @@ body.has-lightbox { overflow: hidden; }
   .error-body .error-page__divider { animation: none !important; transition: none !important; }
 }
 /* #endregion */
+
+/* ── Fix nav-rail off-canvas mobile (UI-1b): components.css .nav-rail{position:sticky} nạp sau đè base.css → khôi phục off-canvas ≤991px ── */
+@media (max-width: 991px){
+  .layout > .nav-rail{
+    position: fixed; left: 0; top: 0; bottom: 0; z-index: 60;
+    width: min(84vw, 320px); max-height: 100vh; overflow-y: auto;
+    transform: translateX(-100%); transition: transform var(--trans);
+    box-shadow: var(--shadow-lg);
+  }
+  .layout > .nav-rail.is-open{ transform: translateX(0); }
+  .rail-backdrop.is-open{ display: block; }
+}

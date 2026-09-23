@@ -1,34 +1,247 @@
 @model IchiEShop.WebMvc.Models.CartVm
-@{ ViewData["Title"] = "Giỏ hàng"; string img(string? u) => string.IsNullOrEmpty(u) ? "/assets/images/placeholder.svg" : "/" + u; }
-<h1 style="font-weight:800;">Giỏ hàng</h1>
-@if (Model.Lines.Count == 0)
-{
-    <p>Giỏ hàng trống. <a href="/Products">Mua sắm ngay</a></p>
+@{
+    ViewData["Title"] = "Giỏ hàng của bạn";
+    ViewData["MainClass"] = "cart-page";
+
+    const decimal Freeship = 1_000_000m; // bám đúng ngưỡng dùng chung với cart-drawer (assets/js/main.js)
+    var shipLeft = Math.Max(Freeship - Model.Subtotal, 0);
+    var shipPercent = Freeship > 0 ? Math.Min((int)Math.Round(Model.Subtotal / Freeship * 100), 100) : 0;
+    var suggestions = ViewBag.Suggestions as List<IchiEShop.Application.DTOs.ProductDto> ?? new();
+
+    string img(string? u) => string.IsNullOrEmpty(u) ? "assets/images/placeholder.svg" : u!.TrimStart('/');
 }
-else
-{
-    <table style="width:100%;border-collapse:collapse;margin-top:16px;">
-        <thead><tr style="text-align:left;border-bottom:2px solid #eee;"><th style="padding:8px;">Sản phẩm</th><th>Giá</th><th>SL</th><th>Tạm tính</th><th></th></tr></thead>
-        <tbody>
-        @foreach (var l in Model.Lines)
+
+<!-- #region CART-PAGE-HEADER -->
+<nav class="breadcrumb" aria-label="Đường dẫn">
+    <a href="/">Trang chủ</a>
+    <i class="fa-solid fa-chevron-right"></i>
+    <span>Giỏ hàng của bạn</span>
+</nav>
+<div class="cart-page__head">
+    <h1>Giỏ hàng của bạn</h1>
+    <p>Kiểm tra mô hình, số lượng và ưu đãi trước khi thanh toán.</p>
+</div>
+<!-- #endregion -->
+
+<!-- #region CART-PAGE-CONTENT -->
+<section class="cart-page__grid">
+    <div class="cart-page__left">
+        <div class="ship-progress">
+            <div class="ship-progress__top">
+                <span><i class="fa-solid fa-truck-fast"></i> Mua thêm <strong id="cartPageShipMore">@(shipLeft > 0 ? shipLeft.ToString("N0") + "đ" : "0đ")</strong> để được miễn phí vận chuyển</span>
+                <strong id="cartPageShipPercent">@(shipPercent)%</strong>
+            </div>
+            <div class="ship-progress__bar"><span id="cartPageShipBar"></span></div>
+        </div>
+
+        <section class="cart-list">
+            <div class="cart-list__head">
+                <h2>Sản phẩm (<span id="cartPageCount">@Model.Lines.Count</span>)</h2>
+                <button type="button" id="cartPageClear">Xóa tất cả</button>
+            </div>
+            @* id đổi thành cartLinesBox (khác #cartPageItems gốc) để main.js initCartPage() (guard không kiểm D.x, luôn ghi đè bằng data demo) bỏ qua trang này, không xoá mất nội dung server-render *@
+            <div class="cart-list__items" id="cartLinesBox">
+                @if (Model.Lines.Count == 0)
+                {
+                    <div class="cart-page-empty"><i class="fa-solid fa-cart-shopping"></i>Giỏ hàng của bạn đang trống</div>
+                }
+                else
+                {
+                    @foreach (var l in Model.Lines)
+                    {
+                        var isSale = l.ProductStatus == "Sale" || (l.OldPrice.HasValue && l.OldPrice > l.Price);
+                        var isPreorder = l.ProductStatus == "PreOrder";
+                        var meta = $"{(string.IsNullOrEmpty(l.Grade) ? "Standard" : l.Grade)} · Tỉ lệ {(string.IsNullOrEmpty(l.Scale) ? "Non-scale" : l.Scale)}";
+
+                        <article class="cart-page-item" data-product-id="@l.ProductId">
+                            <a class="cart-page-item__media" href="/Products/Detail?id=@l.ProductId" aria-label="Xem chi tiết @l.Name">
+                                @if (isSale)
+                                {
+                                    <span class="cart-page-item__badge badge badge--sale">Sale</span>
+                                }
+                                else if (isPreorder)
+                                {
+                                    <span class="cart-page-item__badge badge badge--preorder">Pre-order</span>
+                                }
+                                <img src="~/@img(l.Image)" alt="@l.Name" onerror="this.src='/assets/images/placeholder.svg'">
+                            </a>
+                            <div class="cart-page-item__info">
+                                <span class="cart-page-item__brand">@(string.IsNullOrEmpty(l.Grade) ? "ichiE" : l.Grade)</span>
+                                <a class="cart-page-item__link" href="/Products/Detail?id=@l.ProductId"><h3 class="cart-page-item__name">@l.Name</h3></a>
+                                <span class="cart-page-item__meta">@meta</span>
+                                <div class="qty-control cart-page-item__qty" aria-label="Số lượng">
+                                    <button type="button" class="cart-page-qty" data-step="-1" aria-label="Giảm số lượng">-</button>
+                                    <span>@l.Quantity</span>
+                                    <button type="button" class="cart-page-qty" data-step="1" aria-label="Tăng số lượng">+</button>
+                                </div>
+                            </div>
+                            <div class="cart-page-item__price">
+                                @if (l.OldPrice.HasValue && l.OldPrice > l.Price)
+                                {
+                                    <del>@((l.OldPrice.Value * l.Quantity).ToString("N0"))đ</del>
+                                }
+                                <strong>@l.LineTotal.ToString("N0")đ</strong>
+                            </div>
+                            <button class="cart-page-item__remove" type="button" aria-label="Xóa sản phẩm"><i class="fa-regular fa-trash-can"></i></button>
+                        </article>
+                    }
+                }
+            </div>
+        </section>
+
+        @if (suggestions.Count > 0)
         {
-            <tr style="border-bottom:1px solid #f0f0f0;">
-                <td style="padding:10px 8px;display:flex;gap:10px;align-items:center;"><img src="@img(l.Image)" style="width:54px;height:54px;object-fit:cover;border-radius:8px;border:1px solid #eee;"><span>@l.Name</span></td>
-                <td>@l.Price.ToString("N0")₫</td>
-                <td>
-                    <form method="post" action="/Cart/Update" style="display:flex;gap:4px;">
-                        <input type="hidden" name="productId" value="@l.ProductId" />
-                        <input type="number" name="quantity" value="@l.Quantity" min="0" style="width:56px;padding:4px;" onchange="this.form.submit()" />
-                    </form>
-                </td>
-                <td style="font-weight:700;color:#e2661f;">@l.LineTotal.ToString("N0")₫</td>
-                <td><form method="post" action="/Cart/Remove"><input type="hidden" name="productId" value="@l.ProductId" /><button type="submit" style="background:none;border:none;color:#c0392b;cursor:pointer;">✕</button></form></td>
-            </tr>
+            <section class="cart-suggest">
+                <div class="section__head">
+                    <h2 class="section__title">Có thể bạn quan tâm</h2>
+                    <a href="/Products" class="section__link">Xem thêm</a>
+                </div>
+                <div class="cart-suggest__grid">
+                    @foreach (var s in suggestions)
+                    {
+                        var price = s.SalePrice.HasValue && s.SalePrice < s.Price ? s.SalePrice.Value : s.Price;
+                        <article class="product-card cart-mini-card">
+                            <img class="product-card__image" src="~/@img(s.PrimaryImageUrl)" alt="@s.Name" onerror="this.src='/assets/images/placeholder.svg'" loading="lazy">
+                            <span class="product-card__brand">@(string.IsNullOrEmpty(s.Grade) ? "ichiE" : s.Grade)</span>
+                            <h3 class="product-card__title">@s.Name</h3>
+                            <div>
+                                <strong class="product-card__price-current">@price.ToString("N0")đ</strong>
+                                <form asp-controller="Cart" asp-action="Add" method="post" class="d-none-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="productId" value="@s.Id" />
+                                    <input type="hidden" name="quantity" value="1" />
+                                    <button class="product-card__add product-card__add--circle js-add" type="submit" aria-label="Thêm vào giỏ"><i class="fa-solid fa-cart-plus"></i></button>
+                                </form>
+                            </div>
+                        </article>
+                    }
+                </div>
+            </section>
         }
-        </tbody>
-    </table>
-    <div style="display:flex;justify-content:flex-end;gap:20px;align-items:center;margin-top:20px;">
-        <span style="font-size:1.1rem;">Tạm tính: <b style="color:#e2661f;">@Model.Subtotal.ToString("N0")₫</b></span>
-        <a href="/Checkout" style="padding:12px 28px;background:#e2661f;color:#fff;border-radius:10px;text-decoration:none;font-weight:700;">Thanh toán →</a>
     </div>
+
+    <aside class="cart-page__summary">
+        <form class="coupon-box" id="couponForm">
+            @Html.AntiForgeryToken()
+            <label for="couponInput">Mã giảm giá</label>
+            <div>
+                <input id="couponInput" type="text" value="@Model.CouponCode" placeholder="Nhập mã giảm giá (vd: GUNDAM15)" aria-label="Nhập mã giảm giá">
+                <button type="button" id="couponApply">Áp dụng</button>
+            </div>
+            <p id="couponMsg">@(string.IsNullOrEmpty(Model.CouponCode) ? "" : $"Mã {Model.CouponCode} đang được áp dụng.")</p>
+        </form>
+
+        <section class="summary-card">
+            <h2>Tạm tính</h2>
+            <div class="summary-line"><span>Giá trị sản phẩm</span><strong id="cartPageSubtotal">@Model.Subtotal.ToString("N0")đ</strong></div>
+            <div class="summary-line summary-line--discount" id="cartPageDiscountRow">
+                <span>Giảm giá mã quà tặng</span><strong id="cartPageDiscount">-@Model.DiscountAmount.ToString("N0")đ</strong>
+            </div>
+            <div class="summary-line"><span>Phí vận chuyển</span><strong id="cartPageShipping">@(Model.Subtotal >= Freeship ? "Miễn phí" : "Tính khi đặt hàng")</strong></div>
+            <div class="summary-total"><span>Tổng cộng</span><strong id="cartPageTotal">@Model.Total.ToString("N0")đ</strong></div>
+            <label class="summary-note">
+                <span>Ghi chú cho đơn hàng</span>
+                <textarea placeholder="Lưu ý về thời gian giao hàng hoặc quà tặng..."></textarea>
+            </label>
+            <a href="/Checkout" class="btn btn--primary btn--block summary-checkout">THANH TOÁN NGAY</a>
+            <a href="/Products" class="summary-continue">Tiếp tục mua sắm</a>
+        </section>
+
+        <div class="cart-trust">
+            <span><i class="fa-solid fa-shield-halved"></i> 100% chính hãng</span>
+            <span><i class="fa-solid fa-rotate"></i> Đổi trả 7 ngày</span>
+        </div>
+    </aside>
+</section>
+<!-- #endregion -->
+
+@section Scripts {
+    <script>
+        (function () {
+            var box = document.getElementById('cartLinesBox');
+            if (!box) return;
+
+            // Vẽ thanh ship-progress ngay khi tải trang (giá trị tính sẵn từ server, gán qua JS — không inline style trong markup)
+            var initialBar = document.getElementById('cartPageShipBar');
+            if (initialBar) initialBar.style.width = '@shipPercent%';
+
+            // Ẩn/hiện dòng giảm giá bằng .style.display (KHÔNG dùng thuộc tính hidden — bị .summary-line{display:flex} của components.css đè mất)
+            var initialDiscountRow = document.getElementById('cartPageDiscountRow');
+            if (initialDiscountRow) initialDiscountRow.style.display = @Html.Raw(Model.DiscountAmount > 0 ? "''" : "'none'");
+
+            // Lấy CSRF token trong form gần nhất, hoặc token ẩn dùng chung (đã có sẵn trong _Layout)
+            function tokenOf(scopeEl) {
+                var el = (scopeEl && scopeEl.querySelector('input[name="__RequestVerificationToken"]'))
+                    || document.querySelector('input[name="__RequestVerificationToken"]');
+                return el ? el.value : '';
+            }
+            function postForm(url, params, scopeEl) {
+                var body = new URLSearchParams(params);
+                var t = tokenOf(scopeEl);
+                if (t) body.set('__RequestVerificationToken', t);
+                return fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+                    body: body.toString(),
+                    credentials: 'same-origin'
+                }).then(function (r) { return r.ok ? r.json() : Promise.reject(r); });
+            }
+
+            // ----- Tăng/giảm/xoá từng dòng: gọi thẳng /Cart/Update, /Cart/Remove rồi tải lại trang -----
+            // (reload đảm bảo mã giảm giá đang áp được tính lại đúng theo tạm tính mới — tránh lệch số)
+            box.addEventListener('click', function (e) {
+                var row = e.target.closest('.cart-page-item'); if (!row) return;
+                var productId = row.dataset.productId;
+
+                var qtyBtn = e.target.closest('.cart-page-qty');
+                if (qtyBtn) {
+                    var qtySpan = row.querySelector('.cart-page-item__qty span');
+                    var step = parseInt(qtyBtn.dataset.step, 10) || 0;
+                    var next = (parseInt(qtySpan.textContent, 10) || 1) + step;
+                    var url = next <= 0 ? '/Cart/Remove' : '/Cart/Update';
+                    var params = next <= 0 ? { productId: productId } : { productId: productId, quantity: next };
+                    postForm(url, params, row).then(function () { window.location.reload(); });
+                    return;
+                }
+                if (e.target.closest('.cart-page-item__remove')) {
+                    postForm('/Cart/Remove', { productId: productId }, row).then(function () { window.location.reload(); });
+                }
+            });
+
+            var clearBtn = document.getElementById('cartPageClear');
+            if (clearBtn) {
+                clearBtn.addEventListener('click', function () {
+                    var rows = Array.prototype.slice.call(box.querySelectorAll('.cart-page-item'));
+                    if (!rows.length) return;
+                    Promise.all(rows.map(function (row) { return postForm('/Cart/Remove', { productId: row.dataset.productId }, row); }))
+                        .then(function () { window.location.reload(); });
+                });
+            }
+
+            // ----- Áp mã giảm giá thật qua /Cart/ApplyCoupon -----
+            var couponForm = document.getElementById('couponForm');
+            var couponInput = document.getElementById('couponInput');
+            var couponMsg = document.getElementById('couponMsg');
+            var couponApply = document.getElementById('couponApply');
+            if (couponApply && couponInput && couponMsg) {
+                couponApply.addEventListener('click', function () {
+                    var code = couponInput.value.trim();
+                    postForm('/Cart/ApplyCoupon', { code: code }, couponForm).then(function (data) {
+                        couponMsg.textContent = data.message;
+                        couponMsg.style.color = data.valid ? 'var(--c-green, #2e9e5b)' : 'var(--c-red-dark, #c0392b)';
+                        var row = document.getElementById('cartPageDiscountRow');
+                        var discountEl = document.getElementById('cartPageDiscount');
+                        if (data.valid && data.discountAmount > 0) {
+                            if (row) row.style.display = '';
+                            if (discountEl) discountEl.textContent = '-' + data.discountAmount.toLocaleString('vi-VN') + 'đ';
+                        } else if (row) {
+                            row.style.display = 'none';
+                        }
+                        var total = document.getElementById('cartPageTotal');
+                        if (total) total.textContent = data.total.toLocaleString('vi-VN') + 'đ';
+                    });
+                });
+            }
+        })();
+    </script>
 }
