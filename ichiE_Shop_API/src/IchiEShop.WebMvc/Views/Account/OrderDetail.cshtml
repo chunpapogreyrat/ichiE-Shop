@@ -1,50 +1,131 @@
 @model IchiEShop.Application.DTOs.OrderDto
-@{ ViewData["Title"] = "Đơn " + Model.OrderCode; string img(string? u) => string.IsNullOrEmpty(u) ? "/assets/images/placeholder.svg" : "/" + u; }
-<a href="/Account/MyOrders" style="color:#888;text-decoration:none;font-size:.9rem;">‹ Về đơn của tôi</a>
-<h1 style="font-weight:800;margin:8px 0;">Đơn @Model.OrderCode</h1>
-<div style="display:flex;gap:14px;color:#666;margin-bottom:16px;flex-wrap:wrap;">
-    <span>@Model.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
-    <span>· Trạng thái: <b>@Model.OrderStatus</b></span>
-    <span>· @Model.PaymentMethod (@Model.PaymentStatus)</span>
-</div>
+@{
+    ViewData["Title"] = "Chi tiết đơn hàng #" + Model.OrderCode;
+    ViewData["MainClass"] = "account-page order-detail-page";
 
-<div style="display:grid;grid-template-columns:1.6fr 1fr;gap:28px;align-items:start;">
+    string img(string? u) => string.IsNullOrEmpty(u) ? "assets/images/placeholder.svg" : u!.TrimStart('/');
+
+    string statusPill(string s) => s switch
+    {
+        "Pending" => "pending", "Confirmed" => "confirmed", "Delivering" => "shipping",
+        "Completed" => "done", "Cancelled" => "cancelled", _ => "pending"
+    };
+    string statusLabel(string s) => s switch
+    {
+        "Pending" => "Chờ xác nhận", "Confirmed" => "Đang đóng gói", "Delivering" => "Đang giao",
+        "Completed" => "Đã giao", "Cancelled" => "Đã hủy", _ => s
+    };
+    string paymentLabel(string m) => m switch
+    {
+        "COD" => "COD (Thanh toán khi nhận hàng)",
+        "BANK" => "Chuyển khoản ngân hàng",
+        "MOMO" => "Ví điện tử MoMo",
+        "VNPAY" => "Cổng VNPay",
+        _ => m
+    };
+
+    // 4 mốc của detail-tracker ứng với OrderStatus thật; Cancelled dừng ở mốc 1 (không suy diễn tiến độ đã mất)
+    var stepIndex = Model.OrderStatus switch
+    {
+        "Pending" => 1, "Confirmed" => 2, "Delivering" => 3, "Completed" => 4, _ => 1
+    };
+    bool active(int step) => step <= stepIndex;
+    string stepMark(int step) => active(step) ? "<i class=\"fa-solid fa-check\"></i>" : "<em></em>";
+}
+
+<!-- #region ORDER-DETAIL-HEADER -->
+<nav class="breadcrumb" aria-label="Đường dẫn">
+    <a href="/">Trang chủ</a>
+    <i class="fa-solid fa-chevron-right"></i>
+    <a href="/Account/Profile">Tài khoản</a>
+    <i class="fa-solid fa-chevron-right"></i>
+    <span>Chi tiết đơn hàng</span>
+</nav>
+<header class="order-detail-head">
     <div>
-        <h3 style="font-weight:700;">Sản phẩm</h3>
-        <table style="width:100%;border-collapse:collapse;">
-            <tbody>
+        <h1>Mã đơn hàng #@Model.OrderCode</h1>
+        <p>Ngày đặt: @Model.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</p>
+    </div>
+    <span class="status-pill status-pill--@statusPill(Model.OrderStatus)">@statusLabel(Model.OrderStatus)</span>
+</header>
+<!-- #endregion -->
+
+<!-- #region ORDER-DETAIL-TRACKER -->
+<section class="detail-tracker" aria-label="Trạng thái đơn hàng">
+    <span class="is-active"><i class="fa-solid fa-check"></i><strong>Đã đặt hàng</strong></span>
+    <i class="@(active(2) ? "is-active" : "")"></i>
+    <span class="@(active(2) ? "is-active" : "")">@Html.Raw(stepMark(2))<strong>Đang đóng gói</strong></span>
+    <i class="@(active(3) ? "is-active" : "")"></i>
+    <span class="@(active(3) ? "is-active" : "")">@Html.Raw(stepMark(3))<strong>Đang giao</strong></span>
+    <i class="@(active(4) ? "is-active" : "")"></i>
+    <span class="@(active(4) ? "is-active" : "")">@Html.Raw(stepMark(4))<strong>Đã nhận</strong></span>
+</section>
+<!-- #endregion -->
+
+<!-- #region ORDER-DETAIL-CONTENT -->
+<section class="order-detail-layout">
+    <div class="order-detail-main">
+        <section class="account-card order-products">
+            <h2><i class="fa-solid fa-box"></i> Sản phẩm trong đơn</h2>
             @foreach (var it in Model.Items)
             {
-                <tr style="border-bottom:1px solid #f0f0f0;">
-                    <td style="padding:8px;display:flex;gap:10px;align-items:center;"><img src="@img(it.ImageUrl)" style="width:46px;height:46px;object-fit:cover;border-radius:6px;border:1px solid #eee;"><span>@it.ProductName</span></td>
-                    <td style="white-space:nowrap;">@it.Quantity × @it.UnitPrice.ToString("N0")₫</td>
-                    <td style="text-align:right;font-weight:600;">@it.LineTotal.ToString("N0")₫</td>
-                </tr>
+                <article class="order-product-line">
+                    <a href="/Products/Detail?id=@it.ProductId" aria-label="Xem chi tiết @it.ProductName">
+                        <img src="~/@img(it.ImageUrl)" alt="@it.ProductName" loading="lazy">
+                    </a>
+                    <div>
+                        <a href="/Products/Detail?id=@it.ProductId"><h3>@it.ProductName</h3></a>
+                        <p>@(it.SKU ?? "")</p>
+                        <span>@it.UnitPrice.ToString("N0")đ x @it.Quantity</span>
+                    </div>
+                    <strong>@it.LineTotal.ToString("N0")đ</strong>
+                </article>
             }
-            </tbody>
-        </table>
+        </section>
 
-        <h3 style="font-weight:700;margin-top:24px;">Lịch sử trạng thái</h3>
-        <ul style="list-style:none;padding:0;">
-            @foreach (var h in Model.Histories)
-            {
-                <li style="padding:8px 0;border-bottom:1px solid #f5f5f5;">
-                    <b>@h.Status</b> @(h.IsEstimated ? "(dự kiến)" : "") <span style="color:#999;font-size:.85rem;">@(h.ChangedAt?.ToLocalTime().ToString("dd/MM HH:mm"))</span>
-                    @if (!string.IsNullOrWhiteSpace(h.Note)) { <div style="color:#777;font-size:.85rem;">@h.Note</div> }
-                </li>
-            }
-        </ul>
+        <section class="account-card order-shipping-info">
+            <h2><i class="fa-solid fa-truck-fast"></i> Thông tin giao hàng</h2>
+            <div class="order-info-grid">
+                <div><span>Người nhận</span><strong>@Model.RecipientName</strong></div>
+                <div><span>Số điện thoại</span><strong>@(Model.RecipientPhone ?? "—")</strong></div>
+                <div class="wide"><span>Địa chỉ</span><strong>@Model.ShippingAddress</strong></div>
+            </div>
+        </section>
+
+        @if (Model.Histories.Count > 0)
+        {
+            <section class="account-card order-shipping-info">
+                <h2><i class="fa-regular fa-clock"></i> Lịch sử trạng thái</h2>
+                <div class="order-info-grid">
+                    @foreach (var h in Model.Histories.OrderByDescending(h => h.ChangedAt))
+                    {
+                        <div class="wide">
+                            <span>@statusLabel(h.Status) @(h.IsEstimated ? "(dự kiến)" : "") — @(h.ChangedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm"))</span>
+                            <strong>@(h.Note ?? "")</strong>
+                        </div>
+                    }
+                </div>
+            </section>
+        }
     </div>
 
-    <div style="border:1px solid #eee;border-radius:12px;padding:18px;background:#fff;">
-        <h3 style="font-weight:700;margin-top:0;">Giao đến</h3>
-        <p style="margin:0 0 16px;line-height:1.6;">@Model.RecipientName · @Model.RecipientPhone<br>@Model.ShippingAddress</p>
-        <h3 style="font-weight:700;">Thanh toán</h3>
-        <table style="width:100%;font-size:.92rem;">
-            <tr><td style="color:#888;padding:4px 0;">Tạm tính</td><td style="text-align:right;">@Model.Subtotal.ToString("N0")₫</td></tr>
-            <tr><td style="color:#888;padding:4px 0;">Phí ship</td><td style="text-align:right;">@Model.ShippingFee.ToString("N0")₫</td></tr>
-            <tr><td style="color:#888;padding:4px 0;">Giảm giá</td><td style="text-align:right;color:#27ae60;">-@Model.DiscountAmount.ToString("N0")₫</td></tr>
-            <tr style="border-top:1px solid #eee;"><td style="padding:8px 0;font-weight:800;">Tổng cộng</td><td style="text-align:right;font-weight:800;color:#e2661f;">@Model.GrandTotal.ToString("N0")₫</td></tr>
-        </table>
-    </div>
-</div>
+    <aside class="order-detail-side">
+        <section class="account-card payment-summary">
+            <h2>Tóm tắt thanh toán</h2>
+            <div><span>Tạm tính</span><strong>@Model.Subtotal.ToString("N0")đ</strong></div>
+            <div><span>Phí vận chuyển</span><strong>@Model.ShippingFee.ToString("N0")đ</strong></div>
+            <div><span>Giảm giá</span><strong>-@Model.DiscountAmount.ToString("N0")đ</strong></div>
+            <hr>
+            <div class="payment-summary__total"><span>Tổng cộng</span><strong>@Model.GrandTotal.ToString("N0")đ</strong></div>
+        </section>
+        <section class="account-card payment-method">
+            <span><i class="fa-regular fa-credit-card"></i> Phương thức</span>
+            <strong>@paymentLabel(Model.PaymentMethod)</strong>
+        </section>
+        @if (Model.OrderStatus == "Pending")
+        {
+            <a class="order-cancel-btn" href="/Home/Contact"><i class="fa-regular fa-circle-xmark"></i> Yêu cầu hủy đơn</a>
+        }
+    </aside>
+</section>
+<!-- #endregion -->

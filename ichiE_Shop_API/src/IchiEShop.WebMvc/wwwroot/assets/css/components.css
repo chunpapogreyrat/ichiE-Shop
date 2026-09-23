@@ -1341,7 +1341,9 @@ body[data-auth-view="register"] .auth-overlay{transform:translateX(50%);}
 .account-menu a:hover,.account-menu a.is-active{background:var(--c-blue-pale);color:var(--c-blue-dark);}
 .account-menu a.is-active{box-shadow:inset 4px 0 0 var(--c-blue-dark);}
 .account-menu hr{border:none;border-top:1px solid var(--c-border-strong);margin:18px 0;}
-.account-menu__logout{color:var(--c-red-dark)!important;}
+.account-menu__logout-form{margin:0;}
+.account-menu__logout{display:grid;grid-template-columns:28px 1fr;align-items:center;gap:12px;border-radius:var(--radius);padding:16px;font-weight:800;width:100%;text-align:left;color:var(--c-red-dark)!important;transition:var(--trans);}
+.account-menu__logout:hover{background:var(--c-red-pale);}
 .account-card{padding:34px 40px;}
 .account-card h2{font-size:1.45rem;margin-bottom:24px;}
 .account-info-card{grid-column:span 2;}
@@ -1369,6 +1371,7 @@ body[data-auth-view="register"] .auth-overlay{transform:translateX(50%);}
 .account-profile-page .account-hero{position:relative;grid-template-columns:minmax(0,1.25fr) minmax(280px,.9fr) 210px;overflow:hidden;padding:34px;background:linear-gradient(135deg,#fff 0%,#F7FBFF 54%,#EAF4FF 100%);}
 .account-profile-page .account-hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(26,115,210,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(26,115,210,.05) 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(90deg,#000,transparent 78%);pointer-events:none;}
 .account-profile-page .account-hero>*{position:relative;z-index:1;}
+.account-hero--dashboard{grid-template-columns:1fr;}
 .account-hero__user{display:flex;align-items:center;gap:24px;min-width:0;}
 .account-profile-page .account-hero__avatar{width:126px;height:126px;border-width:5px;background:#fff;}
 .account-profile-page .account-hero__avatar button{right:2px;bottom:4px;background:var(--c-amber);box-shadow:0 8px 18px rgba(166,95,5,.28);}
@@ -1414,6 +1417,9 @@ body[data-auth-view="register"] .auth-overlay{transform:translateX(50%);}
 .account-form--profile select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--c-text-muted) 50%),linear-gradient(135deg,var(--c-text-muted) 50%,transparent 50%);background-position:calc(100% - 22px) 24px,calc(100% - 16px) 24px;background-size:6px 6px,6px 6px;background-repeat:no-repeat;}
 .account-form--single{grid-template-columns:1fr;max-width:560px;}
 .account-form--single .btn{grid-column:auto;justify-self:start;}
+.change-password__msg{margin:0;font-weight:800;color:var(--c-green);}
+.change-password__msg:empty{display:none;}
+.change-password__msg.is-err{color:var(--c-red-dark);}
 .account-security-card{border-radius:var(--radius);background:linear-gradient(180deg,var(--c-blue-pale),#fff);padding:24px;display:flex;flex-direction:column;align-items:flex-start;gap:12px;color:var(--c-text);}
 .account-security-card>i{width:48px;height:48px;border-radius:16px;background:var(--c-blue-dark);color:#fff;display:grid;place-items:center;font-size:1.25rem;box-shadow:0 12px 22px rgba(0,92,175,.18);}
 .account-security-card p,.account-security-card li{color:var(--c-text-muted);font-weight:700;line-height:1.6;}
@@ -1472,6 +1478,8 @@ body[data-auth-view="register"] .auth-overlay{transform:translateX(50%);}
 .status-pill--shipping{background:#DDEBFF;color:#1D4ED8;}
 .status-pill--preorder{background:var(--c-amber);color:#fff;}
 .status-pill--pending{background:#FFDDBB;color:#5f3507;}
+.status-pill--confirmed{background:#E5DFFC;color:#5B4B9E;}
+.status-pill--cancelled{background:#FBD8D6;color:#9B2C2C;}
 .order-pagination{display:flex;align-items:center;justify-content:center;gap:18px;margin:28px 0;}
 .order-pagination button{width:48px;height:48px;border-radius:50%;font-weight:800;color:var(--c-text);}
 .order-pagination button.is-active{background:var(--c-blue-dark);color:#fff;box-shadow:var(--shadow);}
@@ -1511,7 +1519,7 @@ body[data-auth-view="register"] .auth-overlay{transform:translateX(50%);}
 .payment-method{display:flex;flex-direction:column;gap:14px;}
 .payment-method span{display:flex;align-items:center;gap:10px;color:var(--c-text-muted);font-weight:800;}
 .payment-method strong{font-size:1.1rem;}
-.order-cancel-btn{height:74px;border:2px solid var(--c-red-dark);border-radius:var(--radius-pill);color:var(--c-red-dark);font-weight:800;font-size:1.05rem;}
+.order-cancel-btn{height:74px;display:flex;align-items:center;justify-content:center;gap:10px;border:2px solid var(--c-red-dark);border-radius:var(--radius-pill);color:var(--c-red-dark);font-weight:800;font-size:1.05rem;text-decoration:none;}
 .order-cancel-btn:hover{background:var(--c-red-pale);}
 
 @media (max-width:1199px){

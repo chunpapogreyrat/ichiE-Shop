@@ -1,6 +1,6 @@
 # BÀN GIAO — Chuyển bản thiết kế tĩnh → MVC (ichiE Shop)
 
-> Cập nhật: 2026-09-23 · Nhánh: `feature/backend-api` (HEAD sau khi commit Home/About + Home/Contact) · Người bàn giao: 01 (Claude)
+> Cập nhật: 2026-09-23 · Nhánh: `feature/backend-api` (HEAD sau khi commit Account/Profile + MyOrders + OrderDetail) · Người bàn giao: 01 (Claude)
 > Đọc kèm: `docs/hien-phap-code.md` (Mục 6/7/8/9).
 
 ---
@@ -18,10 +18,15 @@ chỉ thay dữ liệu giả bằng **dữ liệu thật từ DB qua API**. Khô
 | Khu vực | Đã xong | Còn lại |
 |---|---|---|
 | Chrome dùng chung (_Layout, _AdminLayout) | ✅ 2/2 | — |
-| Public | ✅ 13 trang | ⏳ 3 file (`profile`, `order-history`, `order-detail`) |
+| Public | ✅ 14/14 (toàn bộ web tĩnh publish) | — |
 | Admin (7 nghiệp vụ) | chỉ shell `_AdminLayout` | ⏳ 16 file · 166 inline + 13 `<style>` + 114 màu GitHub-tối |
 
-Build 0 warning · test **36/36 pass** · **không đụng** Service/API/Entity/Migration/Test.
+Build 0 warning · test **36/36 pass** · **không đụng** Service/Entity/Migration/Test.
+Riêng đợt Account (Profile) có **đụng WebApi** một cách có chủ đích: mở rộng `AuthResponseDto` +
+`AuthController` với 2 endpoint mới (`PUT api/auth/me`, `POST api/auth/change-password`) để expose
+field thật đã có sẵn trên `ApplicationUser` (Phone/DOB/Gender/CreatedAt/EmailConfirmed) — không đụng
+Entity/Migration, chỉ Application/DTOs + WebApi/Controllers. Xem §3.1 dòng cuối để biết ranh giới
+"thêm API nhỏ hợp lý" vs "bịa cả subsystem mới".
 
 ---
 
@@ -33,7 +38,8 @@ Build 0 warning · test **36/36 pass** · **không đụng** Service/API/Entity/
 | `0dc60fb` | Checkout/Index + Checkout/Success |
 | `b4afbe2` | Auth/Login (double-slider gộp 1 trang) |
 | `037d91b` | Community/Index + Community/Post |
-| *(mới)* | Home/About + Home/Contact (3 tab, 3 API submit thật) |
+| `0afda03` | Home/About + Home/Contact (3 tab, 3 API submit thật) |
+| *(mới)* | Account/Profile + Account/MyOrders + Account/OrderDetail (kèm API mới: update profile, đổi mật khẩu) |
 
 ### 2.1 Chrome dùng chung — `_Layout.cshtml`
 - Khôi phục đủ chrome của 14 trang tĩnh: `scroll-progress`, `announce-bar`, `search-suggest` (bị sót lần đầu).
@@ -59,6 +65,9 @@ Build 0 warning · test **36/36 pass** · **không đụng** Service/API/Entity/
 | `404.html` | Shared/Error | sạch sẵn |
 | `about.html` | Home/About | stats `data-count` Sản phẩm/Danh mục lấy thật từ `api/products` (TotalItems) + `api/categories` (active count) |
 | `contact.html` | Home/Contact | 3 tab AJAX thật: Liên hệ chung (`api/contact`), Gửi bài viết (`api/blog/submit`), Ký gửi đồ 2nd (`api/consignment/submit`) — select "Chủ đề"/"Danh mục" render từ `api/blog/categories`/`api/categories` |
+| `profile.html` | Account/Profile | Hero + stats thật từ `api/auth/me` + `api/orders/mine`; tab "Thông tin cá nhân" và "Đổi mật khẩu" AJAX thật (2 API **mới**: `PUT api/auth/me`, `POST api/auth/change-password`); đã **bỏ hẳn** khối điểm thưởng/hạng thành viên giả (không có bảng loyalty trong DB) — xem §3.3 lý do |
+| `order-history.html` | Account/MyOrders | danh sách đơn thật `api/orders/mine`, lọc theo trạng thái thật (Pending/Confirmed/Delivering/Completed/Cancelled) — đã bỏ nút "Sắp xếp" và phân trang giả (không có API hỗ trợ) |
+| `order-detail.html` | Account/OrderDetail | `.detail-tracker` 4 mốc map theo `OrderStatus` thật (bám cách làm ở Checkout/Success); "Hủy đơn hàng" đổi thành link thật tới Home/Contact, chỉ hiện khi `OrderStatus=="Pending"` (chưa có API tự hủy) |
 
 ### 2.3 Vá bảo mật kèm theo
 - `[ValidateAntiForgeryToken]` cho Cart Add/Update/Remove/ApplyCoupon, Checkout/Place, Auth Login/Register (trước đó token có emit nhưng không validate).
@@ -68,20 +77,15 @@ Build 0 warning · test **36/36 pass** · **không đụng** Service/API/Entity/
 
 ## 3. CHƯA LÀM
 
-### 3.1 Public — 3 file còn lại (0 inline mới, chrome đã qua _Layout)
-| Trang tĩnh | View MVC | Inline | Ghi chú khảo sát sẵn |
-|---|---|---|---|
-| `profile.html` | Account/Profile | 9 | |
-| `order-history.html` | Account/MyOrders | 5 | `initOrderHistoryTabs()` guard `#orderHistoryTabs`/`#orderHistoryList` — cần kiểm |
-| `order-detail.html` | Account/OrderDetail | 24 | nhiều inline nhất |
-
-**`about.html`/`contact.html` đã xong (xem §2.2).** Cách xử lý bẫy contact form đã áp dụng — tham khảo khi làm Account:
-- Đổi id của cả 3 `<form>` (`#contactForm`→`#contactGeneralForm`, `#articleForm`→`#communityArticleForm`, `#sellForm`→`#contactSellForm`) để `initContactForm/initArticleForm/initSellForm` trong main.js early-return, không hijack submit thật — nhưng **giữ nguyên** mọi `name=` attribute của input (không cần khớp PascalCase server) vì JS tự map field khi build `URLSearchParams` cho fetch.
-- Giữ nguyên `initContactTabs()` (class-based, an toàn) — không đổi `.contact-tabs`/`.contact-tab-panel[data-panel]`.
-- Re-implement phần "chọn ảnh đếm số lượng" (upload box) bằng script riêng trong `@section Scripts` vì logic đó nằm chung trong `initArticleForm`/`initSellForm` bị bỏ qua.
-- 3 form dùng chung pattern AJAX của `AuthController` (`IsAjax()` + `Json(new { success, message })`), CSRF qua `@Html.AntiForgeryToken()` render tay trong từng `<form>` (không dùng asp-* nên tag helper không tự sinh token).
+### 3.1 Public — 0/14, toàn bộ đã xong (xem §2.2)
+Ghi chú kỹ thuật rút ra khi làm `about`/`contact`/`profile`/`order-history`/`order-detail` — tham khảo khi làm Admin:
+- Đổi id của form nếu main.js có hàm mock hijack submit (`#contactForm`→`#contactGeneralForm`, `#articleForm`→`#communityArticleForm`, `#sellForm`→`#contactSellForm`) để hàm cũ early-return — nhưng **giữ nguyên** mọi `name=` attribute của input (JS tự map field khi build `URLSearchParams` cho fetch, không cần khớp PascalCase server).
+- Giữ nguyên `initContactTabs()`, `initProfileAccount()`, `initOrderHistoryTabs()` (class/data-attribute-based, không đụng data giả) — không cần đổi gì, không cần "cần kiểm" như note cũ.
+- Pattern AJAX dùng chung toàn bộ workstream: `Json(new { success, message })` phía Controller, CSRF qua `@Html.AntiForgeryToken()` render tay trong từng `<form>` (không dùng asp-* nên tag helper không tự sinh token), fetch `application/x-www-form-urlencoded` + header `X-Requested-With: XMLHttpRequest`.
 - Upload ảnh (`#articlePhotos`/`#sellPhotos`) — backend **chưa có** endpoint upload file → giữ UI đếm ảnh (mock), không gửi lên server.
 - **Lưu ý CSS trùng tên:** repo có 2 bản `assets/css/*` — bản gốc ở root (`E:\ichiE_Shop\assets\`, thuộc workstream web tĩnh, cố ý chưa commit) và bản MVC thật sự chạy ở `ichiE_Shop_API\...\WebMvc\wwwroot\assets\`. Sửa CSS phải áp cả 2 file hoặc chỉ áp bản `wwwroot` (bản MVC dùng) rồi bỏ qua bản root khi commit — **chỉ commit bản `wwwroot`**, đừng git add nhầm bản root.
+- **Nguyên tắc "không bịa dữ liệu" áp cho cả bố cục, không chỉ nội dung text.** Ở `profile.html`, khối điểm thưởng/hạng thành viên (`.account-hero__progress`/`.account-hero__points-card`) không có bảng loyalty trong DB → **bỏ hẳn 2 khối** thay vì hiện số giả. Vì `.account-hero{grid-template-columns:160px 1fr auto}` gốc định sẵn cho 3 con, bỏ 2 khối làm layout vỡ (chỉ còn 160px, thừa 2 track trống) → phải thêm `.account-hero--dashboard{grid-template-columns:1fr}` trong `wwwroot/assets/css/components.css`. Cùng lý do đã bỏ nút "Sắp xếp"/phân trang giả ở `order-history.html` (API không hỗ trợ).
+- Khi 1 phần thiết kế thật sự cần dữ liệu nhưng chưa có API (VD trang cá nhân thật cần đổi mật khẩu/cập nhật hồ sơ), **cân nhắc thêm API mới nếu field đã có sẵn trên Entity** (VD `ApplicationUser.PhoneNumber/DateOfBirth/Gender/CreatedAt/EmailConfirmed` đã tồn tại nhưng `AuthResponseDto` chưa expose) — khác với việc bịa hẳn 1 subsystem mới (Wishlist/Address book) chỉ vì Entity có sẵn field nhưng **chưa có Service/Controller nào cả** → trường hợp đó giữ UI + note "đang phát triển" thay vì tự ý xây cả CRUD mới (xem §3.3).
 
 ### 3.2 Admin — 7 nghiệp vụ (nặng nhất)
 Toàn bộ còn skin bịa GitHub-tối. Dựng lại bằng `admin.css` + class `.admin-*`, CRUD bằng **modal** (dùng `#adminModal` có sẵn trong `_AdminLayout`).
@@ -101,6 +105,9 @@ Chưa có view MVC tương ứng (ngoài phạm vi hiện tại): `categories`, 
 ### 3.3 Việc lặt vặt
 - Chức năng "Quên mật khẩu" ở Auth vẫn là demo (backend chưa có gửi mail reset).
 - 47 file của workstream **web tĩnh** ở root (`*.html`, `assets/`, `admin/`, `database/`, `docs/` khác, `.gitignore`…) **chưa commit** — cố ý tách, chờ quyết nhánh riêng.
+- **Wishlist & Sổ địa chỉ chưa có backend thật** — dù `ApplicationUser` đã có `ICollection<Wishlist> Wishlists` và `ICollection<Address> Addresses` (Entity), **không có** Service/DTO/Controller nào cho 2 domain này (đã grep toàn repo, 0 kết quả), và `initWishlist()` trong main.js vốn chỉ toggle icon client-side, không persist gì kể cả trước khi port. Trang Profile hiện hiện UI thật (không bịa số) + ghi chú "đang phát triển". Nếu làm tiếp: cần dựng `IWishlistService`/`IAddressService` + DTO + WebApi Controller trước, quy mô tương đương 1 module mới, không phải việc "port trang".
+- **"Voucher khả dụng"** ở Profile cũng bỏ (hiện `—`) — `CouponsController.GetAll()` yêu cầu role Admin/Staff, không có khái niệm coupon gán riêng cho từng khách trong domain hiện tại.
+- **Hủy đơn hàng (khách tự hủy)** chưa có API — `PUT api/orders/{code}/status` chỉ `[Authorize(Roles="Admin,Staff")]`. OrderDetail hiện nút "Yêu cầu hủy đơn" trỏ sang Home/Contact (chỉ khi `OrderStatus=="Pending"`) thay vì tự hủy trực tiếp.
 
 ---
 
@@ -137,8 +144,8 @@ Chưa có view MVC tương ứng (ngoài phạm vi hiện tại): `categories`, 
 
 ## 6. Bước kế tiếp đề xuất
 
-1. `profile.html`, `order-history.html`, `order-detail.html` → Account ×3.
-2. Admin 7 nghiệp vụ + modal CRUD (xoá hết palette GitHub-tối).
+1. Admin 7 nghiệp vụ + modal CRUD (xoá hết palette GitHub-tối) — phần còn lại duy nhất của UI port.
+2. (Tùy chọn, ngoài phạm vi port UI) Dựng Wishlist/Address book nếu muốn Profile "Sổ địa chỉ"/"Yêu thích" thật 100% — xem §3.3.
 3. Quyết nhánh cho 47 file web tĩnh ở root; cân nhắc mở PR `feature/backend-api → main`.
 
 ---

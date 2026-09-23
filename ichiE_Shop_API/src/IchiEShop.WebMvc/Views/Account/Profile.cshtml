@@ -1,14 +1,360 @@
-@model IchiEShop.Application.DTOs.AuthResponseDto
-@{ ViewData["Title"] = "Trang cá nhân"; var initial = string.IsNullOrEmpty(Model.FullName) ? "U" : Model.FullName.Substring(0,1).ToUpper(); }
-<h1 style="font-weight:800;">Trang cá nhân</h1>
-<div style="max-width:520px;border:1px solid #eee;border-radius:12px;padding:24px;background:#fff;margin-top:16px;">
-    <div style="display:flex;gap:16px;align-items:center;margin-bottom:18px;">
-        <div style="width:64px;height:64px;border-radius:50%;background:#e2661f;color:#fff;display:grid;place-items:center;font-size:1.6rem;font-weight:800;">@initial</div>
-        <div><strong style="font-size:1.2rem;">@Model.FullName</strong><div style="color:#888;">@string.Join(", ", Model.Roles)</div></div>
+@model IchiEShop.WebMvc.Models.ProfileVm
+@{
+    ViewData["Title"] = "Tài khoản cá nhân";
+    ViewData["MainClass"] = "account-page account-profile-page";
+    var me = Model.Me;
+
+    string roleLabel() => me.Roles.Contains("Admin") ? "Quản trị viên"
+        : me.Roles.Contains("Staff") ? "Nhân viên ichiE"
+        : "Khách hàng ichiE";
+
+    string statusPill(string s) => s switch
+    {
+        "Pending" => "pending", "Confirmed" => "confirmed", "Delivering" => "shipping",
+        "Completed" => "done", "Cancelled" => "cancelled", _ => "pending"
+    };
+    string statusLabel(string s) => s switch
+    {
+        "Pending" => "Chờ xác nhận", "Confirmed" => "Đang đóng gói", "Delivering" => "Đang giao",
+        "Completed" => "Hoàn tất", "Cancelled" => "Đã hủy", _ => s
+    };
+    string statusIcon(string s) => s switch
+    {
+        "Pending" => "fa-solid fa-hourglass-half", "Confirmed" => "fa-solid fa-box",
+        "Delivering" => "fa-solid fa-truck-fast", "Completed" => "fa-solid fa-circle-check",
+        "Cancelled" => "fa-solid fa-circle-xmark", _ => "fa-solid fa-box"
+    };
+}
+
+<!-- #region ACCOUNT-PROFILE-HERO -->
+<section class="account-hero account-hero--dashboard" data-aos="fade-up">
+    <div class="account-hero__user">
+        <div class="account-hero__avatar">
+            <img src="~/@(string.IsNullOrEmpty(me.Avatar) ? "assets/images/placeholder.svg" : me.Avatar!.TrimStart('/'))" alt="Ảnh đại diện @(me.FullName ?? me.UserName)" loading="lazy">
+            <button type="button" aria-label="Đổi ảnh đại diện" title="Tính năng đổi ảnh đang phát triển"><i class="fa-solid fa-camera"></i></button>
+        </div>
+        <div class="account-hero__info">
+            <div>
+                <h1>@(me.FullName ?? me.UserName)</h1>
+                <span><i class="fa-solid fa-crown"></i> @roleLabel()</span>
+            </div>
+            <p>Thành viên từ Tháng @me.CreatedAt.Month, @me.CreatedAt.Year • @(me.Email ?? me.UserName)</p>
+            <div class="account-hero__chips">
+                @if (me.EmailConfirmed)
+                {
+                    <span><i class="fa-solid fa-shield-halved"></i> Tài khoản đã xác thực</span>
+                }
+                <span><i class="fa-solid fa-truck-fast"></i> @Model.CompletedOrders đơn hoàn tất</span>
+            </div>
+        </div>
     </div>
-    <table style="width:100%;font-size:.95rem;">
-        <tr><td style="padding:8px 0;color:#888;width:130px;">Tên đăng nhập</td><td>@Model.UserName</td></tr>
-        <tr><td style="padding:8px 0;color:#888;">Email</td><td>@(Model.Email ?? "—")</td></tr>
-    </table>
-    <a href="/Account/MyOrders" style="display:inline-block;margin-top:14px;color:#e2661f;text-decoration:none;font-weight:600;">Xem đơn hàng của tôi →</a>
-</div>
+</section>
+<!-- #endregion -->
+
+<!-- #region ACCOUNT-PROFILE-STATS -->
+<section class="account-stat-grid" data-aos="fade-up" data-aos-delay="80">
+    <article class="account-stat-card">
+        <i class="fa-solid fa-box-open"></i>
+        <span>Tổng đơn hàng</span>
+        <strong>@Model.TotalOrders</strong>
+    </article>
+    <article class="account-stat-card">
+        <i class="fa-solid fa-truck-fast"></i>
+        <span>Đang vận chuyển</span>
+        <strong>@Model.ShippingOrders</strong>
+    </article>
+    <article class="account-stat-card">
+        <i class="fa-regular fa-heart"></i>
+        <span>Sản phẩm yêu thích</span>
+        <strong>—</strong>
+    </article>
+    <article class="account-stat-card">
+        <i class="fa-solid fa-ticket"></i>
+        <span>Voucher khả dụng</span>
+        <strong>—</strong>
+    </article>
+</section>
+<!-- #endregion -->
+
+<!-- #region ACCOUNT-PROFILE-CONTENT -->
+<section class="account-dashboard" id="profileTabs">
+    <aside class="account-menu account-menu--tabs" data-aos="fade-right">
+        <button class="account-menu__tab is-active" type="button" data-profile-tab="overview">
+            <i class="fa-solid fa-table-cells-large"></i><span>Tổng quan</span><i class="fa-solid fa-chevron-right"></i>
+        </button>
+        <button class="account-menu__tab" type="button" data-profile-tab="info">
+            <i class="fa-regular fa-user"></i><span>Thông tin cá nhân</span><i class="fa-solid fa-chevron-right"></i>
+        </button>
+        <button class="account-menu__tab" type="button" data-profile-tab="orders">
+            <i class="fa-solid fa-box"></i><span>Đơn hàng của tôi</span><i class="fa-solid fa-chevron-right"></i>
+        </button>
+        <button class="account-menu__tab" type="button" data-profile-tab="addresses">
+            <i class="fa-solid fa-location-dot"></i><span>Sổ địa chỉ</span><i class="fa-solid fa-chevron-right"></i>
+        </button>
+        <button class="account-menu__tab" type="button" data-profile-tab="wishlist">
+            <i class="fa-regular fa-heart"></i><span>Danh sách yêu thích</span><i class="fa-solid fa-chevron-right"></i>
+        </button>
+        <button class="account-menu__tab" type="button" data-profile-tab="password">
+            <i class="fa-solid fa-lock"></i><span>Đổi mật khẩu</span><i class="fa-solid fa-chevron-right"></i>
+        </button>
+        <hr>
+        <form method="post" action="/Auth/Logout" class="account-menu__logout-form">
+            @Html.AntiForgeryToken()
+            <button class="account-menu__logout" type="submit"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</button>
+        </form>
+    </aside>
+
+    <div class="account-tab-stack" data-aos="fade-up" data-aos-delay="120">
+        <section class="account-tab-panel is-active" data-profile-panel="overview">
+            <div class="account-panel account-panel--split">
+                <div>
+                    <div class="account-panel__head">
+                        <h2><i class="fa-solid fa-id-card"></i> Thông tin nhanh</h2>
+                        <button class="section__link" type="button" data-profile-jump="info">Chỉnh sửa</button>
+                    </div>
+                    <div class="account-form account-form--profile">
+                        <label><span>Họ và tên</span><input type="text" value="@(me.FullName ?? me.UserName)" readonly aria-label="Họ và tên"></label>
+                        <label><span>Số điện thoại</span><input type="text" value="@(me.Phone ?? "Chưa cập nhật")" readonly aria-label="Số điện thoại"></label>
+                        <label><span>Email</span><input type="email" value="@(me.Email ?? "—")" readonly aria-label="Email"></label>
+                        <label><span>Ngày sinh</span><input type="text" value="@(me.DateOfBirth?.ToString("dd/MM/yyyy") ?? "Chưa cập nhật")" readonly aria-label="Ngày sinh"></label>
+                    </div>
+                </div>
+                <aside class="account-security-card">
+                    <i class="fa-solid fa-shield-heart"></i>
+                    <strong>Bảo mật tốt</strong>
+                    <p>Hãy đổi mật khẩu định kỳ để bảo vệ lịch sử mua hàng của bạn.</p>
+                    <button class="btn btn--outline btn--sm" type="button" data-profile-jump="password">Đổi mật khẩu</button>
+                </aside>
+            </div>
+
+            <div class="account-panel">
+                <div class="account-panel__head">
+                    <h2><i class="fa-solid fa-bag-shopping"></i> Đơn hàng gần đây</h2>
+                    <a class="section__link" href="/Account/MyOrders">Xem tất cả</a>
+                </div>
+                @if (Model.Orders.Count == 0)
+                {
+                    <p class="account-panel__note">Bạn chưa có đơn hàng nào. <a href="/Products">Mua sắm ngay</a></p>
+                }
+                else
+                {
+                    <div class="account-table-wrap">
+                        <table class="account-table">
+                            <thead>
+                                <tr>
+                                    <th>Mã đơn</th>
+                                    <th>Ngày đặt</th>
+                                    <th>Trạng thái</th>
+                                    <th>Tổng tiền</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var o in Model.Orders.Take(2))
+                                {
+                                    <tr>
+                                        <td>#@o.OrderCode</td>
+                                        <td>@o.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                                        <td><span class="status-pill status-pill--@statusPill(o.OrderStatus)">@statusLabel(o.OrderStatus)</span></td>
+                                        <td>@o.GrandTotal.ToString("N0") đ</td>
+                                        <td><a href="/Account/OrderDetail?code=@o.OrderCode">Chi tiết</a></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+
+            <div class="account-grid account-grid--two">
+                <article class="account-panel account-address-card">
+                    <div class="account-panel__head">
+                        <h2><i class="fa-solid fa-location-dot"></i> Sổ địa chỉ</h2>
+                        <button class="section__link" type="button" data-profile-jump="addresses">Xem</button>
+                    </div>
+                    <p>Tính năng sổ địa chỉ đang được phát triển. Địa chỉ giao hàng được nhập trực tiếp mỗi khi bạn đặt hàng ở trang Thanh toán.</p>
+                </article>
+                <article class="account-panel">
+                    <div class="account-panel__head">
+                        <h2><i class="fa-regular fa-heart"></i> Wishlist</h2>
+                        <button class="section__link" type="button" data-profile-jump="wishlist">Xem tất cả</button>
+                    </div>
+                    <p class="account-panel__note">Tính năng danh sách yêu thích đang được phát triển.</p>
+                </article>
+            </div>
+        </section>
+
+        <section class="account-tab-panel" data-profile-panel="info">
+            <div class="account-panel">
+                <div class="account-panel__head">
+                    <h2><i class="fa-regular fa-user"></i> Thông tin cá nhân</h2>
+                    <span class="account-panel__note">Cập nhật thông tin để ichiE hỗ trợ giao hàng nhanh hơn.</span>
+                </div>
+                <form class="account-form account-form--profile" id="profileInfoForm">
+                    @Html.AntiForgeryToken()
+                    <label><span>Họ và tên *</span><input type="text" name="fullName" value="@(me.FullName ?? me.UserName)" required aria-label="Họ và tên"></label>
+                    <label><span>Số điện thoại</span><input type="text" name="phone" value="@me.Phone" aria-label="Số điện thoại"></label>
+                    <label><span>Email</span><input type="email" value="@(me.Email ?? "—")" readonly aria-label="Email"></label>
+                    <label><span>Ngày sinh</span><input type="date" name="dateOfBirth" value="@(me.DateOfBirth?.ToString("yyyy-MM-dd"))" aria-label="Ngày sinh"></label>
+                    <label>
+                        <span>Giới tính</span>
+                        <select name="gender" aria-label="Giới tính">
+                            <option value="" selected="@(me.Gender == null ? "selected" : null)">-- Chưa chọn --</option>
+                            <option value="male" selected="@(me.Gender == true ? "selected" : null)">Nam</option>
+                            <option value="female" selected="@(me.Gender == false ? "selected" : null)">Nữ</option>
+                        </select>
+                    </label>
+                    <button class="btn btn--primary" type="submit">Lưu thay đổi</button>
+                </form>
+            </div>
+        </section>
+
+        <section class="account-tab-panel" data-profile-panel="orders">
+            <div class="account-panel">
+                <div class="account-panel__head">
+                    <h2><i class="fa-solid fa-box"></i> Đơn hàng của tôi</h2>
+                    <a class="section__link" href="/Account/MyOrders">Mở trang lịch sử</a>
+                </div>
+                @if (Model.Orders.Count == 0)
+                {
+                    <p class="account-panel__note">Bạn chưa có đơn hàng nào. <a href="/Products">Mua sắm ngay</a></p>
+                }
+                else
+                {
+                    <div class="account-order-list">
+                        @foreach (var o in Model.Orders.Take(5))
+                        {
+                            <article>
+                                <span class="account-order-list__icon"><i class="@statusIcon(o.OrderStatus)"></i></span>
+                                <div>
+                                    <h3>#@o.OrderCode <span class="status-pill status-pill--@statusPill(o.OrderStatus)">@statusLabel(o.OrderStatus)</span></h3>
+                                    <p>@o.ItemCount sản phẩm • Ngày đặt @o.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</p>
+                                </div>
+                                <strong>@o.GrandTotal.ToString("N0") đ</strong>
+                                <a class="btn btn--outline btn--sm" href="/Account/OrderDetail?code=@o.OrderCode">Xem chi tiết</a>
+                            </article>
+                        }
+                    </div>
+                }
+            </div>
+        </section>
+
+        <section class="account-tab-panel" data-profile-panel="addresses">
+            <div class="account-panel">
+                <div class="account-panel__head">
+                    <h2><i class="fa-solid fa-location-dot"></i> Sổ địa chỉ</h2>
+                </div>
+                <p class="account-panel__note">Tính năng sổ địa chỉ đang được phát triển. Bạn có thể xem địa chỉ giao hàng của từng đơn tại trang <a href="/Account/MyOrders">Đơn hàng của tôi</a>, hoặc nhập địa chỉ mới mỗi khi <a href="/Checkout">Thanh toán</a>.</p>
+            </div>
+        </section>
+
+        <section class="account-tab-panel" data-profile-panel="wishlist">
+            <div class="account-panel">
+                <div class="account-panel__head">
+                    <h2><i class="fa-regular fa-heart"></i> Sản phẩm yêu thích</h2>
+                </div>
+                <p class="account-panel__note">Tính năng danh sách yêu thích đang được phát triển. Ghé <a href="/Products">Sản phẩm</a> để khám phá thêm mô hình mới.</p>
+            </div>
+        </section>
+
+        <section class="account-tab-panel" data-profile-panel="password">
+            <div class="account-panel account-panel--split">
+                <div>
+                    <div class="account-panel__head">
+                        <h2><i class="fa-solid fa-lock"></i> Đổi mật khẩu</h2>
+                    </div>
+                    <form class="account-form account-form--single" id="changePasswordForm">
+                        @Html.AntiForgeryToken()
+                        <label><span>Mật khẩu hiện tại</span><input type="password" name="currentPassword" placeholder="Nhập mật khẩu hiện tại" aria-label="Mật khẩu hiện tại" required></label>
+                        <label><span>Mật khẩu mới</span><input type="password" name="newPassword" placeholder="Tối thiểu 6 ký tự" aria-label="Mật khẩu mới" required minlength="6"></label>
+                        <label><span>Xác nhận mật khẩu mới</span><input type="password" name="confirmPassword" placeholder="Nhập lại mật khẩu mới" aria-label="Xác nhận mật khẩu mới" required></label>
+                        <p class="change-password__msg" role="status"></p>
+                        <button class="btn btn--primary" type="submit">Cập nhật mật khẩu</button>
+                    </form>
+                </div>
+                <aside class="account-security-card account-security-card--soft">
+                    <i class="fa-solid fa-user-shield"></i>
+                    <strong>Mẹo bảo mật</strong>
+                    <ul>
+                        <li>Dùng mật khẩu riêng cho ichiE Shop.</li>
+                        <li>Không chia sẻ mã đơn và thông tin nhận hàng.</li>
+                        <li>Đổi mật khẩu ngay nếu nghi ngờ bị lộ.</li>
+                    </ul>
+                </aside>
+            </div>
+        </section>
+    </div>
+</section>
+<!-- #endregion -->
+
+@section Scripts {
+    <script>
+        (function () {
+            var infoForm = document.getElementById('profileInfoForm');
+            if (infoForm) {
+                infoForm.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    var token = infoForm.querySelector('[name="__RequestVerificationToken"]').value;
+                    var body = new URLSearchParams();
+                    body.set('__RequestVerificationToken', token);
+                    body.set('FullName', infoForm.querySelector('[name="fullName"]').value.trim());
+                    body.set('Phone', infoForm.querySelector('[name="phone"]').value.trim());
+                    body.set('DateOfBirth', infoForm.querySelector('[name="dateOfBirth"]').value);
+                    body.set('Gender', infoForm.querySelector('[name="gender"]').value);
+
+                    fetch('/Account/UpdateProfile', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+                        body: body.toString(),
+                        credentials: 'same-origin'
+                    }).then(function (r) { return r.json(); })
+                        .then(function (data) {
+                            if (data.success) { location.reload(); }
+                            else { alert(data.message || 'Cập nhật thất bại, bạn thử lại sau nhé.'); }
+                        })
+                        .catch(function () { alert('Không kết nối được máy chủ.'); });
+                });
+            }
+
+            var pwForm = document.getElementById('changePasswordForm');
+            if (pwForm) {
+                var msg = pwForm.querySelector('.change-password__msg');
+                pwForm.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    var newPw = pwForm.querySelector('[name="newPassword"]').value;
+                    var confirmPw = pwForm.querySelector('[name="confirmPassword"]').value;
+                    msg.classList.remove('is-err');
+                    msg.textContent = '';
+                    if (newPw !== confirmPw) {
+                        msg.classList.add('is-err');
+                        msg.textContent = 'Mật khẩu xác nhận chưa khớp.';
+                        return;
+                    }
+                    var token = pwForm.querySelector('[name="__RequestVerificationToken"]').value;
+                    var body = new URLSearchParams();
+                    body.set('__RequestVerificationToken', token);
+                    body.set('CurrentPassword', pwForm.querySelector('[name="currentPassword"]').value);
+                    body.set('NewPassword', newPw);
+                    body.set('ConfirmPassword', confirmPw);
+
+                    fetch('/Account/ChangePassword', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+                        body: body.toString(),
+                        credentials: 'same-origin'
+                    }).then(function (r) { return r.json(); })
+                        .then(function (data) {
+                            if (data.success) {
+                                msg.textContent = 'Đã đổi mật khẩu thành công.';
+                                pwForm.reset();
+                            } else {
+                                msg.classList.add('is-err');
+                                msg.textContent = data.message || 'Đổi mật khẩu thất bại, bạn thử lại sau nhé.';
+                            }
+                        })
+                        .catch(function () { msg.classList.add('is-err'); msg.textContent = 'Không kết nối được máy chủ.'; });
+                });
+            }
+        })();
+    </script>
+}
