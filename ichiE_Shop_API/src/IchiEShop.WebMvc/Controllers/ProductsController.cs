@@ -40,11 +40,16 @@ public class ProductsController : Controller
         }
         related = related.Take(12).ToList();
 
+        var isAuthenticated = User.Identity?.IsAuthenticated == true;
         var vm = new ProductDetailVm
         {
             Product = product,
             Reviews = reviews,
-            Related = related
+            Related = related,
+            IsAuthenticated = isAuthenticated,
+            ReviewEligibility = isAuthenticated
+                ? await _api.GetAsync<ReviewEligibilityDto>($"api/products/{id}/reviews/eligibility")
+                : null
         };
 
         return View(vm);
@@ -52,9 +57,13 @@ public class ProductsController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AddReview(int productId, string? authorName, int rating, string? content)
+    public async Task<IActionResult> AddReview(int productId, int rating, string? content)
     {
         if (productId <= 0) return BadRequest();
+
+        // Đánh giá cần tài khoản (API cũng chặn: chỉ khách đã mua & nhận hàng, mỗi sản phẩm một lần).
+        if (User.Identity?.IsAuthenticated != true)
+            return Redirect($"/Auth/Login?returnUrl={Uri.EscapeDataString($"/Products/Detail?id={productId}")}");
 
         if (rating < 1 || rating > 5)
         {
@@ -71,7 +80,6 @@ public class ProductsController : Controller
         var (ok, _, err) = await _api.PostAsync<ReviewDto>($"api/products/{productId}/reviews", new
         {
             productId,
-            authorName = string.IsNullOrWhiteSpace(authorName) ? "Khách ichiE" : authorName.Trim(),
             rating,
             content = content.Trim()
         });

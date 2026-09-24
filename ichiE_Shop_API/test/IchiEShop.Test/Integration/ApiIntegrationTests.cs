@@ -434,6 +434,39 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         SetBearer(null);
     }
 
+    /// <summary>s) Đánh giá sản phẩm: phải đăng nhập, đã mua & nhận hàng (đơn Completed), mỗi khách 1 lần / sản phẩm.
+    /// Seed: khach có đơn Completed chứa sản phẩm 9 và đơn Delivering chứa sản phẩm 1, 12.</summary>
+    [Fact]
+    public async Task Reviews_RequireLogin_Purchase_AndOnePerProduct()
+    {
+        var body = new { rating = 5, content = "Rất hài lòng với sản phẩm này" };
+
+        SetBearer(null);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.PostAsJsonAsync("/api/products/9/reviews", body)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/products/9/reviews/eligibility")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/api/products/9/reviews")).StatusCode);     // xem đánh giá vẫn công khai
+
+        SetBearer(await LoginAsync("khach", "Khach@123"));
+        // Đơn còn Delivering → chưa được đánh giá SP 1; SP chưa từng mua → không được.
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync("/api/products/1/reviews", body)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync("/api/products/5/reviews", body)).StatusCode);
+        var notYet = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/products/1/reviews/eligibility")).Content.ReadAsStreamAsync()));
+        Assert.False(notYet.GetProperty("canReview").GetBoolean());
+
+        // Sản phẩm 9 (đơn Completed) → được; body sai (rating 9) → 400 (validation).
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync("/api/products/9/reviews", new { rating = 9, content = "ok ok ok" })).StatusCode);
+        var eligible = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/products/9/reviews/eligibility")).Content.ReadAsStreamAsync()));
+        Assert.True(eligible.GetProperty("canReview").GetBoolean());
+
+        var created = await _client.PostAsJsonAsync("/api/products/9/reviews", new { rating = 5, content = "Rất hài lòng với sản phẩm này", authorName = "Tên giả" });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var review = GetData(await JsonDocument.ParseAsync(await created.Content.ReadAsStreamAsync()));
+        Assert.Equal("Nguyễn Văn Khách", review.GetProperty("authorName").GetString());   // tên lấy từ tài khoản, không tin body
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync("/api/products/9/reviews", body)).StatusCode);   // đã đánh giá rồi
+        SetBearer(null);
+    }
+
     /// <summary>p) Sổ địa chỉ / yêu thích / voucher khả dụng: cần đăng nhập, dữ liệu tách theo từng user.</summary>
     [Fact]
     public async Task Account_Addresses_Wishlist_Vouchers_AuthAndIsolation()

@@ -654,6 +654,8 @@ html{overflow-x:clip;}
 .review-write__msg{margin:0;min-height:1.2em;font-weight:700;font-size:.9rem;}
 .review-write__msg.is-err{color:var(--c-red-dark);}
 .review-write__msg.is-ok{color:var(--c-green);}
+.review-write__note{margin:0;color:var(--c-text-muted);font-weight:700;line-height:1.6;}
+.review-write__note a{color:var(--c-blue-dark);font-weight:900;text-decoration:underline;}
 
 /* Bình luận vừa đăng */
 .review-card--mine{border-color:var(--c-blue);box-shadow:0 0 0 2px var(--c-blue-pale);animation:detailFade .35s ease;}
