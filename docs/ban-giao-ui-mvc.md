@@ -1,6 +1,6 @@
 # BÀN GIAO — ichiE Shop (Web API .NET 10 + MVC)
 
-> Cập nhật: 2026-09-24 · `main` = `93fd761` (đã gồm PR #1–#5) · Nhánh đang làm: `feature/customer-account-features` (**3 commit chưa push**) · Người bàn giao: 01 (Claude)
+> Cập nhật: 2026-09-24 · `main` = `93fd761` (đã gồm PR #1–#5) · Nhánh đang làm: `feature/customer-account-features` (**có commit chưa push** — 3 commit tính năng ở §3.1 + các commit cập nhật văn bản này) · Người bàn giao: 01 (Claude)
 > Đọc kèm: `docs/hien-phap-code.md` (Mục 6/7/8/9) · Đề cương ĐATN `docs/de-cuong/De_Cuong_Do_An_Tot_Nghiep_ichiE_Shop.docx` · Báo cáo ĐA CNPM `docs/de-cuong/DoAnMonHoc_ichiE_Shop.docx` · `ichiE_Shop_API/README.md` · `ichiE_Shop_API/docs/doi-chieu-de-cuong.md`
 
 ---
