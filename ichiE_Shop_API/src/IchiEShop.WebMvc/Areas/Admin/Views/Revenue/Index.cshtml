@@ -1,0 +1,106 @@
+@using IchiEShop.Application.DTOs
+@model RevenueReportDto
+@{
+    ViewData["Title"] = "Doanh thu";
+    int currentMonths = ViewBag.Months is int m ? m : 12;
+    var monthOptions = ViewBag.MonthOptions as int[] ?? Array.Empty<int>();
+
+    // Hiển thị mới nhất lên đầu.
+    var rows = Model.Months.AsEnumerable().Reverse().ToList();
+}
+
+<div class="admin-page-head" data-aos="fade-down">
+    <div>
+        <h1>Báo cáo doanh thu</h1>
+        <p>Theo dõi tăng trưởng bán hàng của ichiE Shop — @currentMonths tháng gần nhất</p>
+    </div>
+</div>
+
+<form method="get" asp-action="Index" class="admin-toolbar" data-aos="fade-up">
+    <select name="months" class="admin-select" onchange="this.form.submit()">
+        @foreach (var opt in monthOptions)
+        {
+            <option value="@opt" selected="@(currentMonths == opt ? "selected" : null)">@opt tháng gần nhất</option>
+        }
+    </select>
+    <div class="admin-toolbar__spacer"></div>
+</form>
+
+<section class="admin-grid admin-grid--4">
+    <article class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="0">
+        <div class="admin-stat-card__meta">
+            <div class="admin-stat-card__label">Tổng doanh thu</div>
+            <div class="admin-stat-card__value">@Model.TotalRevenue.ToString("N0") đ</div>
+            <div class="admin-stat-card__trend"><i class="fa-solid fa-circle-check"></i> Đơn hoàn tất</div>
+        </div>
+        <div class="admin-stat-card__icon"><i class="fa-solid fa-chart-line"></i></div>
+    </article>
+    <article class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="60">
+        <div class="admin-stat-card__meta">
+            <div class="admin-stat-card__label">Đơn hoàn tất</div>
+            <div class="admin-stat-card__value">@Model.CompletedOrders</div>
+            <div class="admin-stat-card__trend"><i class="fa-solid fa-receipt"></i> Trên tổng @Model.TotalOrders đơn</div>
+        </div>
+        <div class="admin-stat-card__icon"><i class="fa-solid fa-wallet"></i></div>
+    </article>
+    <article class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="120">
+        <div class="admin-stat-card__meta">
+            <div class="admin-stat-card__label">Giá trị đơn trung bình</div>
+            <div class="admin-stat-card__value">@Model.AverageOrderValue.ToString("N0") đ</div>
+            <div class="admin-stat-card__trend"><i class="fa-solid fa-scale-balanced"></i> Trên đơn hoàn tất</div>
+        </div>
+        <div class="admin-stat-card__icon"><i class="fa-solid fa-coins"></i></div>
+    </article>
+    <article class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="180">
+        <div class="admin-stat-card__meta">
+            <div class="admin-stat-card__label">Doanh thu dự kiến</div>
+            <div class="admin-stat-card__value">@Model.PipelineRevenue.ToString("N0") đ</div>
+            <div class="admin-stat-card__trend"><i class="fa-solid fa-hourglass-half"></i> @Model.PipelineOrders đơn chưa hoàn tất</div>
+        </div>
+        <div class="admin-stat-card__icon"><i class="fa-solid fa-truck-fast"></i></div>
+    </article>
+</section>
+
+<section class="admin-panel" data-aos="fade-up" data-aos-delay="80">
+    <div class="admin-panel__head">
+        <div>
+            <h2 class="admin-panel__title">Doanh thu theo tháng</h2>
+            <p class="admin-panel__sub">Tính từ đơn hàng thật: doanh thu là tổng giá trị đơn <strong>Hoàn tất</strong>, gom theo tháng tạo đơn; đơn đã hủy không được tính</p>
+        </div>
+    </div>
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr><th>Tháng</th><th>Doanh thu</th><th>Đơn hoàn tất</th><th>Tổng đơn</th><th>Tăng trưởng</th></tr>
+            </thead>
+            <tbody>
+                @if (rows.Count == 0)
+                {
+                    <tr><td colspan="5"><div class="admin-empty"><i class="fa-solid fa-chart-line"></i><br>Chưa có dữ liệu doanh thu.</div></td></tr>
+                }
+                else
+                {
+                    @foreach (var row in rows)
+                    {
+                        <tr>
+                            <td>Tháng @row.Month.ToString("00")/@row.Year</td>
+                            <td class="admin-accent">@row.Revenue.ToString("N0") đ</td>
+                            <td>@row.CompletedOrders</td>
+                            <td>@row.TotalOrders</td>
+                            <td>
+                                @if (row.GrowthPercent is decimal g)
+                                {
+                                    <span class="admin-badge admin-badge--@(g >= 0 ? "green" : "red")">@(g >= 0 ? "+" : "")@g.ToString("0.#")%</span>
+                                }
+                                else
+                                {
+                                    <span class="admin-muted">—</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

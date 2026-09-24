@@ -331,6 +331,24 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         Assert.Equal(HttpStatusCode.BadRequest, denied.StatusCode);
     }
 
+    /// <summary>n) Revenue: chỉ Admin; trả về đủ số tháng liên tục.</summary>
+    [Fact]
+    public async Task Revenue_AdminOnly_ReturnsContinuousMonths()
+    {
+        SetBearer(null);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/revenue")).StatusCode);
+        SetBearer(await LoginAsync("khach", "Khach@123"));
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.GetAsync("/api/revenue")).StatusCode);
+
+        SetBearer(await LoginAsync("admin", "Admin@123"));
+        var resp = await _client.GetAsync("/api/revenue?months=6");
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        var data = GetData(await JsonDocument.ParseAsync(await resp.Content.ReadAsStreamAsync()));
+        Assert.Equal(6, data.GetProperty("months").GetArrayLength());
+        Assert.True(data.GetProperty("totalRevenue").GetDecimal() >= 0);
+        SetBearer(null);
+    }
+
     // ─────────────────────── private helpers ───────────────────
 
     private static object BuildValidProduct(string prefix)
