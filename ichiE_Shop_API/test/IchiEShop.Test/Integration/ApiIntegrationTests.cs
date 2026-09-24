@@ -430,6 +430,38 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         SetBearer(null);
     }
 
+    /// <summary>q) Dashboard: cần Admin/Staff; Staff không thấy doanh thu, Admin thấy; chuông thông báo cho cả hai.</summary>
+    [Fact]
+    public async Task Dashboard_AdminSeesRevenue_StaffDoesNot_CustomerForbidden()
+    {
+        SetBearer(null);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/dashboard")).StatusCode);
+        SetBearer(await LoginAsync("khach", "Khach@123"));
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.GetAsync("/api/dashboard")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.GetAsync("/api/dashboard/notifications")).StatusCode);
+
+        SetBearer(await LoginAsync("admin", "Admin@123"));
+        var adminResp = await _client.GetAsync("/api/dashboard");
+        Assert.Equal(HttpStatusCode.OK, adminResp.StatusCode);
+        var adminData = GetData(await JsonDocument.ParseAsync(await adminResp.Content.ReadAsStreamAsync()));
+        Assert.NotEqual(JsonValueKind.Null, adminData.GetProperty("revenueThisMonth").ValueKind);
+        Assert.True(adminData.GetProperty("productsInStock").GetInt32() > 0);
+        Assert.True(adminData.GetProperty("customers").GetInt32() >= 1);
+        Assert.NotEmpty(adminData.GetProperty("categoryShares").EnumerateArray());
+
+        var email = $"staff-{Guid.NewGuid().ToString("N")[..6]}@ichie.test";
+        var created = await _client.PostAsJsonAsync("/api/users", new { fullName = "Staff IT", email, password = "Test@1234", role = "Staff" });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+
+        SetBearer(await LoginAsync(email, "Test@1234"));
+        var staffResp = await _client.GetAsync("/api/dashboard");
+        Assert.Equal(HttpStatusCode.OK, staffResp.StatusCode);
+        var staffData = GetData(await JsonDocument.ParseAsync(await staffResp.Content.ReadAsStreamAsync()));
+        Assert.Equal(JsonValueKind.Null, staffData.GetProperty("revenueThisMonth").ValueKind);
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/api/dashboard/notifications")).StatusCode);
+        SetBearer(null);
+    }
+
     // ─────────────────────── private helpers ───────────────────
 
     private static object BuildValidProduct(string prefix)
