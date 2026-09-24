@@ -8,6 +8,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(o => { o.IdleTimeout = TimeSpan.FromHours(1); o.Cookie.HttpOnly = true; o.Cookie.IsEssential = true; });
 builder.Services.AddScoped<IchiEShop.WebMvc.Services.CartService>();
+builder.Services.AddScoped<CookieSignInService>();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<IchiEShop.WebMvc.Services.NavDataService>();
 
@@ -24,6 +25,20 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.AccessDeniedPath = "/Auth/Login";
         options.ExpireTimeSpan = TimeSpan.FromHours(2);
         options.SlidingExpiration = true;
+        // Khu vực /Admin có trang đăng nhập riêng (giao diện admin-login).
+        options.Events.OnRedirectToLogin = ctx =>
+        {
+            var target = ctx.Request.Path.StartsWithSegments("/Admin")
+                ? "/Admin/Login?returnUrl=" + Uri.EscapeDataString(ctx.Request.Path + ctx.Request.QueryString)
+                : ctx.RedirectUri;
+            ctx.Response.Redirect(target);
+            return Task.CompletedTask;
+        };
+        options.Events.OnRedirectToAccessDenied = ctx =>
+        {
+            ctx.Response.Redirect(ctx.Request.Path.StartsWithSegments("/Admin") ? "/Admin/Login?denied=1" : ctx.RedirectUri);
+            return Task.CompletedTask;
+        };
     });
 
 var app = builder.Build();

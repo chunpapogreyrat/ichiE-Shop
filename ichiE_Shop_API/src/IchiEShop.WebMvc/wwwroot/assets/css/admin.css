@@ -183,6 +183,7 @@ html{overflow-x:clip;}
 .admin-login__form>p{margin:0 0 8px;color:var(--c-text-muted);font-weight:800;}
 .admin-login__message{display:none;border-radius:14px;padding:12px 14px;background:#DDF7E8;color:#0E7A49;font-weight:900;}
 .admin-login__message.is-show{display:block;}
+.admin-login__message.is-error{background:var(--c-red-pale);color:var(--c-red-dark);}
 /* #endregion */
 
 /* #region ADMIN-MODAL */

@@ -1,0 +1,53 @@
+using System.Security.Claims;
+using IchiEShop.Application.DTOs;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+
+namespace IchiEShop.WebMvc.Services;
+
+/// <summary>Đăng nhập cookie từ kết quả API — dùng chung cho form đăng nhập khách và form đăng nhập admin.</summary>
+public class CookieSignInService
+{
+    private readonly IHttpContextAccessor _http;
+    public CookieSignInService(IHttpContextAccessor http) => _http = http;
+
+    public async Task SignInAsync(AuthResponseDto data)
+    {
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.Name, data.UserName),
+            new("access_token", data.Token!),
+            new("fullName", data.FullName ?? string.Empty)
+        };
+        var userId = ExtractUserId(data.Token);
+        if (!string.IsNullOrEmpty(userId))
+            claims.Add(new(ClaimTypes.NameIdentifier, userId));
+        claims.AddRange((data.Roles ?? Array.Empty<string>()).Select(r => new Claim(ClaimTypes.Role, r)));
+
+        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+        await _http.HttpContext!.SignInAsync(
+            CookieAuthenticationDefaults.AuthenticationScheme,
+            new ClaimsPrincipal(identity),
+            new AuthenticationProperties { IsPersistent = true, ExpiresUtc = DateTimeOffset.UtcNow.AddHours(2) });
+    }
+
+    private static string? ExtractUserId(string? token)
+    {
+        if (string.IsNullOrEmpty(token)) return null;
+        var parts = token.Split('.');
+        if (parts.Length < 2) return null;
+        var payload = parts[1].Replace('-', '+').Replace('_', '/');
+        switch (payload.Length % 4) { case 2: payload += "=="; break; case 3: payload += "="; break; }
+        try
+        {
+            var json = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(payload));
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
+            if (doc.RootElement.TryGetProperty("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier", out var p))
+                return p.GetString();
+            if (doc.RootElement.TryGetProperty("sub", out p))
+                return p.GetString();
+        }
+        catch { }
+        return null;
+    }
+}

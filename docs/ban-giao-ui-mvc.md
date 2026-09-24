@@ -1,6 +1,6 @@
 # BÀN GIAO — Chuyển bản thiết kế tĩnh → MVC (ichiE Shop)
 
-> Cập nhật: 2026-09-24 · Nhánh: `feature/admin-revenue` (sau khi PR #3 đã merge vào `main`) · Người bàn giao: 01 (Claude)
+> Cập nhật: 2026-09-24 · Nhánh: `feature/admin-profile-login` (sau khi PR #4 đã merge vào `main`) · Người bàn giao: 01 (Claude)
 > Đọc kèm: `docs/hien-phap-code.md` (Mục 6/7/8/9).
 
 ---
@@ -19,9 +19,9 @@ chỉ thay dữ liệu giả bằng **dữ liệu thật từ DB qua API**. Khô
 |---|---|---|
 | Chrome dùng chung (_Layout, _AdminLayout) | ✅ 2/2 | — |
 | Public | ✅ 14/14 (toàn bộ web tĩnh publish) | — |
-| Admin (11 trang) | ✅ 11/11 (Dashboard, Products, Orders, Coupons, Blog, Hàng 2nd, Liên hệ, Danh mục, Nhà phân phối, Tài khoản, **Doanh thu**) | ⏳ chưa có view: `profile`, `login` của admin (đã có ở Account/Auth) |
+| Admin (13 trang) | ✅ 13/13 (toàn bộ `admin/*.html`: + **Hồ sơ**, **Đăng nhập**) | — |
 
-Build 0 warning · test **58/58 pass**. Đợt Doanh thu **có đụng backend** (thêm `IRevenueService` + `api/revenue`, xem §3.2).
+Build 0 warning · test **58/58 pass**. Đợt Hồ sơ/Đăng nhập admin **không đụng WebApi** (dùng lại `api/auth/login`, `api/auth/me`, `api/auth/change-password`).
 Riêng đợt Account (Profile) có **đụng WebApi** một cách có chủ đích: mở rộng `AuthResponseDto` +
 `AuthController` với 2 endpoint mới (`PUT api/auth/me`, `POST api/auth/change-password`) để expose
 field thật đã có sẵn trên `ApplicationUser` (Phone/DOB/Gender/CreatedAt/EmailConfirmed) — không đụng
@@ -47,6 +47,7 @@ GitHub-tối bằng class thật của `admin.css` + gộp Create/Edit sản ph�
 | *(mới)* | Admin/Coupons (modal CRUD) + Admin/Blog + Admin/Consignment + Admin/Contact — nốt 4 nghiệp vụ admin còn lại; JS modal chuyển vào `_AdminLayout`, thêm `_AdminPagination` dùng chung |
 | *(mới)* | Admin/Categories + Admin/Suppliers (modal CRUD) + Admin/Users (chỉ Admin) — kèm API ghi mới cho Categories/Suppliers và `api/users` (+15 test), sửa lỗi `UnitOfWork.Dispose` |
 | *(mới)* | Admin/Revenue — báo cáo doanh thu tính từ đơn thật, kèm `api/revenue` (chỉ Admin) |
+| *(mới)* | Admin/Login (`/Admin/Login`) + Admin/Profile — trang đăng nhập admin riêng, hồ sơ + đổi mật khẩu, dropdown hồ sơ ở topbar; tách `CookieSignInService` dùng chung |
 
 ### 2.1 Chrome dùng chung — `_Layout.cshtml`
 - Khôi phục đủ chrome của 14 trang tĩnh: `scroll-progress`, `announce-bar`, `search-suggest` (bị sót lần đầu).
@@ -86,6 +87,8 @@ GitHub-tối bằng class thật của `admin.css` + gộp Create/Edit sản ph�
 | `admin/suppliers.html` | Admin/Suppliers (Index+Create+Edit+_SupplierForm) | modal CRUD thật; bỏ upload logo (không có cột logo) |
 | `admin/users.html` | Admin/Users (Index+Create+Edit+_UserForm) | chỉ Admin; lọc vai trò/trạng thái/tìm kiếm, khóa/mở khóa qua modal sửa; xem §3.2 để biết ranh giới |
 | `admin/revenue.html` | Admin/Revenue (Index) | 4 stat-card + bảng theo tháng từ đơn thật; bỏ "Thêm/Sửa/Xóa báo cáo" và cột "Ghi chú" của bản tĩnh (báo cáo là số liệu tính, không nhập tay); chỉ Admin |
+| `admin/login.html` | Admin/Login (Layout=null, `/Admin/Login`) | AJAX đăng nhập thật; chỉ Admin/Staff được tạo phiên (khách đúng mật khẩu vẫn bị từ chối, không cấp cookie); `returnUrl` chỉ nhận URL nội bộ `/Admin/...`; không điền sẵn tài khoản/mật khẩu demo; nhận cả email lẫn tên đăng nhập |
+| `admin/profile.html` | Admin/Profile (Index + modal Edit/Password) | hero + 3 stat-card + thông tin thật từ `api/auth/me`; sửa họ tên/SĐT (giữ nguyên ngày sinh/giới tính hiện có), đổi mật khẩu qua modal; bỏ số liệu giả "Phiên đăng nhập/Quyền quản lý/Tác vụ hôm nay", panel "Hoạt động gần đây" (không có audit log) và "Cài đặt nhanh"; ảnh đại diện = chữ cái đầu (không có upload) |
 
 ### 2.3 Vá bảo mật kèm theo
 - `[ValidateAntiForgeryToken]` cho Cart Add/Update/Remove/ApplyCoupon, Checkout/Place, Auth Login/Register (trước đó token có emit nhưng không validate).
@@ -105,7 +108,9 @@ Ghi chú kỹ thuật rút ra khi làm `about`/`contact`/`profile`/`order-histor
 - **Nguyên tắc "không bịa dữ liệu" áp cho cả bố cục, không chỉ nội dung text.** Ở `profile.html`, khối điểm thưởng/hạng thành viên (`.account-hero__progress`/`.account-hero__points-card`) không có bảng loyalty trong DB → **bỏ hẳn 2 khối** thay vì hiện số giả. Vì `.account-hero{grid-template-columns:160px 1fr auto}` gốc định sẵn cho 3 con, bỏ 2 khối làm layout vỡ (chỉ còn 160px, thừa 2 track trống) → phải thêm `.account-hero--dashboard{grid-template-columns:1fr}` trong `wwwroot/assets/css/components.css`. Cùng lý do đã bỏ nút "Sắp xếp"/phân trang giả ở `order-history.html` (API không hỗ trợ).
 - Khi 1 phần thiết kế thật sự cần dữ liệu nhưng chưa có API (VD trang cá nhân thật cần đổi mật khẩu/cập nhật hồ sơ), **cân nhắc thêm API mới nếu field đã có sẵn trên Entity** (VD `ApplicationUser.PhoneNumber/DateOfBirth/Gender/CreatedAt/EmailConfirmed` đã tồn tại nhưng `AuthResponseDto` chưa expose) — khác với việc bịa hẳn 1 subsystem mới (Wishlist/Address book) chỉ vì Entity có sẵn field nhưng **chưa có Service/Controller nào cả** → trường hợp đó giữ UI + note "đang phát triển" thay vì tự ý xây cả CRUD mới (xem §3.3).
 
-### 3.2 Admin — 11/11 trang đã xong (xem §2.2)
+### 3.2 Admin — 13/13 trang đã xong (xem §2.2)
+
+**Đăng nhập admin (`/Admin/Login`):** cookie auth chuyển hướng `/Admin/**` chưa đăng nhập → `/Admin/Login?returnUrl=…`, tài khoản đã đăng nhập nhưng không phải Admin/Staff → `/Admin/Login?denied=1` (Program.cs `OnRedirectToLogin`/`OnRedirectToAccessDenied`); các khu khác vẫn dùng `/Auth/Login`. Logic tạo cookie tách thành `Services/CookieSignInService` dùng chung với `AuthController`. `returnUrl` chỉ chấp nhận đường dẫn nội bộ bắt đầu bằng `/Admin` (chống open-redirect). Đăng xuất vẫn là `POST /Auth/Logout` (về trang chủ).
 
 **Doanh thu (`api/revenue`, chỉ Admin — Staff bị 403):** `IRevenueService`/`RevenueService` tính từ bảng `Orders` (đã loại đơn xóa mềm). *Doanh thu* = tổng `GrandTotal` đơn `Completed`, gom theo **tháng tạo đơn** (chưa có ngày hoàn tất riêng; `OrderStatusHistory.Status` là chuỗi tự do nên không dựa vào được). Đơn `Cancelled` không tính. *Doanh thu dự kiến* = đơn `Pending/Confirmed/Delivering` trong cùng cửa sổ. Bảng luôn liên tục theo tháng (tháng không có đơn hiện 0 đ), tăng trưởng = so với tháng liền trước, `null` (hiện "—") khi tháng trước không có doanh thu. Tham số `months` 1–24 (UI: 3/6/12/24). Đã đối chiếu số liệu với DB thật (1.880.000 đ tháng 06/2026; dự kiến 4.479.000 đ = 4.070.000 + 409.000).
 
@@ -116,7 +121,7 @@ Ghi chú kỹ thuật rút ra khi làm `about`/`contact`/`profile`/`order-histor
 - **Sửa lỗi gốc `UnitOfWork.Dispose`:** trước đây gọi `ApplicationDbContext.DbContext.Dispose()` — getter tạo context lười nên request lỗi *trước khi chạm DB* (vd `BusinessException` khi validate trạng thái) làm dựng context từ scope đang bị hủy → `ObjectDisposedException`, response hỏng. Nay chỉ dispose transaction; vòng đời DbContext do DI quản lý.
 - Test mới: `CategorySupplierServiceTests` (12 unit) + 3 integration test (`Categories_*`, `Suppliers_Crud_*`, `Users_*`).
 - Sidebar: mục "Tài khoản" chỉ hiện với role Admin.
-Toàn bộ 11 trang admin đã dùng `admin.css` + class `.admin-*`, 0 inline style. Chưa có view MVC tương ứng: `profile`, `login` của admin (đã có Account/Auth).
+Toàn bộ 13 trang `admin/*.html` đã port, dùng `admin.css` + class `.admin-*`, 0 inline style.
 
 **Pattern modal CRUD (Products + Coupons) — tái dùng nếu sau này thêm CRUD admin mới (categories/suppliers/users):**
 - `AdminBaseController` giờ có sẵn `protected bool IsAjax()` và `protected string? FirstModelError()` — dùng chung cho mọi controller admin, không cần tự viết lại.
