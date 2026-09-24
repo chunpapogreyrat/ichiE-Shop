@@ -30,7 +30,9 @@ public class ApiTestFactory : WebApplicationFactory<Program>
         {
             cfg.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:IchiEShopDb"] = TestConn
+                ["ConnectionStrings:IchiEShopDb"] = TestConn,
+                // Khóa JWT không còn nằm trong appsettings.json → bài test tự cấp khóa riêng (chỉ dùng cho test).
+                ["Jwt:Key"] = "integration-tests-only-jwt-signing-key-0123456789abcdef"
             });
         });
     }

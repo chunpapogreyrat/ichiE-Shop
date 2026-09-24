@@ -1,6 +1,6 @@
 # BÀN GIAO — ichiE Shop (Web API .NET 10 + MVC)
 
-> Cập nhật: 2026-09-24 · `main` = `93fd761` (đã gồm PR #1–#5) · Nhánh đang làm: `feature/admin-dashboard-design` (tách từ `feature/customer-account-features` nên **gồm cả các commit chưa push của nhánh đó** — chỉ cần mở 1 PR) · Người bàn giao: 01 (Claude)
+> Cập nhật: 2026-09-24 · `main` = `93fd761` (đã gồm PR #1–#5) · PR #6 đang chờ merge (`feature/admin-dashboard-design`) · Nhánh đang làm: `feature/security-sprint-a` (tách từ nhánh PR #6, xong Sprint A — **cần merge PR #6 trước**) · Người bàn giao: 01 (Claude)
 > Đọc kèm: `docs/hien-phap-code.md` (Mục 6/7/8/9) · Đề cương ĐATN `docs/de-cuong/De_Cuong_Do_An_Tot_Nghiep_ichiE_Shop.docx` · Báo cáo ĐA CNPM `docs/de-cuong/DoAnMonHoc_ichiE_Shop.docx` · `ichiE_Shop_API/README.md` · `ichiE_Shop_API/docs/doi-chieu-de-cuong.md`
 
 ---
@@ -9,7 +9,7 @@
 
 - **Đã xong:** toàn bộ 15 trang khách + 13 trang admin (+ `admin/index.html` chỉ là trang chuyển hướng) của thiết kế tĩnh đã chạy trên MVC với dữ liệu thật; Web API 16 controller (~70 endpoint); **76/76 test pass** (60 unit + 16 integration); build 0 warning. Chi tiết §3–§4.
 - **Chưa khớp đề cương:** 4/7 FR của đề cương ĐATN và 8/13 FR của báo cáo ĐA CNPM mới đạt **một phần** — thiếu quên mật khẩu, lọc thương hiệu/series, phí vận chuyển theo lựa chọn, quản lý ảnh sản phẩm, banner, xác nhận thanh toán, báo cáo bán chạy/tồn kho. Chi tiết §6.
-- **Rủi ro phải vá trước khi làm tính năng mới:** tra đơn theo mã **lộ thông tin khách** (đoán được mã), đánh giá sản phẩm **không cần đăng nhập và tự duyệt**, **khóa JWT nằm trong file đã commit**, phiên MVC sống lâu hơn token nên **trang trống âm thầm**. Chi tiết §5.
+- **Sprint A (vá rủi ro bảo mật) đã xong** trên nhánh `feature/security-sprint-a`: tra đơn theo mã không còn lộ thông tin khách, đánh giá cần đăng nhập + đã mua, khóa JWT ra khỏi repo (**phải tự cấu hình `Jwt:Key`, xem README**), phiên MVC hết hạn cùng token và tự đưa về đăng nhập. Chi tiết §5. Còn mở: R5–R8, R10 (làm ở Sprint B/C).
 - **Việc kế tiếp:** làm theo lộ trình Sprint A → B → C → D ở §7 (A = vá rủi ro, B = đóng khoảng trống đề cương ĐATN, C = khớp báo cáo CNPM, D = minh chứng bảo vệ).
 - **Cần chủ dự án quyết:** 5 điểm ở §8 (47 file web tĩnh, phạm vi FR báo cáo CNPM, cách gửi mail, vai trò, nhánh lạ).
 
@@ -30,7 +30,7 @@
 | Trang khách (public + tài khoản) | ✅ 15/15 (index, products, detail, cart, checkout, order-success, auth, community, post, 404, about, contact, profile, order-history, order-detail) |
 | Trang admin | ✅ 13/13 (toàn bộ `admin/*.html`) |
 | Web API | 16 controller, ~70 endpoint; envelope `ApiResponse<T>`, middleware lỗi, JWT, CORS hẹp, lockout |
-| Test | ✅ 94/94 — unit 77 (CsvBuilder 9, Coupon 13, CategorySupplier 12, AddressWishlistCoupon 9, Dashboard 8, Contact 7, OrderCancel 7, Consignment 6, Revenue 6) + integration 17 |
+| Test | ✅ 123/123 — unit 101 (Coupon 13, Review 13, CategorySupplier 12, OrderAccess 11, CsvBuilder 9, AddressWishlistCoupon 9, Dashboard 8, Contact 7, OrderCancel 7, Consignment 6, Revenue 6) + integration 22 (gồm 3 ca khởi động thiếu/yếu khóa JWT) |
 | Đề cương ĐATN (FR-01…07) | ✅ 3 đủ · ⚠️ 4 một phần (FR-01, FR-03, FR-05, FR-07) |
 | Báo cáo ĐA CNPM (FR-01…13) | ✅ 5 đủ · ⚠️ 8 một phần (FR-02, 04, 06, 08, 09, 10, 12, 13) |
 | NFR | ⚠️ NFR-03 responsive chưa test có hệ thống trên MVC · ❌ NFR-07 sao lưu DB chưa có kế hoạch |
@@ -63,6 +63,9 @@ Ranh giới "đụng backend": đợt Account (Profile), Danh mục/NCC/Tài kho
 | `1e55787` | *chưa push* | UI sổ địa chỉ/yêu thích/voucher ở Profile, Checkout, tim trên card |
 | `732182b` | *chưa push* | `api/dashboard` + `api/dashboard/notifications` (số liệu Dashboard, chuông thông báo) + test |
 | *(mới)* | *chưa push* | Dashboard bám thiết kế gốc, chuông thông báo ở topbar, nút "Xuất file" (CSV) cho 10 trang quản lý |
+| `148a27d` | *chưa push* | **Sprint A1** — tra đơn theo mã cần chủ đơn/Staff/đúng SĐT; `userId` khi đặt hàng lấy từ token; mã đơn 6 số ngẫu nhiên |
+| `809b3ab` | *chưa push* | **Sprint A2** — đánh giá cần đăng nhập + đã mua & nhận hàng + 1 lần/sản phẩm |
+| *(mới)* | *chưa push* | **Sprint A3–A5** — khóa JWT ra khỏi repo (user-secrets), phiên MVC hết hạn cùng token + tự đăng xuất khi API trả 401, CSRF cho đăng xuất, xóa file rác |
 
 ### 3.2 Chrome dùng chung — `_Layout.cshtml`
 - Khôi phục đủ chrome của các trang tĩnh: `scroll-progress`, `announce-bar`, `search-suggest`.
@@ -153,21 +156,22 @@ Ranh giới "đụng backend": đợt Account (Profile), Danh mục/NCC/Tài kho
 
 ---
 
-## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24) — chưa sửa
+## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24) — trạng thái xử lý
 
 | # | Mức | Vấn đề (đã kiểm trong code) | Đề xuất |
 |---|---|---|---|
-| R1 | 🔴 Cao | **Tra đơn theo mã lộ thông tin khách.** `GET api/orders/{orderCode}` công khai; `Account/OrderDetail` (`AccountController.cs` ~dòng 146) và `Checkout/Success` (`CheckoutController.cs` ~dòng 130) lấy đơn theo mã **không kiểm chủ đơn**. Mã đơn `ICE`+`yyMMdd`+4 số (`OrderService.cs` ~dòng 305) → chỉ ~9.000 mã/ngày, dò được → lộ tên, SĐT, địa chỉ. Mâu thuẫn với mục "Object-Level Authorization" trong README và dòng 15 "chống IDOR" của bảng đối chiếu. | Đăng nhập: chỉ chủ đơn hoặc Admin/Staff xem được; khách vãng lai tra đơn phải kèm SĐT/email đặt hàng; Success chỉ hiện đơn vừa đặt trong session; mã đơn ngẫu nhiên dài hơn. Thêm integration test "user B xem đơn user A → 404". |
-| R2 | 🟠 TB | **Đánh giá sản phẩm không cần đăng nhập và tự duyệt** (`ReviewsController` POST không `[Authorize]`; `ReviewService` gán `Status="Approved"`). Mở cửa cho spam; trái FR-08 báo cáo CNPM ("đánh giá sản phẩm **đã mua**"). | Bắt buộc đăng nhập; chỉ khách có đơn `Completed` chứa sản phẩm; 1 đánh giá/sản phẩm/khách; admin ẩn/hiện được. |
-| R3 | 🟠 TB | **Khóa ký JWT nằm trong `WebApi/appsettings.json` đã commit** (vi phạm Guardrail #8 "secret ở user-secrets"). | Chuyển sang user-secrets/biến môi trường, file chỉ để placeholder; **đổi khóa** vì khóa cũ đã lộ trên GitHub. |
-| R4 | 🟠 TB | **Phiên MVC sống lâu hơn token.** Cookie `SlidingExpiration=true` (2h, gia hạn khi dùng) còn JWT cố định 120'. Token hết hạn → `ApiClient.GetAsync` nuốt lỗi 401 trả rỗng → trang tài khoản/admin **trống âm thầm** dù vẫn "đăng nhập". | Cookie hết hạn cùng token (tắt sliding hoặc `ExpiresUtc` = hạn token); `ApiClient` gặp 401 → đăng xuất + chuyển trang đăng nhập. |
+| R1 | 🔴 Cao | ✅ ĐÃ SỬA (A1). **Tra đơn theo mã lộ thông tin khách.** `GET api/orders/{orderCode}` công khai; `Account/OrderDetail` (`AccountController.cs` ~dòng 146) và `Checkout/Success` (`CheckoutController.cs` ~dòng 130) lấy đơn theo mã **không kiểm chủ đơn**. Mã đơn `ICE`+`yyMMdd`+4 số (`OrderService.cs` ~dòng 305) → chỉ ~9.000 mã/ngày, dò được → lộ tên, SĐT, địa chỉ. Mâu thuẫn với mục "Object-Level Authorization" trong README và dòng 15 "chống IDOR" của bảng đối chiếu. | Đăng nhập: chỉ chủ đơn hoặc Admin/Staff xem được; khách vãng lai tra đơn phải kèm SĐT/email đặt hàng; Success chỉ hiện đơn vừa đặt trong session; mã đơn ngẫu nhiên dài hơn. Thêm integration test "user B xem đơn user A → 404". — **Đã làm: API kiểm quyền xem (Admin/Staff · chủ đơn · đúng SĐT người nhận, 404 nếu không đủ quyền); `Checkout/Success` chỉ hiện đơn vừa đặt trong phiên; mã đơn `ICE`+ngày+6 số. Chưa có giới hạn số lần thử (rate limit) — để Sprint D nếu cần** |
+| R2 | 🟠 TB | ✅ ĐÃ SỬA (A2). **Đánh giá sản phẩm không cần đăng nhập và tự duyệt** (`ReviewsController` POST không `[Authorize]`; `ReviewService` gán `Status="Approved"`). Mở cửa cho spam; trái FR-08 báo cáo CNPM ("đánh giá sản phẩm **đã mua**"). | Bắt buộc đăng nhập; chỉ khách có đơn `Completed` chứa sản phẩm; 1 đánh giá/sản phẩm/khách; admin ẩn/hiện được. — **Đã làm: `[Authorize]`, chỉ khách có đơn `Completed` chứa sản phẩm, 1 đánh giá/khách/sản phẩm (kể cả đã ẩn), tên lấy từ tài khoản, rating ngoài 1–5 bị từ chối; endpoint `reviews/eligibility` cho giao diện. Việc ẩn/hiện đánh giá ở admin còn lại ở C2** |
+| R3 | 🟠 TB | ✅ ĐÃ SỬA (A3). **Khóa ký JWT nằm trong `WebApi/appsettings.json` đã commit** (vi phạm Guardrail #8 "secret ở user-secrets"). | Chuyển sang user-secrets/biến môi trường, file chỉ để placeholder; **đổi khóa** vì khóa cũ đã lộ trên GitHub. — **Đã làm: `appsettings.json` để trống `Jwt:Key`; đọc từ user-secrets/biến môi trường `Jwt__Key`; API **từ chối khởi động** nếu thiếu/ngắn hơn 32 ký tự/là khóa cũ (có test). **Khóa cũ vẫn còn trong lịch sử git → coi như đã lộ, không dùng lại**; nếu repo từng public thì cần đổi khóa ở mọi môi trường đã dùng** |
+| R4 | 🟠 TB | ✅ ĐÃ SỬA (A4). **Phiên MVC sống lâu hơn token.** Cookie `SlidingExpiration=true` (2h, gia hạn khi dùng) còn JWT cố định 120'. Token hết hạn → `ApiClient.GetAsync` nuốt lỗi 401 trả rỗng → trang tài khoản/admin **trống âm thầm** dù vẫn "đăng nhập". | Cookie hết hạn cùng token (tắt sliding hoặc `ExpiresUtc` = hạn token); `ApiClient` gặp 401 → đăng xuất + chuyển trang đăng nhập. — **Đã làm: cookie hết hạn cùng lúc với JWT (tắt gia hạn trượt); `ApiClient` ghi nhận 401 → `ExpiredSessionFilter` đăng xuất và chuyển về `/Auth/Login` hoặc `/Admin/Login` (kèm `?expired=1` và thông báo), AJAX nhận 401 JSON. Đã thử thật bằng cách đổi khóa JWT giữa chừng** |
 | R5 | 🟠 TB | **Phí vận chuyển không theo lựa chọn.** Checkout cho chọn "Hỏa tốc 55k" nhưng server luôn tính 30k/miễn phí ≥500k; lựa chọn chỉ lưu nhãn. Trái FR-05 ("chọn vận chuyển"). | Bảng phí theo phương thức tính **server-side** trong `OrderService`, UI hiển thị đúng số server trả. |
 | R6 | 🟡 Thấp | Khóa tài khoản không chặn phiên đang mở (token/cookie cũ còn hiệu lực). | JwtBearer `OnTokenValidated` kiểm `Status=="Locked"`; MVC kiểm lại khi 401 (R4). |
 | R7 | 🟡 Thấp | `OrderStatusHistory.ChangedBy` **không bao giờ được ghi** → lịch sử đơn không biết ai thao tác (luồng 1.5 đề cương: "ghi nhận lịch sử thao tác"). | Ghi tên/ID người đổi trạng thái (admin hoặc "Khách hàng"). |
 | R8 | 🟡 Thấp | `PaymentStatus` chỉ được gán `Unpaid` lúc tạo đơn, **không có đường nào đổi** → admin không "xác nhận thanh toán" được (FR quản trị đơn). | Thêm thao tác xác nhận thanh toán; COD tự `Paid` khi `Completed`. |
-| R9 | 🟡 Thấp | File rác `ichiE_Shop_API/0` (8 byte) đã bị commit. Role `Warehouse` được seed nhưng không dùng ở đâu. | Xóa file; quyết vai trò ở §8. |
+| R9 | 🟡 Thấp | ✅ ĐÃ SỬA một phần (A5). File rác `ichiE_Shop_API/0` (8 byte) đã bị commit. Role `Warehouse` được seed nhưng không dùng ở đâu. | Xóa file; quyết vai trò ở §8. — **Đã xóa file `0`; còn quyết định vai trò `Warehouse` ở §8** |
 | R10 | 🟡 Thấp | Trang Sản phẩm tải `pageSize=100` rồi lọc phía client — ổn với 40 SP, sẽ sai khi >100 SP. | Chuyển lọc/sort/phân trang sang server (gộp với Sprint B2). |
-| R11 | 🟡 Thấp | `POST /Auth/Logout` không có `[ValidateAntiForgeryToken]` (trang khác có thể ép người dùng đăng xuất). Các form đăng xuất đều đã render token sẵn. | Thêm attribute (gộp vào A5). |
+| R11 | 🟡 Thấp | ✅ ĐÃ SỬA (A5). `POST /Auth/Logout` không có `[ValidateAntiForgeryToken]` (trang khác có thể ép người dùng đăng xuất). Các form đăng xuất đều đã render token sẵn. | Thêm attribute (gộp vào A5). — **Đã thêm `[ValidateAntiForgeryToken]` cho `POST /Auth/Logout` (mọi form đăng xuất đã có token)** |
+| R12 | 🟠 TB | **`POST api/orders` tin `userId` do client gửi** → ai gọi API cũng gắn được đơn giả vào lịch sử/quyền hủy đơn của người khác. Phát hiện lúc làm A1. — **✅ ĐÃ SỬA (A1):** `UserId` luôn lấy từ token, bỏ qua giá trị trong body (có integration test). |
 
 ---
 
@@ -213,12 +217,12 @@ Phạm vi mở rộng mà đề cương **cho phép để sau** (ghi vào "hư�
 
 | ID | Việc | Gắn với | Cỡ |
 |---|---|---|---|
-| A0 | Push nhánh `feature/customer-account-features`, mở PR #6, merge | — | S |
-| A1 | Chặn lộ đơn theo mã (R1) + integration test chủ/không chủ | NFR-01 | M |
-| A2 | Đánh giá: bắt buộc đăng nhập + chỉ khách đã mua + 1 đánh giá/SP (R2) | CNPM FR-08 | M |
-| A3 | JWT key sang user-secrets/biến môi trường, đổi khóa (R3) | NFR-01 | S |
-| A4 | Đồng bộ hạn cookie–token, xử lý 401 trong `ApiClient` (R4) | NFR-01 | S |
-| A5 | Xóa file rác `ichiE_Shop_API/0` (R9); thêm CSRF cho `POST /Auth/Logout` (R11) | NFR-01, NFR-05 | S |
+| A0 | Push nhánh `feature/customer-account-features`, mở PR #6, merge | — | S — *PR #6 đã mở (`feature/admin-dashboard-design`), **chờ bạn merge*** |
+| A1 | ✅ Chặn lộ đơn theo mã (R1, R12) + integration test chủ/không chủ | NFR-01 | M |
+| A2 | ✅ Đánh giá: bắt buộc đăng nhập + chỉ khách đã mua + 1 đánh giá/SP (R2) | CNPM FR-08 | M |
+| A3 | ✅ JWT key sang user-secrets/biến môi trường, đổi khóa (R3) | NFR-01 | S |
+| A4 | ✅ Đồng bộ hạn cookie–token, xử lý 401 trong `ApiClient` (R4) | NFR-01 | S |
+| A5 | ✅ Xóa file rác `ichiE_Shop_API/0` (R9); thêm CSRF cho `POST /Auth/Logout` (R11) | NFR-01, NFR-05 | S |
 
 **Sprint B — Đóng khoảng trống đề cương ĐATN (bắt buộc)**
 
@@ -285,6 +289,10 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 15. **Xóa user bằng `sqlcmd`** báo lỗi `QUOTED_IDENTIFIER` (bảng Identity có index lọc) → chạy `sqlcmd -I`.
 16. **Seed đã có dữ liệu cho `khach`** (1 địa chỉ mặc định, 2 sản phẩm yêu thích, 2 đơn) → test đừng giả định rỗng; dọn dữ liệu test về đúng seed.
 17. `asp-validation-summary`/`asp-validation-for` render class `-valid` khi không lỗi → không style class đó bằng `.admin-badge` (xem §4.3).
+18. **`WebApplicationFactory` chỉ áp cấu hình ghi đè SAU khi builder chạy xong** → đọc `builder.Configuration["..."]` sớm trong `Program.cs` sẽ không thấy giá trị test (ví dụ khóa JWT: token ký bằng giá trị test nhưng kiểm bằng giá trị đọc sớm → 401 lạ). Đọc cấu hình lười (qua `Configure<IConfiguration>`/`app.Configuration` sau `Build()`).
+19. **Git Bash đổi tham số bắt đầu bằng `/` thành đường dẫn Windows** (`/abc…` → `C:/Program Files/Git/abc…`): base64 ngẫu nhiên có thể bắt đầu bằng `/` nên khi truyền khóa vào `dotnet user-secrets set` hãy dùng hex (`randomBytes(48).toString('hex')`).
+20. **Cờ bool trên query string (`?denied=1`) không bind được** vào tham số `bool` (chỉ hiểu `true/false`) → nhận `string?` rồi so sánh. (Lỗi này làm thông báo "không có quyền quản trị" ở `/Admin/Login` không hiện từ PR #5.)
+21. **`JwtBearer` với token sai chữ ký trên endpoint công khai không trả 401** — request vẫn chạy như khách vãng lai. Vì vậy phiên hết hạn chỉ bị phát hiện ở endpoint cần đăng nhập (đã xử lý bằng `ExpiredSessionFilter`), không phải ở mọi lời gọi API.
 
 ---
 
@@ -295,7 +303,7 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 3. Kiểm DTO/API có đủ field; kiểm dữ liệu thật trong DB (`sqlcmd -I`) — tránh lọc ra rỗng.
 4. Backend: DTO ở `Application/DTOs`, interface ở `Application/Interfaces/Services`, service ở `Services/Services`, đăng ký DI ở `Services/Extensions/ServiceCollectionExtensions.cs`; lỗi nghiệp vụ ném `BusinessException`; API luôn lọc theo `UserId` trong token khi là dữ liệu cá nhân.
 5. View bám nguyên markup, đổi id nguy hiểm, JS riêng trong `@section Scripts`; grep `style="` = 0.
-6. Dừng server → `dotnet build` (0 warning) → `dotnet test` (hiện 94/94).
+6. Dừng server → `dotnet build` (0 warning) → `dotnet test` (hiện 123/123).
 7. Chạy 2 app, kiểm bằng DOM/console + chụp ảnh; test luồng ghi thật rồi **dọn dữ liệu test**.
 8. **Git:** tạo nhánh `feature/<việc>` từ `main` → commit phạm vi `ichiE_Shop_API/` + `docs/ban-giao-ui-mvc.md` (không kéo file tĩnh ở root) → push → PR vào `main` → merge (merge commit) → kéo `main` → xóa nhánh local + remote.
 9. Cập nhật README, `doi-chieu-de-cuong.md`, văn bản này (Definition of Done §7.1).

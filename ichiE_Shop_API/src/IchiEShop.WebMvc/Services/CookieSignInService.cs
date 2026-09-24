@@ -28,8 +28,14 @@ public class CookieSignInService
         await _http.HttpContext!.SignInAsync(
             CookieAuthenticationDefaults.AuthenticationScheme,
             new ClaimsPrincipal(identity),
-            new AuthenticationProperties { IsPersistent = true, ExpiresUtc = DateTimeOffset.UtcNow.AddHours(2) });
+            // Cookie hết hạn CÙNG LÚC với JWT (không gia hạn trượt) → phiên MVC không thể sống lâu hơn token API.
+            new AuthenticationProperties { IsPersistent = true, ExpiresUtc = ExpiryOf(data) });
     }
+
+    private static DateTimeOffset ExpiryOf(AuthResponseDto data) =>
+        data.ExpiresAt is { } exp
+            ? new DateTimeOffset(DateTime.SpecifyKind(exp, DateTimeKind.Utc))
+            : DateTimeOffset.UtcNow.AddHours(2);
 
     private static string? ExtractUserId(string? token)
     {

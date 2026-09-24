@@ -15,7 +15,7 @@ public class JwtTokenService : ITokenService
     public (string token, DateTime expiresAt) CreateToken(ApplicationUser user, IEnumerable<string> roles)
     {
         var jwt = _config.GetSection("Jwt");
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["Key"]!));
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(JwtKey.Require(_config)));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
         var expires = DateTime.UtcNow.AddMinutes(int.Parse(jwt["ExpireMinutes"] ?? "120"));
 
