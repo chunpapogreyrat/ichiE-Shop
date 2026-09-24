@@ -77,6 +77,18 @@ public class AccountController : Controller
         return Json(new { success = true });
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CancelOrder(string code, string? reason)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+            return Json(new { success = false, message = "Thiếu mã đơn hàng." });
+
+        var (ok, _, error) = await _api.PutAsync<OrderDto>($"api/orders/{Uri.EscapeDataString(code)}/cancel", new { reason });
+        if (!ok) return Json(new { success = false, message = error ?? "Không hủy được đơn hàng." });
+        return Json(new { success = true });
+    }
+
     public async Task<IActionResult> OrderDetail(string? code, string? id = null)
     {
         var actualCode = !string.IsNullOrWhiteSpace(code) ? code : id;

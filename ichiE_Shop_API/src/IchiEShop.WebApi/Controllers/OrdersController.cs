@@ -40,6 +40,20 @@ public class OrdersController : ControllerBase
         return Ok(await _service.GetByUserAsync(userId));
     }
 
+    // Khách tự hủy đơn CỦA CHÍNH MÌNH khi còn Pending (object-level: mã đơn + UserId từ token).
+    [Authorize]
+    [HttpPut("{orderCode}/cancel")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(OrderDto))]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<OrderDto>> Cancel(string orderCode, [FromBody] CancelOrderDto? dto)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId is null) return Unauthorized();
+        var cancelled = await _service.CancelByCustomerAsync(orderCode, userId, dto?.Reason);
+        return cancelled is null ? NotFound() : Ok(cancelled);
+    }
+
     [Authorize(Roles = "Admin,Staff")]
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(PagedResult<OrderAdminListDto>))]

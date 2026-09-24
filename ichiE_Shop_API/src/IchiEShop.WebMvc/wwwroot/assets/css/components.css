@@ -1521,6 +1521,10 @@ body[data-auth-view="register"] .auth-overlay{transform:translateX(50%);}
 .payment-method strong{font-size:1.1rem;}
 .order-cancel-btn{height:74px;display:flex;align-items:center;justify-content:center;gap:10px;border:2px solid var(--c-red-dark);border-radius:var(--radius-pill);color:var(--c-red-dark);font-weight:800;font-size:1.05rem;text-decoration:none;}
 .order-cancel-btn:hover{background:var(--c-red-pale);}
+button.order-cancel-btn{width:100%;background:transparent;cursor:pointer;font-family:inherit;}
+button.order-cancel-btn:disabled{opacity:.6;cursor:not-allowed;}
+.order-cancel-msg{margin:10px 0 0;color:var(--c-red-dark);font-weight:700;text-align:center;}
+.order-cancel-msg:empty{display:none;}
 
 @media (max-width:1199px){
   .account-hero,.account-layout,.order-detail-layout{grid-template-columns:1fr;}

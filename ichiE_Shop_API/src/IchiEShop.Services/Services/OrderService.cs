@@ -213,6 +213,17 @@ public class OrderService : IOrderService
 
         if (order is null) return null;
 
+        // Chuẩn hóa về đúng khóa (client có thể gửi "cancelled"): so sánh/gán bằng giá trị chuẩn.
+        newStatus = AllowedStatuses.Keys.First(k => k.Equals(newStatus, StringComparison.OrdinalIgnoreCase));
+
+        var wasCancelled = order.OrderStatus == "Cancelled";
+        if (wasCancelled && newStatus != "Cancelled")
+            throw new BusinessException("Đơn đã hủy không thể mở lại (tồn kho đã được hoàn trả). Hãy tạo đơn mới.");
+        if (wasCancelled) return MapToDto(order);
+
+        if (newStatus == "Cancelled")
+            await ReleaseInventoryAsync(order);
+
         order.OrderStatus = newStatus;
         order.UpdatedAt = DateTime.UtcNow;
         order.Histories.Add(new OrderStatusHistory
@@ -225,6 +236,64 @@ public class OrderService : IOrderService
 
         await _uow.SaveChangesAsync();
         return MapToDto(order);
+    }
+
+    public async Task<OrderDto?> CancelByCustomerAsync(string orderCode, string userId, string? reason)
+    {
+        if (string.IsNullOrWhiteSpace(userId)) return null;
+
+        var order = await _uow.Repository<Order>().Entities
+            .Include(o => o.Items)
+            .Include(o => o.Histories)
+            .FirstOrDefaultAsync(o => o.OrderCode == orderCode && o.UserId == userId);
+        if (order is null) return null;
+
+        if (order.OrderStatus != "Pending")
+            throw new BusinessException("Chỉ có thể tự hủy đơn khi đơn đang chờ xử lý. Vui lòng liên hệ cửa hàng để được hỗ trợ.");
+
+        await ReleaseInventoryAsync(order);
+
+        order.OrderStatus = "Cancelled";
+        order.UpdatedAt = DateTime.UtcNow;
+        var trimmed = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        order.Histories.Add(new OrderStatusHistory
+        {
+            Status = AllowedStatuses["Cancelled"],
+            Note = trimmed is null ? "Khách hàng hủy đơn" : "Khách hàng hủy đơn: " + trimmed,
+            IsEstimated = false,
+            ChangedAt = DateTime.UtcNow
+        });
+
+        await _uow.SaveChangesAsync();
+        return MapToDto(order);
+    }
+
+    /// <summary>
+    /// Hoàn tồn kho / lượt bán / lượt dùng coupon mà <see cref="CreateAsync"/> đã trừ. Chỉ sửa entity đang được theo dõi;
+    /// người gọi phải SaveChanges một lần (cùng thay đổi trạng thái đơn) để việc hoàn kho là nguyên tử.
+    /// </summary>
+    private async Task ReleaseInventoryAsync(Order order)
+    {
+        var productIds = order.Items.Where(i => i.ProductId.HasValue).Select(i => i.ProductId!.Value).Distinct().ToList();
+        if (productIds.Count > 0)
+        {
+            // IgnoreQueryFilters: sản phẩm đã xóa mềm vẫn được hoàn số lượng.
+            var products = await _uow.Repository<Product>().Entities.IgnoreQueryFilters()
+                .Where(p => productIds.Contains(p.Id)).ToListAsync();
+            foreach (var item in order.Items.Where(i => i.ProductId.HasValue))
+            {
+                var product = products.FirstOrDefault(p => p.Id == item.ProductId);
+                if (product is null) continue;
+                product.StockQuantity += item.Quantity;
+                product.SoldCount = Math.Max(0, product.SoldCount - item.Quantity);
+            }
+        }
+
+        if (order.CouponId.HasValue)
+        {
+            var coupon = await _uow.Repository<Coupon>().Entities.FirstOrDefaultAsync(c => c.Id == order.CouponId.Value);
+            if (coupon is not null) coupon.UsedCount = Math.Max(0, coupon.UsedCount - 1);
+        }
     }
 
     private async Task<string> GenerateOrderCodeAsync()

@@ -349,6 +349,40 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         SetBearer(null);
     }
 
+    /// <summary>o) Khách tự hủy đơn của mình: 401 khi chưa đăng nhập, 404 với đơn người khác, 200 rồi 400 khi hủy lại.</summary>
+    [Fact]
+    public async Task Orders_CustomerCancel_OwnPendingOnly()
+    {
+        SetBearer(await LoginAsync("admin", "Admin@123"));
+        var users = await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/users?search=khach")).Content.ReadAsStreamAsync());
+        var khachId = GetData(users).GetProperty("items").EnumerateArray()
+            .First(u => u.GetProperty("userName").GetString() == "khach").GetProperty("id").GetString();
+
+        SetBearer(null);
+        var placed = await _client.PostAsJsonAsync("/api/orders", new
+        {
+            userId = khachId,
+            recipientName = "Khach IT",
+            recipientPhone = "0909123456",
+            shippingAddress = "1 Test Street",
+            items = new[] { new { productId = 3, quantity = 1 } }
+        });
+        Assert.Equal(HttpStatusCode.Created, placed.StatusCode);
+        var code = GetData(await JsonDocument.ParseAsync(await placed.Content.ReadAsStreamAsync())).GetProperty("orderCode").GetString()!;
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.PutAsJsonAsync($"/api/orders/{code}/cancel", new { })).StatusCode);
+
+        SetBearer(await LoginAsync("admin", "Admin@123"));      // admin không phải chủ đơn → 404, không lộ sự tồn tại
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.PutAsJsonAsync($"/api/orders/{code}/cancel", new { })).StatusCode);
+
+        SetBearer(await LoginAsync("khach", "Khach@123"));
+        var ok = await _client.PutAsJsonAsync($"/api/orders/{code}/cancel", new { reason = "Đổi ý" });
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        Assert.Equal("Cancelled", GetData(await JsonDocument.ParseAsync(await ok.Content.ReadAsStreamAsync())).GetProperty("orderStatus").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsJsonAsync($"/api/orders/{code}/cancel", new { })).StatusCode);
+        SetBearer(null);
+    }
+
     // ─────────────────────── private helpers ───────────────────
 
     private static object BuildValidProduct(string prefix)
