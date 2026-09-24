@@ -44,7 +44,8 @@ public class ProductsController : AdminBaseController
     public async Task<IActionResult> Create()
     {
         await PopulateLookupsAsync();
-        return View(new ProductFormVm());
+        var vm = new ProductFormVm();
+        return IsAjax() ? PartialView("_ProductForm", vm) : View(vm);
     }
 
     [HttpPost]
@@ -54,7 +55,7 @@ public class ProductsController : AdminBaseController
         if (!ModelState.IsValid)
         {
             await PopulateLookupsAsync();
-            return View(vm);
+            return IsAjax() ? PartialView("_ProductForm", vm) : View(vm);
         }
 
         var dto = new CreateProductDto
@@ -84,13 +85,14 @@ public class ProductsController : AdminBaseController
         var (ok, _, error) = await _api.PostAsync<ProductDto>("api/products", dto);
         if (ok)
         {
+            if (IsAjax()) return Json(new { success = true });
             TempData["Success"] = "Đã tạo sản phẩm.";
             return RedirectToAction(nameof(Index));
         }
 
         ModelState.AddModelError(string.Empty, error ?? "Không tạo được sản phẩm.");
         await PopulateLookupsAsync();
-        return View(vm);
+        return IsAjax() ? PartialView("_ProductForm", vm) : View(vm);
     }
 
     [HttpGet]
@@ -126,7 +128,7 @@ public class ProductsController : AdminBaseController
         };
 
         await PopulateLookupsAsync();
-        return View(vm);
+        return IsAjax() ? PartialView("_ProductForm", vm) : View(vm);
     }
 
     [HttpPost]
@@ -136,7 +138,7 @@ public class ProductsController : AdminBaseController
         if (!ModelState.IsValid)
         {
             await PopulateLookupsAsync();
-            return View(vm);
+            return IsAjax() ? PartialView("_ProductForm", vm) : View(vm);
         }
 
         var dto = new UpdateProductDto
@@ -166,13 +168,14 @@ public class ProductsController : AdminBaseController
         var (ok, _, error) = await _api.PutAsync<ProductDto>($"api/products/{id}", dto);
         if (ok)
         {
+            if (IsAjax()) return Json(new { success = true });
             TempData["Success"] = "Đã cập nhật sản phẩm.";
             return RedirectToAction(nameof(Index));
         }
 
         ModelState.AddModelError(string.Empty, error ?? "Không cập nhật được.");
         await PopulateLookupsAsync();
-        return View(vm);
+        return IsAjax() ? PartialView("_ProductForm", vm) : View(vm);
     }
 
     [HttpPost]

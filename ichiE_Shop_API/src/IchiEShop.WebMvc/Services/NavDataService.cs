@@ -1,0 +1,39 @@
+using IchiEShop.Application.DTOs;
+using IchiEShop.Application.DTOs.Common;
+using Microsoft.Extensions.Caching.Memory;
+
+namespace IchiEShop.WebMvc.Services;
+
+/// <summary>
+/// Dữ liệu cho các khối chrome dùng chung trên MỌI trang (vd. Best Seller ở nav-rail).
+/// Cache ngắn hạn để tránh gọi API lặp lại ở mỗi lần render _Layout.
+/// </summary>
+public class NavDataService
+{
+    private const string BestSellersCacheKey = "nav.bestsellers";
+    private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(10);
+
+    private readonly ApiClient _api;
+    private readonly IMemoryCache _cache;
+
+    public NavDataService(ApiClient api, IMemoryCache cache)
+    {
+        _api = api;
+        _cache = cache;
+    }
+
+    public async Task<List<ProductDto>> GetBestSellersAsync(int take = 5)
+    {
+        if (_cache.TryGetValue(BestSellersCacheKey, out List<ProductDto>? cached) && cached is not null)
+            return cached;
+
+        var paged = await _api.GetAsync<PagedResult<ProductDto>>("api/products?pageSize=100");
+        var items = (paged?.Items ?? new List<ProductDto>())
+            .OrderByDescending(p => p.SoldCount)
+            .Take(take)
+            .ToList();
+
+        _cache.Set(BestSellersCacheKey, items, CacheDuration);
+        return items;
+    }
+}

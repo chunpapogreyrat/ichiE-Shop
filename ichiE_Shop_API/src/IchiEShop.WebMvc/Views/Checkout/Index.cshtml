@@ -1,32 +1,239 @@
 @model IchiEShop.WebMvc.Models.CheckoutVm
-@{ ViewData["Title"] = "Thanh toán"; var cart = ViewBag.Cart as IchiEShop.WebMvc.Models.CartVm ?? new(); }
-<h1 style="font-weight:800;">Thanh toán</h1>
-<div style="display:grid;grid-template-columns:1.4fr 1fr;gap:32px;margin-top:16px;align-items:start;">
-    <form method="post" action="/Checkout/Place" style="display:flex;flex-direction:column;gap:12px;">
-        <div asp-validation-summary="All" style="color:#c0392b;"></div>
-        <label>Họ tên người nhận *</label><input asp-for="RecipientName" style="padding:10px;border:1px solid #ccc;border-radius:8px;" />
-        <label>Số điện thoại *</label><input asp-for="RecipientPhone" style="padding:10px;border:1px solid #ccc;border-radius:8px;" />
-        <label>Email</label><input asp-for="RecipientEmail" style="padding:10px;border:1px solid #ccc;border-radius:8px;" />
-        <label>Địa chỉ giao hàng *</label><input asp-for="ShippingAddress" style="padding:10px;border:1px solid #ccc;border-radius:8px;" />
-        <label>Ghi chú</label><textarea asp-for="Note" style="padding:10px;border:1px solid #ccc;border-radius:8px;"></textarea>
-        <label>Mã giảm giá</label><input asp-for="CouponCode" placeholder="VD: GUNDAM15" style="padding:10px;border:1px solid #ccc;border-radius:8px;" />
-        <label>Thanh toán</label>
-        <select asp-for="PaymentMethod" style="padding:10px;border:1px solid #ccc;border-radius:8px;">
-            <option value="COD">COD (thanh toán khi nhận)</option>
-            <option value="BankTransfer">Chuyển khoản</option>
-            <option value="MoMo">MoMo</option>
-            <option value="VNPay">VNPay</option>
-        </select>
-        <button type="submit" style="padding:14px;background:#e2661f;color:#fff;border:none;border-radius:10px;font-weight:800;cursor:pointer;">Đặt hàng</button>
-    </form>
-    <div style="border:1px solid #eee;border-radius:12px;padding:16px;background:#fff;">
-        <h3 style="font-weight:700;margin-top:0;">Đơn hàng (@cart.Lines.Count)</h3>
-        @foreach (var l in cart.Lines)
-        {
-            <div style="display:flex;justify-content:space-between;font-size:.9rem;margin:6px 0;"><span>@l.Name × @l.Quantity</span><span>@l.LineTotal.ToString("N0")₫</span></div>
-        }
-        <hr>
-        <div style="display:flex;justify-content:space-between;font-weight:800;"><span>Tạm tính</span><span style="color:#e2661f;">@cart.Subtotal.ToString("N0")₫</span></div>
-        <p style="font-size:.8rem;color:#888;">Phí ship & giảm giá tính khi đặt.</p>
-    </div>
-</div>
+@{
+    ViewData["Title"] = "Thanh toán";
+    ViewData["MainClass"] = "checkout-page";
+
+    var cart = ViewBag.Cart as IchiEShop.WebMvc.Models.CartVm ?? new();
+    var shippingFee = (decimal)(ViewBag.ShippingFee ?? 0m);
+    var discount = (decimal)(ViewBag.Discount ?? 0m);
+    var total = (decimal)(ViewBag.Total ?? 0m);
+
+    string img(string? u) => string.IsNullOrEmpty(u) ? "assets/images/placeholder.svg" : u!.TrimStart('/');
+}
+
+<!-- #region CHECKOUT-PAGE-HEADER -->
+<nav class="breadcrumb" aria-label="Đường dẫn">
+    <a href="/">Trang chủ</a>
+    <i class="fa-solid fa-chevron-right"></i>
+    <a href="/Cart">Giỏ hàng</a>
+    <i class="fa-solid fa-chevron-right"></i>
+    <span>Thanh toán</span>
+</nav>
+
+<section class="checkout-steps" aria-label="Tiến trình thanh toán">
+    <div class="checkout-step is-done"><span><i class="fa-solid fa-check"></i></span> 1 Giỏ hàng</div>
+    <i class="checkout-step__line" aria-hidden="true"></i>
+    <div class="checkout-step is-active"><span>2</span> Thông tin &amp; Thanh toán</div>
+    <i class="checkout-step__line" aria-hidden="true"></i>
+    <div class="checkout-step"><span>3</span> Hoàn tất</div>
+</section>
+<!-- #endregion -->
+
+<!-- #region CHECKOUT-PAGE-CONTENT -->
+<form method="post" action="/Checkout/Place" id="checkoutForm">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="checkout-validation-summary"></div>
+    <input type="hidden" name="ShippingMethod" id="checkoutShippingMethod" value="@(string.IsNullOrEmpty(Model.ShippingMethod) ? "Giao hàng tiêu chuẩn" : Model.ShippingMethod)" />
+    <input type="hidden" name="PaymentMethod" id="checkoutPaymentMethod" value="@(string.IsNullOrEmpty(Model.PaymentMethod) ? "COD" : Model.PaymentMethod)" />
+    <input type="hidden" name="CouponCode" id="checkoutCouponHidden" value="@Model.CouponCode" />
+
+    <section class="checkout-layout">
+        <div class="checkout-main">
+            <section class="checkout-card">
+                <h1><i class="fa-solid fa-truck-fast"></i> Thông tin giao hàng</h1>
+                <div class="checkout-form">
+                    <label>
+                        <span>Họ tên</span>
+                        <input type="text" asp-for="RecipientName" placeholder="Nhập họ tên người nhận" autocomplete="name">
+                    </label>
+                    <label>
+                        <span>Số điện thoại</span>
+                        <input type="tel" asp-for="RecipientPhone" placeholder="Nhập số điện thoại" autocomplete="tel">
+                    </label>
+                    <label class="checkout-form__wide">
+                        <span>Email</span>
+                        <input type="email" asp-for="RecipientEmail" placeholder="example@email.com" autocomplete="email">
+                    </label>
+                    <label>
+                        <span>Tỉnh/Thành phố</span>
+                        <select asp-for="Province" aria-label="Chọn tỉnh thành">
+                            <option value="">Chọn tỉnh thành</option>
+                            <option>TP. Hồ Chí Minh</option>
+                            <option>Hà Nội</option>
+                            <option>Đà Nẵng</option>
+                            <option>Cần Thơ</option>
+                        </select>
+                    </label>
+                    <label>
+                        <span>Quận/Huyện</span>
+                        <select asp-for="District" aria-label="Chọn quận huyện">
+                            <option value="">Chọn quận huyện</option>
+                            <option>Quận 1</option>
+                            <option>Quận Bình Thạnh</option>
+                            <option>Thành phố Thủ Đức</option>
+                            <option>Quận Cầu Giấy</option>
+                        </select>
+                    </label>
+                    <label class="checkout-form__wide">
+                        <span>Địa chỉ chi tiết</span>
+                        <input type="text" asp-for="ShippingAddress" placeholder="Số nhà, tên đường..." autocomplete="street-address">
+                    </label>
+                    <label class="checkout-form__wide">
+                        <span>Ghi chú đơn hàng (Tùy chọn)</span>
+                        <textarea asp-for="Note" placeholder="Lưu ý cho shipper hoặc shop..."></textarea>
+                    </label>
+                </div>
+            </section>
+
+            <section class="checkout-card">
+                <h2><i class="fa-solid fa-route"></i> Phương thức vận chuyển</h2>
+                <div class="shipping-options" id="shippingOptions">
+                    <button class="shipping-option is-active" type="button" data-fee="30000" data-label="Giao hàng tiêu chuẩn">
+                        <span>
+                            <strong>Giao hàng tiêu chuẩn</strong>
+                            <small>3-5 ngày làm việc</small>
+                        </span>
+                        <b>30.000đ</b>
+                        <i class="fa-regular fa-circle-check"></i>
+                    </button>
+                    <button class="shipping-option" type="button" data-fee="55000" data-label="Giao hàng hỏa tốc">
+                        <span>
+                            <strong>Giao hàng hỏa tốc</strong>
+                            <small>2-4 giờ tại nội thành</small>
+                        </span>
+                        <b>55.000đ</b>
+                        <i class="fa-regular fa-circle"></i>
+                    </button>
+                </div>
+            </section>
+
+            <section class="checkout-card">
+                <h2><i class="fa-regular fa-credit-card"></i> Phương thức thanh toán</h2>
+                <div class="payment-options" id="paymentOptions">
+                    <button class="payment-option is-active" type="button" data-payment="COD">
+                        <span class="payment-option__radio"></span>
+                        <i class="fa-regular fa-money-bill-1"></i>
+                        <strong>COD (Nhận hàng trả tiền)</strong>
+                    </button>
+                    <button class="payment-option" type="button" data-payment="BANK">
+                        <span class="payment-option__radio"></span>
+                        <i class="fa-solid fa-building-columns"></i>
+                        <strong>Chuyển khoản ngân hàng</strong>
+                    </button>
+                    <button class="payment-option" type="button" data-payment="MOMO">
+                        <span class="payment-option__radio"></span>
+                        <i class="payment-option__wallet">M</i>
+                        <strong>Ví điện tử MoMo</strong>
+                    </button>
+                    <button class="payment-option" type="button" data-payment="VNPAY">
+                        <span class="payment-option__radio"></span>
+                        <i class="payment-option__wallet payment-option__wallet--blue">V</i>
+                        <strong>Cổng VNPay</strong>
+                    </button>
+                </div>
+            </section>
+        </div>
+
+        <aside class="checkout-summary">
+            <section class="checkout-summary__card">
+                <h2>Tóm tắt đơn hàng</h2>
+                <div class="checkout-summary__items">
+                    @foreach (var l in cart.Lines)
+                    {
+                        <article class="checkout-summary__item">
+                            <div>
+                                <a href="/Products/Detail?id=@l.ProductId" aria-label="Xem chi tiết @l.Name">
+                                    <img src="~/@img(l.Image)" alt="@l.Name" onerror="this.src='/assets/images/placeholder.svg'" loading="lazy">
+                                </a>
+                                <span>@l.Quantity</span>
+                            </div>
+                            <a href="/Products/Detail?id=@l.ProductId"><p>@l.Name</p></a>
+                            <strong>@l.LineTotal.ToString("N0")đ</strong>
+                        </article>
+                    }
+                </div>
+                <div class="checkout-coupon">
+                    <input id="checkoutCouponInput" type="text" value="@Model.CouponCode" placeholder="Mã giảm giá" aria-label="Mã giảm giá">
+                    <button id="checkoutCouponApplyBtn" type="button">Áp dụng</button>
+                </div>
+                <p class="checkout-coupon__message" id="checkoutCouponMsgReal">@(string.IsNullOrEmpty(Model.CouponCode) ? "Bạn có thể nhập mã giảm giá nếu có." : $"Mã {Model.CouponCode} đang được áp dụng.")</p>
+                <div class="checkout-summary__line"><span>Tạm tính</span><strong id="checkoutSubtotalReal">@cart.Subtotal.ToString("N0")đ</strong></div>
+                <div class="checkout-summary__line"><span>Phí vận chuyển</span><strong id="checkoutShippingReal">@(shippingFee <= 0 ? "Miễn phí" : shippingFee.ToString("N0") + "đ")</strong></div>
+                <div class="checkout-summary__line checkout-summary__line--discount"><span>Giảm giá voucher</span><strong id="checkoutDiscountReal">-@discount.ToString("N0")đ</strong></div>
+                <div class="checkout-summary__total">
+                    <span>Tổng cộng</span>
+                    <strong id="checkoutTotalReal">@total.ToString("N0")đ</strong>
+                    <small>Đã bao gồm VAT</small>
+                </div>
+                <button class="btn btn--primary btn--block checkout-submit" id="checkoutSubmitReal" type="submit">Đặt hàng ngay <i class="fa-solid fa-arrow-right"></i></button>
+                <div class="checkout-summary__trust">
+                    <span><i class="fa-solid fa-shield-halved"></i> Bảo mật SSL</span>
+                    <span><i class="fa-solid fa-rotate-left"></i> Đổi trả 7 ngày</span>
+                    <span><i class="fa-solid fa-award"></i> Chính hãng 100%</span>
+                </div>
+            </section>
+        </aside>
+    </section>
+</form>
+<!-- #endregion -->
+
+@section Scripts {
+    <script>
+        (function () {
+            var form = document.getElementById('checkoutForm');
+            if (!form) return;
+
+            function tokenOf() {
+                var el = document.querySelector('input[name="__RequestVerificationToken"]');
+                return el ? el.value : '';
+            }
+            function postForm(url, params) {
+                var body = new URLSearchParams(params);
+                var t = tokenOf();
+                if (t) body.set('__RequestVerificationToken', t);
+                return fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+                    body: body.toString(),
+                    credentials: 'same-origin'
+                }).then(function (r) { return r.ok ? r.json() : Promise.reject(r); });
+            }
+
+            // Ghi lại phương thức vận chuyển đã chọn vào hidden input để gửi kèm khi đặt hàng
+            // (main.js tự đổi is-active/icon; số tiền thật hiển thị luôn theo đúng công thức server — xem ghi chú dưới)
+            var shippingOptions = document.getElementById('shippingOptions');
+            var shippingMethodInput = document.getElementById('checkoutShippingMethod');
+            if (shippingOptions && shippingMethodInput) {
+                shippingOptions.addEventListener('click', function (e) {
+                    var opt = e.target.closest('.shipping-option'); if (!opt) return;
+                    shippingMethodInput.value = opt.dataset.label || '';
+                });
+            }
+
+            var paymentOptions = document.getElementById('paymentOptions');
+            var paymentMethodInput = document.getElementById('checkoutPaymentMethod');
+            if (paymentOptions && paymentMethodInput) {
+                paymentOptions.addEventListener('click', function (e) {
+                    var opt = e.target.closest('.payment-option'); if (!opt) return;
+                    paymentMethodInput.value = opt.dataset.payment || 'COD';
+                });
+            }
+
+            // Áp mã giảm giá thật — dùng chung endpoint /Cart/ApplyCoupon (coupon gắn theo session, không riêng trang)
+            // Lưu ý: input hiển thị chỉ để gõ/áp mã — giá trị THẬT gửi khi đặt hàng luôn lấy từ
+            // hidden CouponCode do server render (đã qua /Cart/ApplyCoupon xác thực + session),
+            // không lấy trực tiếp text đang gõ dở để tránh gửi mã chưa được áp dụng.
+            var couponInput = document.getElementById('checkoutCouponInput');
+            var couponApply = document.getElementById('checkoutCouponApplyBtn');
+            var couponMsg = document.getElementById('checkoutCouponMsgReal');
+            if (couponApply && couponInput && couponMsg) {
+                couponApply.addEventListener('click', function () {
+                    var code = couponInput.value.trim();
+                    postForm('/Cart/ApplyCoupon', { code: code }).then(function () {
+                        window.location.reload(); // tải lại để tổng tiền + mã áp đồng bộ đúng (giống Cart/Index)
+                    });
+                });
+            }
+        })();
+    </script>
+}

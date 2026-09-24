@@ -1,60 +1,571 @@
-@model IchiEShop.Application.DTOs.ProductDetailDto
+@model IchiEShop.WebMvc.Models.ProductDetailVm
 @{
-    ViewData["Title"] = Model.Name;
-    string img(string? u) => string.IsNullOrEmpty(u) ? "/assets/images/placeholder.svg" : "/" + u;
-    var gallery = Model.Images.Count > 0 ? Model.Images : new List<string> { Model.PrimaryImageUrl ?? "" };
+    var p = Model.Product;
+    ViewData["Title"] = p.Name;
+
+    var images = p.Images != null && p.Images.Count > 0
+        ? p.Images
+        : (!string.IsNullOrEmpty(p.PrimaryImageUrl)
+            ? new List<string> { p.PrimaryImageUrl }
+            : new List<string> { "assets/images/placeholder.svg" });
+
+    string resolveImg(string? u)
+    {
+        if (string.IsNullOrEmpty(u)) return "/assets/images/placeholder.svg";
+        return u.StartsWith("/") ? u : "/" + u;
+    }
 }
 
-<a href="/Products" style="color:#888;text-decoration:none;font-size:.9rem;">‹ Quay lại danh sách</a>
+<!-- #region PRODUCT-DETAIL-BREADCRUMB -->
+<nav class="breadcrumb" id="detailCrumb" aria-label="Đường dẫn">
+    <a href="/">Trang chủ</a>
+    <i class="fa-solid fa-chevron-right"></i>
+    <a href="/Products">Sản phẩm</a>
+    <i class="fa-solid fa-chevron-right"></i>
+    <span>@p.Name</span>
+</nav>
+<!-- #endregion -->
 
-<div style="display:grid;grid-template-columns:minmax(280px,1fr) 1.2fr;gap:32px;margin-top:16px;align-items:start;">
-    <div>
-        <img id="mainImg" src="@img(gallery[0])" alt="@Model.Name" style="width:100%;border:1px solid #eee;border-radius:14px;background:#fff;" />
-        @if (gallery.Count > 1)
+<!-- #region PRODUCT-DETAIL-HERO -->
+<section class="product-detail" id="detailProduct">
+    <!-- Gallery -->
+    <div class="product-detail__gallery" id="detailGallery">
+        @if (p.ProductStatus == "Sale" || (p.SalePrice.HasValue && p.SalePrice < p.Price))
         {
-            <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
-                @foreach (var g in gallery)
+            var pct = p.DiscountPercent > 0 ? p.DiscountPercent : (p.Price > 0 ? (int)Math.Round((1 - (p.SalePrice!.Value / p.Price)) * 100) : 0);
+            <span class="product-detail__sale badge badge--sale">-@(pct)%</span>
+        }
+        else if (p.ProductStatus == "PreOrder")
+        {
+            <span class="product-detail__sale badge badge--preorder">Pre-order</span>
+        }
+        else if (p.ProductStatus == "New")
+        {
+            <span class="product-detail__sale badge badge--new">Mới</span>
+        }
+
+        <button class="product-detail__zoom js-detail-zoom" type="button" aria-label="Phóng to ảnh">
+            <i class="fa-solid fa-magnifying-glass-plus"></i>
+        </button>
+
+        <div class="product-detail__image">
+            <div class="product-detail__track" id="detailTrack">
+                @for (var i = 0; i < images.Count; i++)
                 {
-                    <img src="@img(g)" alt="thumb" onclick="document.getElementById('mainImg').src=this.src"
-                         style="width:64px;height:64px;object-fit:cover;border:1px solid #ddd;border-radius:8px;cursor:pointer;" />
+                    <div class="product-detail__slide">
+                        <img src="@resolveImg(images[i])" alt="@p.Name - Ảnh @(i + 1)" onerror="this.src='/assets/images/placeholder.svg'" />
+                    </div>
+                }
+            </div>
+            @if (images.Count > 1)
+            {
+                <button class="product-detail__gnav product-detail__gnav--prev" id="galleryPrev" type="button" aria-label="Ảnh trước">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
+                <button class="product-detail__gnav product-detail__gnav--next" id="galleryNext" type="button" aria-label="Ảnh sau">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
+            }
+        </div>
+
+        @if (images.Count > 1)
+        {
+            <div class="product-detail__thumbs" id="detailThumbs" aria-label="Ảnh sản phẩm">
+                @for (var i = 0; i < images.Count; i++)
+                {
+                    <button class="product-detail__thumb@(i == 0 ? " is-active" : "")" type="button" data-i="@i" aria-label="Ảnh @(i + 1)">
+                        <img src="@resolveImg(images[i])" alt="@p.Name ảnh @(i + 1)" onerror="this.src='/assets/images/placeholder.svg'" />
+                    </button>
                 }
             </div>
         }
     </div>
 
-    <div>
-        <div style="font-size:.75rem;color:#e2661f;text-transform:uppercase;letter-spacing:.05em;">@Model.ProductStatus · @Model.SKU</div>
-        <h1 style="font-weight:800;margin:6px 0;">@Model.Name</h1>
-        <div style="display:flex;gap:16px;color:#666;font-size:.9rem;margin-bottom:12px;">
-            <span><i class="fa-solid fa-star" style="color:#f0a500;"></i> @Model.Rating.ToString("0.0") (@Model.ReviewCount)</span>
-            <span>Đã bán @Model.SoldCount</span>
-            <span>Còn @Model.StockQuantity</span>
+    <!-- Panel thông tin & mua hàng -->
+    <aside class="product-detail__panel" id="detailPanel">
+        <span class="product-detail__brand">@(string.IsNullOrEmpty(p.Grade) ? "ichiE" : p.Grade)</span>
+        <h1>@p.Name</h1>
+        <p class="product-detail__desc">@(p.Grade ?? "Mô hình chính hãng") · Tỉ lệ @(p.Scale ?? "Non-scale") · SKU: @p.SKU</p>
+
+        <div class="product-detail__meta">
+            <span class="product-detail__stars">
+                @for (var s = 1; s <= 5; s++)
+                {
+                    if (p.Rating >= s)
+                    {
+                        <i class="fa-solid fa-star"></i>
+                    }
+                    else if (p.Rating >= s - 0.5m)
+                    {
+                        <i class="fa-solid fa-star-half-stroke"></i>
+                    }
+                    else
+                    {
+                        <i class="fa-regular fa-star"></i>
+                    }
+                }
+            </span>
+            <span>@p.Rating.ToString("0.0") · @(Model.Reviews.Count) đánh giá</span>
+
+            @if (p.ProductStatus == "PreOrder")
+            {
+                <span class="product-detail__stock product-detail__stock--pre"><i class="fa-solid fa-box-open"></i> Pre-order · đặt cọc giữ hàng</span>
+            }
+            else if (p.StockQuantity > 0)
+            {
+                <span class="product-detail__stock"><i class="fa-regular fa-circle-check"></i> Còn hàng (@p.StockQuantity)</span>
+            }
+            else
+            {
+                <span class="product-detail__stock product-detail__stock--out"><i class="fa-regular fa-circle-xmark"></i> Tạm hết hàng</span>
+            }
         </div>
-        <div style="font-size:1.8rem;font-weight:800;color:#e2661f;">@((Model.SalePrice ?? Model.Price).ToString("N0"))₫</div>
-        @if (Model.SalePrice != null && Model.OldPrice != null)
+
+        <div class="product-detail__price-row">
+            @if (p.SalePrice.HasValue && p.SalePrice < p.Price)
+            {
+                <strong>@p.SalePrice.Value.ToString("N0")đ</strong>
+                <del>@p.Price.ToString("N0")đ</del>
+            }
+            else
+            {
+                <strong>@p.Price.ToString("N0")đ</strong>
+            }
+        </div>
+
+        @if (p.SalePrice.HasValue && p.SalePrice < p.Price)
         {
-            <div style="color:#999;text-decoration:line-through;">@Model.OldPrice.Value.ToString("N0")₫</div>
+            var saving = p.Price - p.SalePrice.Value;
+            <span class="product-detail__saving"><i class="fa-solid fa-tag"></i> Tiết kiệm @saving.ToString("N0")đ</span>
         }
 
-        <table style="margin:16px 0;font-size:.92rem;color:#444;">
-            <tr><td style="padding:4px 16px 4px 0;color:#888;">Grade</td><td>@(Model.Grade ?? "—")</td></tr>
-            <tr><td style="padding:4px 16px 4px 0;color:#888;">Tỉ lệ</td><td>@(Model.Scale ?? "—")</td></tr>
-            <tr><td style="padding:4px 16px 4px 0;color:#888;">Chất liệu</td><td>@(Model.Material ?? "—")</td></tr>
-        </table>
-
-        <div style="display:flex;gap:12px;margin:16px 0;">
-            <form method="post" action="/Cart/Add" style="margin:0;">
-                <input type="hidden" name="productId" value="@Model.Id" />
-                <button type="submit" style="padding:12px 28px;background:#e2661f;color:#fff;border:none;border-radius:10px;font-weight:700;cursor:pointer;"><i class="fa-solid fa-cart-plus"></i> Thêm vào giỏ</button>
-            </form>
+        <div class="product-detail__specs">
+            <span><i class="fa-solid fa-layer-group"></i> @(string.IsNullOrEmpty(p.Grade) ? "Standard" : p.Grade)</span>
+            <span><i class="fa-solid fa-expand"></i> @(string.IsNullOrEmpty(p.Scale) ? "Non-scale" : "Tỉ lệ " + p.Scale)</span>
+            <span><i class="fa-solid fa-cubes"></i> @(string.IsNullOrEmpty(p.Material) ? "Nhựa ABS/PVC" : p.Material)</span>
+            <span><i class="fa-solid fa-certificate"></i> Hàng chính hãng</span>
         </div>
 
-        @if (!string.IsNullOrWhiteSpace(Model.Description))
-        {
-            <div style="margin-top:20px;">
-                <h3 style="font-weight:700;">Mô tả</h3>
-                <p style="color:#555;line-height:1.7;white-space:pre-line;">@Model.Description</p>
+        @*
+            BỎ .product-detail__variants:
+            ProductDetailDto trong hệ thống không quản lý các biến thể theo cấu trúc variant options.
+            Mỗi phiên bản sản phẩm được quản lý độc lập theo từng SKU riêng.
+        *@
+
+        <form method="post" action="/Cart/Add" id="detailCartForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="productId" value="@p.Id" />
+            <input type="hidden" name="quantity" id="detailQtyInput" value="1" />
+
+            <div class="product-detail__buy-row">
+                <div class="qty-control" aria-label="Số lượng">
+                    <button class="detail-qty-btn" type="button" data-step="-1" aria-label="Giảm số lượng">-</button>
+                    <span id="detailQty">1</span>
+                    <button class="detail-qty-btn" type="button" data-step="1" aria-label="Tăng số lượng">+</button>
+                </div>
+                <button class="btn btn--primary product-detail__cart js-detail-add js-add" type="submit">
+                    <i class="fa-solid fa-cart-plus"></i> Thêm vào giỏ
+                </button>
             </div>
-        }
+
+            <button class="btn btn--outline btn--block product-detail__buy-now js-detail-buy" type="submit" formaction="/Cart/Add">
+                <i class="fa-solid fa-bolt"></i> Mua ngay
+            </button>
+        </form>
+
+        <div class="product-detail__policies">
+            <span><i class="fa-solid fa-truck-fast"></i> Freeship đơn 500K+</span>
+            <span><i class="fa-solid fa-certificate"></i> Chính hãng 100%</span>
+            <span><i class="fa-solid fa-rotate"></i> Đổi trả 7 ngày</span>
+        </div>
+    </aside>
+</section>
+<!-- #endregion -->
+
+<!-- #region PRODUCT-DETAIL-TABS -->
+<section class="detail-section detail-tabs" id="detailTabs">
+    <div class="detail-tabs__nav">
+        <button class="detail-tabs__btn is-active" type="button" data-tab="desc">
+            <i class="fa-solid fa-align-left"></i> Mô tả chi tiết
+        </button>
+        <button class="detail-tabs__btn" type="button" data-tab="spec">
+            <i class="fa-solid fa-table-list"></i> Thông số kỹ thuật
+        </button>
+        <button class="detail-tabs__btn" type="button" data-tab="review">
+            <i class="fa-solid fa-star"></i> Đánh giá (<span id="detailReviewCount">@Model.Reviews.Count</span>)
+        </button>
     </div>
+
+    <div class="detail-tabs__panels">
+        <!-- Tab 1: Mô tả chi tiết -->
+        <div class="detail-tabs__panel is-active" data-tab="desc" id="detailDesc">
+            @if (!string.IsNullOrWhiteSpace(p.Description))
+            {
+                <p>@p.Description</p>
+            }
+            else
+            {
+                <p><strong>@p.Name</strong> là sản phẩm mô hình chính hãng chất lượng cao, chi tiết sắc nét và độ hoàn thiện cao, phù hợp cho người sưu tầm và trưng bày.</p>
+            }
+            <ul class="detail-desc__list">
+                <li><i class="fa-solid fa-check"></i> Khớp cử động linh hoạt, biên độ tạo dáng đa dạng và chắc chắn.</li>
+                <li><i class="fa-solid fa-check"></i> Màu sắc phân tách chi tiết tỉ mỉ, hạn chế sơn dặm khi lắp ráp.</li>
+                <li><i class="fa-solid fa-check"></i> Hộp &amp; linh kiện nguyên seal, nhập khẩu chính hãng từ nhà sản xuất.</li>
+                <li><i class="fa-solid fa-check"></i> Phù hợp cho cả người mới và modeler lâu năm trưng bày bộ sưu tập.</li>
+            </ul>
+        </div>
+
+        <!-- Tab 2: Thông số kỹ thuật -->
+        <div class="detail-tabs__panel" data-tab="spec" id="detailSpec">
+            <table class="spec-table">
+                <tbody>
+                    <tr><th>Tên sản phẩm</th><td>@p.Name</td></tr>
+                    <tr><th>Mã sản phẩm (SKU)</th><td>@p.SKU</td></tr>
+                    <tr><th>Grade</th><td>@(string.IsNullOrEmpty(p.Grade) ? "Standard" : p.Grade)</td></tr>
+                    <tr><th>Tỉ lệ</th><td>@(string.IsNullOrEmpty(p.Scale) ? "Non-scale" : p.Scale)</td></tr>
+                    <tr><th>Chất liệu</th><td>@(string.IsNullOrEmpty(p.Material) ? "Nhựa cao cấp (ABS/PVC)" : p.Material)</td></tr>
+                    <tr><th>Tình trạng</th><td>@(p.ProductStatus == "PreOrder" ? "Pre-order" : p.StockQuantity > 0 ? "Còn hàng" : "Tạm hết hàng")</td></tr>
+                    <tr><th>Xuất xứ</th><td>Chính hãng (Nhật Bản / Châu Á)</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Tab 3: Đánh giá -->
+        <div class="detail-tabs__panel" data-tab="review" id="detailReview">
+            @if (TempData["ReviewSuccess"] != null)
+            {
+                <p class="review-write__msg is-ok">@TempData["ReviewSuccess"]</p>
+            }
+            @if (TempData["ReviewError"] != null)
+            {
+                <p class="review-write__msg is-err">@TempData["ReviewError"]</p>
+            }
+
+            @{
+                var reviewTotal = Model.Reviews.Count;
+                var avgRating = reviewTotal > 0 ? (decimal)Model.Reviews.Average(r => r.Rating) : p.Rating;
+                var starCounts = new int[6];
+                foreach (var r in Model.Reviews)
+                {
+                    if (r.Rating >= 1 && r.Rating <= 5) starCounts[r.Rating]++;
+                }
+            }
+
+            <div class="review-summary">
+                <div class="review-summary__score">
+                    <strong>@avgRating.ToString("0.0")</strong>
+                    <div class="review-summary__stars">
+                        @for (var s = 1; s <= 5; s++)
+                        {
+                            if (avgRating >= s)
+                            {
+                                <i class="fa-solid fa-star"></i>
+                            }
+                            else if (avgRating >= s - 0.5m)
+                            {
+                                <i class="fa-solid fa-star-half-stroke"></i>
+                            }
+                            else
+                            {
+                                <i class="fa-regular fa-star"></i>
+                            }
+                        }
+                    </div>
+                    <span>@reviewTotal đánh giá</span>
+                </div>
+                <div class="review-summary__bars">
+                    @for (var star = 5; star >= 1; star--)
+                    {
+                        var pct = reviewTotal > 0 ? (int)Math.Round((double)starCounts[star] / reviewTotal * 100) : 0;
+                        <div class="review-bar">
+                            <span>@star sao</span>
+                            <div class="review-bar__track"><i data-pct="@pct"></i></div>
+                            <em>@(pct)%</em>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Danh sách review -->
+            <div class="review-grid" id="reviewList">
+                @if (Model.Reviews.Count == 0)
+                {
+                    <article class="review-card">
+                        <div>
+                            <h3>Chưa có đánh giá nào</h3>
+                            <p>Hãy là người đầu tiên chia sẻ cảm nhận và đánh giá về sản phẩm này!</p>
+                        </div>
+                    </article>
+                }
+                else
+                {
+                    @foreach (var rev in Model.Reviews)
+                    {
+                        var author = string.IsNullOrWhiteSpace(rev.AuthorName) ? "Khách ichiE" : rev.AuthorName;
+                        var initials = string.Concat(author.Split(' ', StringSplitOptions.RemoveEmptyEntries).TakeLast(2).Select(w => w[0])).ToUpper();
+                        if (string.IsNullOrEmpty(initials)) initials = "K";
+
+                        <article class="review-card">
+                            <span class="review-card__avatar">@initials</span>
+                            <div>
+                                <h3>@author</h3>
+                                <div class="review-card__stars">
+                                    @for (var s = 1; s <= 5; s++)
+                                    {
+                                        <i class="@(rev.Rating >= s ? "fa-solid fa-star" : "fa-regular fa-star")"></i>
+                                    }
+                                </div>
+                                <p>@rev.Content</p>
+                            </div>
+                        </article>
+                    }
+                }
+            </div>
+
+            <!-- Form gửi đánh giá -->
+            <div class="review-write">
+                <h3><i class="fa-solid fa-pen"></i> Viết bình luận của bạn</h3>
+                <form method="post" action="/Products/AddReview" id="reviewForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="productId" value="@p.Id" />
+                    <input type="hidden" name="rating" id="reviewRatingInput" value="5" />
+
+                    <div class="review-write">
+                        <input type="text" name="authorName" id="reviewName" class="review-write__name" placeholder="Tên của bạn (vd: Minh Quân)" maxlength="40" required />
+
+                        <div class="review-write__stars">
+                            <span>Đánh giá:</span>
+                            <div class="review-card__picker" id="detailStarPicker" role="radiogroup" aria-label="Chấm sao">
+                                <i class="fa-solid fa-star" data-val="1" role="radio" aria-label="1 sao"></i>
+                                <i class="fa-solid fa-star" data-val="2" role="radio" aria-label="2 sao"></i>
+                                <i class="fa-solid fa-star" data-val="3" role="radio" aria-label="3 sao"></i>
+                                <i class="fa-solid fa-star" data-val="4" role="radio" aria-label="4 sao"></i>
+                                <i class="fa-solid fa-star" data-val="5" role="radio" aria-label="5 sao"></i>
+                            </div>
+                        </div>
+
+                        <textarea name="content" id="reviewText" class="review-write__text" rows="3" placeholder="Chia sẻ cảm nhận của bạn về sản phẩm này..." required></textarea>
+
+                        <button class="btn btn--primary" type="submit">
+                            <i class="fa-solid fa-paper-plane"></i> Gửi bình luận
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+<!-- #endregion -->
+
+@if (Model.Related.Any())
+{
+    <!-- #region PRODUCT-DETAIL-RELATED -->
+    <section class="detail-section">
+        <div class="section__head">
+            <h2 class="section__title">Sản phẩm tương tự</h2>
+            <div class="section__head-actions">
+                <a href="/Products" class="section__link">Xem thêm</a>
+                <div class="sale-nav">
+                    <button class="sale-nav__btn" id="relatedPrev" type="button" aria-label="Sản phẩm trước"><i class="fa-solid fa-chevron-left"></i></button>
+                    <button class="sale-nav__btn" id="relatedNext" type="button" aria-label="Sản phẩm tiếp"><i class="fa-solid fa-chevron-right"></i></button>
+                </div>
+            </div>
+        </div>
+        <div class="sale-carousel related-carousel" id="relatedGrid">
+            @foreach (var rp in Model.Related)
+            {
+                var rimg = string.IsNullOrEmpty(rp.PrimaryImageUrl) ? "assets/images/placeholder.svg" : rp.PrimaryImageUrl.TrimStart('/');
+                <article class="product-card catalog-card" data-detail-href="/Products/Detail?id=@rp.Id">
+                    <div class="product-card__media">
+                        <a class="catalog-card__link product-card__media-link" href="/Products/Detail?id=@rp.Id" aria-label="Xem chi tiết @rp.Name">
+                            @if (rp.ProductStatus == "Sale" || (rp.SalePrice.HasValue && rp.SalePrice < rp.Price))
+                            {
+                                var rpct = rp.DiscountPercent.HasValue && rp.DiscountPercent > 0 ? rp.DiscountPercent.Value : (rp.OldPrice.HasValue && rp.OldPrice > 0 ? (int)Math.Round((1 - (rp.Price / rp.OldPrice.Value)) * 100) : 0);
+                                <span class="product-card__badge badge badge--sale">-@(rpct)%</span>
+                            }
+                            else if (rp.ProductStatus == "New")
+                            {
+                                <span class="product-card__badge badge badge--new">Mới</span>
+                            }
+                            else if (rp.ProductStatus == "PreOrder")
+                            {
+                                <span class="product-card__badge badge badge--preorder">Pre-order</span>
+                            }
+                            <img class="product-card__image" src="~/@rimg" alt="@rp.Name" onerror="this.src='/assets/images/placeholder.svg'" loading="lazy">
+                        </a>
+                    </div>
+                    <div class="product-card__body">
+                        <div class="product-card__meta">
+                            <span class="product-card__brand">@rp.Grade</span>
+                            <span>@rp.Scale</span>
+                        </div>
+                        <a class="catalog-card__link product-card__title-link" href="/Products/Detail?id=@rp.Id"><h3 class="product-card__title">@rp.Name</h3></a>
+                        <div class="product-card__rating"><i class="fa-solid fa-star"></i> <span>@rp.Rating.ToString("0.0")</span></div>
+                        <div class="product-card__actions">
+                            <div class="product-card__price"><span class="product-card__price-current">@rp.Price.ToString("N0")đ</span></div>
+                            <form asp-controller="Cart" asp-action="Add" method="post" class="d-none-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="productId" value="@rp.Id" />
+                                <input type="hidden" name="quantity" value="1" />
+                                <button class="product-card__add product-card__add--circle js-add" type="submit" aria-label="Thêm vào giỏ"><i class="fa-solid fa-cart-plus"></i></button>
+                            </form>
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+    </section>
+    <!-- #endregion -->
+}
+
+<!-- Lightbox phóng ảnh -->
+<div class="lightbox" id="detailLightbox" aria-hidden="true">
+    <button class="lightbox__close" id="lightboxClose" type="button" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
+    <img id="lightboxImg" src="" alt="Phóng to ảnh" />
 </div>
+
+@section Scripts {
+    <script>
+        (function () {
+            // 1. Gallery Slides & Thumbs
+            var track = document.getElementById('detailTrack');
+            var thumbs = document.querySelectorAll('.product-detail__thumb');
+            var prevBtn = document.getElementById('galleryPrev');
+            var nextBtn = document.getElementById('galleryNext');
+            var slides = track ? track.querySelectorAll('.product-detail__slide') : [];
+            var totalSlides = slides.length;
+            var currentSlide = 0;
+
+            function goToSlide(index) {
+                if (totalSlides <= 1) return;
+                currentSlide = (index + totalSlides) % totalSlides;
+                if (track) {
+                    track.style.transform = 'translateX(-' + (currentSlide * 100) + '%)';
+                }
+                thumbs.forEach(function (t, i) {
+                    t.classList.toggle('is-active', i === currentSlide);
+                });
+            }
+
+            if (prevBtn) {
+                prevBtn.addEventListener('click', function () {
+                    goToSlide(currentSlide - 1);
+                });
+            }
+            if (nextBtn) {
+                nextBtn.addEventListener('click', function () {
+                    goToSlide(currentSlide + 1);
+                });
+            }
+            thumbs.forEach(function (thumb) {
+                thumb.addEventListener('click', function () {
+                    var i = parseInt(thumb.getAttribute('data-i'), 10) || 0;
+                    goToSlide(i);
+                });
+            });
+
+            // 2. Zoom Lightbox
+            var zoomBtn = document.querySelector('.js-detail-zoom');
+            var lightbox = document.getElementById('detailLightbox');
+            var lightboxImg = document.getElementById('lightboxImg');
+            var lightboxClose = document.getElementById('lightboxClose');
+
+            function openLightbox() {
+                if (!lightbox || !lightboxImg) return;
+                var activeImg = slides[currentSlide] ? slides[currentSlide].querySelector('img') : null;
+                if (activeImg) {
+                    lightboxImg.src = activeImg.src;
+                    lightbox.classList.add('is-open');
+                    lightbox.setAttribute('aria-hidden', 'false');
+                }
+            }
+
+            function closeLightbox() {
+                if (!lightbox) return;
+                lightbox.classList.remove('is-open');
+                lightbox.setAttribute('aria-hidden', 'true');
+            }
+
+            if (zoomBtn) zoomBtn.addEventListener('click', openLightbox);
+            if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
+            if (lightbox) {
+                lightbox.addEventListener('click', function (e) {
+                    if (e.target === lightbox) closeLightbox();
+                });
+            }
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') closeLightbox();
+            });
+
+            // 3. Quantity control
+            var qtyDisplay = document.getElementById('detailQty');
+            var qtyInput = document.getElementById('detailQtyInput');
+            var qtyBtns = document.querySelectorAll('.detail-qty-btn');
+            var currentQty = 1;
+
+            qtyBtns.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var step = parseInt(btn.getAttribute('data-step'), 10) || 0;
+                    currentQty = Math.max(1, currentQty + step);
+                    if (qtyDisplay) qtyDisplay.textContent = currentQty;
+                    if (qtyInput) qtyInput.value = currentQty;
+                });
+            });
+
+            // 4. Tabs switching
+            var tabsNav = document.getElementById('detailTabs');
+            if (tabsNav) {
+                var tabBtns = tabsNav.querySelectorAll('.detail-tabs__btn');
+                var tabPanels = tabsNav.querySelectorAll('.detail-tabs__panel');
+
+                tabBtns.forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var tabKey = btn.getAttribute('data-tab');
+                        tabBtns.forEach(function (b) {
+                            b.classList.toggle('is-active', b === btn);
+                        });
+                        tabPanels.forEach(function (p) {
+                            p.classList.toggle('is-active', p.getAttribute('data-tab') === tabKey);
+                        });
+                    });
+                });
+            }
+
+            // 5. Star picker in review form
+            var starPicker = document.getElementById('detailStarPicker');
+            var ratingInput = document.getElementById('reviewRatingInput');
+            if (starPicker && ratingInput) {
+                var stars = starPicker.querySelectorAll('i');
+                stars.forEach(function (star) {
+                    star.addEventListener('click', function () {
+                        var val = parseInt(star.getAttribute('data-val'), 10) || 5;
+                        ratingInput.value = val;
+                        stars.forEach(function (s) {
+                            var sVal = parseInt(s.getAttribute('data-val'), 10) || 0;
+                            if (sVal <= val) {
+                                s.className = 'fa-solid fa-star';
+                            } else {
+                                s.className = 'fa-regular fa-star';
+                            }
+                        });
+                    });
+                });
+            }
+
+            // 6. Set review summary bar widths
+            document.querySelectorAll('.review-bar__track i[data-pct]').forEach(function (el) {
+                el.style.width = el.getAttribute('data-pct') + '%';
+            });
+
+            // 7. Related carousel nav
+            var relGrid = document.getElementById('relatedGrid');
+            var relPrev = document.getElementById('relatedPrev');
+            var relNext = document.getElementById('relatedNext');
+            if (relGrid) {
+                var relStep = function () { var c = relGrid.querySelector('.product-card'); return c ? c.getBoundingClientRect().width + 16 : 260; };
+                if (relPrev) relPrev.addEventListener('click', function () { relGrid.scrollBy({ left: -relStep() * 2, behavior: 'smooth' }); });
+                if (relNext) relNext.addEventListener('click', function () { relGrid.scrollBy({ left: relStep() * 2, behavior: 'smooth' }); });
+            }
+        })();
+    </script>
+}

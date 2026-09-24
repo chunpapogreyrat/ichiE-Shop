@@ -3,79 +3,68 @@
     ViewData["Title"] = "Tổng quan";
 }
 
-<style>
-    .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 32px; }
-    .stat-card { background: #ffffff; border: 1px solid #d0d7de; border-radius: 10px; padding: 20px; text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 12px; transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
-    .stat-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); border-color: #1f6feb; }
-    .stat-card__top { display: flex; align-items: center; justify-content: space-between; }
-    .stat-card__title { font-size: 0.9rem; font-weight: 600; color: #656d76; }
-    .stat-card__icon { width: 40px; height: 40px; border-radius: 8px; display: grid; place-items: center; font-size: 1.15rem; }
-    .stat-card__count { font-size: 1.9rem; font-weight: 800; color: #1f2328; }
-    .stat-card__footer { font-size: 0.8rem; color: #1f6feb; font-weight: 600; display: flex; align-items: center; gap: 4px; }
-
-    .welcome-card { background: #ffffff; border: 1px solid #d0d7de; border-radius: 10px; padding: 24px; margin-top: 24px; }
-    .welcome-card h2 { font-size: 1.2rem; font-weight: 700; margin-bottom: 8px; }
-    .welcome-card p { font-size: 0.95rem; color: #57606a; line-height: 1.6; }
-</style>
-
-<div class="stat-grid">
-    <a href="/Admin/Products" class="stat-card">
-        <div class="stat-card__top">
-            <span class="stat-card__title">Sản phẩm</span>
-            <div class="stat-card__icon" style="background:#ddf4ff; color:#0969da;">
-                <i class="fa-solid fa-box-open"></i>
-            </div>
-        </div>
-        <div class="stat-card__count">@Model.ProductCount</div>
-        <div class="stat-card__footer">Xem danh sách <i class="fa-solid fa-arrow-right"></i></div>
-    </a>
-
-    <a href="/Admin/Orders" class="stat-card">
-        <div class="stat-card__top">
-            <span class="stat-card__title">Đơn hàng</span>
-            <div class="stat-card__icon" style="background:#dafbe1; color:#1a7f37;">
-                <i class="fa-solid fa-receipt"></i>
-            </div>
-        </div>
-        <div class="stat-card__count">@Model.OrderCount</div>
-        <div class="stat-card__footer">Xem đơn hàng <i class="fa-solid fa-arrow-right"></i></div>
-    </a>
-
-    <a href="/Admin/Blog" class="stat-card">
-        <div class="stat-card__top">
-            <span class="stat-card__title">Blog chờ duyệt</span>
-            <div class="stat-card__icon" style="background:#fbefff; color:#8250df;">
-                <i class="fa-solid fa-newspaper"></i>
-            </div>
-        </div>
-        <div class="stat-card__count">@Model.PendingBlogCount</div>
-        <div class="stat-card__footer">Xem bài viết <i class="fa-solid fa-arrow-right"></i></div>
-    </a>
-
-    <a href="/Admin/Consignment" class="stat-card">
-        <div class="stat-card__top">
-            <span class="stat-card__title">Hàng 2nd chờ định giá</span>
-            <div class="stat-card__icon" style="background:#fff8c5; color:#9a6700;">
-                <i class="fa-solid fa-handshake"></i>
-            </div>
-        </div>
-        <div class="stat-card__count">@Model.PendingConsignmentCount</div>
-        <div class="stat-card__footer">Xem hàng ký gửi <i class="fa-solid fa-arrow-right"></i></div>
-    </a>
-
-    <a href="/Admin/Contact" class="stat-card">
-        <div class="stat-card__top">
-            <span class="stat-card__title">Liên hệ mới</span>
-            <div class="stat-card__icon" style="background:#ffebe9; color:#cf222e;">
-                <i class="fa-solid fa-envelope"></i>
-            </div>
-        </div>
-        <div class="stat-card__count">@Model.NewContactCount</div>
-        <div class="stat-card__footer">Xem liên hệ <i class="fa-solid fa-arrow-right"></i></div>
-    </a>
+<div class="admin-page-head" data-aos="fade-down">
+    <div>
+        <h1>Tổng quan</h1>
+        <p>Tình hình vận hành ichiE Shop hôm nay</p>
+    </div>
 </div>
 
-<div class="welcome-card">
-    <h2>Chào mừng bạn đến với khu vực quản trị ichiE Shop</h2>
-    <p>Hệ thống cho phép quản lý toàn diện danh mục sản phẩm, đơn hàng, blog cộng đồng, chợ đồ 2nd và liên hệ từ khách hàng. Hãy chọn một chức năng từ thanh điều hướng bên trái hoặc thẻ thống kê ở trên để bắt đầu.</p>
-</div>
+<section class="admin-grid admin-grid--4">
+    <a href="/Admin/Products" class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="0">
+        <div class="admin-stat-card__meta">
+            <div class="admin-stat-card__label">Sản phẩm</div>
+            <div class="admin-stat-card__value">@Model.ProductCount</div>
+            <div class="admin-stat-card__trend"><i class="fa-solid fa-arrow-right"></i> Xem danh sách</div>
+        </div>
+        <div class="admin-stat-card__icon"><i class="fa-solid fa-box-open"></i></div>
+    </a>
+
+    <a href="/Admin/Orders" class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="60">
+        <div class="admin-stat-card__meta">
+            <div class="admin-stat-card__label">Đơn hàng</div>
+            <div class="admin-stat-card__value">@Model.OrderCount</div>
+            <div class="admin-stat-card__trend"><i class="fa-solid fa-arrow-right"></i> Xem đơn hàng</div>
+        </div>
+        <div class="admin-stat-card__icon"><i class="fa-solid fa-receipt"></i></div>
+    </a>
+
+    <a href="/Admin/Blog" class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="120">
+        <div class="admin-stat-card__meta">
+            <div class="admin-stat-card__label">Blog chờ duyệt</div>
+            <div class="admin-stat-card__value">@Model.PendingBlogCount</div>
+            <div class="admin-stat-card__trend"><i class="fa-solid fa-arrow-right"></i> Xem bài viết</div>
+        </div>
+        <div class="admin-stat-card__icon"><i class="fa-solid fa-newspaper"></i></div>
+    </a>
+
+    <a href="/Admin/Consignment" class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="180">
+        <div class="admin-stat-card__meta">
+            <div class="admin-stat-card__label">Hàng 2nd chờ định giá</div>
+            <div class="admin-stat-card__value">@Model.PendingConsignmentCount</div>
+            <div class="admin-stat-card__trend"><i class="fa-solid fa-arrow-right"></i> Xem hàng ký gửi</div>
+        </div>
+        <div class="admin-stat-card__icon"><i class="fa-solid fa-handshake"></i></div>
+    </a>
+
+    <a href="/Admin/Contact" class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="240">
+        <div class="admin-stat-card__meta">
+            <div class="admin-stat-card__label">Liên hệ mới</div>
+            <div class="admin-stat-card__value">@Model.NewContactCount</div>
+            <div class="admin-stat-card__trend"><i class="fa-solid fa-arrow-right"></i> Xem liên hệ</div>
+        </div>
+        <div class="admin-stat-card__icon"><i class="fa-solid fa-envelope"></i></div>
+    </a>
+</section>
+
+<section class="admin-panel" data-aos="fade-up" data-aos-delay="80">
+    <div class="admin-panel__head">
+        <div>
+            <h2 class="admin-panel__title">Chào mừng bạn đến với khu vực quản trị ichiE Shop</h2>
+            <p class="admin-panel__sub">Quản lý toàn diện danh mục sản phẩm, đơn hàng, blog cộng đồng, chợ đồ 2nd và liên hệ từ khách hàng</p>
+        </div>
+    </div>
+    <div class="admin-panel__body">
+        <p class="admin-muted">Chọn một chức năng từ thanh điều hướng bên trái hoặc thẻ thống kê ở trên để bắt đầu.</p>
+    </div>
+</section>

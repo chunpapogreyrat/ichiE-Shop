@@ -1,0 +1,40 @@
+@* Phân trang dùng chung cho trang danh sách admin.
+   Model: (Page, TotalPages, TotalItems). ViewData["Unit"]: nhãn đếm (vd "bài viết").
+   Giữ nguyên các tham số lọc hiện có trên query string, chỉ thay "page". *@
+@model (int Page, int TotalPages, int TotalItems)
+@{
+    var unit = ViewData["Unit"] as string ?? "mục";
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
+    string urlFor(int p)
+    {
+        var route = new RouteValueDictionary();
+        foreach (var q in Context.Request.Query)
+        {
+            if (!string.Equals(q.Key, "page", StringComparison.OrdinalIgnoreCase)) route[q.Key] = q.Value.ToString();
+        }
+        route["page"] = p;
+        return Url.Action(action, route) ?? "#";
+    }
+}
+
+@if (Model.TotalPages > 1)
+{
+    <div class="admin-pagination">
+        <span class="admin-muted">Trang <strong>@Model.Page</strong> / <strong>@Model.TotalPages</strong> (@Model.TotalItems @unit)</span>
+        <ul class="admin-pagination__links">
+            <li><a href="@urlFor(Model.Page - 1)" class="admin-pagination__link @(Model.Page <= 1 ? "is-disabled" : "")"><i class="fa-solid fa-chevron-left"></i></a></li>
+            @for (int p = 1; p <= Model.TotalPages; p++)
+            {
+                if (p == 1 || p == Model.TotalPages || (p >= Model.Page - 2 && p <= Model.Page + 2))
+                {
+                    <li><a href="@urlFor(p)" class="admin-pagination__link @(p == Model.Page ? "is-active" : "")">@p</a></li>
+                }
+                else if (p == Model.Page - 3 || p == Model.Page + 3)
+                {
+                    <li class="admin-pagination__ellipsis">...</li>
+                }
+            }
+            <li><a href="@urlFor(Model.Page + 1)" class="admin-pagination__link @(Model.Page >= Model.TotalPages ? "is-disabled" : "")"><i class="fa-solid fa-chevron-right"></i></a></li>
+        </ul>
+    </div>
+}

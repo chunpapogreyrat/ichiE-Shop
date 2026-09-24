@@ -80,6 +80,44 @@ public class AuthController : ControllerBase
         return user is null ? Unauthorized() : Ok(await BuildAsync(user, includeToken: false));
     }
 
+    [Authorize]
+    [HttpPut("me")]
+    public async Task<ActionResult<AuthResponseDto>> UpdateMe([FromBody] UpdateProfileDto dto)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId is null) return Unauthorized();
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user is null) return Unauthorized();
+
+        user.FullName = dto.FullName;
+        user.PhoneNumber = dto.Phone;
+        user.DateOfBirth = dto.DateOfBirth;
+        user.Gender = dto.Gender;
+        user.UpdatedAt = DateTime.UtcNow;
+
+        var result = await _userManager.UpdateAsync(user);
+        if (!result.Succeeded)
+            throw new BusinessException(string.Join(" ", result.Errors.Select(e => e.Description)));
+
+        return Ok(await BuildAsync(user, includeToken: false));
+    }
+
+    [Authorize]
+    [HttpPost("change-password")]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDto dto)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId is null) return Unauthorized();
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user is null) return Unauthorized();
+
+        var result = await _userManager.ChangePasswordAsync(user, dto.CurrentPassword, dto.NewPassword);
+        if (!result.Succeeded)
+            throw new BusinessException(string.Join(" ", result.Errors.Select(e => e.Description)));
+
+        return Ok();
+    }
+
     private async Task<AuthResponseDto> BuildAsync(ApplicationUser user, bool includeToken = true)
     {
         var roles = await _userManager.GetRolesAsync(user);
@@ -98,6 +136,12 @@ public class AuthController : ControllerBase
             UserName = user.UserName!,
             FullName = user.FullName,
             Email = user.Email,
+            EmailConfirmed = user.EmailConfirmed,
+            Phone = user.PhoneNumber,
+            Avatar = user.Avatar,
+            Gender = user.Gender,
+            DateOfBirth = user.DateOfBirth,
+            CreatedAt = user.CreatedAt,
             Roles = roles.ToArray()
         };
     }

@@ -246,45 +246,63 @@
     tick(); setInterval(tick, 1000);
   }
 
-  /* ========================================================= CART ========= */
+  /* ========================================================= CART (đồng bộ giỏ hàng thật từ server) ========= */
   const FREESHIP = 1000000;
-  let cart = [];
+  let cartData = { items: [], subtotal: 0, count: 0 };
 
-  function seedCart() {
-    const src = (D.deals || []).slice(0, 2);
-    cart = src.map((p) => ({ name: p.name, price: p.price, img: p.img, variant: p.brand || 'Standard', slug: productSlugOf(p), qty: 1 }));
+  // Hàm lấy CSRF token gần nút vừa bấm nhất (form của card/detail), nếu không có thì lấy token ẩn dùng chung
+  function getAntiForgeryToken(scopeEl) {
+    const el = (scopeEl && scopeEl.querySelector('input[name="__RequestVerificationToken"]'))
+      || document.querySelector('input[name="__RequestVerificationToken"]');
+    return el ? el.value : '';
   }
 
-  function cartCount() { return cart.reduce((s, i) => s + i.qty, 0); }
-  function cartTotal() { return cart.reduce((s, i) => s + i.price * i.qty, 0); }
+  // Hàm gọi API giỏ hàng (Add/Update/Remove) qua AJAX, trả về JSON tóm tắt giỏ mới nhất
+  function postCart(url, params, scopeEl) {
+    const token = getAntiForgeryToken(scopeEl);
+    const body = new URLSearchParams(params);
+    if (token) body.set('__RequestVerificationToken', token);
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+      body: body.toString(),
+      credentials: 'same-origin'
+    }).then((r) => (r.ok ? r.json() : Promise.reject(r)));
+  }
+
+  // Hàm nạp giỏ hàng thật từ session server (thay cho seedCart giả lập cũ)
+  function loadCart() {
+    return fetch('/Cart/Summary', { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => { if (data) { cartData = data; renderCart(); } })
+      .catch(() => {});
+  }
 
   function renderCart() {
     const wrap = $('#cartItems'); if (!wrap) return;
-    if (!cart.length) {
+    const items = cartData.items || [];
+    if (!items.length) {
       wrap.innerHTML = '<div class="cart-empty"><i class="fa-solid fa-cart-shopping"></i>Giỏ hàng đang trống</div>';
     } else {
-      wrap.innerHTML = cart.map((it, idx) => {
-        const href = productDetailLink(it);
-        return `
-        <div class="cart-line" data-idx="${idx}">
-          <a class="cart-line__media" href="${href}" aria-label="Xem chi tiết ${it.name}">
-            <img class="cart-line__img" src="${it.img}" alt="${it.name}">
+      wrap.innerHTML = items.map((it) => `
+        <div class="cart-line" data-product-id="${it.productId}">
+          <a class="cart-line__media" href="${it.href}" aria-label="Xem chi tiết ${it.name}">
+            <img class="cart-line__img" src="/${it.image}" alt="${it.name}">
           </a>
           <div class="cart-line__info">
-            <a class="cart-line__name" href="${href}">${it.name}</a>
+            <a class="cart-line__name" href="${it.href}">${it.name}</a>
             <div class="cart-line__variant">${it.variant}</div>
             <div class="cart-line__price">${vnd(it.price)}</div>
             <div class="cart-line__qty">
               <button class="js-dec" aria-label="Giảm">−</button>
-              <span>${it.qty}</span>
+              <span>${it.quantity}</span>
               <button class="js-inc" aria-label="Tăng">+</button>
             </div>
           </div>
           <button class="cart-line__rm js-rm" aria-label="Xoá"><i class="fa-solid fa-trash-can"></i></button>
-        </div>`;
-      }).join('');
+        </div>`).join('');
     }
-    const total = cartTotal(), count = cartCount();
+    const total = cartData.subtotal || 0, count = cartData.count || 0;
     const badge = $('#cartBadge'); if (badge) badge.textContent = count;
     const cnt = $('#cartCount'); if (cnt) cnt.textContent = count;
     const tot = $('#cartTotal'); if (tot) tot.textContent = vnd(total);
@@ -300,34 +318,40 @@
     }
   }
 
-  function addToCart(item) {
-    item.slug = item.slug || productSlugOf(item);
-    const found = cart.find((i) => i.name === item.name && i.variant === item.variant);
-    if (found) found.qty += 1; else cart.push(Object.assign({ qty: 1 }, item));
-    renderCart();
-  }
-
   function openCart() { $('#cartDrawer')?.classList.add('is-open'); $('#cartBackdrop')?.classList.add('is-open'); }
   function closeCart() { $('#cartDrawer')?.classList.remove('is-open'); $('#cartBackdrop')?.classList.remove('is-open'); }
 
   function initCart() {
-    seedCart(); renderCart();
+    loadCart();
     $('#openCart')?.addEventListener('click', openCart);
     $('#cartClose')?.addEventListener('click', closeCart);
     $('#cartBackdrop')?.addEventListener('click', closeCart);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCart(); });
 
-    // Add-to-cart từ card (đọc dữ liệu ngay trên card)
+    // Thêm vào giỏ: đọc productId/quantity từ chính form server-render (không rời trang, giữ hiệu ứng bay-sao + mở giỏ)
     document.addEventListener('click', (e) => {
       const btn = e.target.closest('.js-add'); if (!btn) return;
-      const card = btn.closest('.product-card') || btn.closest('.card'); if (!card) return;
-      const name = (card.querySelector('.product-card__title')?.textContent || card.querySelector('.card__name')?.textContent || '').trim();
-      const price = parseInt((card.querySelector('.product-card__price-current')?.textContent || card.querySelector('.product-card__price')?.textContent || card.querySelector('.card__price')?.textContent || '0').replace(/[^\d]/g, ''), 10) || 0;
-      const img = card.querySelector('.product-card__image')?.getAttribute('src') || card.querySelector('img')?.getAttribute('src');
-      const variant = (card.querySelector('.product-card__brand')?.textContent || card.querySelector('.card__brand')?.textContent || 'Standard').trim();
-      addToCart({ name, price, img, variant, slug: productSlugOf({ name, img }) });
-      showAddedState(btn);
-      flyToCart(btn, openCart);
+      const form = btn.closest('form'); if (!form) return;
+      const productId = form.querySelector('[name="productId"]')?.value;
+      const quantity = form.querySelector('[name="quantity"]')?.value || 1;
+      if (!productId) return;
+      e.preventDefault();
+      postCart('/Cart/Add', { productId, quantity }, form).then((data) => {
+        cartData = data; renderCart();
+        showAddedState(btn);
+        flyToCart(btn, openCart);
+      });
+    });
+
+    // Mua ngay: thêm vào giỏ rồi chuyển thẳng sang Thanh toán (bám hành vi checkout.html gốc)
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('.js-detail-buy'); if (!btn) return;
+      const form = btn.closest('form'); if (!form) return;
+      const productId = form.querySelector('[name="productId"]')?.value;
+      const quantity = form.querySelector('[name="quantity"]')?.value || 1;
+      if (!productId) return;
+      e.preventDefault();
+      postCart('/Cart/Add', { productId, quantity }, form).then(() => { window.location.href = '/Checkout'; });
     });
 
     // Điều hướng khi bấm vào vùng trống của card sản phẩm
@@ -339,15 +363,22 @@
       if (href) window.location.href = href;
     });
 
-    // Tăng/giảm/xoá trong drawer
+    // Tăng/giảm/xoá trong drawer — gọi thẳng server, không còn mảng cục bộ giả lập
     $('#cartItems')?.addEventListener('click', (e) => {
       const line = e.target.closest('.cart-line'); if (!line) return;
-      const idx = +line.dataset.idx;
-      if (e.target.closest('.js-inc')) cart[idx].qty += 1;
-      else if (e.target.closest('.js-dec')) { cart[idx].qty -= 1; if (cart[idx].qty <= 0) cart.splice(idx, 1); }
-      else if (e.target.closest('.js-rm')) cart.splice(idx, 1);
-      else return;
-      renderCart();
+      const productId = line.dataset.productId;
+      const current = (cartData.items || []).find((it) => String(it.productId) === String(productId));
+      if (!current) return;
+      if (e.target.closest('.js-inc')) {
+        postCart('/Cart/Update', { productId, quantity: current.quantity + 1 }).then((data) => { cartData = data; renderCart(); });
+      } else if (e.target.closest('.js-dec')) {
+        const next = current.quantity - 1;
+        const url = next <= 0 ? '/Cart/Remove' : '/Cart/Update';
+        const params = next <= 0 ? { productId } : { productId, quantity: next };
+        postCart(url, params).then((data) => { cartData = data; renderCart(); });
+      } else if (e.target.closest('.js-rm')) {
+        postCart('/Cart/Remove', { productId }).then((data) => { cartData = data; renderCart(); });
+      }
     });
   }
 

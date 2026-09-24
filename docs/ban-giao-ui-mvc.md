@@ -1,0 +1,163 @@
+# BÀN GIAO — Chuyển bản thiết kế tĩnh → MVC (ichiE Shop)
+
+> Cập nhật: 2026-09-24 · Nhánh: `feature/backend-api` (HEAD sau khi commit Admin: Coupons + Blog + Hàng 2nd + Liên hệ) · Người bàn giao: 01 (Claude)
+> Đọc kèm: `docs/hien-phap-code.md` (Mục 6/7/8/9).
+
+---
+
+## 0. Nhiệm vụ
+
+Port thiết kế tĩnh `E:\ichiE_Shop\*.html` + `admin\*.html` sang Razor/MVC ở
+`ichiE_Shop_API\src\IchiEShop.WebMvc` — **bê nguyên markup + class BEM + token CSS + hiệu ứng**,
+chỉ thay dữ liệu giả bằng **dữ liệu thật từ DB qua API**. Không bịa giao diện, không inline style.
+
+---
+
+## 1. Tiến độ tổng quan (đo thật 2026-09-23)
+
+| Khu vực | Đã xong | Còn lại |
+|---|---|---|
+| Chrome dùng chung (_Layout, _AdminLayout) | ✅ 2/2 | — |
+| Public | ✅ 14/14 (toàn bộ web tĩnh publish) | — |
+| Admin (7 nghiệp vụ) | ✅ 7/7 (Dashboard, Products, Orders, Coupons, Blog, Hàng 2nd, Liên hệ) | — |
+
+Build 0 warning · test **36/36 pass** · **không đụng** Service/Entity/Migration/Test.
+Riêng đợt Account (Profile) có **đụng WebApi** một cách có chủ đích: mở rộng `AuthResponseDto` +
+`AuthController` với 2 endpoint mới (`PUT api/auth/me`, `POST api/auth/change-password`) để expose
+field thật đã có sẵn trên `ApplicationUser` (Phone/DOB/Gender/CreatedAt/EmailConfirmed) — không đụng
+Entity/Migration, chỉ Application/DTOs + WebApi/Controllers. Xem §3.1 dòng cuối để biết ranh giới
+"thêm API nhỏ hợp lý" vs "bịa cả subsystem mới".
+Đợt Admin (Dashboard/Products/Orders) **không đụng WebApi/Entity** — 3 controller admin này đã có
+sẵn logic thật từ trước (chỉ là UI đang mặc skin GitHub-tối ad-hoc), việc port chỉ là thay `<style>`
+GitHub-tối bằng class thật của `admin.css` + gộp Create/Edit sản phẩm vào modal AJAX.
+
+---
+
+## 2. ĐÃ LÀM (đã commit + push)
+
+| Commit | Nội dung |
+|---|---|
+| `eccc72a` | Chrome + Home + Products + Cart-drawer + Cart/Index |
+| `0dc60fb` | Checkout/Index + Checkout/Success |
+| `b4afbe2` | Auth/Login (double-slider gộp 1 trang) |
+| `037d91b` | Community/Index + Community/Post |
+| `0afda03` | Home/About + Home/Contact (3 tab, 3 API submit thật) |
+| `7fae2a4` | Account/Profile + Account/MyOrders + Account/OrderDetail (kèm API mới: update profile, đổi mật khẩu) |
+| `fe2008d` | Admin/Dashboard + Admin/Products (modal CRUD) + Admin/Orders — skin GitHub-tối → `admin.css` thật |
+| *(mới)* | Admin/Coupons (modal CRUD) + Admin/Blog + Admin/Consignment + Admin/Contact — nốt 4 nghiệp vụ admin còn lại; JS modal chuyển vào `_AdminLayout`, thêm `_AdminPagination` dùng chung |
+
+### 2.1 Chrome dùng chung — `_Layout.cshtml`
+- Khôi phục đủ chrome của 14 trang tĩnh: `scroll-progress`, `announce-bar`, `search-suggest` (bị sót lần đầu).
+- **BEST SELLER** ở nav-rail: `NavDataService` (cache 10', top 5 theo `SoldCount` thật).
+- Nút giỏ `#openCart` + `#cartBadge` mở cart-drawer (thay link thẳng `/Cart`).
+- `ViewData["MainClass"]` gắn class trang vào `<main>` (pattern `.main.<page>-page`).
+- `asp-append-version` cho `main.js`/`enhance.js` (cache-bust — xem §4 bẫy #3).
+- Token CSRF ẩn dùng chung `#cartAntiForgeryForm`.
+
+### 2.2 Trang public đã xong
+| Trang tĩnh | View MVC | Data thật / điểm đáng chú ý |
+|---|---|---|
+| `index.html` | Home/Index | series-row (seed Icon 3 series), sale-carousel (`ProductStatus=="Sale"`) |
+| `products.html` | Products/Index | lọc/sort/phân trang client-side; Grade/Scale option lấy từ data thật |
+| `detail.html` | Products/Detail | gallery/tabs/review + sản phẩm tương tự |
+| (drawer) | _Layout + main.js | giỏ đồng bộ session server qua AJAX, fly-to-cart, "Mua ngay"→Checkout |
+| `cart.html` | Cart/Index | coupon thật (`api/coupons/validate`), gợi ý SP bán chạy thật |
+| `checkout.html` | Checkout/Index | đặt hàng thật, Province/District, coupon dùng chung |
+| `order-success.html` | Checkout/Success | đơn thật, tracker theo `OrderStatus` thật |
+| `auth.html` | Auth/Login (Layout=null) | login/register AJAX thật, `UserName = Email` |
+| `community.html` | Community/Index | hero/blog/chợ 2nd, lọc client-side |
+| `post.html` | Community/Post | mục lục tự sinh, latest/topics/related thật |
+| `404.html` | Shared/Error | sạch sẵn |
+| `about.html` | Home/About | stats `data-count` Sản phẩm/Danh mục lấy thật từ `api/products` (TotalItems) + `api/categories` (active count) |
+| `contact.html` | Home/Contact | 3 tab AJAX thật: Liên hệ chung (`api/contact`), Gửi bài viết (`api/blog/submit`), Ký gửi đồ 2nd (`api/consignment/submit`) — select "Chủ đề"/"Danh mục" render từ `api/blog/categories`/`api/categories` |
+| `profile.html` | Account/Profile | Hero + stats thật từ `api/auth/me` + `api/orders/mine`; tab "Thông tin cá nhân" và "Đổi mật khẩu" AJAX thật (2 API **mới**: `PUT api/auth/me`, `POST api/auth/change-password`); đã **bỏ hẳn** khối điểm thưởng/hạng thành viên giả (không có bảng loyalty trong DB) — xem §3.3 lý do |
+| `order-history.html` | Account/MyOrders | danh sách đơn thật `api/orders/mine`, lọc theo trạng thái thật (Pending/Confirmed/Delivering/Completed/Cancelled) — đã bỏ nút "Sắp xếp" và phân trang giả (không có API hỗ trợ) |
+| `order-detail.html` | Account/OrderDetail | `.detail-tracker` 4 mốc map theo `OrderStatus` thật (bám cách làm ở Checkout/Success); "Hủy đơn hàng" đổi thành link thật tới Home/Contact, chỉ hiện khi `OrderStatus=="Pending"` (chưa có API tự hủy) |
+| `admin/dashboard.html` | Admin/Dashboard | `.admin-stat-card` × 5, data thật đã có sẵn từ trước (chỉ reskin) |
+| `admin/products.html` | Admin/Products (Index+Create+Edit+_ProductForm) | reskin `.admin-table`/`.admin-field`; **Create/Edit gộp vào modal AJAX thật** (`#adminModal`, fetch GET load form, fetch POST lưu, lỗi validate swap lại modal, thành công reload) — đã test full CRUD thật qua UI |
+| `admin/orders.html` | Admin/Orders (Index+Detail) | reskin `.admin-table`/`.admin-timeline`/`.admin-kpi`; backend đã đúng từ trước, chỉ đổi UI. Timeline lịch sử đơn dùng đúng `.admin-timeline` có sẵn trong admin.css |
+| `admin/coupons.html` | Admin/Coupons (Index+Create+Edit+_CouponForm) | modal CRUD thật (tạo/sửa/xóa, validate server swap lại modal) — cùng pattern Products; đã test CRUD thật qua UI rồi xóa dữ liệu test |
+| `admin/posts.html` | Admin/Blog (Index+Detail) | lọc trạng thái/nguồn/tìm kiếm thật; Detail có Duyệt & đăng / Từ chối / chuyển trạng thái. `@Model.Content` vẫn Razor-encode (chống stored XSS). Bỏ 4 stat-card & cột thumbnail trong list của bản tĩnh vì list-API không trả tổng theo trạng thái/thumbnail (không bịa số) |
+| `admin/used-items.html` | Admin/Consignment (Index+Detail) | định giá & mở bán (`SetPricing`), từ chối, đánh dấu đã bán; bỏ stat-card (không có API tổng hợp) và nút "Thêm tin 2nd" (tin chỉ đến từ form ký gửi của khách) |
+| `admin/contacts.html` | Admin/Contact (Index+Detail) | Detail: Bắt đầu xử lý / Đã xử lý / Mở lại; `Code` có thể null với dữ liệu seed → hiển thị `#Id` |
+
+### 2.3 Vá bảo mật kèm theo
+- `[ValidateAntiForgeryToken]` cho Cart Add/Update/Remove/ApplyCoupon, Checkout/Place, Auth Login/Register (trước đó token có emit nhưng không validate).
+- **Chặn stored XSS** ở Community/Post: chỉ `Html.Raw(Content)` khi `Source=="Team"`; bài `Community` luôn Razor-encode. Đã test inject `<script>` thật → không chạy.
+
+---
+
+## 3. CHƯA LÀM
+
+### 3.1 Public — 0/14, toàn bộ đã xong (xem §2.2)
+Ghi chú kỹ thuật rút ra khi làm `about`/`contact`/`profile`/`order-history`/`order-detail` — tham khảo khi làm Admin:
+- Đổi id của form nếu main.js có hàm mock hijack submit (`#contactForm`→`#contactGeneralForm`, `#articleForm`→`#communityArticleForm`, `#sellForm`→`#contactSellForm`) để hàm cũ early-return — nhưng **giữ nguyên** mọi `name=` attribute của input (JS tự map field khi build `URLSearchParams` cho fetch, không cần khớp PascalCase server).
+- Giữ nguyên `initContactTabs()`, `initProfileAccount()`, `initOrderHistoryTabs()` (class/data-attribute-based, không đụng data giả) — không cần đổi gì, không cần "cần kiểm" như note cũ.
+- Pattern AJAX dùng chung toàn bộ workstream: `Json(new { success, message })` phía Controller, CSRF qua `@Html.AntiForgeryToken()` render tay trong từng `<form>` (không dùng asp-* nên tag helper không tự sinh token), fetch `application/x-www-form-urlencoded` + header `X-Requested-With: XMLHttpRequest`.
+- Upload ảnh (`#articlePhotos`/`#sellPhotos`) — backend **chưa có** endpoint upload file → giữ UI đếm ảnh (mock), không gửi lên server.
+- **Lưu ý CSS trùng tên:** repo có 2 bản `assets/css/*` — bản gốc ở root (`E:\ichiE_Shop\assets\`, thuộc workstream web tĩnh, cố ý chưa commit) và bản MVC thật sự chạy ở `ichiE_Shop_API\...\WebMvc\wwwroot\assets\`. Sửa CSS phải áp cả 2 file hoặc chỉ áp bản `wwwroot` (bản MVC dùng) rồi bỏ qua bản root khi commit — **chỉ commit bản `wwwroot`**, đừng git add nhầm bản root.
+- **Nguyên tắc "không bịa dữ liệu" áp cho cả bố cục, không chỉ nội dung text.** Ở `profile.html`, khối điểm thưởng/hạng thành viên (`.account-hero__progress`/`.account-hero__points-card`) không có bảng loyalty trong DB → **bỏ hẳn 2 khối** thay vì hiện số giả. Vì `.account-hero{grid-template-columns:160px 1fr auto}` gốc định sẵn cho 3 con, bỏ 2 khối làm layout vỡ (chỉ còn 160px, thừa 2 track trống) → phải thêm `.account-hero--dashboard{grid-template-columns:1fr}` trong `wwwroot/assets/css/components.css`. Cùng lý do đã bỏ nút "Sắp xếp"/phân trang giả ở `order-history.html` (API không hỗ trợ).
+- Khi 1 phần thiết kế thật sự cần dữ liệu nhưng chưa có API (VD trang cá nhân thật cần đổi mật khẩu/cập nhật hồ sơ), **cân nhắc thêm API mới nếu field đã có sẵn trên Entity** (VD `ApplicationUser.PhoneNumber/DateOfBirth/Gender/CreatedAt/EmailConfirmed` đã tồn tại nhưng `AuthResponseDto` chưa expose) — khác với việc bịa hẳn 1 subsystem mới (Wishlist/Address book) chỉ vì Entity có sẵn field nhưng **chưa có Service/Controller nào cả** → trường hợp đó giữ UI + note "đang phát triển" thay vì tự ý xây cả CRUD mới (xem §3.3).
+
+### 3.2 Admin — 7/7 nghiệp vụ đã xong (xem §2.2)
+Toàn bộ 7 nghiệp vụ admin đã dùng `admin.css` + class `.admin-*`, 0 inline style. Chưa có view MVC tương ứng (ngoài phạm vi hiện tại): `categories`, `revenue`, `suppliers`, `users`, `profile`, `login` của admin.
+
+**Pattern modal CRUD (Products + Coupons) — tái dùng nếu sau này thêm CRUD admin mới (categories/suppliers/users):**
+- `AdminBaseController` giờ có sẵn `protected bool IsAjax()` và `protected string? FirstModelError()` — dùng chung cho mọi controller admin, không cần tự viết lại.
+- GET Create/Edit: `return IsAjax() ? PartialView("_XxxForm", vm) : View(vm);`
+- POST Create/Edit: khi `!ModelState.IsValid` → trả `PartialView` (swap lại modal, giữ dữ liệu + lỗi); khi thành công → `IsAjax() ? Json(new { success = true }) : RedirectToAction(...)`.
+- Partial `_XxxForm.cshtml` tự chứa `<form id="xxxForm" method="post" asp-action="..." asp-route-id="...">` + `@Html.AntiForgeryToken()` + nút Lưu/Hủy — để dùng được cả khi render full-page (Create.cshtml/Edit.cshtml chỉ còn `<partial name="_XxxForm" model="Model" />`) lẫn khi fetch vào modal.
+- Nút Hủy dùng `<a asp-action="Index" data-close-modal>` (vừa đóng modal vừa là link thật khi ở full-page).
+- JS modal **đã nằm sẵn trong `_AdminLayout.cshtml`** (không cần `@section Scripts` ở từng trang): `[data-modal-url]`/`[data-modal-title]` mở modal qua fetch GET; submit ủy quyền (event delegation) trên `#adminModalBody` bắt submit của mọi form vừa inject, POST bằng `FormData` + header `X-Requested-With`; response `application/json` → reload trang, response HTML → swap lại `#adminModalBody` (giữ lỗi validate). Chỉ cần đặt `data-modal-url` lên nút.
+- Controller dùng helper riêng kiểu `FormResult(vm)` (set ViewBag + `IsAjax() ? PartialView : View`) như `CouponsController`.
+- Phân trang: dùng partial dùng chung `Shared/_AdminPagination.cshtml` (giữ nguyên query lọc, chỉ đổi `page`): `@await Html.PartialAsync("_AdminPagination", (Model.Page, Model.TotalPages, Model.TotalItems), new ViewDataDictionary(ViewData) { { "Unit", "sản phẩm" } })`.
+- **Bẫy đã gặp:** `asp-validation-summary`/`asp-validation-for` render `class="validation-summary-valid"`/`"field-validation-valid"` khi không có lỗi — nếu style class đó bằng `.admin-badge` (pill luôn có nền/padding) sẽ hiện thanh màu rỗng dù không có lỗi. Phải thêm CSS ẩn hẳn 2 class `-valid` này (`.admin-form-error:not(.validation-summary-valid)`, `.field-validation-valid{display:none}`) — đã có sẵn trong `admin.css`, chỉ cần tái dùng đúng class `admin-form-error`/`field-validation-error`.
+
+### 3.3 Việc lặt vặt
+- Chức năng "Quên mật khẩu" ở Auth vẫn là demo (backend chưa có gửi mail reset).
+- 47 file của workstream **web tĩnh** ở root (`*.html`, `assets/`, `admin/`, `database/`, `docs/` khác, `.gitignore`…) **chưa commit** — cố ý tách, chờ quyết nhánh riêng.
+- **Wishlist & Sổ địa chỉ chưa có backend thật** — dù `ApplicationUser` đã có `ICollection<Wishlist> Wishlists` và `ICollection<Address> Addresses` (Entity), **không có** Service/DTO/Controller nào cho 2 domain này (đã grep toàn repo, 0 kết quả), và `initWishlist()` trong main.js vốn chỉ toggle icon client-side, không persist gì kể cả trước khi port. Trang Profile hiện hiện UI thật (không bịa số) + ghi chú "đang phát triển". Nếu làm tiếp: cần dựng `IWishlistService`/`IAddressService` + DTO + WebApi Controller trước, quy mô tương đương 1 module mới, không phải việc "port trang".
+- **"Voucher khả dụng"** ở Profile cũng bỏ (hiện `—`) — `CouponsController.GetAll()` yêu cầu role Admin/Staff, không có khái niệm coupon gán riêng cho từng khách trong domain hiện tại.
+- **Hủy đơn hàng (khách tự hủy)** chưa có API — `PUT api/orders/{code}/status` chỉ `[Authorize(Roles="Admin,Staff")]`. OrderDetail hiện nút "Yêu cầu hủy đơn" trỏ sang Home/Contact (chỉ khi `OrderStatus=="Pending"`) thay vì tự hủy trực tiếp.
+
+---
+
+## 4. BẪY ĐÃ GẶP — đọc kỹ trước khi làm trang mới
+
+1. **main.js ghi đè nội dung server-render.** Nhiều hàm init chỉ guard theo id/class rồi render bằng data giả (`D.x` rỗng vì MVC không nạp `products.js`) → xoá sạch nội dung thật. Đã gặp 5 lần: `#productGrid`, `#cartPageItems`, `#checkoutSubmit/#checkoutSubtotal…`, `#loginForm/#registerForm`, `#blogGrid/#usedGrid/#postArticle`.
+   **Cách xử lý chuẩn:** đọc hàm init tương ứng trong `main.js` → đổi **đúng** id mà phần nguy hiểm bám vào, **giữ** id của phần an toàn (tab, toggle, carousel). Grep CSS trước để chắc không style theo id.
+2. **Không feed `window.ICHIE` bằng data thật** dù trông gọn: các template main.js ghi thẳng vào `innerHTML` không escape → stored XSS với nội dung người dùng gửi.
+3. **Browser cache main.js cũ** — sửa JS xong mà hành vi như chưa sửa: kiểm `performance.getEntriesByType('resource')` (`transferSize:0` = cache). Đã fix gốc bằng `asp-append-version`.
+4. **`@(...)` trong `<script>` bị HTML-encode** (`'` → `&#x27;`) → SyntaxError làm chết cả khối script. Chuỗi JS phải dùng `@Html.Raw(System.Text.Json.JsonSerializer.Serialize(x))`.
+5. **Thuộc tính `hidden` bị CSS đè** khi class có `display:flex` → dùng `.style.display` qua JS.
+6. **`asp-for` + `value=` tay** trên cùng input có thể xung đột → hidden field dùng `name=` thuần.
+7. **Tin server, không tin client:** phí ship do `OrderService` tự tính (`subtotal>=500k?0:30000`), nút "hỏa tốc 55k" chỉ là nhãn → tổng tiền hiển thị luôn theo công thức server.
+8. **0 inline style trong Razor source** — kể cả khi static tự sinh `style=` bằng JS (ảnh nền, width thanh tiến trình): render `data-*` rồi gán qua JS.
+9. Console log của tab cũ có thể tồn đọng qua các lần navigate → nghi lỗi đã fix vẫn hiện thì **mở tab mới**.
+10. Sửa `.cshtml`/controller phải **dừng server** trước khi build (file exe bị khoá), rồi khởi động lại.
+
+---
+
+## 5. Quy trình chuẩn mỗi trang
+
+1. Đọc trang tĩnh + hàm init tương ứng trong `main.js` (+ `enhance.js`).
+2. Kiểm DTO/API thật có đủ field chưa; kiểm data thật trong DB (`sqlcmd`) — tránh lọc ra rỗng.
+3. Viết view bám nguyên markup, render `@Model`, đổi id nguy hiểm, JS riêng trong `@section Scripts`.
+4. Grep `style="` = 0.
+5. Dừng server → `dotnet build` → `dotnet test` (36/36).
+6. Chạy 2 app, verify bằng JS/DOM + console sạch + chụp ảnh; test luồng ghi thật (đặt hàng/đăng ký…) rồi **dọn dữ liệu test**.
+7. Commit riêng phạm vi `ichiE_Shop_API/` (không kéo file tĩnh ở root), push `feature/backend-api`.
+
+**Chạy dev:** `.claude/launch.json` → `ichie-api` (:5100), `ichie-mvc` (:5200).
+**Tài khoản demo:** `admin`/`Admin@123` · `khach`/`Khach@123`.
+
+---
+
+## 6. Bước kế tiếp đề xuất
+
+1. (Tùy chọn) Admin các trang chưa có view: categories, suppliers, users, revenue — tái dùng pattern modal CRUD ở §3.2; cần kiểm API/Service tương ứng trước.
+2. (Tùy chọn, ngoài phạm vi port UI) Dựng Wishlist/Address book nếu muốn Profile "Sổ địa chỉ"/"Yêu thích" thật 100% — xem §3.3.
+3. Quyết nhánh cho 47 file web tĩnh ở root; cân nhắc mở PR `feature/backend-api → main`.
+
+---
+*Bàn giao bởi 01 · Hiến pháp ichiE Shop v1.0 — Mục 6/7/8/9.*

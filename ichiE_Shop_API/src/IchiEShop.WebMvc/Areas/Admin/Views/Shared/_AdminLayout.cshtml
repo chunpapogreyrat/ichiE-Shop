@@ -1,79 +1,243 @@
 @{
     var currentCtrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
-    string activeIf(string ctrl) => string.Equals(currentCtrl, ctrl, StringComparison.OrdinalIgnoreCase) ? " active" : "";
+    Func<string, string> isActive = ctrl =>
+        string.Equals(currentCtrl, ctrl, StringComparison.OrdinalIgnoreCase) ? " is-active" : "";
+
+    // chữ cái đầu của user hiện tại để hiển thị trong avatar
+    var userName = User.Identity?.Name ?? "A";
+    var avatarLetter = userName.Length > 0 ? userName[0].ToString().ToUpperInvariant() : "A";
 }
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@ViewData["Title"] · ichiE Admin</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f6f8fa; color: #24292f; display: flex; min-height: 100vh; }
-        .admin-sidebar { width: 240px; min-width: 240px; background: #161b22; color: #c9d1d9; display: flex; flex-direction: column; position: fixed; top: 0; bottom: 0; left: 0; z-index: 100; border-right: 1px solid #30363d; }
-        .admin-sidebar__brand { padding: 20px; font-size: 1.25rem; font-weight: 800; color: #ffffff; border-bottom: 1px solid #21262d; display: flex; align-items: center; gap: 10px; }
-        .admin-sidebar__brand i { color: #1f6feb; }
-        .admin-sidebar__menu { flex: 1; padding: 16px 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
-        .admin-sidebar__link { display: flex; align-items: center; gap: 12px; padding: 10px 14px; color: #8b949e; text-decoration: none; font-size: 0.92rem; font-weight: 500; border-radius: 8px; transition: all 0.15s ease; }
-        .admin-sidebar__link i { width: 18px; text-align: center; }
-        .admin-sidebar__link:hover { color: #f0f6fc; background: #21262d; }
-        .admin-sidebar__link.active { color: #ffffff; background: #1f6feb; font-weight: 600; }
-        .admin-sidebar__divider { height: 1px; background: #30363d; margin: 10px 0; }
-        .admin-sidebar__footer { padding: 16px 20px; border-top: 1px solid #21262d; background: #0d1117; display: flex; flex-direction: column; gap: 10px; }
-        .admin-sidebar__user { font-size: 0.88rem; color: #e6edf3; display: flex; align-items: center; gap: 8px; }
-        .admin-sidebar__user i { color: #58a6ff; }
-        .admin-sidebar__logout-btn { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; background: transparent; border: 1px solid #30363d; border-radius: 6px; color: #f85149; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: background 0.15s; }
-        .admin-sidebar__logout-btn:hover { background: rgba(248, 81, 73, 0.15); border-color: #f85149; }
-        .admin-main { flex: 1; margin-left: 240px; display: flex; flex-direction: column; min-height: 100vh; }
-        .admin-header { height: 60px; background: #ffffff; border-bottom: 1px solid #d0d7de; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; }
-        .admin-header__title { font-size: 1.15rem; font-weight: 700; color: #1f2328; }
-        .admin-content { padding: 28px 32px; flex: 1; }
-    </style>
-</head>
-<body>
-    <aside class="admin-sidebar">
-        <div class="admin-sidebar__brand">
-            <i class="fa-solid fa-shield-halved"></i>
-            <span>ichiE Admin</span>
-        </div>
-        <nav class="admin-sidebar__menu">
-            <a href="/Admin/Dashboard" class="admin-sidebar__link@(activeIf("Dashboard"))"><i class="fa-solid fa-gauge-high"></i> Tổng quan</a>
-            <a href="/Admin/Products" class="admin-sidebar__link@(activeIf("Products"))"><i class="fa-solid fa-box-open"></i> Sản phẩm</a>
-            <a href="/Admin/Orders" class="admin-sidebar__link@(activeIf("Orders"))"><i class="fa-solid fa-receipt"></i> Đơn hàng</a>
-            <a href="/Admin/Blog" class="admin-sidebar__link@(activeIf("Blog"))"><i class="fa-solid fa-newspaper"></i> Blog cộng đồng</a>
-            <a href="/Admin/Consignment" class="admin-sidebar__link@(activeIf("Consignment"))"><i class="fa-solid fa-handshake"></i> Hàng 2nd</a>
-            <a href="/Admin/Contact" class="admin-sidebar__link@(activeIf("Contact"))"><i class="fa-solid fa-envelope"></i> Liên hệ</a>
-            <a href="/Admin/Coupons" class="admin-sidebar__link@(activeIf("Coupons"))"><i class="fa-solid fa-ticket"></i> Coupon</a>
-            <div class="admin-sidebar__divider"></div>
-            <a href="/" class="admin-sidebar__link"><i class="fa-solid fa-arrow-left"></i> Về trang shop</a>
-        </nav>
-        <div class="admin-sidebar__footer">
-            <div class="admin-sidebar__user">
-                <i class="fa-solid fa-circle-user"></i>
-                <span title="@User.Identity?.Name">@User.Identity?.Name</span>
-            </div>
-            <form method="post" action="/Auth/Logout" style="margin:0;">
-                @Html.AntiForgeryToken()
-                <button type="submit" class="admin-sidebar__logout-btn">
-                    <i class="fa-solid fa-right-from-bracket"></i> Đăng xuất
-                </button>
-            </form>
-        </div>
-    </aside>
 
-    <div class="admin-main">
-        <header class="admin-header">
-            <h1 class="admin-header__title">@ViewData["Title"]</h1>
-            <div style="font-size:0.85rem; color:#656d76;">
-                Hệ thống quản trị ichiE Shop
+    @* Google Fonts: Nunito *@
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+
+    @* FontAwesome 6.5.1 *@
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+          media="print" onload="this.media='all'">
+    <noscript>
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    </noscript>
+
+    @* AOS animation *@
+    <link rel="stylesheet" href="~/assets/vendor/aos/aos.css">
+
+    @* Design tokens → base reset → admin skin *@
+    <link rel="stylesheet" href="~/assets/css/tokens.css">
+    <link rel="stylesheet" href="~/assets/css/base.css">
+    <link rel="stylesheet" href="~/assets/css/admin.css">
+</head>
+<body class="admin-body">
+
+    <!-- #region ADMIN-SHELL -->
+    <div class="admin-layout">
+
+        <!-- SIDEBAR -->
+        <aside class="admin-sidebar" id="adminSidebar">
+
+            <div class="admin-sidebar__brand">
+                <img src="~/assets/images/logo/ichie-logo.jpg" alt="ichiE Shop">
+                <div>
+                    <strong>ichiE Admin</strong>
+                    <span>Hobby Portal VN</span>
+                </div>
             </div>
-        </header>
-        <main class="admin-content">
-            @RenderBody()
-        </main>
+
+            <nav class="admin-sidebar__nav" id="adminNav" aria-label="Admin navigation">
+                <a href="/Admin/Dashboard"
+                   class="admin-sidebar__link@(isActive("Dashboard"))">
+                    <i class="fa-solid fa-gauge-high"></i> Tổng quan
+                </a>
+                <a href="/Admin/Products"
+                   class="admin-sidebar__link@(isActive("Products"))">
+                    <i class="fa-solid fa-box-open"></i> Sản phẩm
+                </a>
+                <a href="/Admin/Orders"
+                   class="admin-sidebar__link@(isActive("Orders"))">
+                    <i class="fa-solid fa-receipt"></i> Đơn hàng
+                </a>
+                <a href="/Admin/Blog"
+                   class="admin-sidebar__link@(isActive("Blog"))">
+                    <i class="fa-solid fa-newspaper"></i> Blog cộng đồng
+                </a>
+                <a href="/Admin/Consignment"
+                   class="admin-sidebar__link@(isActive("Consignment"))">
+                    <i class="fa-solid fa-tags"></i> Hàng 2nd
+                </a>
+                <a href="/Admin/Contact"
+                   class="admin-sidebar__link@(isActive("Contact"))">
+                    <i class="fa-solid fa-envelope"></i> Liên hệ
+                </a>
+                <a href="/Admin/Coupons"
+                   class="admin-sidebar__link@(isActive("Coupons"))">
+                    <i class="fa-solid fa-ticket"></i> Coupon
+                </a>
+            </nav>
+
+            <div class="admin-sidebar__foot">
+                <a href="/" class="admin-sidebar__link admin-sidebar__back">
+                    <i class="fa-solid fa-arrow-left"></i> Về cửa hàng
+                </a>
+                <form method="post" action="/Auth/Logout">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="admin-sidebar__link admin-sidebar__link--btn">
+                        <i class="fa-solid fa-right-from-bracket"></i> Đăng xuất
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- BACKDROP (mobile) -->
+        <div class="admin-backdrop" id="adminBackdrop"></div>
+
+        <!-- MAIN -->
+        <div class="admin-main">
+
+            <!-- TOPBAR -->
+            <header class="admin-topbar">
+                <button class="admin-topbar__toggle" id="sidebarToggle" aria-label="Mở menu admin">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <div class="admin-topbar__search">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="search" placeholder="Tìm trong admin...">
+                </div>
+                <div class="admin-topbar__spacer"></div>
+                <div class="admin-topbar__user" tabindex="0">
+                    <div class="admin-topbar__avatar">@avatarLetter</div>
+                    <div>
+                        <div class="admin-topbar__name">@userName</div>
+                        <div class="admin-topbar__role">Quản trị</div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- PAGE CONTENT -->
+            <main class="admin-content" id="adminContent">
+                @RenderBody()
+            </main>
+        </div>
     </div>
+
+    <!-- MODAL (dùng chung cho các trang Products/Coupons/...) -->
+    <div class="admin-modal-backdrop" id="adminModal">
+        <section class="admin-modal">
+            <div class="admin-modal__head">
+                <h2 class="admin-modal__title" id="adminModalTitle">Thông tin</h2>
+                <button class="admin-icon-btn" data-close-modal type="button">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="admin-modal__body" id="adminModalBody"></div>
+            <div class="admin-modal__foot">
+                <button class="admin-btn admin-btn--ghost" data-close-modal type="button">Hủy</button>
+                <button class="admin-btn admin-btn--primary" id="adminModalConfirm" type="button">
+                    <i class="fa-solid fa-floppy-disk"></i> Lưu
+                </button>
+            </div>
+        </section>
+    </div>
+    <!-- #endregion -->
+
+    <!-- AOS -->
+    <script src="~/assets/vendor/aos/aos.js"></script>
+
+    <!-- JS tối thiểu: sidebar toggle + backdrop + modal helpers -->
+    <script>
+        (function () {
+            /* ── Sidebar mobile toggle ── */
+            var sidebar   = document.getElementById('adminSidebar');
+            var backdrop  = document.getElementById('adminBackdrop');
+            var toggleBtn = document.getElementById('sidebarToggle');
+
+            function openSidebar()  { sidebar.classList.add('is-open');  backdrop.classList.add('is-open');  }
+            function closeSidebar() { sidebar.classList.remove('is-open'); backdrop.classList.remove('is-open'); }
+
+            if (toggleBtn)  toggleBtn.addEventListener('click', function () {
+                sidebar.classList.contains('is-open') ? closeSidebar() : openSidebar();
+            });
+            if (backdrop)   backdrop.addEventListener('click', closeSidebar);
+
+            /* ── Modal helpers (openModal / closeModal) ── */
+            var modalBackdrop = document.getElementById('adminModal');
+
+            window.openModal = function (id) {
+                var target = id ? document.getElementById(id) : modalBackdrop;
+                if (target) target.classList.add('is-open');
+            };
+            window.closeModal = function (id) {
+                var target = id ? document.getElementById(id) : modalBackdrop;
+                if (target) target.classList.remove('is-open');
+            };
+
+            // đóng khi click ra ngoài modal hoặc nút [data-close-modal]
+            if (modalBackdrop) {
+                modalBackdrop.addEventListener('click', function (e) {
+                    if (e.target === modalBackdrop) closeModal();
+                });
+            }
+            document.addEventListener('click', function (e) {
+                if (e.target.closest('[data-close-modal]')) closeModal();
+            });
+
+            /* ── Modal CRUD dùng chung: nút [data-modal-url] nạp form (partial) qua fetch,
+                  submit form trong modal bằng AJAX; JSON success → reload, HTML → swap lại (giữ lỗi validate) ── */
+            var modalTitle = document.getElementById('adminModalTitle');
+            var modalBody  = document.getElementById('adminModalBody');
+            var modalFoot  = modalBackdrop ? modalBackdrop.querySelector('.admin-modal__foot') : null;
+
+            document.addEventListener('click', function (e) {
+                var btn = e.target.closest('[data-modal-url]');
+                if (!btn) return;
+                fetch(btn.dataset.modalUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+                    .then(function (r) { return r.text(); })
+                    .then(function (html) {
+                        modalTitle.textContent = btn.dataset.modalTitle || 'Thông tin';
+                        modalBody.innerHTML = html;
+                        if (modalFoot) modalFoot.style.display = 'none';
+                        openModal();
+                    });
+            });
+
+            if (modalBody) {
+                modalBody.addEventListener('submit', function (e) {
+                    var form = e.target.closest('form');
+                    if (!form) return;
+                    e.preventDefault();
+                    var submitBtn = form.querySelector('button[type="submit"]');
+                    if (submitBtn) submitBtn.disabled = true;
+
+                    fetch(form.action, {
+                        method: 'POST',
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        body: new FormData(form),
+                        credentials: 'same-origin'
+                    }).then(function (r) {
+                        var ct = r.headers.get('content-type') || '';
+                        if (ct.indexOf('application/json') !== -1) return r.json().then(function (data) { return { json: data }; });
+                        return r.text().then(function (html) { return { html: html }; });
+                    }).then(function (result) {
+                        if (result.json && result.json.success) { window.location.reload(); return; }
+                        if (result.html) modalBody.innerHTML = result.html;
+                        if (submitBtn) submitBtn.disabled = false;
+                    }).catch(function () {
+                        if (submitBtn) submitBtn.disabled = false;
+                        alert('Không kết nối được máy chủ.');
+                    });
+                });
+            }
+
+            /* ── AOS init ── */
+            if (typeof AOS !== 'undefined') AOS.init({ once: true, duration: 480 });
+        })();
+    </script>
 
     @await RenderSectionAsync("Scripts", required: false)
 </body>

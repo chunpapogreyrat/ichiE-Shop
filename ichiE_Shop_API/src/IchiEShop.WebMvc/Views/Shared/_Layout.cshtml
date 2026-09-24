@@ -5,22 +5,43 @@
     var fullName = User.FindFirst("fullName")?.Value;
     if (string.IsNullOrWhiteSpace(fullName)) fullName = isAuth ? (User.Identity?.Name ?? "Bạn") : "Khách";
     var initial = string.IsNullOrWhiteSpace(fullName) ? "K" : fullName.Trim().Substring(0, 1).ToUpper();
+    var bestSellers = await NavData.GetBestSellersAsync();
+    string bsImg(string? u) => string.IsNullOrEmpty(u) ? "assets/images/placeholder.svg" : u.TrimStart('/');
 }
 @inject IchiEShop.WebMvc.Services.CartService Cart
+@inject IchiEShop.WebMvc.Services.NavDataService NavData
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - ichiE Shop</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="~/assets/css/tokens.css" />
     <link rel="stylesheet" href="~/assets/css/base.css" />
     <link rel="stylesheet" href="~/assets/css/components.css" />
     <link rel="stylesheet" href="~/assets/css/pages.css" />
     <link rel="stylesheet" href="~/assets/css/page-polish.css" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+          media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
+    <link rel="stylesheet" href="~/assets/vendor/aos/aos.css">
 </head>
 <body>
+    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+    @* Announcement marquee — bê nguyên từ trang tĩnh (chrome chung toàn site) *@
+    <div class="announce-bar">
+        <div class="announce-bar__track" id="announceTrack">
+            <span class="announce-bar__lead">CAM KẾT CỦA SHOP</span>
+            <span class="announce-bar__item"><i class="fa-solid fa-shield-halved"></i> Hàng chính hãng 100% - Bandai · Good Smile · Kotobukiya</span>
+            <span class="announce-bar__item"><i class="fa-solid fa-truck-fast"></i> Freeship đơn từ 500.000đ toàn quốc</span>
+            <span class="announce-bar__item"><i class="fa-solid fa-rotate-left"></i> Đổi trả trong 7 ngày nếu lỗi</span>
+            <span class="announce-bar__item"><i class="fa-solid fa-box-open"></i> Pre-order chính hãng - đặt cọc giữ hàng</span>
+            <span class="announce-bar__item"><i class="fa-solid fa-lock"></i> Thanh toán COD · MoMo · VNPay an toàn</span>
+        </div>
+    </div>
     <header class="brand-bar">
         <div class="brand-bar__inner">
             <div class="brand-bar__left">
@@ -32,10 +53,17 @@
                     <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                     <input type="search" name="search" id="searchInput" placeholder="Tìm Gundam, figure, Kamen Rider..." aria-label="Tìm kiếm">
                 </form>
+                <div class="search-suggest" id="searchSuggest">
+                    <div class="search-suggest__title">TÌM KIẾM PHỔ BIẾN</div>
+                    <a href="/Products?search=RG%20Nu%20Gundam"><i class="fa-solid fa-magnifying-glass"></i> RG Nu Gundam</a>
+                    <a href="/Products?search=Nendoroid"><i class="fa-solid fa-magnifying-glass"></i> Nendoroid</a>
+                    <a href="/Products?category=tokusatsu&amp;grade=dx"><i class="fa-solid fa-magnifying-glass"></i> Kamen Rider DX</a>
+                    <a href="/Products?search=Frame%20Arms%20Girl"><i class="fa-solid fa-magnifying-glass"></i> Frame Arms Girl</a>
+                </div>
             </div>
             <div class="brand-bar__actions">
                 <a href="@(isAuth ? "/Account/MyOrders" : "/Auth/Login")" class="icon-btn" aria-label="Tài khoản"><i class="fa-regular fa-user"></i></a>
-                <a href="/Cart" class="icon-btn" aria-label="Giỏ hàng"><i class="fa-solid fa-cart-shopping"></i><span class="icon-btn__badge">@Cart.Count()</span></a>
+                <button class="icon-btn" id="openCart" aria-label="Giỏ hàng"><i class="fa-solid fa-cart-shopping"></i><span class="icon-btn__badge" id="cartBadge">@Cart.Count()</span></button>
             </div>
         </div>
     </header>
@@ -53,7 +81,25 @@
             <a href="/Home/Contact" class="rail-link"><i class="fa-regular fa-envelope"></i> Liên hệ</a>
             <a href="/Community" class="rail-link@(activeIf("Community"))"><i class="fa-solid fa-users"></i> Cộng đồng</a>
 
-            <div class="rail-profile is-authed@(isAuth ? "" : "")" id="railProfile">
+            @if (bestSellers.Count > 0)
+            {
+                <div class="rail-section-title">BEST SELLER</div>
+                <div class="best-seller" id="bestSeller">
+                    @foreach (var bs in bestSellers)
+                    {
+                        var bsPrice = bs.SalePrice.HasValue && bs.SalePrice < bs.Price ? bs.SalePrice.Value : bs.Price;
+                        <a class="bs-item" href="/Products/Detail?id=@bs.Id">
+                            <img class="bs-item__img" src="~/@bsImg(bs.PrimaryImageUrl)" alt="@bs.Name" onerror="this.src='/assets/images/placeholder.svg'">
+                            <div>
+                                <div class="bs-item__name">@bs.Name</div>
+                                <div class="bs-item__price">@bsPrice.ToString("N0")đ</div>
+                            </div>
+                        </a>
+                    }
+                </div>
+            }
+
+            <div class="rail-profile" id="railProfile">
                 <button class="rail-profile__btn" id="profileBtn" aria-haspopup="true" aria-expanded="false">
                     <span class="rail-profile__avatar">@initial</span>
                     <span class="rail-profile__meta">
@@ -73,8 +119,9 @@
                         <a href="/Account/MyOrders"><i class="fa-solid fa-box"></i> Đơn hàng của tôi</a>
                         <a href="/Home/Contact"><i class="fa-regular fa-envelope"></i> Liên hệ hỗ trợ</a>
                         <hr>
-                        <form method="post" action="/Auth/Logout" style="margin:0;">
-                            <button type="submit" class="rail-profile__logout" style="background:none;border:none;width:100%;text-align:left;cursor:pointer;"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</button>
+                        <form method="post" action="/Auth/Logout">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="rail-profile__logout"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</button>
                         </form>
                     }
                     else
@@ -86,30 +133,80 @@
             </div>
         </aside>
 
-        <main class="main">
+        <main class="main @(ViewData["MainClass"] as string)">
             @RenderBody()
         </main>
     </div>
 
-    <footer style="padding:24px;text-align:center;border-top:1px solid var(--line,#e5e5e5);color:#888;font-size:.9rem;">
-        © 2026 ichiE Shop — Gundam · Tokusatsu · Figure
+    @* Footer — bê nguyên từ index.html *@
+    <footer class="site-footer">
+        <div class="container">
+            <div class="site-footer__top">
+                <div>
+                    <a href="/" class="brand-bar__logo"><img src="~/assets/images/logo/ichie-logo.jpg" alt="ichiE Shop" loading="lazy"></a>
+                    <p class="site-footer__desc">Hệ thống bán lẻ mô hình &amp; đồ chơi sưu tầm hàng đầu Việt Nam. Chuyên Gunpla, Figure chính hãng.</p>
+                    <div class="site-footer__socials">
+                        <a class="social-btn" href="/Home/Contact" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+                        <a class="social-btn" href="/Home/About" aria-label="Website"><i class="fa-solid fa-link"></i></a>
+                    </div>
+                </div>
+                <div class="footer-col">
+                    <h4>Về chúng tôi</h4>
+                    <a href="/Home/About">Giới thiệu ichiE</a>
+                    <a href="/Community">Cộng đồng</a>
+                    <a href="/Home/Contact">Tuyển dụng</a>
+                    <a href="/Home/Contact">Liên hệ</a>
+                </div>
+                <div class="footer-col">
+                    <h4>Chính sách</h4>
+                    <a href="/Checkout">Chính sách vận chuyển</a>
+                    <a href="/Home/Contact">Chính sách đổi trả</a>
+                    <a href="/Auth/Login">Bảo mật thông tin</a>
+                    <a href="/Home/Contact">Điều khoản dịch vụ</a>
+                </div>
+                <div class="footer-col">
+                    <h4>Đăng ký nhận tin</h4>
+                    <p class="site-footer__desc">Nhận thông báo sớm nhất về các sản phẩm Pre-order hot.</p>
+                    <form class="newsletter" onsubmit="return false;">
+                        <input type="email" placeholder="Email của bạn" aria-label="Email">
+                        <button class="btn btn--primary" type="submit">Gửi</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="site-footer__bottom">© 2026 ichiE Shop - Hobby &amp; Collectibles Vietnam. All rights reserved.</div>
     </footer>
 
-    <script>
-        (function () {
-            var rail = document.getElementById('navRail');
-            var bd = document.getElementById('railBackdrop');
-            var open = document.getElementById('railToggle');
-            function toggleRail(s) { if (rail) rail.classList.toggle('is-open', s); if (bd) bd.classList.toggle('is-open', s); }
-            if (open) open.addEventListener('click', function () { toggleRail(true); });
-            if (bd) bd.addEventListener('click', function () { toggleRail(false); });
+    @* Cart drawer — bê nguyên từ index.html *@
+    <div class="drawer-backdrop" id="cartBackdrop"></div>
+    <aside class="cart-drawer" id="cartDrawer" aria-label="Giỏ hàng">
+        <div class="cart-drawer__head">
+            <h3>GIỎ HÀNG <span class="cart-drawer__count" id="cartCount">0</span></h3>
+            <button class="cart-drawer__close" id="cartClose" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="cart-drawer__ship">
+            <p id="cartShipMsg"><i class="fa-solid fa-truck-fast"></i> Mua thêm để được freeship</p>
+            <div class="cart-progress"><span id="cartProgress"></span></div>
+        </div>
+        <div class="cart-drawer__items" id="cartItems"></div>
+        <div class="cart-drawer__foot">
+            <div class="cart-drawer__total"><span>Tổng</span><strong id="cartTotal">0 đ</strong></div>
+            <p class="cart-drawer__note">Đã bao gồm thuế. Phí ship tính khi thanh toán.</p>
+            <div class="cart-drawer__actions">
+                <a href="/Cart" class="btn btn--outline btn--block">Xem giỏ hàng</a>
+                <a href="/Checkout" class="btn btn--primary btn--block"><i class="fa-solid fa-lock"></i> Thanh toán</a>
+            </div>
+        </div>
+    </aside>
 
-            var profWrap = document.getElementById('railProfile');
-            var profBtn = document.getElementById('profileBtn');
-            if (profBtn) profBtn.addEventListener('click', function (e) { e.stopPropagation(); if (profWrap) profWrap.classList.toggle('is-open'); });
-            document.addEventListener('click', function (e) { if (profWrap && !profWrap.contains(e.target)) profWrap.classList.remove('is-open'); });
-        })();
-    </script>
+    @* Token CSRF dùng chung cho AJAX giỏ hàng (tăng/giảm/xoá trong drawer không nằm trong form nào) — infra ẩn, không thuộc thiết kế hiển thị *@
+    <form id="cartAntiForgeryForm" hidden>@Html.AntiForgeryToken()</form>
+
+    @* AOS + main JS (NO products.js → window.ICHIE stays undefined → server @foreach not overwritten) *@
+    <script src="~/assets/vendor/aos/aos.js"></script>
+    <script src="~/assets/js/main.js" asp-append-version="true"></script>
+    <script src="~/assets/js/enhance.js" asp-append-version="true"></script>
+
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

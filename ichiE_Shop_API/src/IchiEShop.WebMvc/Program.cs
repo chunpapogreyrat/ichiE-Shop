@@ -8,6 +8,8 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(o => { o.IdleTimeout = TimeSpan.FromHours(1); o.Cookie.HttpOnly = true; o.Cookie.IsEssential = true; });
 builder.Services.AddScoped<IchiEShop.WebMvc.Services.CartService>();
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<IchiEShop.WebMvc.Services.NavDataService>();
 
 builder.Services.AddHttpClient<ApiClient>(client =>
 {

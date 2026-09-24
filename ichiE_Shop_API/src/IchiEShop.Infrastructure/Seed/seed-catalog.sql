@@ -38,16 +38,16 @@ GO
 
 /* --- Dòng sản phẩm (series) --- */
 SET IDENTITY_INSERT [Series] ON;
-INSERT INTO [Series]([Id],[Name],[Slug]) VALUES (1,N'ichiE Collection','ichie-collection');
-INSERT INTO [Series]([Id],[Name],[Slug]) VALUES (2,N'Arcanadea','arcanadea');
-INSERT INTO [Series]([Id],[Name],[Slug]) VALUES (3,N'Gundam SEED','gundam-seed');
-INSERT INTO [Series]([Id],[Name],[Slug]) VALUES (4,N'Yu-Gi-Oh!','yu-gi-oh');
-INSERT INTO [Series]([Id],[Name],[Slug]) VALUES (5,N'Frame Arms Girl','frame-arms-girl');
-INSERT INTO [Series]([Id],[Name],[Slug]) VALUES (6,N'Kamen Rider','kamen-rider');
-INSERT INTO [Series]([Id],[Name],[Slug]) VALUES (7,N'Hexa Gear','hexa-gear');
-INSERT INTO [Series]([Id],[Name],[Slug]) VALUES (8,N'MegaloMaria','megalomaria');
-INSERT INTO [Series]([Id],[Name],[Slug]) VALUES (9,N'Pokémon','pokemon');
-INSERT INTO [Series]([Id],[Name],[Slug]) VALUES (10,N'Sousai Shojo Teien','sousai-shojo-teien');
+INSERT INTO [Series]([Id],[Name],[Slug],[Icon]) VALUES (1,N'ichiE Collection','ichie-collection',NULL);
+INSERT INTO [Series]([Id],[Name],[Slug],[Icon]) VALUES (2,N'Arcanadea','arcanadea',NULL);
+INSERT INTO [Series]([Id],[Name],[Slug],[Icon]) VALUES (3,N'Gundam SEED','gundam-seed',N'assets/images/icon/gundam-seed.webp');
+INSERT INTO [Series]([Id],[Name],[Slug],[Icon]) VALUES (4,N'Yu-Gi-Oh!','yu-gi-oh',NULL);
+INSERT INTO [Series]([Id],[Name],[Slug],[Icon]) VALUES (5,N'Frame Arms Girl','frame-arms-girl',NULL);
+INSERT INTO [Series]([Id],[Name],[Slug],[Icon]) VALUES (6,N'Kamen Rider','kamen-rider',N'assets/images/icon/kamen-rider.webp');
+INSERT INTO [Series]([Id],[Name],[Slug],[Icon]) VALUES (7,N'Hexa Gear','hexa-gear',NULL);
+INSERT INTO [Series]([Id],[Name],[Slug],[Icon]) VALUES (8,N'MegaloMaria','megalomaria',NULL);
+INSERT INTO [Series]([Id],[Name],[Slug],[Icon]) VALUES (9,N'Pokémon','pokemon',N'assets/images/icon/pokemon.jpg');
+INSERT INTO [Series]([Id],[Name],[Slug],[Icon]) VALUES (10,N'Sousai Shojo Teien','sousai-shojo-teien',NULL);
 SET IDENTITY_INSERT [Series] OFF;
 GO
 

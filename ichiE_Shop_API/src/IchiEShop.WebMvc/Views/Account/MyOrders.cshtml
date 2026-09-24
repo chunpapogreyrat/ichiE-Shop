@@ -1,24 +1,77 @@
 @model List<IchiEShop.Application.DTOs.OrderSummaryDto>
-@{ ViewData["Title"] = "Đơn của tôi"; }
-<h1 style="font-weight:800;">Đơn hàng của tôi</h1>
-@if (Model.Count == 0)
+@{
+    ViewData["Title"] = "Lịch sử đơn hàng";
+    ViewData["MainClass"] = "account-page order-history-page";
+
+    string statusPill(string s) => s switch
+    {
+        "Pending" => "pending", "Confirmed" => "confirmed", "Delivering" => "shipping",
+        "Completed" => "done", "Cancelled" => "cancelled", _ => "pending"
+    };
+    string statusLabel(string s) => s switch
+    {
+        "Pending" => "Chờ xác nhận", "Confirmed" => "Đang đóng gói", "Delivering" => "Đang giao",
+        "Completed" => "Đã giao", "Cancelled" => "Đã hủy", _ => s
+    };
+    string statusIcon(string s) => s switch
+    {
+        "Pending" => "fa-solid fa-hourglass-half", "Confirmed" => "fa-solid fa-box",
+        "Delivering" => "fa-solid fa-truck-fast", "Completed" => "fa-solid fa-cube",
+        "Cancelled" => "fa-solid fa-circle-xmark", _ => "fa-solid fa-box"
+    };
+    var ordered = Model.OrderByDescending(o => o.CreatedAt).ToList();
+}
+
+<!-- #region ORDER-HISTORY-HEADER -->
+<nav class="breadcrumb" aria-label="Đường dẫn">
+    <a href="/">Trang chủ</a>
+    <i class="fa-solid fa-chevron-right"></i>
+    <a href="/Account/Profile">Tài khoản</a>
+    <i class="fa-solid fa-chevron-right"></i>
+    <span>Lịch sử đơn hàng</span>
+</nav>
+<div class="order-history-head">
+    <div>
+        <h1>Lịch sử đơn hàng</h1>
+        <p>Theo dõi và quản lý quá trình vận chuyển các sản phẩm của bạn.</p>
+    </div>
+</div>
+<!-- #endregion -->
+
+@if (ordered.Count == 0)
 {
-    <p>Bạn chưa có đơn hàng nào. <a href="/Products">Mua sắm ngay</a></p>
+    <p class="account-panel__note">Bạn chưa có đơn hàng nào. <a href="/Products">Mua sắm ngay</a></p>
 }
 else
 {
-    <table style="width:100%;border-collapse:collapse;margin-top:12px;">
-        <thead><tr style="text-align:left;border-bottom:2px solid #eee;"><th style="padding:8px;">Mã đơn</th><th>Tổng tiền</th><th>Trạng thái</th><th>Ngày</th></tr></thead>
-        <tbody>
-        @foreach (var o in Model)
+    <!-- #region ORDER-HISTORY-FILTERS -->
+    <section class="order-tabs" id="orderHistoryTabs" aria-label="Lọc đơn hàng">
+        <button class="is-active" type="button" data-status="all">Tất cả</button>
+        <button type="button" data-status="pending">Chờ xác nhận</button>
+        <button type="button" data-status="confirmed">Đang đóng gói</button>
+        <button type="button" data-status="shipping">Đang giao</button>
+        <button type="button" data-status="done">Đã giao</button>
+        <button type="button" data-status="cancelled">Đã hủy</button>
+    </section>
+    <!-- #endregion -->
+
+    <!-- #region ORDER-HISTORY-LIST -->
+    <section class="order-history-list" id="orderHistoryList">
+        @foreach (var o in ordered)
         {
-            <tr style="border-bottom:1px solid #f0f0f0;">
-                <td style="padding:10px 8px;"><a href="/Account/OrderDetail?code=@o.OrderCode" style="color:#e2661f;font-weight:600;text-decoration:none;">@o.OrderCode</a></td>
-                <td>@o.GrandTotal.ToString("N0")₫</td>
-                <td>@o.OrderStatus</td>
-                <td>@o.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</td>
-            </tr>
+            <article class="order-history-card" data-status="@statusPill(o.OrderStatus)">
+                <span class="order-history-card__icon"><i class="@statusIcon(o.OrderStatus)"></i></span>
+                <div>
+                    <h2>#@o.OrderCode <span class="status-pill status-pill--@statusPill(o.OrderStatus)">@statusLabel(o.OrderStatus)</span></h2>
+                    <p>Ngày đặt: @o.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</p>
+                    <strong>@o.ItemCount sản phẩm</strong>
+                </div>
+                <aside>
+                    <strong>@o.GrandTotal.ToString("N0")đ</strong>
+                    <a class="btn btn--outline btn--sm" href="/Account/OrderDetail?code=@o.OrderCode">Xem chi tiết</a>
+                </aside>
+            </article>
         }
-        </tbody>
-    </table>
+    </section>
+    <!-- #endregion -->
 }

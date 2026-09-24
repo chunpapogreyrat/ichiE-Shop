@@ -4,258 +4,142 @@
     ViewData["Title"] = "Chi tiết đơn hàng " + Model.OrderCode;
     var statusOptions = ViewBag.StatusOptions as (string Value, string Label)[] ?? Array.Empty<(string, string)>();
 
-    var statusClass = Model.OrderStatus switch
+    string badgeTone(string status) => status switch
     {
-        "Pending" => "badge-pending",
-        "Confirmed" => "badge-confirmed",
-        "Delivering" => "badge-delivering",
-        "Completed" => "badge-completed",
-        "Cancelled" => "badge-cancelled",
-        _ => "badge-pending"
+        "Pending" => "amber", "Confirmed" => "blue", "Delivering" => "blue",
+        "Completed" => "green", "Cancelled" => "red", _ => "gray"
     };
     var currentStatusLabel = statusOptions.FirstOrDefault(s => s.Value == Model.OrderStatus).Label ?? Model.OrderStatus;
+    string img(string? u) => string.IsNullOrEmpty(u) ? "/assets/images/placeholder.svg" : "/" + u;
 }
 
-<style>
-    .detail-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: start; }
-    @@media (max-width: 900px) { .detail-layout { grid-template-columns: 1fr; } }
-
-    .detail-section { background: #ffffff; border: 1px solid #d0d7de; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); margin-bottom: 20px; }
-    .detail-section__title { font-size: 1rem; font-weight: 700; color: #1f2328; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid #d0d7de; display: flex; align-items: center; gap: 8px; }
-
-    .alert-banner { padding: 12px 16px; border-radius: 6px; margin-bottom: 20px; font-size: 0.9rem; display: flex; align-items: center; gap: 10px; }
-    .alert-banner--success { background: #dafbe1; color: #1a7f37; border: 1px solid #aceebb; }
-    .alert-banner--error { background: #ffebe9; color: #cf222e; border: 1px solid #ffc1c0; }
-
-    .header-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
-    .header-title { font-size: 1.25rem; font-weight: 800; color: #1f2328; display: flex; align-items: center; gap: 10px; }
-
-    .badge { display: inline-block; padding: 4px 10px; font-size: 0.8rem; font-weight: 600; border-radius: 12px; }
-    .badge-pending { background: #fff8c5; color: #9a6700; }
-    .badge-confirmed { background: #ddf4ff; color: #0969da; }
-    .badge-delivering { background: #fbefff; color: #8250df; }
-    .badge-completed { background: #dafbe1; color: #1a7f37; }
-    .badge-cancelled { background: #ffebe9; color: #cf222e; }
-
-    .badge-paid { background: #dafbe1; color: #1a7f37; }
-    .badge-unpaid { background: #eaeef2; color: #57606a; }
-
-    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; font-size: 0.88rem; }
-    .info-label { color: #57606a; font-weight: 500; }
-    .info-value { color: #1f2328; font-weight: 600; }
-
-    .table-items { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-    .table-items th { background: #f6f8fa; color: #57606a; font-weight: 600; padding: 10px 14px; border-bottom: 1px solid #d0d7de; text-align: left; }
-    .table-items td { padding: 12px 14px; border-bottom: 1px solid #d0d7de; vertical-align: middle; }
-    .table-items tr:last-child td { border-bottom: none; }
-
-    .item-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; border: 1px solid #d0d7de; }
-    .item-sku { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.78rem; color: #57606a; }
-
-    .summary-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 0.9rem; color: #57606a; }
-    .summary-row.total { border-top: 2px solid #d0d7de; margin-top: 8px; padding-top: 12px; font-size: 1.1rem; font-weight: 800; color: #1f2328; }
-
-    /* Timeline */
-    .timeline { position: relative; padding-left: 20px; margin-top: 12px; }
-    .timeline::before { content: ''; position: absolute; left: 6px; top: 6px; bottom: 6px; width: 2px; background: #d0d7de; }
-    .timeline-item { position: relative; margin-bottom: 18px; }
-    .timeline-item:last-child { margin-bottom: 0; }
-    .timeline-point { position: absolute; left: -20px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: #1f6feb; border: 2px solid #ffffff; box-shadow: 0 0 0 1px #1f6feb; }
-    .timeline-title { font-weight: 700; font-size: 0.88rem; color: #1f2328; }
-    .timeline-note { font-size: 0.82rem; color: #57606a; margin-top: 2px; }
-    .timeline-time { font-size: 0.78rem; color: #8b949e; margin-top: 2px; }
-
-    .form-control { width: 100%; padding: 8px 12px; font-size: 0.88rem; border: 1px solid #d0d7de; border-radius: 6px; outline: none; background: #ffffff; color: #24292f; margin-bottom: 12px; }
-    .form-control:focus { border-color: #1f6feb; box-shadow: 0 0 0 3px rgba(31, 111, 235, 0.15); }
-    .btn-submit { width: 100%; background: #1f6feb; color: #ffffff; border: 1px solid #1f6feb; padding: 9px 16px; font-size: 0.9rem; font-weight: 600; border-radius: 6px; cursor: pointer; transition: background 0.15s; display: flex; align-items: center; justify-content: center; gap: 6px; }
-    .btn-submit:hover { background: #1a5ec8; }
-</style>
-
-<div style="margin-bottom: 16px;">
-    <a asp-action="Index" style="color: #656d76; text-decoration: none; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 6px;">
-        <i class="fa-solid fa-arrow-left"></i> Quay lại danh sách đơn hàng
-    </a>
-</div>
+<a asp-action="Index" class="admin-btn admin-btn--ghost"><i class="fa-solid fa-arrow-left"></i> Quay lại danh sách đơn hàng</a>
 
 @if (TempData["Success"] != null)
 {
-    <div class="alert-banner alert-banner--success">
-        <i class="fa-solid fa-circle-check"></i>
-        <span>@TempData["Success"]</span>
-    </div>
+    <div class="admin-alert admin-alert--success"><i class="fa-solid fa-circle-check"></i> @TempData["Success"]</div>
 }
-
 @if (TempData["Error"] != null)
 {
-    <div class="alert-banner alert-banner--error">
-        <i class="fa-solid fa-circle-exclamation"></i>
-        <span>@TempData["Error"]</span>
-    </div>
+    <div class="admin-alert admin-alert--error"><i class="fa-solid fa-circle-exclamation"></i> @TempData["Error"]</div>
 }
 
-<div class="header-bar">
-    <div class="header-title">
-        <span>Đơn hàng #@Model.OrderCode</span>
-        <span class="badge @statusClass">@currentStatusLabel</span>
-    </div>
-    <div style="font-size: 0.88rem; color: #57606a;">
-        Ngày tạo: <strong>@Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</strong>
+<div class="admin-page-head" data-aos="fade-down">
+    <div>
+        <h1>Đơn hàng #@Model.OrderCode <span class="admin-badge admin-badge--@badgeTone(Model.OrderStatus)">@currentStatusLabel</span></h1>
+        <p>Ngày tạo: @Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</p>
     </div>
 </div>
 
-<div class="detail-layout">
-    <!-- Cột trái: Thông tin người nhận, danh sách sản phẩm, chi phí -->
-    <div>
-        <div class="detail-section">
-            <h2 class="detail-section__title"><i class="fa-solid fa-user"></i> Thông tin người nhận & giao hàng</h2>
-            <div class="info-grid">
-                <div>
-                    <div class="info-label">Người nhận:</div>
-                    <div class="info-value">@Model.RecipientName</div>
-                </div>
-                <div>
-                    <div class="info-label">Số điện thoại:</div>
-                    <div class="info-value">@Model.RecipientPhone</div>
-                </div>
-                <div style="grid-column: 1 / -1;">
-                    <div class="info-label">Địa chỉ nhận hàng:</div>
-                    <div class="info-value">@Model.ShippingAddress</div>
-                </div>
-                <div>
-                    <div class="info-label">Phương thức giao hàng:</div>
-                    <div class="info-value">@(string.IsNullOrEmpty(Model.ShippingMethod) ? "Giao hàng tiêu chuẩn" : Model.ShippingMethod)</div>
-                </div>
-                <div>
-                    <div class="info-label">Thanh toán:</div>
-                    <div class="info-value">
-                        @Model.PaymentMethod —
-                        <span class="badge @(Model.PaymentStatus == "Paid" ? "badge-paid" : "badge-unpaid")" style="font-size:0.75rem; padding: 2px 6px;">
-                            @(Model.PaymentStatus == "Paid" ? "Đã thanh toán" : "Chưa thanh toán")
-                        </span>
-                    </div>
+<div class="admin-grid admin-grid--2">
+    <div class="admin-section">
+        <section class="admin-panel" data-aos="fade-right">
+            <div class="admin-panel__head"><div><h2 class="admin-panel__title"><i class="fa-solid fa-user"></i> Người nhận &amp; giao hàng</h2></div></div>
+            <div class="admin-panel__body admin-modal__grid">
+                <div class="admin-field"><span class="admin-field__label">Người nhận</span><strong>@Model.RecipientName</strong></div>
+                <div class="admin-field"><span class="admin-field__label">Số điện thoại</span><strong>@(Model.RecipientPhone ?? "—")</strong></div>
+                <div class="admin-field admin-field--wide"><span class="admin-field__label">Địa chỉ nhận hàng</span><strong>@Model.ShippingAddress</strong></div>
+                <div class="admin-field"><span class="admin-field__label">Phương thức giao hàng</span><strong>@(string.IsNullOrEmpty(Model.ShippingMethod) ? "Giao hàng tiêu chuẩn" : Model.ShippingMethod)</strong></div>
+                <div class="admin-field">
+                    <span class="admin-field__label">Thanh toán</span>
+                    <strong>@Model.PaymentMethod &nbsp;<span class="admin-badge admin-badge--@(Model.PaymentStatus == "Paid" ? "green" : "gray")">@(Model.PaymentStatus == "Paid" ? "Đã thanh toán" : "Chưa thanh toán")</span></strong>
                 </div>
             </div>
-        </div>
+        </section>
 
-        <div class="detail-section">
-            <h2 class="detail-section__title"><i class="fa-solid fa-box"></i> Danh sách sản phẩm (@Model.Items.Count món)</h2>
-            <div style="overflow-x: auto;">
-                <table class="table-items">
-                    <thead>
-                        <tr>
-                            <th style="width: 50px;">Ảnh</th>
-                            <th>Tên sản phẩm</th>
-                            <th style="width: 110px; text-align: right;">Đơn giá</th>
-                            <th style="width: 60px; text-align: center;">SL</th>
-                            <th style="width: 120px; text-align: right;">Thành tiền</th>
-                        </tr>
-                    </thead>
+        <section class="admin-panel" data-aos="fade-right" data-aos-delay="60">
+            <div class="admin-panel__head"><div><h2 class="admin-panel__title"><i class="fa-solid fa-box"></i> Sản phẩm (@Model.Items.Count món)</h2></div></div>
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead><tr><th>Sản phẩm</th><th>Đơn giá</th><th>SL</th><th>Thành tiền</th></tr></thead>
                     <tbody>
                         @foreach (var item in Model.Items)
                         {
                             <tr>
                                 <td>
-                                    <img src="/@(string.IsNullOrEmpty(item.ImageUrl) ? "assets/images/placeholder.svg" : item.ImageUrl)"
-                                         alt="@item.ProductName"
-                                         class="item-thumb"
-                                         onerror="this.src='/assets/images/placeholder.svg';" />
+                                    <div class="admin-table__product">
+                                        <img class="admin-table__thumb" src="@img(item.ImageUrl)" alt="@item.ProductName" onerror="this.src='/assets/images/placeholder.svg';">
+                                        <div>
+                                            <div class="admin-table__name">@item.ProductName</div>
+                                            @if (!string.IsNullOrEmpty(item.SKU))
+                                            {
+                                                <div class="admin-table__muted">SKU: @item.SKU</div>
+                                            }
+                                        </div>
+                                    </div>
                                 </td>
-                                <td>
-                                    <div style="font-weight: 600;">@item.ProductName</div>
-                                    @if (!string.IsNullOrEmpty(item.SKU))
-                                    {
-                                        <div class="item-sku">SKU: @item.SKU</div>
-                                    }
-                                </td>
-                                <td style="text-align: right;">@item.UnitPrice.ToString("N0") ₫</td>
-                                <td style="text-align: center; font-weight: 600;">@item.Quantity</td>
-                                <td style="text-align: right; font-weight: 700; color: #1f2328;">@item.LineTotal.ToString("N0") ₫</td>
+                                <td>@item.UnitPrice.ToString("N0") đ</td>
+                                <td>@item.Quantity</td>
+                                <td class="admin-accent">@item.LineTotal.ToString("N0") đ</td>
                             </tr>
                         }
                     </tbody>
                 </table>
             </div>
-
-            <div style="max-width: 320px; margin-left: auto; margin-top: 20px;">
-                <div class="summary-row">
-                    <span>Tạm tính:</span>
-                    <strong style="color: #1f2328;">@Model.Subtotal.ToString("N0") ₫</strong>
-                </div>
-                <div class="summary-row">
-                    <span>Phí vận chuyển:</span>
-                    <strong style="color: #1f2328;">@(Model.ShippingFee == 0 ? "Miễn phí" : Model.ShippingFee.ToString("N0") + " ₫")</strong>
-                </div>
+            <div class="admin-panel__body admin-kpi-list">
+                <div class="admin-kpi"><span>Tạm tính</span><strong>@Model.Subtotal.ToString("N0") đ</strong></div>
+                <div class="admin-kpi"><span>Phí vận chuyển</span><strong>@(Model.ShippingFee == 0 ? "Miễn phí" : Model.ShippingFee.ToString("N0") + " đ")</strong></div>
                 @if (Model.DiscountAmount > 0)
                 {
-                    <div class="summary-row" style="color: #cf222e;">
-                        <span>Giảm giá:</span>
-                        <strong>-@Model.DiscountAmount.ToString("N0") ₫</strong>
-                    </div>
+                    <div class="admin-kpi"><span>Giảm giá</span><strong>-@Model.DiscountAmount.ToString("N0") đ</strong></div>
                 }
-                <div class="summary-row total">
-                    <span>TỔNG CỘNG:</span>
-                    <span style="color: #0969da;">@Model.GrandTotal.ToString("N0") ₫</span>
-                </div>
+                <div class="admin-kpi"><span>TỔNG CỘNG</span><strong class="admin-accent">@Model.GrandTotal.ToString("N0") đ</strong></div>
             </div>
-        </div>
+        </section>
     </div>
 
-    <!-- Cột phải: Đổi trạng thái & Lịch sử đơn hàng -->
-    <div>
-        <div class="detail-section">
-            <h2 class="detail-section__title"><i class="fa-solid fa-pen-to-square"></i> Cập nhật trạng thái</h2>
-            <form asp-action="UpdateStatus" method="post">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="code" value="@Model.OrderCode" />
-
-                <label style="display:block; font-size:0.85rem; font-weight:600; color:#24292f; margin-bottom:6px;">Trạng thái mới:</label>
-                <select name="status" class="form-control">
-                    @foreach (var opt in statusOptions)
-                    {
-                        <option value="@opt.Value" selected="@(Model.OrderStatus == opt.Value ? "selected" : null)">@opt.Label</option>
-                    }
-                </select>
-
-                <label style="display:block; font-size:0.85rem; font-weight:600; color:#24292f; margin-bottom:6px;">Ghi chú (tùy chọn):</label>
-                <input type="text" name="note" placeholder="Nhập ghi chú hoặc lý do thay đổi..." class="form-control" />
-
-                <button type="submit" class="btn-submit">
-                    <i class="fa-solid fa-check"></i> Cập nhật trạng thái
-                </button>
-            </form>
-        </div>
-
-        <div class="detail-section">
-            <h2 class="detail-section__title"><i class="fa-solid fa-clock-rotate-left"></i> Lịch sử đơn hàng</h2>
-            @if (Model.Histories.Count == 0)
-            {
-                <div style="font-size: 0.85rem; color: #57606a;">Chưa có lịch sử cập nhật.</div>
-            }
-            else
-            {
-                <div class="timeline">
-                    @foreach (var h in Model.Histories.OrderBy(x => x.ChangedAt))
-                    {
-                        <div class="timeline-item">
-                            <div class="timeline-point"></div>
-                            <div class="timeline-title">
-                                @h.Status
-                                @if (h.IsEstimated)
-                                {
-                                    <span style="font-size:0.75rem; color:#8b949e; font-weight:normal;">(dự kiến)</span>
-                                }
-                            </div>
-                            @if (!string.IsNullOrWhiteSpace(h.Note) && h.Note != h.Status)
+    <div class="admin-section">
+        <section class="admin-panel" data-aos="fade-left">
+            <div class="admin-panel__head"><div><h2 class="admin-panel__title"><i class="fa-solid fa-pen-to-square"></i> Cập nhật trạng thái</h2></div></div>
+            <div class="admin-panel__body">
+                <form asp-action="UpdateStatus" method="post" class="admin-entity-form">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="code" value="@Model.OrderCode" />
+                    <div class="admin-field">
+                        <label class="admin-field__label">Trạng thái mới</label>
+                        <select name="status" class="admin-select">
+                            @foreach (var opt in statusOptions)
                             {
-                                <div class="timeline-note">@h.Note</div>
+                                <option value="@opt.Value" selected="@(Model.OrderStatus == opt.Value ? "selected" : null)">@opt.Label</option>
                             }
-                            <div class="timeline-time">
-                                <i class="fa-regular fa-clock"></i> @(h.ChangedAt?.ToString("dd/MM/yyyy HH:mm"))
+                        </select>
+                    </div>
+                    <div class="admin-field">
+                        <label class="admin-field__label">Ghi chú (tùy chọn)</label>
+                        <input type="text" name="note" placeholder="Nhập ghi chú hoặc lý do thay đổi..." class="admin-input" />
+                    </div>
+                    <button type="submit" class="admin-btn admin-btn--primary"><i class="fa-solid fa-check"></i> Cập nhật trạng thái</button>
+                </form>
+            </div>
+        </section>
+
+        <section class="admin-panel" data-aos="fade-left" data-aos-delay="60">
+            <div class="admin-panel__head"><div><h2 class="admin-panel__title"><i class="fa-solid fa-clock-rotate-left"></i> Lịch sử đơn hàng</h2></div></div>
+            <div class="admin-panel__body">
+                @if (Model.Histories.Count == 0)
+                {
+                    <p class="admin-muted">Chưa có lịch sử cập nhật.</p>
+                }
+                else
+                {
+                    <div class="admin-timeline">
+                        @foreach (var h in Model.Histories.OrderBy(x => x.ChangedAt))
+                        {
+                            <div>
+                                <span></span>
+                                <p>@h.Status@(h.IsEstimated ? " (dự kiến)" : "")</p>
+                                <small>
+                                    @(h.ChangedAt?.ToString("dd/MM/yyyy HH:mm"))
+                                    @if (!string.IsNullOrWhiteSpace(h.Note) && h.Note != h.Status)
+                                    {
+                                        <text> — @h.Note</text>
+                                    }
+                                </small>
                             </div>
-                        </div>
-                    }
-                </div>
-            }
-        </div>
+                        }
+                    </div>
+                }
+            </div>
+        </section>
     </div>
 </div>

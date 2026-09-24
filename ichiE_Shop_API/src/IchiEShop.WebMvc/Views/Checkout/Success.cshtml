@@ -1,11 +1,112 @@
-@{ ViewData["Title"] = "Đặt hàng thành công"; }
-<div style="text-align:center;padding:48px 16px;">
-    <div style="font-size:3rem;color:#27ae60;">✓</div>
-    <h1 style="font-weight:800;">Đặt hàng thành công!</h1>
-    <p>Mã đơn của bạn: <b style="color:#e2661f;font-size:1.2rem;">@ViewBag.Code</b></p>
-    <p style="color:#666;">Cảm ơn bạn đã mua sắm tại ichiE Shop.</p>
-    <div style="margin-top:20px;display:flex;gap:12px;justify-content:center;">
-        <a href="/Products" style="padding:10px 20px;border:1px solid #ddd;border-radius:8px;text-decoration:none;color:#333;">Tiếp tục mua</a>
-        <a href="/Account/MyOrders" style="padding:10px 20px;background:#e2661f;color:#fff;border-radius:8px;text-decoration:none;">Xem đơn của tôi</a>
-    </div>
+@model IchiEShop.Application.DTOs.OrderDto
+@{
+    ViewData["Title"] = "Đặt hàng thành công";
+    ViewData["MainClass"] = "order-success-page";
+
+    // Nhãn phương thức thanh toán (bám 4 lựa chọn của checkout.html: COD/BANK/MOMO/VNPAY)
+    string paymentLabel(string m) => m switch
+    {
+        "COD" => "COD (Thanh toán khi nhận hàng)",
+        "BANK" => "Chuyển khoản ngân hàng",
+        "MOMO" => "Ví điện tử MoMo",
+        "VNPAY" => "Cổng VNPay",
+        _ => m
+    };
+    string th(DateTime d) => $"{d.Day} Th{d.Month:00}";
+    var etaFrom = Model.CreatedAt.AddDays(3);
+    var etaTo = Model.CreatedAt.AddDays(5);
+
+    // 4 mốc tracker của order-success.html ứng với OrderStatus thật (Pending/Confirmed/Delivering/Completed/Cancelled)
+    var stepIndex = Model.OrderStatus switch
+    {
+        "Pending" => 1,
+        "Confirmed" => 2,
+        "Delivering" => 3,
+        "Completed" => 4,
+        _ => 1 // Cancelled hoặc trạng thái lạ: chỉ hiện bước đầu, không suy diễn thêm
+    };
+    bool isDone(int step) => Model.OrderStatus == "Completed" ? step <= 4 : step <= stepIndex;
+    bool isActive(int step) => Model.OrderStatus != "Completed" && step == stepIndex + 1;
+
+    // Icon từng mốc: done → dấu check, chưa done → icon riêng của mốc đó (bám order-success.html)
+    string stepIcon(int step, string pendingIconClass) =>
+        isDone(step) ? "<i class=\"fa-solid fa-check\"></i>" : $"<i class=\"{pendingIconClass}\"></i>";
+}
+
+<!-- #region ORDER-SUCCESS-HERO -->
+<section class="order-success-hero">
+    <div class="order-success-hero__icon"><i class="fa-solid fa-check"></i></div>
+    <span class="order-success-hero__code">#@Model.OrderCode</span>
+    <h1>Đặt hàng thành công!</h1>
+    <p>Cảm ơn bạn đã tin tưởng ichiE Shop. Đơn hàng của bạn đang được xử lý và sẽ sớm được bàn giao cho đơn vị vận chuyển.</p>
+</section>
+<!-- #endregion -->
+
+<!-- #region ORDER-SUCCESS-NOTICE -->
+<div class="order-success-notice">
+    <i class="fa-solid fa-wand-magic-sparkles"></i>
+    <strong>Mô hình sắp về tay, kệ trưng đã sẵn sàng!</strong>
 </div>
+<!-- #endregion -->
+
+<!-- #region ORDER-SUCCESS-TRACKER -->
+<section class="order-tracker" aria-label="Trạng thái đơn hàng">
+    <div class="order-tracker__step is-done">
+        <span><i class="fa-solid fa-check"></i></span>
+        <strong>Đã đặt hàng</strong>
+    </div>
+    <div class="order-tracker__line@(isDone(2) || isActive(2) ? " is-active" : "")"></div>
+    <div class="order-tracker__step@(isDone(2) ? " is-done" : isActive(2) ? " is-active" : "")">
+        <span>@Html.Raw(stepIcon(2, "fa-solid fa-cube"))</span>
+        <strong>Đang đóng gói</strong>
+    </div>
+    <div class="order-tracker__line@(isDone(3) || isActive(3) ? " is-active" : "")"></div>
+    <div class="order-tracker__step@(isDone(3) ? " is-done" : isActive(3) ? " is-active" : "")">
+        <span>@Html.Raw(stepIcon(3, "fa-solid fa-truck"))</span>
+        <strong>Đang giao</strong>
+    </div>
+    <div class="order-tracker__line@(isDone(4) ? " is-active" : "")"></div>
+    <div class="order-tracker__step@(isDone(4) ? " is-done" : "")">
+        <span>@Html.Raw(stepIcon(4, "fa-solid fa-box-archive"))</span>
+        <strong>Đã nhận</strong>
+    </div>
+</section>
+<!-- #endregion -->
+
+<!-- #region ORDER-SUCCESS-SUMMARY -->
+<section class="order-success-summary">
+    <div>
+        <span>Mã đơn hàng</span>
+        <strong>#@Model.OrderCode</strong>
+    </div>
+    <div>
+        <span>Giao hàng dự kiến</span>
+        <strong>@th(etaFrom) - @th(etaTo)</strong>
+    </div>
+    <div>
+        <span>Phương thức thanh toán</span>
+        <strong>@paymentLabel(Model.PaymentMethod)</strong>
+    </div>
+    <div>
+        <span>Tổng thanh toán</span>
+        <strong class="order-success-summary__price">@Model.GrandTotal.ToString("N0")đ</strong>
+    </div>
+</section>
+<!-- #endregion -->
+
+<!-- #region ORDER-SUCCESS-ACTIONS -->
+<section class="order-success-actions">
+    <a href="/Products" class="btn btn--primary"><i class="fa-solid fa-bag-shopping"></i> Tiếp tục mua sắm</a>
+    <a href="/Account/OrderDetail?code=@Model.OrderCode" class="btn btn--outline"><i class="fa-solid fa-bullseye"></i> Theo dõi đơn hàng</a>
+</section>
+<!-- #endregion -->
+
+<!-- #region ORDER-SUCCESS-BANNER -->
+<section class="order-success-banner" aria-label="Cảm ơn khách hàng">
+    <img src="~/assets/images/products/gundam/blockcross-bcg-009-wing-gundam-zero/2.jpg" alt="Gundam đang được chuẩn bị giao" loading="lazy">
+    <div>
+        <h2>Cảm ơn bạn đã chọn ichiE Shop</h2>
+        <p>Đội ngũ ichiE sẽ kiểm tra hộp, đóng gói chống sốc và cập nhật trạng thái đơn hàng sớm nhất.</p>
+    </div>
+</section>
+<!-- #endregion -->
