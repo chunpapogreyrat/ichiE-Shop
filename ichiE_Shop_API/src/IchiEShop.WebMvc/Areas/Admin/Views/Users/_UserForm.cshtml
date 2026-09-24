@@ -1,0 +1,75 @@
+@model IchiEShop.WebMvc.Models.UserFormVm
+@{
+    var roleOptions = ViewBag.RoleOptions as (string Value, string Label)[] ?? Array.Empty<(string, string)>();
+    var statusOptions = ViewBag.StatusOptions as (string Value, string Label)[] ?? Array.Empty<(string, string)>();
+    var isEdit = !string.IsNullOrEmpty(Model.Id);
+}
+
+<form id="userForm" method="post" asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.Id" class="admin-entity-form admin-modal__grid">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="admin-form-error admin-field--wide"></div>
+    <input type="hidden" asp-for="Id" />
+
+    <div class="admin-field">
+        <label asp-for="FullName" class="admin-field__label">Họ tên *</label>
+        <input asp-for="FullName" class="admin-input" placeholder="Nguyễn Văn A" />
+        <span asp-validation-for="FullName" class="field-validation-error"></span>
+    </div>
+    <div class="admin-field">
+        <label asp-for="Phone" class="admin-field__label">Số điện thoại</label>
+        <input asp-for="Phone" class="admin-input" />
+        <span asp-validation-for="Phone" class="field-validation-error"></span>
+    </div>
+
+    @if (isEdit)
+    {
+        <div class="admin-field admin-field--wide">
+            <span class="admin-field__label">Email (tên đăng nhập)</span>
+            <strong>@Model.Email</strong>
+            <input type="hidden" asp-for="Email" />
+        </div>
+    }
+    else
+    {
+        <div class="admin-field">
+            <label asp-for="Email" class="admin-field__label">Email (tên đăng nhập) *</label>
+            <input asp-for="Email" type="email" class="admin-input" placeholder="nhanvien@ichie.vn" />
+            <span asp-validation-for="Email" class="field-validation-error"></span>
+        </div>
+        <div class="admin-field">
+            <label asp-for="Password" class="admin-field__label">Mật khẩu *</label>
+            <input asp-for="Password" class="admin-input" autocomplete="new-password" />
+            <span asp-validation-for="Password" class="field-validation-error"></span>
+        </div>
+    }
+
+    <div class="admin-field">
+        <label asp-for="Role" class="admin-field__label">Vai trò *</label>
+        <select asp-for="Role" class="admin-select">
+            @foreach (var opt in roleOptions)
+            {
+                <option value="@opt.Value">@opt.Label</option>
+            }
+        </select>
+    </div>
+    <div class="admin-field">
+        <label asp-for="Status" class="admin-field__label">Trạng thái *</label>
+        <select asp-for="Status" class="admin-select">
+            @foreach (var opt in statusOptions)
+            {
+                <option value="@opt.Value">@opt.Label</option>
+            }
+        </select>
+    </div>
+
+    <div class="admin-field admin-field--wide">
+        <span class="admin-muted">@(isEdit ? "Mật khẩu do người dùng tự đổi trong trang cá nhân. Tài khoản bị khóa không đăng nhập được." : "Tài khoản dùng email làm tên đăng nhập. Mật khẩu cần đủ mạnh theo chính sách hệ thống.")</span>
+    </div>
+
+    <div class="admin-field--wide admin-form-actions">
+        <a asp-action="Index" class="admin-btn admin-btn--ghost" data-close-modal>Hủy</a>
+        <button type="submit" class="admin-btn admin-btn--primary">
+            <i class="fa-solid fa-floppy-disk"></i> @(isEdit ? "Lưu thay đổi" : "Tạo tài khoản")
+        </button>
+    </div>
+</form>

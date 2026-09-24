@@ -79,6 +79,21 @@
                    class="admin-sidebar__link@(isActive("Coupons"))">
                     <i class="fa-solid fa-ticket"></i> Coupon
                 </a>
+                <a href="/Admin/Categories"
+                   class="admin-sidebar__link@(isActive("Categories"))">
+                    <i class="fa-solid fa-layer-group"></i> Danh mục
+                </a>
+                <a href="/Admin/Suppliers"
+                   class="admin-sidebar__link@(isActive("Suppliers"))">
+                    <i class="fa-solid fa-building"></i> Nhà phân phối
+                </a>
+                @if (User.IsInRole("Admin"))
+                {
+                    <a href="/Admin/Users"
+                       class="admin-sidebar__link@(isActive("Users"))">
+                        <i class="fa-solid fa-users"></i> Tài khoản
+                    </a>
+                }
             </nav>
 
             <div class="admin-sidebar__foot">

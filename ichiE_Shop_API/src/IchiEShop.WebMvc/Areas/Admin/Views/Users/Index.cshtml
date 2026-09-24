@@ -1,0 +1,113 @@
+@using IchiEShop.Application.DTOs
+@using IchiEShop.Application.DTOs.Common
+@model PagedResult<UserAdminDto>
+@{
+    ViewData["Title"] = "Quản lý tài khoản";
+    var roleOptions = ViewBag.RoleOptions as (string Value, string Label)[] ?? Array.Empty<(string, string)>();
+    var statusOptions = ViewBag.StatusOptions as (string Value, string Label)[] ?? Array.Empty<(string, string)>();
+    string? currentSearch = ViewBag.Search as string;
+    string? currentRole = ViewBag.Role as string;
+    string? currentStatus = ViewBag.Status as string;
+
+    string roleLabel(string r) => roleOptions.FirstOrDefault(o => o.Value == r).Label ?? r;
+    string roleTone(string r) => r switch { "Admin" => "red", "Staff" => "blue", _ => "gray" };
+    string statusLabel(string s) => statusOptions.FirstOrDefault(o => o.Value == s).Label ?? s;
+    string statusTone(string s) => s == "Active" ? "green" : "red";
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="admin-alert admin-alert--success"><i class="fa-solid fa-circle-check"></i> @TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="admin-alert admin-alert--error"><i class="fa-solid fa-circle-exclamation"></i> @TempData["Error"]</div>
+}
+
+<div class="admin-page-head" data-aos="fade-down">
+    <div>
+        <h1>Quản lý tài khoản</h1>
+        <p>@Model.TotalItems tài khoản — khách hàng, nhân viên và quản trị viên</p>
+    </div>
+    <div class="admin-actions">
+        <button class="admin-btn admin-btn--primary" type="button" data-modal-url="/Admin/Users/Create" data-modal-title="Thêm tài khoản">
+            <i class="fa-solid fa-plus"></i> Thêm tài khoản
+        </button>
+    </div>
+</div>
+
+<form method="get" asp-action="Index" class="admin-toolbar" data-aos="fade-up">
+    <input type="text" name="search" value="@currentSearch" placeholder="Tìm tên, email, số điện thoại..." class="admin-input">
+    <select name="role" class="admin-select" onchange="this.form.submit()">
+        <option value="">-- Mọi vai trò --</option>
+        @foreach (var opt in roleOptions)
+        {
+            <option value="@opt.Value" selected="@(currentRole == opt.Value ? "selected" : null)">@opt.Label</option>
+        }
+    </select>
+    <select name="status" class="admin-select" onchange="this.form.submit()">
+        <option value="">-- Mọi trạng thái --</option>
+        @foreach (var opt in statusOptions)
+        {
+            <option value="@opt.Value" selected="@(currentStatus == opt.Value ? "selected" : null)">@opt.Label</option>
+        }
+    </select>
+    <div class="admin-toolbar__spacer"></div>
+    <button type="submit" class="admin-btn admin-btn--ghost"><i class="fa-solid fa-filter"></i> Lọc</button>
+    @if (!string.IsNullOrWhiteSpace(currentSearch) || !string.IsNullOrWhiteSpace(currentRole) || !string.IsNullOrWhiteSpace(currentStatus))
+    {
+        <a asp-action="Index" class="admin-btn admin-btn--ghost" title="Xóa bộ lọc"><i class="fa-solid fa-xmark"></i> Xóa lọc</a>
+    }
+</form>
+
+<section class="admin-panel" data-aos="fade-up" data-aos-delay="80">
+    <div class="admin-panel__head">
+        <div>
+            <h2 class="admin-panel__title">Danh sách tài khoản</h2>
+            <p class="admin-panel__sub">Kiểm soát vai trò và trạng thái người dùng</p>
+        </div>
+    </div>
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr><th>Người dùng</th><th>Email</th><th>Số điện thoại</th><th>Vai trò</th><th>Trạng thái</th><th>Ngày tạo</th><th></th></tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr><td colspan="7"><div class="admin-empty"><i class="fa-solid fa-users"></i><br>Không có tài khoản nào phù hợp.</div></td></tr>
+                }
+                else
+                {
+                    @foreach (var item in Model.Items)
+                    {
+                        var display = string.IsNullOrEmpty(item.FullName) ? item.UserName : item.FullName;
+                        <tr>
+                            <td>
+                                <div class="admin-table__product">
+                                    <div class="admin-topbar__avatar">@(display.Length > 0 ? display.Substring(0, 1).ToUpperInvariant() : "?")</div>
+                                    <div>
+                                        <div class="admin-table__name">@display</div>
+                                        <div class="admin-table__muted">@item.UserName</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>@(string.IsNullOrEmpty(item.Email) ? "—" : item.Email)</td>
+                            <td>@(string.IsNullOrEmpty(item.Phone) ? "—" : item.Phone)</td>
+                            <td><span class="admin-badge admin-badge--@roleTone(item.Role)">@roleLabel(item.Role)</span></td>
+                            <td><span class="admin-badge admin-badge--@statusTone(item.Status)">@statusLabel(item.Status)</span></td>
+                            <td>@item.CreatedAt.ToString("dd/MM/yyyy")</td>
+                            <td>
+                                <div class="admin-table__actions">
+                                    <button class="admin-icon-btn" type="button" data-modal-url="/Admin/Users/Edit/@item.Id" data-modal-title="Sửa tài khoản" title="Sửa"><i class="fa-solid fa-pen"></i></button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @await Html.PartialAsync("_AdminPagination", (Model.Page, Model.TotalPages, Model.TotalItems), new ViewDataDictionary(ViewData) { { "Unit", "tài khoản" } })
+</section>

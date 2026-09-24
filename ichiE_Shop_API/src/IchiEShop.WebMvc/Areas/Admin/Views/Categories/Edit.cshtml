@@ -1,0 +1,20 @@
+@model IchiEShop.WebMvc.Models.CategoryFormVm
+@{
+    ViewData["Title"] = "Sửa danh mục";
+}
+
+<div class="admin-page-head">
+    <div>
+        <h1>Sửa danh mục</h1>
+        <p>Cập nhật thông tin nhóm sản phẩm.</p>
+    </div>
+    <div class="admin-actions">
+        <a asp-action="Index" class="admin-btn admin-btn--ghost"><i class="fa-solid fa-arrow-left"></i> Quay lại danh sách</a>
+    </div>
+</div>
+
+<section class="admin-panel">
+    <div class="admin-panel__body">
+        <partial name="_CategoryForm" model="Model" />
+    </div>
+</section>

@@ -22,4 +22,22 @@ public class SuppliersController : ControllerBase
         var dto = await _service.GetByIdAsync(id);
         return dto is null ? NotFound() : Ok(dto);
     }
+
+    [HttpPost]
+    public async Task<ActionResult<SupplierDto>> Create([FromBody] SaveSupplierDto dto)
+    {
+        var created = await _service.CreateAsync(dto);
+        return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
+    }
+
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<SupplierDto>> Update(int id, [FromBody] SaveSupplierDto dto)
+    {
+        var updated = await _service.UpdateAsync(id, dto);
+        return updated is null ? NotFound() : Ok(updated);
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+        => await _service.DeleteAsync(id) ? Ok() : NotFound();
 }

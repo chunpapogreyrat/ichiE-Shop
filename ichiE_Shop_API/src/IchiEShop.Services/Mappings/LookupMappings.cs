@@ -42,6 +42,7 @@ public static class LookupMappings
         Id = s.Id,
         Name = s.Name,
         ContactGroup = s.ContactGroup,
+        Address = s.Address,
         Email = s.Email,
         Phone = s.Phone,
         Country = s.Country,
