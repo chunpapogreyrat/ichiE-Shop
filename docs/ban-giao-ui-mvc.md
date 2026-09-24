@@ -90,7 +90,7 @@ Ranh giới "đụng backend": đợt Account (Profile), Danh mục/NCC/Tài kho
 | `profile.html` | Account/Profile | hồ sơ + đổi mật khẩu + **sổ địa chỉ, yêu thích, voucher khả dụng thật**; đã bỏ khối điểm thưởng/hạng (không có bảng loyalty) |
 | `order-history.html` | Account/MyOrders | đơn thật `api/orders/mine`, lọc theo trạng thái; bỏ "Sắp xếp"/phân trang giả |
 | `order-detail.html` | Account/OrderDetail | `.detail-tracker` 4 mốc theo `OrderStatus`; nút "Hủy đơn hàng" hủy thật khi `Pending` (hoàn kho) |
-| `admin/dashboard.html` | Admin/Dashboard | 5 `.admin-stat-card` thật; **chưa có doanh thu/cảnh báo tồn kho** (§6) |
+| `admin/dashboard.html` | Admin/Dashboard | 5 `.admin-stat-card` thật nhưng **lệch thiết kế gốc** (thiết kế: Doanh thu tháng, Đơn hàng mới, Sản phẩm còn bán, Khách hàng + 2 panel) — sửa ở B7 |
 | `admin/products.html` | Admin/Products | modal CRUD AJAX thật; **ảnh chỉ đọc, không thêm/sửa được** (§6) |
 | `admin/orders.html` | Admin/Orders | danh sách/chi tiết/đổi trạng thái + timeline lịch sử; **chưa xác nhận thanh toán, chưa ghi người thao tác** (§5–§6) |
 | `admin/coupons.html` | Admin/Coupons | modal CRUD thật |
@@ -199,6 +199,7 @@ Phạm vi mở rộng mà đề cương **cho phép để sau** (ghi vào "hư�
 2. **Bảo mật trước tính năng.** Xong Sprint A mới sang B.
 3. **Definition of Done cho mỗi việc:** code + test (unit cho service, integration cho quyền) + kiểm trên trình duyệt + dọn dữ liệu test + **cập nhật README, `doi-chieu-de-cuong.md` và văn bản này** + PR vào `main`.
 4. Giữ nguyên các quy tắc cũ: không bịa dữ liệu, 0 inline style, chỉ commit CSS bản `wwwroot`.
+5. **Không tạo thiết kế mới, không sửa bản thiết kế.** `E:\ichiE_Shop` là **bản thiết kế** (HTML/CSS/JS tĩnh, chỉ đọc để tham chiếu); mọi việc code chạy thật chỉ làm trong `E:\ichiE_Shop\ichiE_Shop_API` (Web API + MVC). Phần lớn việc ở §7.2 **đã có giao diện trong thiết kế** — chỉ cần nối dữ liệu thật (xem cột "Giao diện"). Màn hình nào đề cương yêu cầu mà thiết kế chưa có (trang Banner, Thương hiệu/Series ở admin, ô lọc thương hiệu/series) thì **ghép từ component có sẵn** (`.admin-table`, modal CRUD, `.admin-upload`, `.filter-select`…) theo đúng cách đã làm cho Danh mục/Nhà phân phối — không vẽ bố cục mới.
 
 ### 7.2 Lộ trình (cỡ việc: S ≈ nửa ngày, M ≈ 1 ngày, L ≈ 2–3 ngày)
 
@@ -215,21 +216,21 @@ Phạm vi mở rộng mà đề cương **cho phép để sau** (ghi vào "hư�
 
 **Sprint B — Đóng khoảng trống đề cương ĐATN (bắt buộc)**
 
-| ID | Việc | Gắn với | Cỡ |
-|---|---|---|---|
-| B1 | Quên mật khẩu: Identity `GeneratePasswordResetTokenAsync`/`ResetPasswordAsync`; email **mô phỏng** ghi file vào `mail-outbox/` (SMTP thật để hướng phát triển) | ĐATN FR-01 | M |
-| B2 | Lọc thương hiệu/series/trạng thái; chuyển lọc/sort/phân trang sang API (`brandId`, `seriesId`, `status`, `minPrice`, `maxPrice`) (R10) | ĐATN FR-03 | M |
-| B3 | Phí vận chuyển theo phương thức, tính server-side (R5) | ĐATN FR-05 | S |
-| B4 | Upload + quản lý ảnh sản phẩm (kiểm loại/kích thước, lưu `wwwroot/uploads/products`, đặt ảnh chính); dùng lại cho form cộng đồng | ĐATN FR-07 | L |
-| B5 | Banner: API + Admin/Banners (pattern modal CRUD) + trang chủ đọc banner đang bật | ĐATN FR-07 | M |
-| B6 | Xác nhận thanh toán + ghi `ChangedBy` vào lịch sử đơn (R7, R8) | ĐATN quản trị đơn | S |
-| B7 | Dashboard: doanh thu tháng + cảnh báo tồn kho thấp; Revenue: top sản phẩm bán chạy + danh sách tồn thấp | ĐATN FR-07 "báo cáo" | M |
+| ID | Việc | Giao diện | Gắn với | Cỡ |
+|---|---|---|---|---|
+| B1 | Quên mật khẩu: Identity `GeneratePasswordResetTokenAsync`/`ResetPasswordAsync`; email **mô phỏng** ghi file vào `mail-outbox/` (SMTP thật để hướng phát triển) | ✅ có sẵn: `#forgotForm` trong `auth.html` | ĐATN FR-01 | M |
+| B2 | Lọc thương hiệu/series/trạng thái; chuyển lọc/sort/phân trang sang API (`brandId`, `seriesId`, `status`, `minPrice`, `maxPrice`) (R10) | ⚠️ thiết kế có grade/tỉ lệ/giá; thêm ô thương hiệu/series dùng lại `.filter-select` | ĐATN FR-03 | M |
+| B3 | Phí vận chuyển theo phương thức, tính server-side (R5) | ✅ có sẵn: 3 lựa chọn vận chuyển ở `checkout.html` | ĐATN FR-05 | S |
+| B4 | Upload + quản lý ảnh sản phẩm (kiểm loại/kích thước, lưu `wwwroot/uploads/products`, đặt ảnh chính); dùng lại cho form cộng đồng | ✅ có sẵn: ô `.admin-upload` trong modal sản phẩm của thiết kế admin | ĐATN FR-07 | L |
+| B5 | Banner: API + Admin/Banners (pattern modal CRUD) + trang chủ đọc banner đang bật | ⚠️ thiết kế chưa có trang → ghép `.admin-table` + modal + `.admin-upload`; trang chủ giữ nguyên slider hiện có | ĐATN FR-07 | M |
+| B6 | Xác nhận thanh toán + ghi `ChangedBy` vào lịch sử đơn (R7, R8) | ✅ trang chi tiết đơn admin đã có | ĐATN quản trị đơn | S |
+| B7 | Dashboard **bám lại thiết kế gốc** (Doanh thu tháng, Đơn hàng mới, Sản phẩm còn bán, Khách hàng, "Hiệu suất danh mục", "Đơn gần đây" — bản MVC hiện đang lệch thiết kế) + cảnh báo tồn kho thấp; Revenue: top bán chạy + tồn thấp | ✅ có sẵn: `admin/dashboard.html` | ĐATN FR-07 "báo cáo" | M |
 
 **Sprint C — Khớp báo cáo ĐA CNPM (nên có)**
 
 | ID | Việc | Gắn với | Cỡ |
 |---|---|---|---|
-| C1 | CRUD Thương hiệu, Series ở admin (tái dùng pattern Categories) | CNPM FR-09 | M |
+| C1 | CRUD Thương hiệu, Series ở admin (thiết kế chưa có trang → tái dùng nguyên pattern + component của Danh mục) | CNPM FR-09 | M |
 | C2 | Kiểm duyệt đánh giá ở admin (ẩn/hiện) | CNPM FR-08, FR-12 | S |
 | C3 | Chặn phiên của tài khoản bị khóa (R6) | NFR-01 | S |
 | C4 | Việc CNPM FR-10 (kho nhập/xuất) — **chỉ làm nếu §8 quyết làm** | CNPM FR-10 | L |
@@ -251,7 +252,7 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 
 ## 8. Cần chủ dự án quyết
 
-1. **47 file web tĩnh ở root** (`*.html`, `assets/`, `admin/`, `database/`, một phần `docs/`, `.gitignore`) vẫn chưa commit. Nhánh cũ `feature/static-ui-audit` **đã nằm trọn trong `main`**, nên phần thay đổi này là bản thiết kế mới hơn. Đề xuất: tạo nhánh `feature/static-ui-v2` từ `main`, commit riêng, PR riêng — giữ làm nguồn thiết kế; bản chạy thật vẫn là `wwwroot`.
+1. **Lưu bản thiết kế hiện có vào git hay không** — *không phải làm thiết kế mới.* Trong `E:\ichiE_Shop` (bản thiết kế) có 47 file đã sửa/thêm nhưng chưa commit (`*.html`, `assets/`, `admin/`, `database/`, một phần `docs/`, `.gitignore`); bản trên GitHub (`main`, nhánh cũ `feature/static-ui-audit`) là bản thiết kế cũ hơn. Chọn: (a) commit nguyên trạng lên một nhánh riêng rồi PR để GitHub giữ đúng bản thiết kế đang dùng làm tham chiếu (đề xuất), hoặc (b) để nguyên ngoài git. Cả hai đều không ảnh hưởng web MVC.
 2. **Phạm vi FR báo cáo CNPM** — biến thể sản phẩm, kho nhập/xuất/điều chỉnh (FR-10), trang tĩnh & góc trưng bày (FR-12): đề xuất **đưa vào "hướng phát triển"**, ưu tiên hoàn tất FR bắt buộc của ĐATN. Nếu thầy yêu cầu thì làm C4 và thêm migration.
 3. **Quên mật khẩu:** email mô phỏng ghi file (đề xuất, đủ demo) hay SMTP thật (cần tài khoản mail, lưu mật khẩu ở user-secrets)?
 4. **Vai trò:** đề xuất ánh xạ actor "Quản lý cửa hàng" ↔ role `Admin` (xem doanh thu, quản lý tài khoản), "Quản trị viên" ↔ role `Staff`. Role `Warehouse` đang seed nhưng không dùng — bỏ, hoặc gán cho việc kho nếu làm C4.
