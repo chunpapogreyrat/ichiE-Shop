@@ -7,7 +7,10 @@ namespace IchiEShop.Test.Integration;
 /// <summary>
 /// Khóa ký JWT không được phép thiếu / quá ngắn / là khóa cũ đã lộ: API phải từ chối khởi động
 /// (thay vì chạy với khóa đoán được). Các ca này dừng ở bước cấu hình nên không chạm CSDL.
+/// Cùng collection với ApiIntegrationTests để hai bên không dựng host song song: Serilog bootstrap logger chỉ "đóng băng" được một lần
+/// (khi chạy song song thỉnh thoảng nổ "The logger is already frozen").
 /// </summary>
+[Collection("Integration")]
 public class JwtKeyStartupTests
 {
     private static Exception StartWithKey(string? key)

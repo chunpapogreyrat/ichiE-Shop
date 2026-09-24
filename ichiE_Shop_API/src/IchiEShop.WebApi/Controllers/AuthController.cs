@@ -15,11 +15,13 @@ public class AuthController : ControllerBase
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly ITokenService _tokenService;
+    private readonly IAccountRecoveryService _recovery;
 
-    public AuthController(UserManager<ApplicationUser> userManager, ITokenService tokenService)
+    public AuthController(UserManager<ApplicationUser> userManager, ITokenService tokenService, IAccountRecoveryService recovery)
     {
         _userManager = userManager;
         _tokenService = tokenService;
+        _recovery = recovery;
     }
 
     [HttpPost("register")]
@@ -115,6 +117,21 @@ public class AuthController : ControllerBase
         if (!result.Succeeded)
             throw new BusinessException(string.Join(" ", result.Errors.Select(e => e.Description)));
 
+        return Ok();
+    }
+
+    /// <summary>Luôn trả 200 dù email có tồn tại hay không (chống dò tài khoản). Thư đặt lại được gửi nền — xem mail-outbox/.</summary>
+    [HttpPost("forgot-password")]
+    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto dto)
+    {
+        await _recovery.RequestPasswordResetAsync(dto.Email);
+        return Ok();
+    }
+
+    [HttpPost("reset-password")]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDto dto)
+    {
+        await _recovery.ResetPasswordAsync(dto);
         return Ok();
     }
 

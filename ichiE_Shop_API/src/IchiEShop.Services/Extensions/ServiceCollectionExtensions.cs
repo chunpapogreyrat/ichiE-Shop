@@ -6,6 +6,8 @@ using IchiEShop.Entity.Models;
 using IchiEShop.Infrastructure.Context;
 using IchiEShop.Infrastructure.Persistence;
 using IchiEShop.Infrastructure.Repositories;
+using IchiEShop.Services.Identity;
+using IchiEShop.Services.Mail;
 using IchiEShop.Services.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -36,7 +38,11 @@ public static class ServiceCollectionExtensions
             options.User.RequireUniqueEmail = true;
         })
             .AddRoles<IdentityRole>()
-            .AddEntityFrameworkStores<IchiEShopDbContext>();
+            .AddEntityFrameworkStores<IchiEShopDbContext>()
+            .AddErrorDescriber<VietnameseIdentityErrorDescriber>()
+            .AddDefaultTokenProviders();   // cần cho token đặt lại mật khẩu
+
+        services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = AccountRecoveryService.TokenLifetime);
 
         return services;
     }
@@ -59,6 +65,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IBlogService, BlogService>();
         services.AddScoped<IConsignmentService, ConsignmentService>();
         services.AddScoped<IContactService, ContactService>();
+        services.AddSingleton<IMailSender, FileMailSender>();
+        services.AddScoped<IAccountRecoveryService, AccountRecoveryService>();
         return services;
     }
 }
