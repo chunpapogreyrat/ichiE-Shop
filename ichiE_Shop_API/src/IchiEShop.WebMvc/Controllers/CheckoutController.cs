@@ -10,6 +10,7 @@ public class CheckoutController : Controller
 {
     // Bám ĐÚNG công thức server thật (OrderService.CreateAsync) để hiển thị xem trước khớp số tiền sẽ bị tính khi đặt hàng
     private const decimal FreeshipThreshold = 500_000m;
+    private const string LastOrderSessionKey = "LastOrder";
 
     private readonly CartService _cart;
     private readonly ApiClient _api;
@@ -111,7 +112,6 @@ public class CheckoutController : Controller
             paymentMethod = vm.PaymentMethod,
             shippingMethod = vm.ShippingMethod,
             couponCode = vm.CouponCode,
-            userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value,
             items = items.Select(i => new { productId = i.ProductId, quantity = i.Quantity })
         };
         var (ok, data, error) = await _api.PostAsync<OrderDto>("api/orders", body);
@@ -122,12 +122,24 @@ public class CheckoutController : Controller
             return View("Index", vm);
         }
         _cart.Clear();
+        // Nhớ đơn vừa đặt (mã + SĐT người nhận) trong session để khách vãng lai xem lại trang thành công.
+        HttpContext.Session.SetString(LastOrderSessionKey, $"{data.OrderCode}|{vm.RecipientPhone}");
         return RedirectToAction("Success", new { code = data.OrderCode });
     }
 
     public async Task<IActionResult> Success(string code)
     {
-        var order = await _api.GetAsync<OrderDto>($"api/orders/{code}");
+        if (string.IsNullOrWhiteSpace(code)) return RedirectToAction("Index", "Home");
+
+        // API chỉ trả đơn cho chủ đơn (token) hoặc người biết SĐT người nhận — không đủ điều kiện thì API trả 404.
+        // Khách vãng lai chỉ xem được đơn mình vừa đặt trong phiên này, không thể dò mã đơn của người khác.
+        string? phone = null;
+        var last = HttpContext.Session.GetString(LastOrderSessionKey)?.Split('|', 2);
+        if (last is { Length: 2 } && last[0] == code) phone = last[1];
+        if (phone is null && User.Identity?.IsAuthenticated != true) return RedirectToAction("Index", "Home");
+
+        var url = $"api/orders/{Uri.EscapeDataString(code)}" + (phone is null ? "" : $"?phone={Uri.EscapeDataString(phone)}");
+        var order = await _api.GetAsync<OrderDto>(url);
         if (order is null) return RedirectToAction("Index", "Home");
         return View(order);
     }

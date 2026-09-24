@@ -138,13 +138,31 @@ public class OrderService : IOrderService
         }
     }
 
-    public async Task<OrderDto?> GetByCodeAsync(string orderCode)
+    public async Task<OrderDto?> GetByCodeAsync(string orderCode, OrderViewer viewer)
     {
         var order = await _uow.Repository<Order>().Entities.AsNoTracking()
             .Include(o => o.Items)
             .Include(o => o.Histories)
             .FirstOrDefaultAsync(o => o.OrderCode == orderCode);
-        return order is null ? null : MapToDto(order);
+        if (order is null || !CanView(order, viewer)) return null;
+        return MapToDto(order);
+    }
+
+    private static bool CanView(Order order, OrderViewer viewer)
+    {
+        if (viewer.IsStaff) return true;
+        if (viewer.UserId is not null && order.UserId == viewer.UserId) return true;
+
+        // Khách vãng lai (hoặc người khác) phải chứng minh biết SĐT người nhận của chính đơn này.
+        var given = NormalizePhone(viewer.Phone);
+        return given.Length >= 8 && given == NormalizePhone(order.RecipientPhone);
+    }
+
+    /// <summary>Chỉ giữ chữ số; đầu số quốc tế 84 quy về 0 để "+84 909 123 456" và "0909123456" là một.</summary>
+    internal static string NormalizePhone(string? phone)
+    {
+        var digits = new string((phone ?? string.Empty).Where(char.IsDigit).ToArray());
+        return digits.StartsWith("84") && digits.Length >= 11 ? "0" + digits[2..] : digits;
     }
 
     public async Task<IReadOnlyList<OrderSummaryDto>> GetByUserAsync(string userId)
@@ -302,7 +320,8 @@ public class OrderService : IOrderService
         string code;
         do
         {
-            code = "ICE" + DateTime.UtcNow.ToString("yyMMdd") + Random.Shared.Next(1000, 9999);
+            // 6 chữ số ngẫu nhiên (900.000 mã/ngày) thay vì 4 — mã đơn không còn là thứ dễ đoán.
+            code = "ICE" + DateTime.UtcNow.ToString("yyMMdd") + Random.Shared.Next(100000, 1000000);
         }
         while (await orderRepo.Entities.AnyAsync(o => o.OrderCode == code));
         return code;

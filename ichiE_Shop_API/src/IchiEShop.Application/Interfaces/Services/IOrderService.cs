@@ -6,7 +6,8 @@ namespace IchiEShop.Application.Interfaces.Services;
 public interface IOrderService
 {
     Task<OrderDto> CreateAsync(CreateOrderDto dto);
-    Task<OrderDto?> GetByCodeAsync(string orderCode);
+    /// <summary>Chi tiết đơn theo mã — chỉ trả khi <paramref name="viewer"/> có quyền xem; ngược lại trả null (như không tồn tại, để không lộ mã đơn có thật).</summary>
+    Task<OrderDto?> GetByCodeAsync(string orderCode, OrderViewer viewer);
     Task<IReadOnlyList<OrderSummaryDto>> GetByUserAsync(string userId);
     Task<PagedResult<OrderAdminListDto>> GetPagedAsync(OrderQueryParams query);
     Task<OrderDto?> UpdateStatusAsync(string orderCode, string newStatus, string? note);
