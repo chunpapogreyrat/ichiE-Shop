@@ -3,6 +3,11 @@
     ViewData["Title"] = "Tài khoản cá nhân";
     ViewData["MainClass"] = "account-page account-profile-page";
     var me = Model.Me;
+    var defaultAddress = Model.Addresses.FirstOrDefault(a => a.IsDefault) ?? Model.Addresses.FirstOrDefault();
+
+    string fullAddress(IchiEShop.Application.DTOs.AddressDto a) =>
+        string.Join(", ", new[] { a.AddressLine, a.Ward, a.District, a.Province }.Where(x => !string.IsNullOrWhiteSpace(x)));
+    string productImg(string? u) => string.IsNullOrEmpty(u) ? "/assets/images/placeholder.svg" : "/" + u;
 
     string roleLabel() => me.Roles.Contains("Admin") ? "Quản trị viên"
         : me.Roles.Contains("Staff") ? "Nhân viên ichiE"
@@ -66,12 +71,12 @@
     <article class="account-stat-card">
         <i class="fa-regular fa-heart"></i>
         <span>Sản phẩm yêu thích</span>
-        <strong>—</strong>
+        <strong>@Model.Wishlist.Count</strong>
     </article>
-    <article class="account-stat-card">
+    <article class="account-stat-card" title="@(Model.Vouchers.Count == 0 ? "Hiện chưa có voucher khả dụng" : "Mã đang dùng được: " + string.Join(", ", Model.Vouchers.Select(v => v.Code)))">
         <i class="fa-solid fa-ticket"></i>
         <span>Voucher khả dụng</span>
-        <strong>—</strong>
+        <strong>@Model.Vouchers.Count</strong>
     </article>
 </section>
 <!-- #endregion -->
@@ -169,17 +174,41 @@
             <div class="account-grid account-grid--two">
                 <article class="account-panel account-address-card">
                     <div class="account-panel__head">
-                        <h2><i class="fa-solid fa-location-dot"></i> Sổ địa chỉ</h2>
-                        <button class="section__link" type="button" data-profile-jump="addresses">Xem</button>
+                        <h2><i class="fa-solid fa-location-dot"></i> Địa chỉ mặc định</h2>
+                        <button class="section__link" type="button" data-profile-jump="addresses">@(defaultAddress is null ? "Thêm" : "Sửa")</button>
                     </div>
-                    <p>Tính năng sổ địa chỉ đang được phát triển. Địa chỉ giao hàng được nhập trực tiếp mỗi khi bạn đặt hàng ở trang Thanh toán.</p>
+                    @if (defaultAddress is null)
+                    {
+                        <p>Bạn chưa lưu địa chỉ nào. Thêm địa chỉ để đặt hàng nhanh hơn.</p>
+                    }
+                    else
+                    {
+                        <strong>@defaultAddress.RecipientName</strong>
+                        <p>@fullAddress(defaultAddress)</p>
+                        <span><i class="fa-solid fa-phone"></i> @defaultAddress.Phone</span>
+                    }
                 </article>
                 <article class="account-panel">
                     <div class="account-panel__head">
-                        <h2><i class="fa-regular fa-heart"></i> Wishlist</h2>
+                        <h2><i class="fa-regular fa-heart"></i> Wishlist gần đây</h2>
                         <button class="section__link" type="button" data-profile-jump="wishlist">Xem tất cả</button>
                     </div>
-                    <p class="account-panel__note">Tính năng danh sách yêu thích đang được phát triển.</p>
+                    @if (Model.Wishlist.Count == 0)
+                    {
+                        <p class="account-panel__note">Bạn chưa yêu thích sản phẩm nào. Bấm biểu tượng trái tim trên sản phẩm để lưu lại.</p>
+                    }
+                    else
+                    {
+                        <div class="account-mini-products">
+                            @foreach (var w in Model.Wishlist.Take(2))
+                            {
+                                <a href="/Products/Detail?id=@w.Id">
+                                    <img src="@productImg(w.PrimaryImageUrl)" alt="@w.Name" onerror="this.src='/assets/images/placeholder.svg'" loading="lazy">
+                                    <span>@w.Name</span>
+                                </a>
+                            }
+                        </div>
+                    }
                 </article>
             </div>
         </section>
@@ -243,8 +272,75 @@
             <div class="account-panel">
                 <div class="account-panel__head">
                     <h2><i class="fa-solid fa-location-dot"></i> Sổ địa chỉ</h2>
+                    <button class="btn btn--outline btn--sm" type="button" id="addressAddBtn"><i class="fa-solid fa-plus"></i> Thêm địa chỉ</button>
                 </div>
-                <p class="account-panel__note">Tính năng sổ địa chỉ đang được phát triển. Bạn có thể xem địa chỉ giao hàng của từng đơn tại trang <a href="/Account/MyOrders">Đơn hàng của tôi</a>, hoặc nhập địa chỉ mới mỗi khi <a href="/Checkout">Thanh toán</a>.</p>
+
+                <form class="account-form account-form--profile account-address-form" id="addressForm" novalidate>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="Id" value="">
+                    <label><span>Tên người nhận *</span><input type="text" name="RecipientName" maxlength="100" aria-label="Tên người nhận"></label>
+                    <label><span>Số điện thoại *</span><input type="tel" name="Phone" maxlength="20" aria-label="Số điện thoại"></label>
+                    <label>
+                        <span>Tỉnh/Thành phố</span>
+                        <select name="Province" aria-label="Tỉnh/Thành phố">
+                            <option value="">Chọn tỉnh thành</option>
+                            <option>TP. Hồ Chí Minh</option>
+                            <option>Hà Nội</option>
+                            <option>Đà Nẵng</option>
+                            <option>Cần Thơ</option>
+                        </select>
+                    </label>
+                    <label>
+                        <span>Quận/Huyện</span>
+                        <select name="District" aria-label="Quận/Huyện">
+                            <option value="">Chọn quận huyện</option>
+                            <option>Quận 1</option>
+                            <option>Quận Bình Thạnh</option>
+                            <option>Thành phố Thủ Đức</option>
+                            <option>Quận Cầu Giấy</option>
+                        </select>
+                    </label>
+                    <label><span>Phường/Xã</span><input type="text" name="Ward" maxlength="100" aria-label="Phường/Xã"></label>
+                    <label><span>Địa chỉ cụ thể *</span><input type="text" name="AddressLine" maxlength="255" placeholder="Số nhà, tên đường..." aria-label="Địa chỉ cụ thể"></label>
+                    <label class="account-address-form__check"><input type="checkbox" name="IsDefault" value="true"><span>Đặt làm địa chỉ mặc định</span></label>
+                    <p class="account-address-form__msg" id="addressFormMsg" role="alert"></p>
+                    <div class="account-address-form__actions">
+                        <button class="btn btn--outline" type="button" id="addressCancelBtn">Hủy</button>
+                        <button class="btn btn--primary" type="submit">Lưu địa chỉ</button>
+                    </div>
+                </form>
+
+                @if (Model.Addresses.Count == 0)
+                {
+                    <p class="account-panel__note">Bạn chưa lưu địa chỉ nào. Bấm "Thêm địa chỉ" để lưu địa chỉ giao hàng, lần sau đặt hàng sẽ được điền sẵn.</p>
+                }
+                else
+                {
+                    <div class="account-grid account-grid--two" id="addressList">
+                        @foreach (var a in Model.Addresses)
+                        {
+                            <article class="account-address-card@(a.IsDefault ? " account-address-card--primary" : "")"
+                                     data-id="@a.Id" data-name="@a.RecipientName" data-phone="@a.Phone" data-province="@a.Province"
+                                     data-district="@a.District" data-ward="@a.Ward" data-line="@a.AddressLine" data-default="@(a.IsDefault ? "1" : "0")">
+                                @if (a.IsDefault)
+                                {
+                                    <span>Mặc định</span>
+                                }
+                                <strong>@a.RecipientName</strong>
+                                <p><i class="fa-solid fa-phone"></i> @a.Phone</p>
+                                <p>@fullAddress(a)</p>
+                                <div>
+                                    <button class="section__link" type="button" data-address-action="edit">Sửa</button>
+                                    @if (!a.IsDefault)
+                                    {
+                                        <button class="section__link" type="button" data-address-action="default">Đặt mặc định</button>
+                                    }
+                                    <button class="section__link section__link--danger" type="button" data-address-action="delete">Xóa</button>
+                                </div>
+                            </article>
+                        }
+                    </div>
+                }
             </div>
         </section>
 
@@ -252,8 +348,41 @@
             <div class="account-panel">
                 <div class="account-panel__head">
                     <h2><i class="fa-regular fa-heart"></i> Sản phẩm yêu thích</h2>
+                    <span class="account-panel__note">@Model.Wishlist.Count sản phẩm đang theo dõi</span>
                 </div>
-                <p class="account-panel__note">Tính năng danh sách yêu thích đang được phát triển. Ghé <a href="/Products">Sản phẩm</a> để khám phá thêm mô hình mới.</p>
+                @if (Model.Wishlist.Count == 0)
+                {
+                    <p class="account-panel__note">Bạn chưa yêu thích sản phẩm nào. Ghé <a href="/Products">Sản phẩm</a> và bấm biểu tượng trái tim để lưu lại.</p>
+                }
+                else
+                {
+                    <div class="account-wishlist-grid" id="wishlistGrid">
+                        @foreach (var w in Model.Wishlist)
+                        {
+                            var price = w.SalePrice.HasValue && w.SalePrice < w.Price ? w.SalePrice.Value : w.Price;
+                            <article class="account-wishlist-card" data-product-id="@w.Id">
+                                <a href="/Products/Detail?id=@w.Id"><img src="@productImg(w.PrimaryImageUrl)" alt="@w.Name" onerror="this.src='/assets/images/placeholder.svg'" loading="lazy"></a>
+                                <span>@(string.IsNullOrEmpty(w.Grade) ? "ichiE" : w.Grade)</span>
+                                <h3>@w.Name</h3>
+                                <strong>@price.ToString("N0") đ</strong>
+                                @if (w.StockQuantity > 0)
+                                {
+                                    <form asp-controller="Cart" asp-action="Add" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="productId" value="@w.Id" />
+                                        <input type="hidden" name="quantity" value="1" />
+                                        <button class="btn btn--primary btn--sm js-add" type="submit">Thêm vào giỏ</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <button class="btn btn--outline btn--sm" type="button" disabled>Hết hàng</button>
+                                }
+                                <button class="section__link section__link--danger" type="button" data-wishlist-remove="@w.Id">Bỏ yêu thích</button>
+                            </article>
+                        }
+                    </div>
+                }
             </div>
         </section>
 
@@ -353,6 +482,140 @@
                             }
                         })
                         .catch(function () { msg.classList.add('is-err'); msg.textContent = 'Không kết nối được máy chủ.'; });
+                });
+            }
+        })();
+    </script>
+    <script>
+        /* Sổ địa chỉ + Yêu thích + giữ tab đang mở sau khi tải lại trang */
+        (function () {
+            function post(url, params) {
+                var body = new URLSearchParams(params);
+                var token = document.querySelector('#addressForm [name="__RequestVerificationToken"]');
+                if (token) body.set('__RequestVerificationToken', token.value);
+                return fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+                    body: body.toString(),
+                    credentials: 'same-origin'
+                }).then(function (r) { return r.json(); });
+            }
+
+            // Tải lại nhưng vẫn mở đúng tab (main.js chỉ đọc tab qua click) — đặt #hash trước khi reload.
+            function reloadOnTab(tab) {
+                location.hash = tab;
+                location.reload();
+            }
+            var initialTab = (location.hash || '').replace('#', '');
+            if (initialTab) {
+                // Chờ main.js gắn xong bộ chuyển tab (nó khởi tạo ở DOMContentLoaded) rồi mới mở đúng tab.
+                window.addEventListener('load', function () {
+                    var tabBtn = document.querySelector('[data-profile-tab="' + initialTab + '"]');
+                    if (tabBtn) tabBtn.click();
+                });
+            }
+
+            // ── Sổ địa chỉ ──
+            var form = document.getElementById('addressForm');
+            var addBtn = document.getElementById('addressAddBtn');
+            var cancelBtn = document.getElementById('addressCancelBtn');
+            var msg = document.getElementById('addressFormMsg');
+            var list = document.getElementById('addressList');
+
+            function setSelect(select, value) {
+                if (!value) { select.value = ''; return; }
+                var has = Array.prototype.some.call(select.options, function (o) { return o.value === value || o.text === value; });
+                if (!has) { var opt = document.createElement('option'); opt.textContent = value; select.appendChild(opt); }
+                select.value = value;
+            }
+
+            function openForm(data) {
+                if (!form) return;
+                data = data || {};
+                form.querySelector('[name="Id"]').value = data.id || '';
+                form.querySelector('[name="RecipientName"]').value = data.name || '';
+                form.querySelector('[name="Phone"]').value = data.phone || '';
+                setSelect(form.querySelector('[name="Province"]'), data.province);
+                setSelect(form.querySelector('[name="District"]'), data.district);
+                form.querySelector('[name="Ward"]').value = data.ward || '';
+                form.querySelector('[name="AddressLine"]').value = data.line || '';
+                form.querySelector('[name="IsDefault"]').checked = data.default === '1';
+                msg.textContent = '';
+                form.classList.add('is-open');
+                form.querySelector('[name="RecipientName"]').focus();
+            }
+            function closeForm() { if (form) form.classList.remove('is-open'); }
+
+            if (addBtn) addBtn.addEventListener('click', function () { openForm(); });
+            if (cancelBtn) cancelBtn.addEventListener('click', closeForm);
+
+            if (form) {
+                form.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    var submit = form.querySelector('button[type="submit"]');
+                    submit.disabled = true;
+                    msg.textContent = '';
+                    var params = {
+                        Id: form.querySelector('[name="Id"]').value,
+                        RecipientName: form.querySelector('[name="RecipientName"]').value.trim(),
+                        Phone: form.querySelector('[name="Phone"]').value.trim(),
+                        Province: form.querySelector('[name="Province"]').value,
+                        District: form.querySelector('[name="District"]').value,
+                        Ward: form.querySelector('[name="Ward"]').value.trim(),
+                        AddressLine: form.querySelector('[name="AddressLine"]').value.trim(),
+                        IsDefault: form.querySelector('[name="IsDefault"]').checked ? 'true' : 'false'
+                    };
+                    if (!params.Id) delete params.Id;
+                    post('/Account/SaveAddress', params).then(function (data) {
+                        if (data.success) { reloadOnTab('addresses'); return; }
+                        msg.textContent = data.message || 'Không lưu được địa chỉ.';
+                        submit.disabled = false;
+                    }).catch(function () {
+                        msg.textContent = 'Không kết nối được máy chủ.';
+                        submit.disabled = false;
+                    });
+                });
+            }
+
+            if (list) {
+                list.addEventListener('click', function (e) {
+                    var btn = e.target.closest('[data-address-action]');
+                    if (!btn) return;
+                    var card = btn.closest('.account-address-card');
+                    var action = btn.dataset.addressAction;
+
+                    if (action === 'edit') {
+                        openForm(card.dataset);
+                        form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        return;
+                    }
+                    if (action === 'delete' && !window.confirm('Xóa địa chỉ này khỏi sổ địa chỉ?')) return;
+
+                    btn.disabled = true;
+                    post(action === 'delete' ? '/Account/DeleteAddress' : '/Account/SetDefaultAddress', { id: card.dataset.id })
+                        .then(function (data) {
+                            if (data.success) { reloadOnTab('addresses'); return; }
+                            alert(data.message || 'Thao tác không thành công.');
+                            btn.disabled = false;
+                        })
+                        .catch(function () { alert('Không kết nối được máy chủ.'); btn.disabled = false; });
+                });
+            }
+
+            // ── Yêu thích: bỏ khỏi danh sách ──
+            var grid = document.getElementById('wishlistGrid');
+            if (grid) {
+                grid.addEventListener('click', function (e) {
+                    var btn = e.target.closest('[data-wishlist-remove]');
+                    if (!btn) return;
+                    btn.disabled = true;
+                    post('/Wishlist/Toggle', { productId: btn.dataset.wishlistRemove, active: 'false' })
+                        .then(function (data) {
+                            if (data.success) { reloadOnTab('wishlist'); return; }
+                            alert(data.message || 'Không bỏ được khỏi yêu thích.');
+                            btn.disabled = false;
+                        })
+                        .catch(function () { alert('Không kết nối được máy chủ.'); btn.disabled = false; });
                 });
             }
         })();

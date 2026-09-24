@@ -9,6 +9,9 @@
     var total = (decimal)(ViewBag.Total ?? 0m);
 
     string img(string? u) => string.IsNullOrEmpty(u) ? "assets/images/placeholder.svg" : u!.TrimStart('/');
+    var savedAddresses = ViewBag.Addresses as List<IchiEShop.Application.DTOs.AddressDto> ?? new();
+    var provinceOptions = new[] { "TP. Hồ Chí Minh", "Hà Nội", "Đà Nẵng", "Cần Thơ" };
+    var districtOptions = new[] { "Quận 1", "Quận Bình Thạnh", "Thành phố Thủ Đức", "Quận Cầu Giấy" };
 }
 
 <!-- #region CHECKOUT-PAGE-HEADER -->
@@ -42,6 +45,19 @@
             <section class="checkout-card">
                 <h1><i class="fa-solid fa-truck-fast"></i> Thông tin giao hàng</h1>
                 <div class="checkout-form">
+                    @if (savedAddresses.Count > 0)
+                    {
+                        <label class="checkout-form__wide">
+                            <span>Chọn từ sổ địa chỉ</span>
+                            <select id="savedAddressSelect" aria-label="Chọn địa chỉ đã lưu">
+                                @foreach (var a in savedAddresses)
+                                {
+                                    <option value="@a.Id" data-name="@a.RecipientName" data-phone="@a.Phone" data-province="@a.Province" data-district="@a.District" data-line="@string.Join(", ", new[] { a.AddressLine, a.Ward }.Where(x => !string.IsNullOrWhiteSpace(x)))" selected="@(a == (savedAddresses.FirstOrDefault(x => x.IsDefault) ?? savedAddresses[0]) ? "selected" : null)">@a.RecipientName • @a.Phone — @a.AddressLine@(a.IsDefault ? " (Mặc định)" : "")</option>
+                                }
+                                <option value="">Nhập địa chỉ khác</option>
+                            </select>
+                        </label>
+                    }
                     <label>
                         <span>Họ tên</span>
                         <input type="text" asp-for="RecipientName" placeholder="Nhập họ tên người nhận" autocomplete="name">
@@ -62,6 +78,7 @@
                             <option>Hà Nội</option>
                             <option>Đà Nẵng</option>
                             <option>Cần Thơ</option>
+                            @if (!string.IsNullOrEmpty(Model.Province) && !provinceOptions.Contains(Model.Province)) { <option>@Model.Province</option> }
                         </select>
                     </label>
                     <label>
@@ -72,6 +89,7 @@
                             <option>Quận Bình Thạnh</option>
                             <option>Thành phố Thủ Đức</option>
                             <option>Quận Cầu Giấy</option>
+                            @if (!string.IsNullOrEmpty(Model.District) && !districtOptions.Contains(Model.District)) { <option>@Model.District</option> }
                         </select>
                     </label>
                     <label class="checkout-form__wide">
@@ -197,6 +215,27 @@
                     body: body.toString(),
                     credentials: 'same-origin'
                 }).then(function (r) { return r.ok ? r.json() : Promise.reject(r); });
+            }
+
+            // Chọn địa chỉ từ sổ địa chỉ: điền sẵn họ tên/SĐT/tỉnh/quận/địa chỉ chi tiết (server vẫn kiểm tra lại khi đặt hàng)
+            var savedSelect = document.getElementById('savedAddressSelect');
+            if (savedSelect) {
+                var setSelectValue = function (select, value) {
+                    if (!select) return;
+                    if (!value) { select.value = ''; return; }
+                    var has = Array.prototype.some.call(select.options, function (o) { return o.value === value || o.text === value; });
+                    if (!has) { var opt = document.createElement('option'); opt.textContent = value; select.appendChild(opt); }
+                    select.value = value;
+                };
+                savedSelect.addEventListener('change', function () {
+                    var opt = savedSelect.options[savedSelect.selectedIndex];
+                    if (!opt || !opt.value) return;   // "Nhập địa chỉ khác": giữ nguyên các ô để khách tự sửa
+                    form.querySelector('[name="RecipientName"]').value = opt.dataset.name || '';
+                    form.querySelector('[name="RecipientPhone"]').value = opt.dataset.phone || '';
+                    setSelectValue(form.querySelector('[name="Province"]'), opt.dataset.province);
+                    setSelectValue(form.querySelector('[name="District"]'), opt.dataset.district);
+                    form.querySelector('[name="ShippingAddress"]').value = opt.dataset.line || '';
+                });
             }
 
             // Ghi lại phương thức vận chuyển đã chọn vào hidden input để gửi kèm khi đặt hàng

@@ -113,6 +113,7 @@
                             <span class="product-card__badge badge badge--sale">-@(off)%</span>
                             <img class="product-card__image" src="~/@img" alt="@p.Name" onerror="this.src='/assets/images/placeholder.svg'" loading="lazy">
                         </a>
+                        <partial name="_CardQuick" model="(p.Id, p.Name)" />
                     </div>
                     <div class="product-card__body">
                         <div class="product-card__meta"><span class="product-card__brand">@p.Grade</span></div>
@@ -195,6 +196,7 @@
                             }
                             <img class="product-card__image" src="~/@(string.IsNullOrEmpty(p.PrimaryImageUrl) ? "assets/images/placeholder.svg" : p.PrimaryImageUrl.TrimStart('/'))" alt="@p.Name" onerror="this.src='/assets/images/placeholder.svg'" loading="lazy">
                         </a>
+                        <partial name="_CardQuick" model="(p.Id, p.Name)" />
                     </div>
                     <div class="product-card__body">
                         <div class="product-card__meta">

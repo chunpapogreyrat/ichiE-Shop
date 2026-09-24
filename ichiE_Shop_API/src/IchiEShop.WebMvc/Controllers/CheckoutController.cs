@@ -66,7 +66,25 @@ public class CheckoutController : Controller
         ViewBag.Discount = discount;
         ViewBag.Total = total;
 
-        return View(new CheckoutVm { CouponCode = couponCode });
+        // Khách đã đăng nhập: điền sẵn địa chỉ mặc định trong sổ địa chỉ và cho chọn nhanh địa chỉ khác.
+        var addresses = new List<AddressDto>();
+        var vm = new CheckoutVm { CouponCode = couponCode };
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            addresses = await _api.GetAsync<List<AddressDto>>("api/addresses") ?? new();
+            var def = addresses.FirstOrDefault(a => a.IsDefault) ?? addresses.FirstOrDefault();
+            if (def is not null)
+            {
+                vm.RecipientName = def.RecipientName;
+                vm.RecipientPhone = def.Phone ?? "";
+                vm.Province = def.Province;
+                vm.District = def.District;
+                vm.ShippingAddress = string.Join(", ", new[] { def.AddressLine, def.Ward }.Where(x => !string.IsNullOrWhiteSpace(x)));
+            }
+        }
+        ViewBag.Addresses = addresses;
+
+        return View(vm);
     }
 
     [HttpPost]

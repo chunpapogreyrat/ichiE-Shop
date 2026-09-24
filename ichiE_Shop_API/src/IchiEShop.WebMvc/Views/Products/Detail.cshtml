@@ -393,6 +393,7 @@
                             }
                             <img class="product-card__image" src="~/@rimg" alt="@rp.Name" onerror="this.src='/assets/images/placeholder.svg'" loading="lazy">
                         </a>
+                        <partial name="_CardQuick" model="(rp.Id, rp.Name)" />
                     </div>
                     <div class="product-card__body">
                         <div class="product-card__meta">

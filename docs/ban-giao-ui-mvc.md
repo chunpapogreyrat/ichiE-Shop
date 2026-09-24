@@ -1,6 +1,6 @@
 # BÀN GIAO — Chuyển bản thiết kế tĩnh → MVC (ichiE Shop)
 
-> Cập nhật: 2026-09-24 · Nhánh: `feature/admin-profile-login` (sau khi PR #4 đã merge vào `main`) · Người bàn giao: 01 (Claude)
+> Cập nhật: 2026-09-24 · Nhánh: `feature/customer-account-features` (sau khi PR #5 đã merge vào `main`) · Người bàn giao: 01 (Claude)
 > Đọc kèm: `docs/hien-phap-code.md` (Mục 6/7/8/9).
 
 ---
@@ -21,7 +21,7 @@ chỉ thay dữ liệu giả bằng **dữ liệu thật từ DB qua API**. Khô
 | Public | ✅ 14/14 (toàn bộ web tĩnh publish) | — |
 | Admin (13 trang) | ✅ 13/13 (toàn bộ `admin/*.html`: + **Hồ sơ**, **Đăng nhập**) | — |
 
-Build 0 warning · test **58/58 pass**. Đợt Hồ sơ/Đăng nhập admin **không đụng WebApi** (dùng lại `api/auth/login`, `api/auth/me`, `api/auth/change-password`).
+Build 0 warning · test **76/76 pass**. Đợt "tài khoản khách" (hủy đơn, sổ địa chỉ, yêu thích, voucher) **có đụng backend** — xem §3.4.
 Riêng đợt Account (Profile) có **đụng WebApi** một cách có chủ đích: mở rộng `AuthResponseDto` +
 `AuthController` với 2 endpoint mới (`PUT api/auth/me`, `POST api/auth/change-password`) để expose
 field thật đã có sẵn trên `ApplicationUser` (Phone/DOB/Gender/CreatedAt/EmailConfirmed) — không đụng
@@ -48,6 +48,7 @@ GitHub-tối bằng class thật của `admin.css` + gộp Create/Edit sản ph�
 | *(mới)* | Admin/Categories + Admin/Suppliers (modal CRUD) + Admin/Users (chỉ Admin) — kèm API ghi mới cho Categories/Suppliers và `api/users` (+15 test), sửa lỗi `UnitOfWork.Dispose` |
 | *(mới)* | Admin/Revenue — báo cáo doanh thu tính từ đơn thật, kèm `api/revenue` (chỉ Admin) |
 | *(mới)* | Admin/Login (`/Admin/Login`) + Admin/Profile — trang đăng nhập admin riêng, hồ sơ + đổi mật khẩu, dropdown hồ sơ ở topbar; tách `CookieSignInService` dùng chung |
+| *(mới)* | Tài khoản khách: tự hủy đơn (+ hoàn kho), sổ địa chỉ (Profile + Checkout), yêu thích (tim trên card + Profile), voucher khả dụng — backend + UI + test (§3.4) |
 
 ### 2.1 Chrome dùng chung — `_Layout.cshtml`
 - Khôi phục đủ chrome của 14 trang tĩnh: `scroll-progress`, `announce-bar`, `search-suggest` (bị sót lần đầu).
@@ -73,9 +74,9 @@ GitHub-tối bằng class thật của `admin.css` + gộp Create/Edit sản ph�
 | `404.html` | Shared/Error | sạch sẵn |
 | `about.html` | Home/About | stats `data-count` Sản phẩm/Danh mục lấy thật từ `api/products` (TotalItems) + `api/categories` (active count) |
 | `contact.html` | Home/Contact | 3 tab AJAX thật: Liên hệ chung (`api/contact`), Gửi bài viết (`api/blog/submit`), Ký gửi đồ 2nd (`api/consignment/submit`) — select "Chủ đề"/"Danh mục" render từ `api/blog/categories`/`api/categories` |
-| `profile.html` | Account/Profile | Hero + stats thật từ `api/auth/me` + `api/orders/mine`; tab "Thông tin cá nhân" và "Đổi mật khẩu" AJAX thật (2 API **mới**: `PUT api/auth/me`, `POST api/auth/change-password`); đã **bỏ hẳn** khối điểm thưởng/hạng thành viên giả (không có bảng loyalty trong DB) — xem §3.3 lý do |
+| `profile.html` | Account/Profile | Hero + stats thật từ `api/auth/me` + `api/orders/mine`; tab "Thông tin cá nhân" và "Đổi mật khẩu" AJAX thật (2 API **mới**: `PUT api/auth/me`, `POST api/auth/change-password`); đã **bỏ hẳn** khối điểm thưởng/hạng thành viên giả (không có bảng loyalty trong DB) — xem §3.3 lý do. Sổ địa chỉ, yêu thích, voucher khả dụng nay đã thật (§3.4) |
 | `order-history.html` | Account/MyOrders | danh sách đơn thật `api/orders/mine`, lọc theo trạng thái thật (Pending/Confirmed/Delivering/Completed/Cancelled) — đã bỏ nút "Sắp xếp" và phân trang giả (không có API hỗ trợ) |
-| `order-detail.html` | Account/OrderDetail | `.detail-tracker` 4 mốc map theo `OrderStatus` thật (bám cách làm ở Checkout/Success); "Hủy đơn hàng" đổi thành link thật tới Home/Contact, chỉ hiện khi `OrderStatus=="Pending"` (chưa có API tự hủy) |
+| `order-detail.html` | Account/OrderDetail | `.detail-tracker` 4 mốc map theo `OrderStatus` thật (bám cách làm ở Checkout/Success); nút "Hủy đơn hàng" hủy thật (chỉ hiện khi `OrderStatus=="Pending"`, hoàn kho) — xem §3.4 |
 | `admin/dashboard.html` | Admin/Dashboard | `.admin-stat-card` × 5, data thật đã có sẵn từ trước (chỉ reskin) |
 | `admin/products.html` | Admin/Products (Index+Create+Edit+_ProductForm) | reskin `.admin-table`/`.admin-field`; **Create/Edit gộp vào modal AJAX thật** (`#adminModal`, fetch GET load form, fetch POST lưu, lỗi validate swap lại modal, thành công reload) — đã test full CRUD thật qua UI |
 | `admin/orders.html` | Admin/Orders (Index+Detail) | reskin `.admin-table`/`.admin-timeline`/`.admin-kpi`; backend đã đúng từ trước, chỉ đổi UI. Timeline lịch sử đơn dùng đúng `.admin-timeline` có sẵn trong admin.css |
@@ -137,9 +138,16 @@ Toàn bộ 13 trang `admin/*.html` đã port, dùng `admin.css` + class `.admin-
 ### 3.3 Việc lặt vặt
 - Chức năng "Quên mật khẩu" ở Auth vẫn là demo (backend chưa có gửi mail reset).
 - 47 file của workstream **web tĩnh** ở root (`*.html`, `assets/`, `admin/`, `database/`, `docs/` khác, `.gitignore`…) **chưa commit** — cố ý tách, chờ quyết nhánh riêng.
-- **Wishlist & Sổ địa chỉ chưa có backend thật** — dù `ApplicationUser` đã có `ICollection<Wishlist> Wishlists` và `ICollection<Address> Addresses` (Entity), **không có** Service/DTO/Controller nào cho 2 domain này (đã grep toàn repo, 0 kết quả), và `initWishlist()` trong main.js vốn chỉ toggle icon client-side, không persist gì kể cả trước khi port. Trang Profile hiện hiện UI thật (không bịa số) + ghi chú "đang phát triển". Nếu làm tiếp: cần dựng `IWishlistService`/`IAddressService` + DTO + WebApi Controller trước, quy mô tương đương 1 module mới, không phải việc "port trang".
-- **"Voucher khả dụng"** ở Profile cũng bỏ (hiện `—`) — `CouponsController.GetAll()` yêu cầu role Admin/Staff, không có khái niệm coupon gán riêng cho từng khách trong domain hiện tại.
-- **Hủy đơn hàng (khách tự hủy)** chưa có API — `PUT api/orders/{code}/status` chỉ `[Authorize(Roles="Admin,Staff")]`. OrderDetail hiện nút "Yêu cầu hủy đơn" trỏ sang Home/Contact (chỉ khi `OrderStatus=="Pending"`) thay vì tự hủy trực tiếp.
+- Ảnh đại diện (Profile khách/admin) chưa có upload; khóa tài khoản chỉ chặn đăng nhập mới (token/cookie đã cấp còn hiệu lực đến khi hết hạn).
+
+### 3.4 Đợt "tài khoản khách" (Hủy đơn / Sổ địa chỉ / Yêu thích / Voucher) — ĐÃ XONG
+Trước đây 4 việc này bị bỏ vì thiếu backend; nay đã dựng đủ (có đụng backend + test, không đụng Entity/Migration — `Address`/`Wishlist` đã có sẵn):
+- **Khách tự hủy đơn:** `PUT api/orders/{code}/cancel` (Authorize). Chỉ đơn **của chính mình** (mã + `UserId` từ token; đơn người khác/không tồn tại đều 404) và còn `Pending`; hoàn `StockQuantity`/`SoldCount` và lượt dùng coupon, ghi lịch sử. Nút "Hủy đơn hàng" thật ở `Account/OrderDetail` (thay link "Yêu cầu hủy đơn"). **Hủy bởi admin** (`UpdateStatusAsync` → `Cancelled`) cũng hoàn kho và nay **không cho mở lại đơn đã hủy** (tồn kho đã hoàn trả); tên trạng thái được chuẩn hóa hoa/thường. Đơn khách vãng lai (không `UserId`) không tự hủy được — phải liên hệ shop.
+- **Sổ địa chỉ:** `api/addresses` (Authorize, luôn theo `UserId` trong token) — danh sách/tạo/sửa/xóa/đặt mặc định; tối đa 10 địa chỉ; địa chỉ đầu tiên tự là mặc định; xóa địa chỉ mặc định → địa chỉ mới nhất còn lại thành mặc định. UI ở tab "Sổ địa chỉ" của Profile (form inline + thẻ địa chỉ) và card "Địa chỉ mặc định" ở Tổng quan. **Checkout** điền sẵn địa chỉ mặc định và có ô chọn nhanh từ sổ địa chỉ (chỉ với khách đã đăng nhập). Entity `Address` không có cột "nhãn" (Nhà riêng/Văn phòng) nên thẻ hiển thị tên người nhận thay cho nhãn của bản tĩnh; Tỉnh/Quận dùng cùng danh sách 4 giá trị như Checkout.
+- **Yêu thích:** `api/wishlist` (Authorize) — danh sách sản phẩm, `ids`, `PUT {productId}` (idempotent), `DELETE {productId}`; bỏ qua sản phẩm đã xóa mềm. Nút trái tim `.js-wish` (partial `Shared/_CardQuick.cshtml`, đúng `cardQuickActions` của thiết kế) được **khôi phục** trên card ở Home, Products, Sản phẩm liên quan (Detail); `main.js initWishlist` nạp `/Wishlist/Ids` để tô sẵn tim, bấm thì lưu qua `/Wishlist/Toggle`; khách chưa đăng nhập bấm → chuyển sang đăng nhập rồi quay lại (`<body data-auth>`). Tab "Danh sách yêu thích" + card "Wishlist gần đây" ở Profile hiển thị thật, có "Thêm vào giỏ" và "Bỏ yêu thích".
+- **Voucher khả dụng:** `GET api/coupons/available` (Authorize) — `Active`, chưa hết hạn, còn lượt (cùng điều kiện với `ValidateAsync`, không xét đơn tối thiểu), DTO gọn (`AvailableCouponDto`, không lộ `UsedCount`/`UsageLimit`). Profile hiện số lượng ở stat-card, danh sách mã ở tooltip. Vẫn **không có** coupon gán riêng theo từng khách trong domain.
+- Sau `location.reload()` ở Profile, tab đang mở được giữ qua `#hash` (main.js chỉ chuyển tab bằng click → mở lại ở sự kiện `load`).
+- Test: `OrderCancelTests` (8), `AddressWishlistCouponTests` (10) + 2 integration → tổng **76/76**.
 
 ---
 
@@ -165,7 +173,7 @@ Toàn bộ 13 trang `admin/*.html` đã port, dùng `admin.css` + class `.admin-
 2. Kiểm DTO/API thật có đủ field chưa; kiểm data thật trong DB (`sqlcmd`) — tránh lọc ra rỗng.
 3. Viết view bám nguyên markup, render `@Model`, đổi id nguy hiểm, JS riêng trong `@section Scripts`.
 4. Grep `style="` = 0.
-5. Dừng server → `dotnet build` → `dotnet test` (58/58).
+5. Dừng server → `dotnet build` → `dotnet test` (76/76).
 6. Chạy 2 app, verify bằng JS/DOM + console sạch + chụp ảnh; test luồng ghi thật (đặt hàng/đăng ký…) rồi **dọn dữ liệu test**.
 7. Commit riêng phạm vi `ichiE_Shop_API/` (không kéo file tĩnh ở root), push `feature/backend-api`.
 
@@ -177,8 +185,8 @@ Toàn bộ 13 trang `admin/*.html` đã port, dùng `admin.css` + class `.admin-
 ## 6. Bước kế tiếp đề xuất
 
 1. (Tùy chọn) Biểu đồ doanh thu; ngày hoàn tất đơn riêng để gom doanh thu theo tháng hoàn tất thay vì tháng tạo đơn.
-2. (Tùy chọn, ngoài phạm vi port UI) Dựng Wishlist/Address book nếu muốn Profile "Sổ địa chỉ"/"Yêu thích" thật 100% — xem §3.3.
-3. Quyết nhánh cho 47 file web tĩnh ở root; cân nhắc mở PR `feature/backend-api → main`.
+2. (Tùy chọn) Upload ảnh đại diện/ảnh sản phẩm; gửi mail quên mật khẩu; chặn token/cookie của tài khoản vừa bị khóa (kiểm `Status` mỗi request).
+3. Quyết nhánh cho 47 file web tĩnh ở root (cố ý chưa commit).
 
 ---
 *Bàn giao bởi 01 · Hiến pháp ichiE Shop v1.0 — Mục 6/7/8/9.*
