@@ -89,6 +89,10 @@
                 </a>
                 @if (User.IsInRole("Admin"))
                 {
+                    <a href="/Admin/Revenue"
+                       class="admin-sidebar__link@(isActive("Revenue"))">
+                        <i class="fa-solid fa-chart-line"></i> Doanh thu
+                    </a>
                     <a href="/Admin/Users"
                        class="admin-sidebar__link@(isActive("Users"))">
                         <i class="fa-solid fa-users"></i> Tài khoản

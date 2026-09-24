@@ -51,6 +51,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ISupplierService, SupplierService>();
         services.AddScoped<IReviewService, ReviewService>();
         services.AddScoped<ICouponService, CouponService>();
+        services.AddScoped<IRevenueService, RevenueService>();
         services.AddScoped<IOrderService, OrderService>();
         services.AddScoped<IBlogService, BlogService>();
         services.AddScoped<IConsignmentService, ConsignmentService>();

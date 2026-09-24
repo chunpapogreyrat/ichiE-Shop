@@ -1,6 +1,6 @@
 # BÀN GIAO — Chuyển bản thiết kế tĩnh → MVC (ichiE Shop)
 
-> Cập nhật: 2026-09-24 · Nhánh: `feature/admin-catalog-users` (sau khi PR #2 đã merge vào `main`) · Người bàn giao: 01 (Claude)
+> Cập nhật: 2026-09-24 · Nhánh: `feature/admin-revenue` (sau khi PR #3 đã merge vào `main`) · Người bàn giao: 01 (Claude)
 > Đọc kèm: `docs/hien-phap-code.md` (Mục 6/7/8/9).
 
 ---
@@ -19,9 +19,9 @@ chỉ thay dữ liệu giả bằng **dữ liệu thật từ DB qua API**. Khô
 |---|---|---|
 | Chrome dùng chung (_Layout, _AdminLayout) | ✅ 2/2 | — |
 | Public | ✅ 14/14 (toàn bộ web tĩnh publish) | — |
-| Admin (10 trang) | ✅ 10/10 (Dashboard, Products, Orders, Coupons, Blog, Hàng 2nd, Liên hệ, **Danh mục, Nhà phân phối, Tài khoản**) | ⏳ chưa có view: `revenue`, `profile`, `login` của admin |
+| Admin (11 trang) | ✅ 11/11 (Dashboard, Products, Orders, Coupons, Blog, Hàng 2nd, Liên hệ, Danh mục, Nhà phân phối, Tài khoản, **Doanh thu**) | ⏳ chưa có view: `profile`, `login` của admin (đã có ở Account/Auth) |
 
-Build 0 warning · test **51/51 pass**. Đợt Danh mục/Nhà phân phối/Tài khoản **có đụng backend** (xem §3.2).
+Build 0 warning · test **58/58 pass**. Đợt Doanh thu **có đụng backend** (thêm `IRevenueService` + `api/revenue`, xem §3.2).
 Riêng đợt Account (Profile) có **đụng WebApi** một cách có chủ đích: mở rộng `AuthResponseDto` +
 `AuthController` với 2 endpoint mới (`PUT api/auth/me`, `POST api/auth/change-password`) để expose
 field thật đã có sẵn trên `ApplicationUser` (Phone/DOB/Gender/CreatedAt/EmailConfirmed) — không đụng
@@ -46,6 +46,7 @@ GitHub-tối bằng class thật của `admin.css` + gộp Create/Edit sản ph�
 | `fe2008d` | Admin/Dashboard + Admin/Products (modal CRUD) + Admin/Orders — skin GitHub-tối → `admin.css` thật |
 | *(mới)* | Admin/Coupons (modal CRUD) + Admin/Blog + Admin/Consignment + Admin/Contact — nốt 4 nghiệp vụ admin còn lại; JS modal chuyển vào `_AdminLayout`, thêm `_AdminPagination` dùng chung |
 | *(mới)* | Admin/Categories + Admin/Suppliers (modal CRUD) + Admin/Users (chỉ Admin) — kèm API ghi mới cho Categories/Suppliers và `api/users` (+15 test), sửa lỗi `UnitOfWork.Dispose` |
+| *(mới)* | Admin/Revenue — báo cáo doanh thu tính từ đơn thật, kèm `api/revenue` (chỉ Admin) |
 
 ### 2.1 Chrome dùng chung — `_Layout.cshtml`
 - Khôi phục đủ chrome của 14 trang tĩnh: `scroll-progress`, `announce-bar`, `search-suggest` (bị sót lần đầu).
@@ -84,6 +85,7 @@ GitHub-tối bằng class thật của `admin.css` + gộp Create/Edit sản ph�
 | `admin/categories.html` | Admin/Categories (Index+Create+Edit+_CategoryForm) | modal CRUD thật; cột "Sản phẩm" là số thật (`ProductCount`); xóa danh mục còn sản phẩm bị chặn kèm thông báo |
 | `admin/suppliers.html` | Admin/Suppliers (Index+Create+Edit+_SupplierForm) | modal CRUD thật; bỏ upload logo (không có cột logo) |
 | `admin/users.html` | Admin/Users (Index+Create+Edit+_UserForm) | chỉ Admin; lọc vai trò/trạng thái/tìm kiếm, khóa/mở khóa qua modal sửa; xem §3.2 để biết ranh giới |
+| `admin/revenue.html` | Admin/Revenue (Index) | 4 stat-card + bảng theo tháng từ đơn thật; bỏ "Thêm/Sửa/Xóa báo cáo" và cột "Ghi chú" của bản tĩnh (báo cáo là số liệu tính, không nhập tay); chỉ Admin |
 
 ### 2.3 Vá bảo mật kèm theo
 - `[ValidateAntiForgeryToken]` cho Cart Add/Update/Remove/ApplyCoupon, Checkout/Place, Auth Login/Register (trước đó token có emit nhưng không validate).
@@ -103,7 +105,9 @@ Ghi chú kỹ thuật rút ra khi làm `about`/`contact`/`profile`/`order-histor
 - **Nguyên tắc "không bịa dữ liệu" áp cho cả bố cục, không chỉ nội dung text.** Ở `profile.html`, khối điểm thưởng/hạng thành viên (`.account-hero__progress`/`.account-hero__points-card`) không có bảng loyalty trong DB → **bỏ hẳn 2 khối** thay vì hiện số giả. Vì `.account-hero{grid-template-columns:160px 1fr auto}` gốc định sẵn cho 3 con, bỏ 2 khối làm layout vỡ (chỉ còn 160px, thừa 2 track trống) → phải thêm `.account-hero--dashboard{grid-template-columns:1fr}` trong `wwwroot/assets/css/components.css`. Cùng lý do đã bỏ nút "Sắp xếp"/phân trang giả ở `order-history.html` (API không hỗ trợ).
 - Khi 1 phần thiết kế thật sự cần dữ liệu nhưng chưa có API (VD trang cá nhân thật cần đổi mật khẩu/cập nhật hồ sơ), **cân nhắc thêm API mới nếu field đã có sẵn trên Entity** (VD `ApplicationUser.PhoneNumber/DateOfBirth/Gender/CreatedAt/EmailConfirmed` đã tồn tại nhưng `AuthResponseDto` chưa expose) — khác với việc bịa hẳn 1 subsystem mới (Wishlist/Address book) chỉ vì Entity có sẵn field nhưng **chưa có Service/Controller nào cả** → trường hợp đó giữ UI + note "đang phát triển" thay vì tự ý xây cả CRUD mới (xem §3.3).
 
-### 3.2 Admin — 10/10 trang đã xong (xem §2.2)
+### 3.2 Admin — 11/11 trang đã xong (xem §2.2)
+
+**Doanh thu (`api/revenue`, chỉ Admin — Staff bị 403):** `IRevenueService`/`RevenueService` tính từ bảng `Orders` (đã loại đơn xóa mềm). *Doanh thu* = tổng `GrandTotal` đơn `Completed`, gom theo **tháng tạo đơn** (chưa có ngày hoàn tất riêng; `OrderStatusHistory.Status` là chuỗi tự do nên không dựa vào được). Đơn `Cancelled` không tính. *Doanh thu dự kiến* = đơn `Pending/Confirmed/Delivering` trong cùng cửa sổ. Bảng luôn liên tục theo tháng (tháng không có đơn hiện 0 đ), tăng trưởng = so với tháng liền trước, `null` (hiện "—") khi tháng trước không có doanh thu. Tham số `months` 1–24 (UI: 3/6/12/24). Đã đối chiếu số liệu với DB thật (1.880.000 đ tháng 06/2026; dự kiến 4.479.000 đ = 4.070.000 + 409.000).
 
 **Đợt Danh mục / Nhà phân phối / Tài khoản đụng backend có chủ đích** (3 trang này chưa có API ghi, khác 7 trang trước):
 - `CategoriesController`/`SuppliersController` (WebApi): thêm POST/PUT/DELETE `[Authorize(Roles="Admin,Staff")]`; `ICategoryService`/`ISupplierService` thêm Create/Update/Delete + `SaveCategoryDto`/`SaveSupplierDto`. `CategoryDto.ProductCount` (đếm sản phẩm chưa xóa mềm), `SupplierDto.Address`. Slug danh mục / tên NCC phải duy nhất; xóa bị chặn khi còn sản phẩm (kể cả đã xóa mềm — `IgnoreQueryFilters`) hoặc còn danh mục con. Trạng thái NCC giới hạn 4 giá trị khớp seed: `Đối tác chính`, `Đang nhập`, `Pre-order`, `Tạm dừng`.
@@ -112,7 +116,7 @@ Ghi chú kỹ thuật rút ra khi làm `about`/`contact`/`profile`/`order-histor
 - **Sửa lỗi gốc `UnitOfWork.Dispose`:** trước đây gọi `ApplicationDbContext.DbContext.Dispose()` — getter tạo context lười nên request lỗi *trước khi chạm DB* (vd `BusinessException` khi validate trạng thái) làm dựng context từ scope đang bị hủy → `ObjectDisposedException`, response hỏng. Nay chỉ dispose transaction; vòng đời DbContext do DI quản lý.
 - Test mới: `CategorySupplierServiceTests` (12 unit) + 3 integration test (`Categories_*`, `Suppliers_Crud_*`, `Users_*`).
 - Sidebar: mục "Tài khoản" chỉ hiện với role Admin.
-Toàn bộ 10 trang admin đã dùng `admin.css` + class `.admin-*`, 0 inline style. Chưa có view MVC tương ứng (ngoài phạm vi hiện tại): `revenue`, `profile`, `login` của admin (revenue cần API doanh thu; profile/login đã có Account/Auth).
+Toàn bộ 11 trang admin đã dùng `admin.css` + class `.admin-*`, 0 inline style. Chưa có view MVC tương ứng: `profile`, `login` của admin (đã có Account/Auth).
 
 **Pattern modal CRUD (Products + Coupons) — tái dùng nếu sau này thêm CRUD admin mới (categories/suppliers/users):**
 - `AdminBaseController` giờ có sẵn `protected bool IsAjax()` và `protected string? FirstModelError()` — dùng chung cho mọi controller admin, không cần tự viết lại.
@@ -156,7 +160,7 @@ Toàn bộ 10 trang admin đã dùng `admin.css` + class `.admin-*`, 0 inline st
 2. Kiểm DTO/API thật có đủ field chưa; kiểm data thật trong DB (`sqlcmd`) — tránh lọc ra rỗng.
 3. Viết view bám nguyên markup, render `@Model`, đổi id nguy hiểm, JS riêng trong `@section Scripts`.
 4. Grep `style="` = 0.
-5. Dừng server → `dotnet build` → `dotnet test` (51/51).
+5. Dừng server → `dotnet build` → `dotnet test` (58/58).
 6. Chạy 2 app, verify bằng JS/DOM + console sạch + chụp ảnh; test luồng ghi thật (đặt hàng/đăng ký…) rồi **dọn dữ liệu test**.
 7. Commit riêng phạm vi `ichiE_Shop_API/` (không kéo file tĩnh ở root), push `feature/backend-api`.
 
@@ -167,7 +171,7 @@ Toàn bộ 10 trang admin đã dùng `admin.css` + class `.admin-*`, 0 inline st
 
 ## 6. Bước kế tiếp đề xuất
 
-1. (Tùy chọn) Admin `revenue` — cần dựng API thống kê doanh thu trước (chưa có).
+1. (Tùy chọn) Biểu đồ doanh thu; ngày hoàn tất đơn riêng để gom doanh thu theo tháng hoàn tất thay vì tháng tạo đơn.
 2. (Tùy chọn, ngoài phạm vi port UI) Dựng Wishlist/Address book nếu muốn Profile "Sổ địa chỉ"/"Yêu thích" thật 100% — xem §3.3.
 3. Quyết nhánh cho 47 file web tĩnh ở root; cân nhắc mở PR `feature/backend-api → main`.
 
