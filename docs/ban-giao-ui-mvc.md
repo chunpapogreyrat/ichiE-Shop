@@ -7,7 +7,7 @@
 
 ## 0. Tóm tắt cho người nhận (đọc trước)
 
-- **Đã xong:** toàn bộ 14 trang khách + 13 trang admin của thiết kế tĩnh đã chạy trên MVC với dữ liệu thật; Web API 16 controller (~70 endpoint); **76/76 test pass** (60 unit + 16 integration); build 0 warning. Chi tiết §3–§4.
+- **Đã xong:** toàn bộ 15 trang khách + 13 trang admin (+ `admin/index.html` chỉ là trang chuyển hướng) của thiết kế tĩnh đã chạy trên MVC với dữ liệu thật; Web API 16 controller (~70 endpoint); **76/76 test pass** (60 unit + 16 integration); build 0 warning. Chi tiết §3–§4.
 - **Chưa khớp đề cương:** 4/7 FR của đề cương ĐATN và 8/13 FR của báo cáo ĐA CNPM mới đạt **một phần** — thiếu quên mật khẩu, lọc thương hiệu/series, phí vận chuyển theo lựa chọn, quản lý ảnh sản phẩm, banner, xác nhận thanh toán, báo cáo bán chạy/tồn kho. Chi tiết §6.
 - **Rủi ro phải vá trước khi làm tính năng mới:** tra đơn theo mã **lộ thông tin khách** (đoán được mã), đánh giá sản phẩm **không cần đăng nhập và tự duyệt**, **khóa JWT nằm trong file đã commit**, phiên MVC sống lâu hơn token nên **trang trống âm thầm**. Chi tiết §5.
 - **Việc kế tiếp:** làm theo lộ trình Sprint A → B → C → D ở §7 (A = vá rủi ro, B = đóng khoảng trống đề cương ĐATN, C = khớp báo cáo CNPM, D = minh chứng bảo vệ).
@@ -27,7 +27,7 @@
 | Hạng mục | Trạng thái |
 |---|---|
 | Chrome dùng chung (`_Layout`, `_AdminLayout`) | ✅ 2/2 |
-| Trang khách (public + tài khoản) | ✅ 14/14 |
+| Trang khách (public + tài khoản) | ✅ 15/15 (index, products, detail, cart, checkout, order-success, auth, community, post, 404, about, contact, profile, order-history, order-detail) |
 | Trang admin | ✅ 13/13 (toàn bộ `admin/*.html`) |
 | Web API | 16 controller, ~70 endpoint; envelope `ApiResponse<T>`, middleware lỗi, JWT, CORS hẹp, lockout |
 | Test | ✅ 76/76 — unit 60 (Coupon 13, CategorySupplier 12, AddressWishlistCoupon 9, Contact 7, OrderCancel 7, Consignment 6, Revenue 6) + integration 16 |
@@ -63,7 +63,7 @@ Ranh giới "đụng backend": đợt Account (Profile), Danh mục/NCC/Tài kho
 | `1e55787` | *chưa push* | UI sổ địa chỉ/yêu thích/voucher ở Profile, Checkout, tim trên card |
 
 ### 3.2 Chrome dùng chung — `_Layout.cshtml`
-- Khôi phục đủ chrome của 14 trang tĩnh: `scroll-progress`, `announce-bar`, `search-suggest`.
+- Khôi phục đủ chrome của các trang tĩnh: `scroll-progress`, `announce-bar`, `search-suggest`.
 - **BEST SELLER** ở nav-rail: `NavDataService` (cache 10', top 5 theo `SoldCount` thật).
 - Nút giỏ `#openCart` + `#cartBadge` mở cart-drawer (thay link thẳng `/Cart`).
 - `ViewData["MainClass"]` gắn class trang vào `<main>` (pattern `.main.<page>-page`).
@@ -131,6 +131,7 @@ Ranh giới "đụng backend": đợt Account (Profile), Danh mục/NCC/Tài kho
 - **Voucher khả dụng:** `GET api/coupons/available` (Authorize) — Active, chưa hết hạn, còn lượt; DTO gọn không lộ `UsedCount/UsageLimit`. Không có coupon gán riêng theo khách.
 
 ### 4.3 Admin
+- **Chỗ còn lệch thiết kế admin (chưa sửa):** (1) Dashboard — xem B7; (2) topbar thiếu nút chuông thông báo (`admin-topbar__icon` + chấm đỏ) của thiết kế — đưa vào B7, hiển thị số đơn `Pending` + liên hệ `New` thật; (3) nút "Xuất file" ở đầu các trang quản lý của thiết kế đã bỏ vì không có chức năng thật.
 - **Đăng nhập admin:** `/Admin/**` chưa đăng nhập → `/Admin/Login?returnUrl=…`; đăng nhập nhưng không phải Admin/Staff → `/Admin/Login?denied=1` (Program.cs `OnRedirectToLogin`/`OnRedirectToAccessDenied`). Đăng xuất: `POST /Auth/Logout`.
 - **Doanh thu (`api/revenue`, chỉ Admin):** doanh thu = tổng `GrandTotal` đơn `Completed` gom theo **tháng tạo đơn** (chưa có ngày hoàn tất riêng); doanh thu dự kiến = đơn `Pending/Confirmed/Delivering`; bảng liên tục theo tháng; `months` 1–24.
 - **Danh mục / NCC / Tài khoản:** API ghi `[Authorize(Roles="Admin,Staff")]`; slug danh mục/tên NCC duy nhất; chặn xóa khi còn sản phẩm (kể cả xóa mềm — `IgnoreQueryFilters`) hoặc còn danh mục con; trạng thái NCC 4 giá trị khớp seed. `api/users` **chỉ Admin**: không xóa (khóa thay xóa), không sửa email/mật khẩu, không tự hạ quyền/tự khóa.
@@ -224,7 +225,7 @@ Phạm vi mở rộng mà đề cương **cho phép để sau** (ghi vào "hư�
 | B4 | Upload + quản lý ảnh sản phẩm (kiểm loại/kích thước, lưu `wwwroot/uploads/products`, đặt ảnh chính); dùng lại cho form cộng đồng | ✅ có sẵn: ô `.admin-upload` trong modal sản phẩm của thiết kế admin | ĐATN FR-07 | L |
 | B5 | Banner: API + Admin/Banners (pattern modal CRUD) + trang chủ đọc banner đang bật | ⚠️ thiết kế chưa có trang → ghép `.admin-table` + modal + `.admin-upload`; trang chủ giữ nguyên slider hiện có | ĐATN FR-07 | M |
 | B6 | Xác nhận thanh toán + ghi `ChangedBy` vào lịch sử đơn (R7, R8) | ✅ trang chi tiết đơn admin đã có | ĐATN quản trị đơn | S |
-| B7 | Dashboard **bám lại thiết kế gốc** (Doanh thu tháng, Đơn hàng mới, Sản phẩm còn bán, Khách hàng, "Hiệu suất danh mục", "Đơn gần đây" — bản MVC hiện đang lệch thiết kế) + cảnh báo tồn kho thấp; Revenue: top bán chạy + tồn thấp | ✅ có sẵn: `admin/dashboard.html` | ĐATN FR-07 "báo cáo" | M |
+| B7 | Dashboard **bám lại thiết kế gốc** (Doanh thu tháng, Đơn hàng mới, Sản phẩm còn bán, Khách hàng, "Hiệu suất danh mục", "Đơn gần đây" — bản MVC hiện đang lệch thiết kế) + cảnh báo tồn kho thấp + chuông thông báo ở topbar; Revenue: top bán chạy + tồn thấp | ✅ có sẵn: `admin/dashboard.html` | ĐATN FR-07 "báo cáo" | M |
 
 **Sprint C — Khớp báo cáo ĐA CNPM (nên có)**
 
