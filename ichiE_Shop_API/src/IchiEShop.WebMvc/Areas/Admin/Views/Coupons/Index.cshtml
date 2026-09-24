@@ -6,136 +6,71 @@
     var statusOptions = ViewBag.StatusOptions as (string Value, string Label)[] ?? Array.Empty<(string, string)>();
 }
 
-<style>
-    .admin-card { background: #ffffff; border: 1px solid #d0d7de; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); overflow: hidden; }
-    .alert-banner { padding: 12px 16px; border-radius: 6px; margin-bottom: 20px; font-size: 0.9rem; display: flex; align-items: center; gap: 10px; }
-    .alert-banner--success { background: #dafbe1; color: #1a7f37; border: 1px solid #aceebb; }
-    .alert-banner--error { background: #ffebe9; color: #cf222e; border: 1px solid #ffc1c0; }
-
-    .toolbar-container { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
-
-    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; font-size: 0.88rem; font-weight: 600; border-radius: 6px; border: 1px solid transparent; text-decoration: none; cursor: pointer; transition: all 0.15s ease; }
-    .btn-primary { background: #1f6feb; color: #ffffff; border-color: #1f6feb; }
-    .btn-primary:hover { background: #1a5ec8; }
-    .btn-edit-outline { background: transparent; color: #0969da; border: 1px solid #d0d7de; padding: 4px 10px; font-size: 0.82rem; border-radius: 6px; text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
-    .btn-edit-outline:hover { background: #ddf4ff; border-color: #0969da; }
-    .btn-delete-outline { background: transparent; color: #cf222e; border: 1px solid #d0d7de; padding: 4px 10px; font-size: 0.82rem; border-radius: 6px; cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
-    .btn-delete-outline:hover { background: #ffebe9; border-color: #cf222e; }
-
-    .table-responsive { width: 100%; overflow-x: auto; }
-    .admin-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; text-align: left; }
-    .admin-table th { background: #f6f8fa; color: #57606a; font-weight: 600; padding: 12px 16px; border-bottom: 1px solid #d0d7de; white-space: nowrap; }
-    .admin-table td { padding: 12px 16px; border-bottom: 1px solid #d0d7de; vertical-align: middle; color: #24292f; }
-    .admin-table tr:hover td { background: #fcfdfe; }
-
-    .badge { display: inline-block; padding: 3px 8px; font-size: 0.75rem; font-weight: 600; border-radius: 12px; }
-    .badge-active { background: #dafbe1; color: #1a7f37; }
-    .badge-paused { background: #eaeef2; color: #57606a; }
-
-    .action-group { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
-</style>
-
 @if (TempData["Success"] != null)
 {
-    <div class="alert-banner alert-banner--success">
-        <i class="fa-solid fa-circle-check"></i>
-        <span>@TempData["Success"]</span>
-    </div>
+    <div class="admin-alert admin-alert--success"><i class="fa-solid fa-circle-check"></i> @TempData["Success"]</div>
 }
-
 @if (TempData["Error"] != null)
 {
-    <div class="alert-banner alert-banner--error">
-        <i class="fa-solid fa-circle-exclamation"></i>
-        <span>@TempData["Error"]</span>
-    </div>
+    <div class="admin-alert admin-alert--error"><i class="fa-solid fa-circle-exclamation"></i> @TempData["Error"]</div>
 }
 
-<div class="toolbar-container">
-    <div style="font-size: 0.95rem; color: #57606a;">
-        Tổng số: <strong>@Model.Count</strong> mã giảm giá
+<div class="admin-page-head" data-aos="fade-down">
+    <div>
+        <h1>Quản lý mã giảm giá</h1>
+        <p>@Model.Count mã giảm giá — tạo và theo dõi hiệu quả voucher</p>
     </div>
-    <a asp-action="Create" class="btn btn-primary">
-        <i class="fa-solid fa-plus"></i> Thêm coupon
-    </a>
+    <div class="admin-actions">
+        <button class="admin-btn admin-btn--primary" type="button" data-modal-url="/Admin/Coupons/Create" data-modal-title="Thêm voucher">
+            <i class="fa-solid fa-plus"></i> Thêm voucher
+        </button>
+    </div>
 </div>
 
-<div class="admin-card">
-    <div class="table-responsive">
+<section class="admin-panel" data-aos="fade-up" data-aos-delay="80">
+    <div class="admin-panel__head">
+        <div>
+            <h2 class="admin-panel__title">Danh sách voucher</h2>
+            <p class="admin-panel__sub">Các chiến dịch ưu đãi đang sử dụng</p>
+        </div>
+    </div>
+    <div class="admin-table-wrap">
         <table class="admin-table">
             <thead>
-                <tr>
-                    <th style="width: 140px;">Mã</th>
-                    <th style="width: 130px;">Loại</th>
-                    <th style="width: 130px; text-align: right;">Giá trị</th>
-                    <th style="width: 140px; text-align: right;">Đơn tối thiểu</th>
-                    <th style="width: 120px; text-align: center;">Lượt dùng</th>
-                    <th style="width: 130px; text-align: center;">Hết hạn</th>
-                    <th style="width: 120px; text-align: center;">Trạng thái</th>
-                    <th style="width: 140px; text-align: right;">Thao tác</th>
-                </tr>
+                <tr><th>Mã</th><th>Loại</th><th>Giá trị</th><th>Điều kiện</th><th>Lượt dùng</th><th>Hết hạn</th><th>Trạng thái</th><th></th></tr>
             </thead>
             <tbody>
                 @if (Model.Count == 0)
                 {
-                    <tr>
-                        <td colspan="8" style="text-align:center; padding: 40px; color:#656d76;">
-                            <i class="fa-solid fa-ticket" style="font-size: 2rem; margin-bottom: 8px; display: block; opacity: 0.5;"></i>
-                            Chưa có mã giảm giá nào.
-                        </td>
-                    </tr>
+                    <tr><td colspan="8"><div class="admin-empty"><i class="fa-solid fa-ticket"></i><br>Chưa có mã giảm giá nào.</div></td></tr>
                 }
                 else
                 {
                     @foreach (var item in Model)
                     {
-                        var statusClass = item.Status == "Active" ? "badge-active" : "badge-paused";
+                        var tone = item.Status == "Active" ? "green" : "amber";
                         var statusLabel = statusOptions.FirstOrDefault(s => s.Value == item.Status).Label ?? item.Status;
                         var typeLabel = typeOptions.FirstOrDefault(t => t.Value == item.DiscountType).Label ?? item.DiscountType;
-
                         <tr>
                             <td>
-                                <strong style="font-family: monospace; font-size: 0.95rem; color: #0969da;">@item.Code</strong>
+                                <code class="admin-accent">@item.Code</code>
                                 @if (!string.IsNullOrEmpty(item.Description))
                                 {
-                                    <div style="font-size: 0.8rem; color: #57606a; margin-top: 2px;">@item.Description</div>
+                                    <div class="admin-table__muted">@item.Description</div>
                                 }
                             </td>
+                            <td>@typeLabel</td>
+                            <td>@(item.DiscountType == "Percent" ? item.DiscountValue.ToString("0.##") + "%" : item.DiscountValue.ToString("N0") + " đ")</td>
+                            <td>Từ @item.MinOrderAmount.ToString("N0") đ</td>
+                            <td>@item.UsedCount / @(item.UsageLimit.HasValue ? item.UsageLimit.Value.ToString("N0") : "∞")</td>
+                            <td>@(item.ExpiryDate.HasValue ? item.ExpiryDate.Value.ToString("dd/MM/yyyy") : "Không")</td>
+                            <td><span class="admin-badge admin-badge--@tone">@statusLabel</span></td>
                             <td>
-                                <span style="font-size: 0.85rem;">@typeLabel</span>
-                            </td>
-                            <td style="text-align: right; font-weight: 700;">
-                                @if (item.DiscountType == "Percent")
-                                {
-                                    <span>@item.DiscountValue.ToString("0.##")%</span>
-                                }
-                                else
-                                {
-                                    <span>@item.DiscountValue.ToString("N0") ₫</span>
-                                }
-                            </td>
-                            <td style="text-align: right;">
-                                @item.MinOrderAmount.ToString("N0") ₫
-                            </td>
-                            <td style="text-align: center; font-size: 0.85rem;">
-                                <strong>@item.UsedCount</strong> / @(item.UsageLimit.HasValue ? item.UsageLimit.Value.ToString("N0") : "∞")
-                            </td>
-                            <td style="text-align: center; font-size: 0.82rem; color: #57606a;">
-                                @(item.ExpiryDate.HasValue ? item.ExpiryDate.Value.ToString("dd/MM/yyyy") : "Không")
-                            </td>
-                            <td style="text-align: center;">
-                                <span class="badge @statusClass">@statusLabel</span>
-                            </td>
-                            <td style="text-align: right;">
-                                <div class="action-group">
-                                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn-edit-outline" title="Chỉnh sửa">
-                                        <i class="fa-solid fa-pen"></i> Sửa
-                                    </a>
-                                    <form asp-action="Delete" asp-route-id="@item.Id" method="post" style="display:inline;" onsubmit="return confirm('Bạn có chắc chắn muốn xóa coupon này?');">
+                                <div class="admin-table__actions">
+                                    <button class="admin-icon-btn" type="button" data-modal-url="/Admin/Coupons/Edit/@item.Id" data-modal-title="Sửa voucher" title="Sửa"><i class="fa-solid fa-pen"></i></button>
+                                    <form asp-action="Delete" asp-route-id="@item.Id" method="post" onsubmit="return confirm('Xóa voucher này? Thao tác này không thể hoàn tác.')">
                                         @Html.AntiForgeryToken()
-                                        <button type="submit" class="btn-delete-outline" title="Xóa">
-                                            <i class="fa-solid fa-trash"></i> Xóa
-                                        </button>
+                                        <button type="submit" class="admin-icon-btn admin-icon-btn--danger" title="Xóa"><i class="fa-solid fa-trash-can"></i></button>
                                     </form>
                                 </div>
                             </td>
@@ -145,4 +80,4 @@
             </tbody>
         </table>
     </div>
-</div>
+</section>

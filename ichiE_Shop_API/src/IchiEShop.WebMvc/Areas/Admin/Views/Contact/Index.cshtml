@@ -2,159 +2,90 @@
 @using IchiEShop.Application.DTOs.Common
 @model PagedResult<ContactRequestDto>
 @{
-    ViewData["Title"] = "Quản lý liên hệ";
+    ViewData["Title"] = "Hộp thư liên hệ";
     var statusOptions = ViewBag.StatusOptions as (string Value, string Label)[] ?? Array.Empty<(string, string)>();
     string? currentStatus = ViewBag.Status as string;
     string? currentSearch = ViewBag.Search as string;
+
+    string statusTone(string s) => s switch
+    {
+        "New" => "amber", "Processing" => "blue", "Resolved" => "green", _ => "gray"
+    };
 }
-
-<style>
-    .admin-card { background: #ffffff; border: 1px solid #d0d7de; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); overflow: hidden; }
-    .alert-banner { padding: 12px 16px; border-radius: 6px; margin-bottom: 20px; font-size: 0.9rem; display: flex; align-items: center; gap: 10px; }
-    .alert-banner--success { background: #dafbe1; color: #1a7f37; border: 1px solid #aceebb; }
-    .alert-banner--error { background: #ffebe9; color: #cf222e; border: 1px solid #ffc1c0; }
-
-    .toolbar-container { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
-    .toolbar-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-    .form-control-sm { height: 36px; padding: 6px 12px; font-size: 0.88rem; border: 1px solid #d0d7de; border-radius: 6px; outline: none; background: #ffffff; color: #24292f; }
-    .form-control-sm:focus { border-color: #1f6feb; box-shadow: 0 0 0 3px rgba(31, 111, 235, 0.15); }
-
-    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; font-size: 0.88rem; font-weight: 600; border-radius: 6px; border: 1px solid transparent; text-decoration: none; cursor: pointer; transition: all 0.15s ease; }
-    .btn-secondary { background: #f6f8fa; color: #24292f; border-color: #d0d7de; }
-    .btn-secondary:hover { background: #f3f4f6; }
-    .btn-detail-outline { background: transparent; color: #0969da; border: 1px solid #d0d7de; padding: 5px 12px; font-size: 0.82rem; border-radius: 6px; text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
-    .btn-detail-outline:hover { background: #ddf4ff; border-color: #0969da; }
-
-    .table-responsive { width: 100%; overflow-x: auto; }
-    .admin-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; text-align: left; }
-    .admin-table th { background: #f6f8fa; color: #57606a; font-weight: 600; padding: 12px 16px; border-bottom: 1px solid #d0d7de; white-space: nowrap; }
-    .admin-table td { padding: 12px 16px; border-bottom: 1px solid #d0d7de; vertical-align: middle; color: #24292f; }
-    .admin-table tr:hover td { background: #fcfdfe; }
-
-    .badge { display: inline-block; padding: 3px 8px; font-size: 0.75rem; font-weight: 600; border-radius: 12px; }
-    .badge-new { background: #fff8c5; color: #9a6700; }
-    .badge-processing { background: #ddf4ff; color: #0969da; }
-    .badge-resolved { background: #dafbe1; color: #1a7f37; }
-
-    .pagination-bar { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; font-size: 0.85rem; color: #57606a; border-top: 1px solid #d0d7de; background: #ffffff; }
-    .pagination-links { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
-    .pagination-link { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; padding: 0 8px; border-radius: 6px; border: 1px solid #d0d7de; color: #24292f; text-decoration: none; font-weight: 500; }
-    .pagination-link:hover { background: #f6f8fa; }
-    .pagination-link.active { background: #1f6feb; color: #ffffff; border-color: #1f6feb; font-weight: 600; }
-    .pagination-link.disabled { opacity: 0.4; pointer-events: none; cursor: not-allowed; }
-</style>
 
 @if (TempData["Success"] != null)
 {
-    <div class="alert-banner alert-banner--success">
-        <i class="fa-solid fa-circle-check"></i>
-        <span>@TempData["Success"]</span>
-    </div>
+    <div class="admin-alert admin-alert--success"><i class="fa-solid fa-circle-check"></i> @TempData["Success"]</div>
 }
-
 @if (TempData["Error"] != null)
 {
-    <div class="alert-banner alert-banner--error">
-        <i class="fa-solid fa-circle-exclamation"></i>
-        <span>@TempData["Error"]</span>
-    </div>
+    <div class="admin-alert admin-alert--error"><i class="fa-solid fa-circle-exclamation"></i> @TempData["Error"]</div>
 }
 
-<div class="toolbar-container">
-    <form method="get" asp-action="Index" class="toolbar-form">
-        <input type="text" name="search" value="@currentSearch" placeholder="Tìm mã, người gửi, email, chủ đề..." class="form-control-sm" style="width: 260px;" />
-
-        <select name="status" class="form-control-sm">
-            <option value="">-- Tất cả --</option>
-            @foreach (var opt in statusOptions)
-            {
-                <option value="@opt.Value" selected="@(currentStatus == opt.Value ? "selected" : null)">@opt.Label</option>
-            }
-        </select>
-
-        <button type="submit" class="btn btn-secondary">
-            <i class="fa-solid fa-magnifying-glass"></i> Lọc
-        </button>
-
-        @if (!string.IsNullOrWhiteSpace(currentSearch) || !string.IsNullOrWhiteSpace(currentStatus))
-        {
-            <a asp-action="Index" class="btn btn-secondary" title="Xóa bộ lọc">
-                <i class="fa-solid fa-xmark"></i> Xóa lọc
-            </a>
-        }
-    </form>
+<div class="admin-page-head" data-aos="fade-down">
+    <div>
+        <h1>Hộp thư liên hệ</h1>
+        <p>@Model.TotalItems tin nhắn khách gửi từ form Liên hệ trên website</p>
+    </div>
 </div>
 
-<div class="admin-card">
-    <div class="table-responsive">
+<form method="get" asp-action="Index" class="admin-toolbar" data-aos="fade-up">
+    <input type="text" name="search" value="@currentSearch" placeholder="Tìm người gửi, chủ đề, nội dung..." class="admin-input">
+    <select name="status" class="admin-select" onchange="this.form.submit()">
+        <option value="">-- Tất cả trạng thái --</option>
+        @foreach (var opt in statusOptions)
+        {
+            <option value="@opt.Value" selected="@(currentStatus == opt.Value ? "selected" : null)">@opt.Label</option>
+        }
+    </select>
+    <div class="admin-toolbar__spacer"></div>
+    <button type="submit" class="admin-btn admin-btn--ghost"><i class="fa-solid fa-filter"></i> Lọc</button>
+    @if (!string.IsNullOrWhiteSpace(currentSearch) || !string.IsNullOrWhiteSpace(currentStatus))
+    {
+        <a asp-action="Index" class="admin-btn admin-btn--ghost" title="Xóa bộ lọc"><i class="fa-solid fa-xmark"></i> Xóa lọc</a>
+    }
+</form>
+
+<section class="admin-panel" data-aos="fade-up" data-aos-delay="80">
+    <div class="admin-panel__head">
+        <div>
+            <h2 class="admin-panel__title">Danh sách liên hệ</h2>
+            <p class="admin-panel__sub">Mở từng tin để xem nội dung đầy đủ và cập nhật trạng thái xử lý</p>
+        </div>
+    </div>
+    <div class="admin-table-wrap">
         <table class="admin-table">
             <thead>
-                <tr>
-                    <th style="width: 110px;">Mã</th>
-                    <th style="width: 200px;">Người gửi</th>
-                    <th>Chủ đề</th>
-                    <th style="width: 120px; text-align: center;">Trạng thái</th>
-                    <th style="width: 140px; text-align: center;">Ngày gửi</th>
-                    <th style="width: 80px; text-align: right;">Thao tác</th>
-                </tr>
+                <tr><th>Mã</th><th>Người gửi</th><th>Chủ đề</th><th>Ngày gửi</th><th>Trạng thái</th><th></th></tr>
             </thead>
             <tbody>
                 @if (Model.Items.Count == 0)
                 {
-                    <tr>
-                        <td colspan="6" style="text-align:center; padding: 40px; color:#656d76;">
-                            <i class="fa-solid fa-envelope-open" style="font-size: 2rem; margin-bottom: 8px; display: block; opacity: 0.5;"></i>
-                            Không có liên hệ nào phù hợp.
-                        </td>
-                    </tr>
+                    <tr><td colspan="6"><div class="admin-empty"><i class="fa-solid fa-envelope-open"></i><br>Không có liên hệ nào phù hợp.</div></td></tr>
                 }
                 else
                 {
                     @foreach (var item in Model.Items)
                     {
-                        var statusClass = item.Status switch
-                        {
-                            "New" => "badge-new",
-                            "Processing" => "badge-processing",
-                            "Resolved" => "badge-resolved",
-                            _ => "badge-new"
-                        };
                         var statusLabel = statusOptions.FirstOrDefault(s => s.Value == item.Status).Label ?? item.Status;
-
                         <tr>
+                            <td class="admin-accent">@(item.Code ?? "—")</td>
                             <td>
-                                <strong style="color: #0969da; font-family: monospace;">@(item.Code ?? "—")</strong>
-                            </td>
-                            <td>
-                                <div style="font-weight: 600;">@item.FullName</div>
-                                <div style="font-size: 0.8rem; color: #57606a;">
-                                    @if (!string.IsNullOrEmpty(item.Email))
-                                    {
-                                        <span>@item.Email</span>
-                                    }
-                                    @if (!string.IsNullOrEmpty(item.Email) && !string.IsNullOrEmpty(item.Phone))
-                                    {
-                                        <span> · </span>
-                                    }
-                                    @if (!string.IsNullOrEmpty(item.Phone))
-                                    {
-                                        <span>@item.Phone</span>
-                                    }
+                                <div class="admin-table__product">
+                                    <div class="admin-topbar__avatar">@(string.IsNullOrEmpty(item.FullName) ? "?" : item.FullName.Substring(0, 1).ToUpper())</div>
+                                    <div>
+                                        <div class="admin-table__name">@item.FullName</div>
+                                        <div class="admin-table__muted">@string.Join(" · ", new[] { item.Email, item.Phone }.Where(x => !string.IsNullOrEmpty(x)))</div>
+                                    </div>
                                 </div>
                             </td>
+                            <td>@(string.IsNullOrEmpty(item.Subject) ? "—" : item.Subject)</td>
+                            <td>@item.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td><span class="admin-badge admin-badge--@statusTone(item.Status)">@statusLabel</span></td>
                             <td>
-                                <div>@(string.IsNullOrEmpty(item.Subject) ? "—" : item.Subject)</div>
-                            </td>
-                            <td style="text-align: center;">
-                                <span class="badge @statusClass">@statusLabel</span>
-                            </td>
-                            <td style="text-align: center; font-size: 0.82rem; color: #57606a;">
-                                @item.CreatedAt.ToString("dd/MM/yyyy HH:mm")
-                            </td>
-                            <td style="text-align: right;">
-                                <a asp-action="Detail" asp-route-id="@item.Id" class="btn-detail-outline" title="Xem chi tiết">
-                                    <i class="fa-solid fa-eye"></i> Xem
-                                </a>
+                                <div class="admin-table__actions">
+                                    <a asp-action="Detail" asp-route-id="@item.Id" class="admin-icon-btn admin-icon-btn--view" title="Xem chi tiết"><i class="fa-regular fa-eye"></i></a>
+                                </div>
                             </td>
                         </tr>
                     }
@@ -163,57 +94,5 @@
         </table>
     </div>
 
-    @if (Model.TotalPages > 1)
-    {
-        <div class="pagination-bar">
-            <div>
-                Hiển thị trang <strong>@Model.Page</strong> / <strong>@Model.TotalPages</strong> (Tổng số: <strong>@Model.TotalItems</strong> liên hệ)
-            </div>
-            <nav>
-                <ul class="pagination-links">
-                    <li>
-                        <a asp-action="Index"
-                           asp-route-page="@(Model.Page - 1)"
-                           asp-route-status="@currentStatus"
-                           asp-route-search="@currentSearch"
-                           class="pagination-link @(Model.Page <= 1 ? "disabled" : "")"
-                           title="Trang trước">
-                            <i class="fa-solid fa-chevron-left"></i>
-                        </a>
-                    </li>
-
-                    @for (int p = 1; p <= Model.TotalPages; p++)
-                    {
-                        if (p == 1 || p == Model.TotalPages || (p >= Model.Page - 2 && p <= Model.Page + 2))
-                        {
-                            <li>
-                                <a asp-action="Index"
-                                   asp-route-page="@p"
-                                   asp-route-status="@currentStatus"
-                                   asp-route-search="@currentSearch"
-                                   class="pagination-link @(p == Model.Page ? "active" : "")">
-                                    @p
-                                </a>
-                            </li>
-                        }
-                        else if (p == Model.Page - 3 || p == Model.Page + 3)
-                        {
-                            <li style="display:flex; align-items:center; padding: 0 4px; color:#8b949e;">...</li>
-                        }
-                    }
-
-                    <li>
-                        <a asp-action="Index"
-                           asp-route-page="@(Model.Page + 1)"
-                           asp-route-status="@currentStatus"
-                           asp-route-search="@currentSearch"
-                           class="pagination-link @(Model.Page >= Model.TotalPages ? "disabled" : "")"
-                           title="Trang sau">
-                            <i class="fa-solid fa-chevron-right"></i>
-                        </a>
-                    </li>
-                </ul>
-            </nav>
-        </div>
-    }
-</div>
+    @await Html.PartialAsync("_AdminPagination", (Model.Page, Model.TotalPages, Model.TotalItems), new ViewDataDictionary(ViewData) { { "Unit", "liên hệ" } })
+</section>

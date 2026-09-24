@@ -82,25 +82,5 @@
         </table>
     </div>
 
-    @if (Model.TotalPages > 1)
-    {
-        <div class="admin-pagination">
-            <span class="admin-muted">Trang <strong>@Model.Page</strong> / <strong>@Model.TotalPages</strong> (@Model.TotalItems đơn hàng)</span>
-            <ul class="admin-pagination__links">
-                <li><a asp-action="Index" asp-route-page="@(Model.Page - 1)" asp-route-status="@currentStatus" asp-route-search="@currentSearch" class="admin-pagination__link @(Model.Page <= 1 ? "is-disabled" : "")"><i class="fa-solid fa-chevron-left"></i></a></li>
-                @for (int p = 1; p <= Model.TotalPages; p++)
-                {
-                    if (p == 1 || p == Model.TotalPages || (p >= Model.Page - 2 && p <= Model.Page + 2))
-                    {
-                        <li><a asp-action="Index" asp-route-page="@p" asp-route-status="@currentStatus" asp-route-search="@currentSearch" class="admin-pagination__link @(p == Model.Page ? "is-active" : "")">@p</a></li>
-                    }
-                    else if (p == Model.Page - 3 || p == Model.Page + 3)
-                    {
-                        <li class="admin-pagination__ellipsis">...</li>
-                    }
-                }
-                <li><a asp-action="Index" asp-route-page="@(Model.Page + 1)" asp-route-status="@currentStatus" asp-route-search="@currentSearch" class="admin-pagination__link @(Model.Page >= Model.TotalPages ? "is-disabled" : "")"><i class="fa-solid fa-chevron-right"></i></a></li>
-            </ul>
-        </div>
-    }
+    @await Html.PartialAsync("_AdminPagination", (Model.Page, Model.TotalPages, Model.TotalItems), new ViewDataDictionary(ViewData) { { "Unit", "đơn hàng" } })
 </section>

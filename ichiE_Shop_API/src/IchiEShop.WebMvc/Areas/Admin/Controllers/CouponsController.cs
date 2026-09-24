@@ -23,6 +23,13 @@ public class CouponsController : AdminBaseController
 
     public CouponsController(ApiClient api) => _api = api;
 
+    private IActionResult FormResult(CouponFormVm vm)
+    {
+        ViewBag.TypeOptions = TypeOptions;
+        ViewBag.StatusOptions = StatusOptions;
+        return IsAjax() ? PartialView("_CouponForm", vm) : View(vm);
+    }
+
     [HttpGet]
     public async Task<IActionResult> Index()
     {
@@ -35,9 +42,7 @@ public class CouponsController : AdminBaseController
     [HttpGet]
     public IActionResult Create()
     {
-        ViewBag.TypeOptions = TypeOptions;
-        ViewBag.StatusOptions = StatusOptions;
-        return View(new CouponFormVm());
+        return FormResult(new CouponFormVm());
     }
 
     [HttpPost]
@@ -46,9 +51,7 @@ public class CouponsController : AdminBaseController
     {
         if (!ModelState.IsValid)
         {
-            ViewBag.TypeOptions = TypeOptions;
-            ViewBag.StatusOptions = StatusOptions;
-            return View(vm);
+            return FormResult(vm);
         }
 
         var dto = new CreateCouponDto
@@ -66,14 +69,13 @@ public class CouponsController : AdminBaseController
         var (ok, _, error) = await _api.PostAsync<CouponDto>("api/coupons", dto);
         if (ok)
         {
+            if (IsAjax()) return Json(new { success = true });
             TempData["Success"] = "Đã tạo coupon.";
             return RedirectToAction(nameof(Index));
         }
 
         ModelState.AddModelError(string.Empty, error ?? "Không tạo được coupon.");
-        ViewBag.TypeOptions = TypeOptions;
-        ViewBag.StatusOptions = StatusOptions;
-        return View(vm);
+        return FormResult(vm);
     }
 
     [HttpGet]
@@ -96,9 +98,7 @@ public class CouponsController : AdminBaseController
             UsedCount = c.UsedCount
         };
 
-        ViewBag.TypeOptions = TypeOptions;
-        ViewBag.StatusOptions = StatusOptions;
-        return View(vm);
+        return FormResult(vm);
     }
 
     [HttpPost]
@@ -107,9 +107,7 @@ public class CouponsController : AdminBaseController
     {
         if (!ModelState.IsValid)
         {
-            ViewBag.TypeOptions = TypeOptions;
-            ViewBag.StatusOptions = StatusOptions;
-            return View(vm);
+            return FormResult(vm);
         }
 
         var dto = new UpdateCouponDto
@@ -127,14 +125,13 @@ public class CouponsController : AdminBaseController
         var (ok, _, error) = await _api.PutAsync<CouponDto>($"api/coupons/{id}", dto);
         if (ok)
         {
+            if (IsAjax()) return Json(new { success = true });
             TempData["Success"] = "Đã cập nhật coupon.";
             return RedirectToAction(nameof(Index));
         }
 
         ModelState.AddModelError(string.Empty, error ?? "Không cập nhật được coupon.");
-        ViewBag.TypeOptions = TypeOptions;
-        ViewBag.StatusOptions = StatusOptions;
-        return View(vm);
+        return FormResult(vm);
     }
 
     [HttpPost]

@@ -4,212 +4,107 @@
     ViewData["Title"] = "Chi tiết bài viết: " + Model.Title;
     var statusOptions = ViewBag.StatusOptions as (string Value, string Label)[] ?? Array.Empty<(string, string)>();
 
-    var statusClass = Model.Status switch
+    var statusTone = Model.Status switch
     {
-        "Draft" => "badge-draft",
-        "Pending" => "badge-pending",
-        "Published" => "badge-published",
-        "Rejected" => "badge-rejected",
-        _ => "badge-draft"
+        "Published" => "green", "Pending" => "amber", "Draft" => "gray", "Rejected" => "red", _ => "gray"
     };
     var currentStatusLabel = statusOptions.FirstOrDefault(s => s.Value == Model.Status).Label ?? Model.Status;
-
-    var sourceClass = Model.Source switch
-    {
-        "Team" => "badge-team",
-        "Community" => "badge-community",
-        _ => "badge-team"
-    };
     var sourceLabel = Model.Source == "Community" ? "Cộng đồng" : "Đội ngũ";
+    var sourceTone = Model.Source == "Community" ? "amber" : "blue";
 }
 
-<style>
-    .detail-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: start; }
-    @@media (max-width: 900px) { .detail-layout { grid-template-columns: 1fr; } }
-
-    .detail-section { background: #ffffff; border: 1px solid #d0d7de; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); margin-bottom: 20px; }
-    .detail-section__title { font-size: 1rem; font-weight: 700; color: #1f2328; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid #d0d7de; display: flex; align-items: center; gap: 8px; }
-
-    .alert-banner { padding: 12px 16px; border-radius: 6px; margin-bottom: 20px; font-size: 0.9rem; display: flex; align-items: center; gap: 10px; }
-    .alert-banner--success { background: #dafbe1; color: #1a7f37; border: 1px solid #aceebb; }
-    .alert-banner--error { background: #ffebe9; color: #cf222e; border: 1px solid #ffc1c0; }
-
-    .header-bar { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
-    .header-title { font-size: 1.25rem; font-weight: 800; color: #1f2328; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-
-    .badge { display: inline-block; padding: 4px 10px; font-size: 0.8rem; font-weight: 600; border-radius: 12px; }
-    .badge-draft { background: #eaeef2; color: #57606a; }
-    .badge-pending { background: #fff8c5; color: #9a6700; }
-    .badge-published { background: #dafbe1; color: #1a7f37; }
-    .badge-rejected { background: #ffebe9; color: #cf222e; }
-
-    .badge-team { background: #ddf4ff; color: #0969da; }
-    .badge-community { background: #fbefff; color: #8250df; }
-
-    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; font-size: 0.88rem; }
-    .info-label { color: #57606a; font-weight: 500; }
-    .info-value { color: #1f2328; font-weight: 600; }
-
-    .thumb-preview { max-width: 100%; max-height: 260px; object-fit: cover; border-radius: 6px; border: 1px solid #d0d7de; margin-bottom: 16px; }
-    .excerpt-box { font-style: italic; font-size: 0.95rem; color: #424a53; background: #f6f8fa; border-left: 4px solid #0969da; padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; line-height: 1.5; }
-    .content-box { font-size: 0.92rem; color: #24292f; line-height: 1.7; white-space: pre-wrap; word-break: break-word; background: #ffffff; padding: 8px 0; }
-
-    .form-control { width: 100%; padding: 8px 12px; font-size: 0.88rem; border: 1px solid #d0d7de; border-radius: 6px; outline: none; background: #ffffff; color: #24292f; margin-bottom: 12px; }
-    .form-control:focus { border-color: #1f6feb; box-shadow: 0 0 0 3px rgba(31, 111, 235, 0.15); }
-
-    .btn-action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 9px 16px; font-size: 0.9rem; font-weight: 600; border-radius: 6px; cursor: pointer; border: 1px solid transparent; transition: all 0.15s ease; }
-    .btn-approve { background: #1a7f37; color: #ffffff; border-color: #1a7f37; margin-bottom: 10px; }
-    .btn-approve:hover { background: #15662c; }
-    .btn-reject { background: #cf222e; color: #ffffff; border-color: #cf222e; margin-bottom: 16px; }
-    .btn-reject:hover { background: #a41b24; }
-    .btn-update { background: #1f6feb; color: #ffffff; border-color: #1f6feb; }
-    .btn-update:hover { background: #1a5ec8; }
-</style>
-
-<div style="margin-bottom: 16px;">
-    <a asp-action="Index" style="color: #656d76; text-decoration: none; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 6px;">
-        <i class="fa-solid fa-arrow-left"></i> Quay lại danh sách bài viết
-    </a>
-</div>
+<a asp-action="Index" class="admin-btn admin-btn--ghost"><i class="fa-solid fa-arrow-left"></i> Quay lại danh sách bài viết</a>
 
 @if (TempData["Success"] != null)
 {
-    <div class="alert-banner alert-banner--success">
-        <i class="fa-solid fa-circle-check"></i>
-        <span>@TempData["Success"]</span>
-    </div>
+    <div class="admin-alert admin-alert--success"><i class="fa-solid fa-circle-check"></i> @TempData["Success"]</div>
 }
-
 @if (TempData["Error"] != null)
 {
-    <div class="alert-banner alert-banner--error">
-        <i class="fa-solid fa-circle-exclamation"></i>
-        <span>@TempData["Error"]</span>
-    </div>
+    <div class="admin-alert admin-alert--error"><i class="fa-solid fa-circle-exclamation"></i> @TempData["Error"]</div>
 }
 
-<div class="header-bar">
-    <div class="header-title">
-        <span>@Model.Title</span>
-        <span class="badge @statusClass">@currentStatusLabel</span>
-        <span class="badge @sourceClass">@sourceLabel</span>
-    </div>
-    <div style="font-size: 0.85rem; color: #57606a;">
-        Slug: <code>/@Model.Slug</code>
+<div class="admin-page-head" data-aos="fade-down">
+    <div>
+        <h1>@Model.Title</h1>
+        <p>
+            <span class="admin-badge admin-badge--@statusTone">@currentStatusLabel</span>
+            <span class="admin-badge admin-badge--@sourceTone">@sourceLabel</span>
+            &nbsp;Slug: <code>/@Model.Slug</code>
+        </p>
     </div>
 </div>
 
-<div class="detail-layout">
-    <!-- Cột trái: Nội dung bài viết -->
-    <div>
-        <div class="detail-section">
-            <h2 class="detail-section__title"><i class="fa-solid fa-file-lines"></i> Nội dung bài viết</h2>
-
-            @if (!string.IsNullOrEmpty(Model.Thumbnail))
-            {
-                <img src="/@Model.Thumbnail"
-                     alt="@Model.Title"
-                     class="thumb-preview"
-                     onerror="this.src='/assets/images/placeholder.svg';" />
-            }
-
-            @if (!string.IsNullOrWhiteSpace(Model.Excerpt))
-            {
-                <div class="excerpt-box">
-                    @Model.Excerpt
-                </div>
-            }
-
-            <div class="content-box">@Model.Content</div>
-        </div>
+<div class="admin-grid admin-grid--2">
+    <div class="admin-section">
+        <section class="admin-panel" data-aos="fade-right">
+            <div class="admin-panel__head"><div><h2 class="admin-panel__title"><i class="fa-solid fa-file-lines"></i> Nội dung bài viết</h2></div></div>
+            <div class="admin-panel__body">
+                @if (!string.IsNullOrEmpty(Model.Thumbnail))
+                {
+                    <img src="/@Model.Thumbnail" alt="@Model.Title" class="admin-thumb-preview" onerror="this.src='/assets/images/placeholder.svg';" />
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.Excerpt))
+                {
+                    <div class="admin-excerpt">@Model.Excerpt</div>
+                }
+                @* Razor-encode: nội dung cộng đồng là dữ liệu người dùng, tuyệt đối không Html.Raw (chống stored XSS) *@
+                <div class="admin-content-box">@Model.Content</div>
+            </div>
+        </section>
     </div>
 
-    <!-- Cột phải: Thông tin & Kiểm duyệt -->
-    <div>
-        <div class="detail-section">
-            <h2 class="detail-section__title"><i class="fa-solid fa-circle-info"></i> Thông tin bài viết</h2>
-            <div class="info-grid">
-                <div>
-                    <div class="info-label">Chủ đề:</div>
-                    <div class="info-value">@Model.CategoryTitle</div>
-                </div>
-                <div>
-                    <div class="info-label">Nguồn:</div>
-                    <div class="info-value">@sourceLabel</div>
-                </div>
-                <div>
-                    <div class="info-label">Người gửi:</div>
-                    <div class="info-value">@(string.IsNullOrEmpty(Model.SubmitterName) ? "—" : Model.SubmitterName)</div>
-                </div>
-                <div>
-                    <div class="info-label">Liên hệ:</div>
-                    <div class="info-value">@(string.IsNullOrEmpty(Model.SubmitterContact) ? "—" : Model.SubmitterContact)</div>
-                </div>
-                <div>
-                    <div class="info-label">Tác giả:</div>
-                    <div class="info-value">@(string.IsNullOrEmpty(Model.AuthorName) ? "—" : Model.AuthorName)</div>
-                </div>
-                <div>
-                    <div class="info-label">Thời gian đọc:</div>
-                    <div class="info-value">@Model.ReadMinutes phút</div>
-                </div>
-                <div>
-                    <div class="info-label">Lượt xem:</div>
-                    <div class="info-value">@Model.ViewCount</div>
-                </div>
-                <div>
-                    <div class="info-label">Ngày gửi:</div>
-                    <div class="info-value">@Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</div>
-                </div>
-                <div style="grid-column: 1 / -1;">
-                    <div class="info-label">Ngày đăng:</div>
-                    <div class="info-value">@(Model.PublishedAt.HasValue ? Model.PublishedAt.Value.ToString("dd/MM/yyyy HH:mm") : "Chưa đăng")</div>
-                </div>
+    <div class="admin-section">
+        <section class="admin-panel" data-aos="fade-left">
+            <div class="admin-panel__head"><div><h2 class="admin-panel__title"><i class="fa-solid fa-circle-info"></i> Thông tin bài viết</h2></div></div>
+            <div class="admin-panel__body admin-modal__grid">
+                <div class="admin-field"><span class="admin-field__label">Chủ đề</span><strong>@Model.CategoryTitle</strong></div>
+                <div class="admin-field"><span class="admin-field__label">Nguồn</span><strong>@sourceLabel</strong></div>
+                <div class="admin-field"><span class="admin-field__label">Người gửi</span><strong>@(string.IsNullOrEmpty(Model.SubmitterName) ? "—" : Model.SubmitterName)</strong></div>
+                <div class="admin-field"><span class="admin-field__label">Liên hệ</span><strong>@(string.IsNullOrEmpty(Model.SubmitterContact) ? "—" : Model.SubmitterContact)</strong></div>
+                <div class="admin-field"><span class="admin-field__label">Tác giả</span><strong>@(string.IsNullOrEmpty(Model.AuthorName) ? "—" : Model.AuthorName)</strong></div>
+                <div class="admin-field"><span class="admin-field__label">Thời gian đọc</span><strong>@Model.ReadMinutes phút</strong></div>
+                <div class="admin-field"><span class="admin-field__label">Lượt xem</span><strong>@Model.ViewCount.ToString("N0")</strong></div>
+                <div class="admin-field"><span class="admin-field__label">Ngày gửi</span><strong>@Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</strong></div>
+                <div class="admin-field admin-field--wide"><span class="admin-field__label">Ngày đăng</span><strong>@(Model.PublishedAt.HasValue ? Model.PublishedAt.Value.ToString("dd/MM/yyyy HH:mm") : "Chưa đăng")</strong></div>
             </div>
-        </div>
+        </section>
 
-        <div class="detail-section">
-            <h2 class="detail-section__title"><i class="fa-solid fa-gavel"></i> Kiểm duyệt bài viết</h2>
+        <section class="admin-panel" data-aos="fade-left" data-aos-delay="60">
+            <div class="admin-panel__head"><div><h2 class="admin-panel__title"><i class="fa-solid fa-gavel"></i> Kiểm duyệt bài viết</h2></div></div>
+            <div class="admin-panel__body">
+                <div class="admin-btn-stack">
+                    <form asp-action="UpdateStatus" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="status" value="Published" />
+                        <button type="submit" class="admin-btn admin-btn--ok admin-btn--block" title="Duyệt bài và xuất bản công khai"><i class="fa-solid fa-check"></i> Duyệt &amp; đăng</button>
+                    </form>
+                    <form asp-action="UpdateStatus" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="status" value="Rejected" />
+                        <button type="submit" class="admin-btn admin-btn--danger admin-btn--block" title="Từ chối bài viết này"><i class="fa-solid fa-xmark"></i> Từ chối</button>
+                    </form>
+                </div>
 
-            <!-- Quick Approve Form -->
-            <form asp-action="UpdateStatus" method="post" style="margin: 0;">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="id" value="@Model.Id" />
-                <input type="hidden" name="status" value="Published" />
-                <button type="submit" class="btn-action btn-approve" title="Duyệt bài và xuất bản công khai">
-                    <i class="fa-solid fa-check"></i> Duyệt & đăng
-                </button>
-            </form>
+                <hr class="admin-divider" />
 
-            <!-- Quick Reject Form -->
-            <form asp-action="UpdateStatus" method="post" style="margin: 0;">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="id" value="@Model.Id" />
-                <input type="hidden" name="status" value="Rejected" />
-                <button type="submit" class="btn-action btn-reject" title="Từ chối bài viết này">
-                    <i class="fa-solid fa-xmark"></i> Từ chối
-                </button>
-            </form>
-
-            <div style="height: 1px; background: #d0d7de; margin: 16px 0;"></div>
-
-            <!-- Custom status change form -->
-            <form asp-action="UpdateStatus" method="post">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="id" value="@Model.Id" />
-
-                <label style="display:block; font-size:0.85rem; font-weight:600; color:#24292f; margin-bottom:6px;">Chuyển trạng thái khác:</label>
-                <select name="status" class="form-control">
-                    @foreach (var opt in statusOptions)
-                    {
-                        <option value="@opt.Value" selected="@(Model.Status == opt.Value ? "selected" : null)">@opt.Label</option>
-                    }
-                </select>
-
-                <button type="submit" class="btn-action btn-update">
-                    <i class="fa-solid fa-arrows-rotate"></i> Cập nhật trạng thái
-                </button>
-            </form>
-        </div>
+                <form asp-action="UpdateStatus" method="post" class="admin-entity-form">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <div class="admin-field">
+                        <label class="admin-field__label">Chuyển trạng thái khác</label>
+                        <select name="status" class="admin-select">
+                            @foreach (var opt in statusOptions)
+                            {
+                                <option value="@opt.Value" selected="@(Model.Status == opt.Value ? "selected" : null)">@opt.Label</option>
+                            }
+                        </select>
+                    </div>
+                    <button type="submit" class="admin-btn admin-btn--primary admin-btn--block"><i class="fa-solid fa-arrows-rotate"></i> Cập nhật trạng thái</button>
+                </form>
+            </div>
+        </section>
     </div>
 </div>

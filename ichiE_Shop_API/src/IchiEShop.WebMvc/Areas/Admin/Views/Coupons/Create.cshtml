@@ -1,21 +1,20 @@
 @model IchiEShop.WebMvc.Models.CouponFormVm
 @{
-    ViewData["Title"] = "Thêm mã giảm giá mới";
+    ViewData["Title"] = "Thêm voucher";
 }
 
-<div style="margin-bottom: 20px;">
-    <a asp-action="Index" style="color: #656d76; text-decoration: none; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 6px;">
-        <i class="fa-solid fa-arrow-left"></i> Quay lại danh sách
-    </a>
+<div class="admin-page-head">
+    <div>
+        <h1>Thêm voucher</h1>
+        <p>Tạo mã giảm giá mới cho khách hàng.</p>
+    </div>
+    <div class="admin-actions">
+        <a asp-action="Index" class="admin-btn admin-btn--ghost"><i class="fa-solid fa-arrow-left"></i> Quay lại danh sách</a>
+    </div>
 </div>
 
-<form asp-action="Create" method="post">
-    @Html.AntiForgeryToken()
-    <partial name="_CouponForm" model="Model" />
-</form>
-
-@section Scripts {
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
-    <script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>
-}
+<section class="admin-panel">
+    <div class="admin-panel__body">
+        <partial name="_CouponForm" model="Model" />
+    </div>
+</section>

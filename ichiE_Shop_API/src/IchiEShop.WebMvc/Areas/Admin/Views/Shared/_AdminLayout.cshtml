@@ -187,6 +187,53 @@
                 if (e.target.closest('[data-close-modal]')) closeModal();
             });
 
+            /* ── Modal CRUD dùng chung: nút [data-modal-url] nạp form (partial) qua fetch,
+                  submit form trong modal bằng AJAX; JSON success → reload, HTML → swap lại (giữ lỗi validate) ── */
+            var modalTitle = document.getElementById('adminModalTitle');
+            var modalBody  = document.getElementById('adminModalBody');
+            var modalFoot  = modalBackdrop ? modalBackdrop.querySelector('.admin-modal__foot') : null;
+
+            document.addEventListener('click', function (e) {
+                var btn = e.target.closest('[data-modal-url]');
+                if (!btn) return;
+                fetch(btn.dataset.modalUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+                    .then(function (r) { return r.text(); })
+                    .then(function (html) {
+                        modalTitle.textContent = btn.dataset.modalTitle || 'Thông tin';
+                        modalBody.innerHTML = html;
+                        if (modalFoot) modalFoot.style.display = 'none';
+                        openModal();
+                    });
+            });
+
+            if (modalBody) {
+                modalBody.addEventListener('submit', function (e) {
+                    var form = e.target.closest('form');
+                    if (!form) return;
+                    e.preventDefault();
+                    var submitBtn = form.querySelector('button[type="submit"]');
+                    if (submitBtn) submitBtn.disabled = true;
+
+                    fetch(form.action, {
+                        method: 'POST',
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        body: new FormData(form),
+                        credentials: 'same-origin'
+                    }).then(function (r) {
+                        var ct = r.headers.get('content-type') || '';
+                        if (ct.indexOf('application/json') !== -1) return r.json().then(function (data) { return { json: data }; });
+                        return r.text().then(function (html) { return { html: html }; });
+                    }).then(function (result) {
+                        if (result.json && result.json.success) { window.location.reload(); return; }
+                        if (result.html) modalBody.innerHTML = result.html;
+                        if (submitBtn) submitBtn.disabled = false;
+                    }).catch(function () {
+                        if (submitBtn) submitBtn.disabled = false;
+                        alert('Không kết nối được máy chủ.');
+                    });
+                });
+            }
+
             /* ── AOS init ── */
             if (typeof AOS !== 'undefined') AOS.init({ once: true, duration: 480 });
         })();
