@@ -16,6 +16,11 @@ public class CouponsController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<CouponDto>>> GetAll() => Ok(await _service.GetAllAsync());
 
+    // Voucher khả dụng cho khách đã đăng nhập (trang cá nhân). Không có coupon gán riêng theo khách trong domain hiện tại.
+    [Authorize]
+    [HttpGet("available")]
+    public async Task<ActionResult<IReadOnlyList<AvailableCouponDto>>> GetAvailable() => Ok(await _service.GetAvailableAsync());
+
     [HttpPost("validate")]
     public async Task<ActionResult<CouponValidationResult>> Validate([FromBody] ValidateCouponRequest request)
         => Ok(await _service.ValidateAsync(request.Code, request.Subtotal));
