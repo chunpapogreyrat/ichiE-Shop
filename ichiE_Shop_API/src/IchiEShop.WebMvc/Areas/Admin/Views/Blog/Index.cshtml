@@ -29,6 +29,9 @@
         <h1>Quản lý bài viết blog</h1>
         <p>@Model.TotalItems bài viết — kiểm duyệt bài do cộng đồng gửi và quản lý nội dung đã đăng</p>
     </div>
+    <div class="admin-actions">
+        <a asp-action="Export" asp-route-status="@currentStatus" asp-route-source="@currentSource" asp-route-search="@currentSearch" class="admin-btn admin-btn--ghost" title="Tải danh sách (CSV) theo bộ lọc hiện tại"><i class="fa-solid fa-download"></i> Xuất file</a>
+    </div>
 </div>
 
 <form method="get" asp-action="Index" class="admin-toolbar" data-aos="fade-up">

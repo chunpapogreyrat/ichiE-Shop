@@ -30,6 +30,7 @@
         <p>@Model.TotalItems sản phẩm đang hiển thị</p>
     </div>
     <div class="admin-actions">
+        <a asp-action="Export" asp-route-search="@currentSearch" asp-route-categoryId="@currentCategoryId" asp-route-sort="@currentSort" class="admin-btn admin-btn--ghost" title="Tải danh sách (CSV) theo bộ lọc hiện tại"><i class="fa-solid fa-download"></i> Xuất file</a>
         <button class="admin-btn admin-btn--primary" type="button" data-modal-url="/Admin/Products/Create" data-modal-title="Thêm sản phẩm mới">
             <i class="fa-solid fa-plus"></i> Thêm sản phẩm
         </button>

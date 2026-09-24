@@ -131,6 +131,19 @@
                     <input type="search" placeholder="Tìm trong admin...">
                 </div>
                 <div class="admin-topbar__spacer"></div>
+                <div class="admin-topbar__notif" id="adminNotif">
+                    <button class="admin-topbar__icon" type="button" id="adminNotifBtn" aria-label="Thông báo" aria-haspopup="menu" aria-expanded="false">
+                        <i class="fa-regular fa-bell"></i>
+                        <span class="admin-topbar__dot" id="adminNotifDot" hidden></span>
+                    </button>
+                    <div class="admin-notif-menu" role="menu">
+                        <div class="admin-notif-menu__head">Việc cần xử lý</div>
+                        <a href="/Admin/Orders?status=Pending" role="menuitem" data-notif="pendingOrders"><i class="fa-solid fa-receipt"></i> Đơn hàng chờ xử lý <span class="admin-notif-menu__count">0</span></a>
+                        <a href="/Admin/Contact?status=New" role="menuitem" data-notif="newContacts"><i class="fa-solid fa-envelope"></i> Liên hệ mới <span class="admin-notif-menu__count">0</span></a>
+                        <a href="/Admin/Blog?status=Pending" role="menuitem" data-notif="pendingPosts"><i class="fa-solid fa-newspaper"></i> Bài viết chờ duyệt <span class="admin-notif-menu__count">0</span></a>
+                        <a href="/Admin/Consignment?status=PendingPricing" role="menuitem" data-notif="pendingConsignments"><i class="fa-solid fa-tags"></i> Hàng 2nd chờ định giá <span class="admin-notif-menu__count">0</span></a>
+                    </div>
+                </div>
                 <div class="admin-topbar__user" id="adminUserMenu" tabindex="0" role="button" aria-haspopup="menu" aria-expanded="false">
                     <div class="admin-topbar__avatar">@avatarLetter</div>
                     <div>
@@ -268,19 +281,42 @@
                 });
             }
 
-            /* ── Dropdown hồ sơ ở topbar ── */
-            var userMenu = document.getElementById('adminUserMenu');
-            if (userMenu) {
-                function setMenu(open) {
-                    userMenu.classList.toggle('is-open', open);
-                    userMenu.setAttribute('aria-expanded', String(open));
+            /* ── Dropdown ở topbar (hồ sơ + chuông thông báo): chỉ mở một menu tại một thời điểm ── */
+            function bindDropdown(box, trigger) {
+                if (!box) return;
+                function setOpen(open) {
+                    box.classList.toggle('is-open', open);
+                    trigger.setAttribute('aria-expanded', String(open));
                 }
-                userMenu.addEventListener('click', function (e) {
-                    setMenu(!userMenu.classList.contains('is-open'));
+                trigger.addEventListener('click', function (e) {
+                    var willOpen = !box.classList.contains('is-open');
+                    document.dispatchEvent(new Event('click'));      // đóng mọi menu đang mở
+                    setOpen(willOpen);
                     e.stopPropagation();
                 });
-                userMenu.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
-                document.addEventListener('click', function () { setMenu(false); });
+                box.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+                document.addEventListener('click', function () { setOpen(false); });
+            }
+            var userMenu = document.getElementById('adminUserMenu');
+            bindDropdown(userMenu, userMenu);
+            var notif = document.getElementById('adminNotif');
+            bindDropdown(notif, document.getElementById('adminNotifBtn'));
+
+            /* ── Chuông thông báo: số việc đang chờ xử lý lấy từ API (Đơn Pending, Liên hệ mới, Bài chờ duyệt, Hàng 2nd chờ định giá) ── */
+            if (notif) {
+                fetch('/Admin/Notifications/Summary', { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (data) {
+                        if (!data) return;
+                        notif.querySelectorAll('[data-notif]').forEach(function (row) {
+                            var n = Number(data[row.dataset.notif]) || 0;
+                            row.querySelector('.admin-notif-menu__count').textContent = n;
+                            row.classList.toggle('is-zero', n === 0);
+                        });
+                        document.getElementById('adminNotifDot').hidden = !(Number(data.total) > 0);
+                        document.getElementById('adminNotifBtn').title = data.total > 0 ? data.total + ' việc đang chờ xử lý' : 'Không có việc chờ xử lý';
+                    })
+                    .catch(function () { /* chuông chỉ là tiện ích: lỗi mạng thì giữ nguyên trạng thái ẩn */ });
             }
 
             /* ── AOS init ── */

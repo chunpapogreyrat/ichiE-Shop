@@ -77,6 +77,16 @@ html{overflow-x:clip;}
 .admin-profile-menu a:hover,.admin-profile-menu button:hover{background:var(--c-blue-pale);color:var(--c-blue-dark);}
 .admin-profile-menu .is-danger{color:var(--c-red-dark);}
 .admin-profile-menu .is-danger:hover{background:var(--c-red-pale);color:var(--c-red-dark);}
+.admin-topbar__notif{position:relative;}
+.admin-topbar__notif.is-open .admin-topbar__icon{background:var(--c-blue-pale);box-shadow:var(--shadow-sm);}
+.admin-notif-menu{position:absolute;right:0;top:calc(100% + 12px);width:310px;background:#fff;border:1px solid var(--c-border);border-radius:18px;box-shadow:var(--shadow-lg);padding:10px;display:grid;gap:4px;opacity:0;visibility:hidden;transform:translateY(10px) scale(.98);transform-origin:top right;transition:opacity .2s ease,transform .2s ease,visibility .2s ease;z-index:30;}
+.admin-topbar__notif.is-open .admin-notif-menu{opacity:1;visibility:visible;transform:translateY(0) scale(1);}
+.admin-notif-menu__head{padding:8px 10px 10px;border-bottom:1px solid var(--c-border);margin-bottom:4px;font-weight:900;color:var(--c-text);}
+.admin-notif-menu a{min-height:44px;border-radius:12px;display:flex;align-items:center;gap:10px;padding:0 12px;color:var(--c-text-muted);font-weight:900;transition:var(--trans);}
+.admin-notif-menu a:hover{background:var(--c-blue-pale);color:var(--c-blue-dark);}
+.admin-notif-menu a.is-zero{opacity:.55;}
+.admin-notif-menu__count{margin-left:auto;min-width:26px;height:26px;padding:0 8px;border-radius:var(--radius-pill);display:grid;place-items:center;background:var(--c-surface-2);color:var(--c-blue-dark);font-size:.82rem;}
+.admin-notif-menu a:not(.is-zero) .admin-notif-menu__count{background:var(--c-red);color:#fff;}
 /* #endregion */
 
 /* #region ADMIN-CONTROLS */
@@ -274,6 +284,7 @@ html{overflow-x:clip;}
   .admin-topbar__search{display:none;}
   .admin-topbar__user>div:not(.admin-topbar__avatar),.admin-topbar__chevron{display:none;}
   .admin-profile-menu{right:-4px;width:min(260px,calc(100vw - 32px));}
+  .admin-notif-menu{right:-60px;width:min(310px,calc(100vw - 32px));}
   .admin-page-head h1{font-size:1.75rem;}
   .admin-grid--2,.admin-grid--3,.admin-grid--4{grid-template-columns:1fr;}
   .admin-toolbar{align-items:stretch;flex-direction:column;}

@@ -142,4 +142,21 @@ public class CouponsController : AdminBaseController
         TempData[ok ? "Success" : "Error"] = ok ? "Đã xóa coupon." : (error ?? "Không xóa được.");
         return RedirectToAction(nameof(Index));
     }
+
+
+    [HttpGet]
+    public async Task<IActionResult> Export()
+    {
+        var items = await _api.GetAsync<List<CouponDto>>("api/coupons") ?? new();
+        string typeLabel(string t) => TypeOptions.FirstOrDefault(o => o.Value == t).Label ?? t;
+        string statusLabel(string s) => StatusOptions.FirstOrDefault(o => o.Value == s).Label ?? s;
+
+        return AdminExport.Csv(this, "ma-giam-gia",
+            new[] { "Mã", "Mô tả", "Loại", "Giá trị", "Đơn tối thiểu (đ)", "Đã dùng", "Giới hạn lượt", "Hết hạn", "Trạng thái" },
+            items.Select(c => new object?[]
+            {
+                c.Code, c.Description, typeLabel(c.DiscountType), c.DiscountValue, c.MinOrderAmount,
+                c.UsedCount, c.UsageLimit, c.ExpiryDate?.ToString("dd/MM/yyyy"), statusLabel(c.Status)
+            }));
+    }
 }

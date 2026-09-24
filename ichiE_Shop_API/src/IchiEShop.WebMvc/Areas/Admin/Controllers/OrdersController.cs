@@ -58,4 +58,21 @@ public class OrdersController : AdminBaseController
         TempData[ok ? "Success" : "Error"] = ok ? "Đã cập nhật trạng thái đơn." : (error ?? "Không cập nhật được.");
         return RedirectToAction(nameof(Detail), new { code });
     }
+
+
+    [HttpGet]
+    public async Task<IActionResult> Export(string? status = null, string? search = null)
+    {
+        var items = await AdminExport.FetchAllAsync<OrderAdminListDto>(_api,
+            AdminExport.Url("api/orders", ("status", status), ("search", search)));
+        string label(string s) => StatusOptions.FirstOrDefault(o => o.Value == s).Label ?? s;
+
+        return AdminExport.Csv(this, "don-hang",
+            new[] { "Mã đơn", "Người nhận", "Số điện thoại", "Số món", "Tổng tiền (đ)", "Thanh toán", "Trạng thái", "Ngày tạo" },
+            items.Select(o => new object?[]
+            {
+                o.OrderCode, o.RecipientName, o.RecipientPhone, o.ItemCount, o.GrandTotal,
+                o.PaymentStatus == "Paid" ? "Đã thanh toán" : "Chưa thanh toán", label(o.OrderStatus), o.CreatedAt
+            }));
+    }
 }

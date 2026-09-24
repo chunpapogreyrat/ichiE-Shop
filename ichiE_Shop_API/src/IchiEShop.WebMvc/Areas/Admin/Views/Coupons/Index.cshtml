@@ -21,6 +21,7 @@
         <p>@Model.Count mã giảm giá — tạo và theo dõi hiệu quả voucher</p>
     </div>
     <div class="admin-actions">
+        <a asp-action="Export" class="admin-btn admin-btn--ghost" title="Tải danh sách (CSV)"><i class="fa-solid fa-download"></i> Xuất file</a>
         <button class="admin-btn admin-btn--primary" type="button" data-modal-url="/Admin/Coupons/Create" data-modal-title="Thêm voucher">
             <i class="fa-solid fa-plus"></i> Thêm voucher
         </button>

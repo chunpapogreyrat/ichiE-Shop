@@ -63,4 +63,22 @@ public class BlogController : AdminBaseController
         TempData[ok ? "Success" : "Error"] = ok ? "Đã cập nhật trạng thái bài viết." : (error ?? "Không cập nhật được.");
         return RedirectToAction(nameof(Detail), new { id });
     }
+
+
+    [HttpGet]
+    public async Task<IActionResult> Export(string? status = null, string? source = null, string? search = null)
+    {
+        var items = await AdminExport.FetchAllAsync<BlogAdminListDto>(_api,
+            AdminExport.Url("api/blog/admin", ("status", status), ("source", source), ("search", search)));
+        string statusLabel(string s) => StatusOptions.FirstOrDefault(o => o.Value == s).Label ?? s;
+        string sourceLabel(string s) => SourceOptions.FirstOrDefault(o => o.Value == s).Label ?? s;
+
+        return AdminExport.Csv(this, "bai-viet",
+            new[] { "Tiêu đề", "Slug", "Chủ đề", "Nguồn", "Tác giả / người gửi", "Ngày gửi", "Lượt xem", "Trạng thái" },
+            items.Select(p => new object?[]
+            {
+                p.Title, p.Slug, p.CategoryTitle, sourceLabel(p.Source),
+                string.IsNullOrEmpty(p.SubmitterName) ? p.AuthorName : p.SubmitterName, p.CreatedAt, p.ViewCount, statusLabel(p.Status)
+            }));
+    }
 }

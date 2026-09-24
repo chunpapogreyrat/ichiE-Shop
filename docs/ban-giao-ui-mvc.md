@@ -1,6 +1,6 @@
 # BÀN GIAO — ichiE Shop (Web API .NET 10 + MVC)
 
-> Cập nhật: 2026-09-24 · `main` = `93fd761` (đã gồm PR #1–#5) · Nhánh đang làm: `feature/customer-account-features` (**có commit chưa push** — 3 commit tính năng ở §3.1 + các commit cập nhật văn bản này) · Người bàn giao: 01 (Claude)
+> Cập nhật: 2026-09-24 · `main` = `93fd761` (đã gồm PR #1–#5) · Nhánh đang làm: `feature/admin-dashboard-design` (tách từ `feature/customer-account-features` nên **gồm cả các commit chưa push của nhánh đó** — chỉ cần mở 1 PR) · Người bàn giao: 01 (Claude)
 > Đọc kèm: `docs/hien-phap-code.md` (Mục 6/7/8/9) · Đề cương ĐATN `docs/de-cuong/De_Cuong_Do_An_Tot_Nghiep_ichiE_Shop.docx` · Báo cáo ĐA CNPM `docs/de-cuong/DoAnMonHoc_ichiE_Shop.docx` · `ichiE_Shop_API/README.md` · `ichiE_Shop_API/docs/doi-chieu-de-cuong.md`
 
 ---
@@ -30,7 +30,7 @@
 | Trang khách (public + tài khoản) | ✅ 15/15 (index, products, detail, cart, checkout, order-success, auth, community, post, 404, about, contact, profile, order-history, order-detail) |
 | Trang admin | ✅ 13/13 (toàn bộ `admin/*.html`) |
 | Web API | 16 controller, ~70 endpoint; envelope `ApiResponse<T>`, middleware lỗi, JWT, CORS hẹp, lockout |
-| Test | ✅ 76/76 — unit 60 (Coupon 13, CategorySupplier 12, AddressWishlistCoupon 9, Contact 7, OrderCancel 7, Consignment 6, Revenue 6) + integration 16 |
+| Test | ✅ 94/94 — unit 77 (CsvBuilder 9, Coupon 13, CategorySupplier 12, AddressWishlistCoupon 9, Dashboard 8, Contact 7, OrderCancel 7, Consignment 6, Revenue 6) + integration 17 |
 | Đề cương ĐATN (FR-01…07) | ✅ 3 đủ · ⚠️ 4 một phần (FR-01, FR-03, FR-05, FR-07) |
 | Báo cáo ĐA CNPM (FR-01…13) | ✅ 5 đủ · ⚠️ 8 một phần (FR-02, 04, 06, 08, 09, 10, 12, 13) |
 | NFR | ⚠️ NFR-03 responsive chưa test có hệ thống trên MVC · ❌ NFR-07 sao lưu DB chưa có kế hoạch |
@@ -61,6 +61,8 @@ Ranh giới "đụng backend": đợt Account (Profile), Danh mục/NCC/Tài kho
 | `2ea8cea` | *chưa push* | Khách tự hủy đơn `PUT api/orders/{code}/cancel` + hoàn kho |
 | `2e80774` | *chưa push* | API sổ địa chỉ, yêu thích, voucher khả dụng + test |
 | `1e55787` | *chưa push* | UI sổ địa chỉ/yêu thích/voucher ở Profile, Checkout, tim trên card |
+| `732182b` | *chưa push* | `api/dashboard` + `api/dashboard/notifications` (số liệu Dashboard, chuông thông báo) + test |
+| *(mới)* | *chưa push* | Dashboard bám thiết kế gốc, chuông thông báo ở topbar, nút "Xuất file" (CSV) cho 10 trang quản lý |
 
 ### 3.2 Chrome dùng chung — `_Layout.cshtml`
 - Khôi phục đủ chrome của các trang tĩnh: `scroll-progress`, `announce-bar`, `search-suggest`.
@@ -90,7 +92,7 @@ Ranh giới "đụng backend": đợt Account (Profile), Danh mục/NCC/Tài kho
 | `profile.html` | Account/Profile | hồ sơ + đổi mật khẩu + **sổ địa chỉ, yêu thích, voucher khả dụng thật**; đã bỏ khối điểm thưởng/hạng (không có bảng loyalty) |
 | `order-history.html` | Account/MyOrders | đơn thật `api/orders/mine`, lọc theo trạng thái; bỏ "Sắp xếp"/phân trang giả |
 | `order-detail.html` | Account/OrderDetail | `.detail-tracker` 4 mốc theo `OrderStatus`; nút "Hủy đơn hàng" hủy thật khi `Pending` (hoàn kho) |
-| `admin/dashboard.html` | Admin/Dashboard | 5 `.admin-stat-card` thật nhưng **lệch thiết kế gốc** (thiết kế: Doanh thu tháng, Đơn hàng mới, Sản phẩm còn bán, Khách hàng + 2 panel) — sửa ở B7 |
+| `admin/dashboard.html` | Admin/Dashboard | **bám thiết kế gốc**: 4 thẻ (Doanh thu tháng — chỉ Admin, Đơn hàng mới, Sản phẩm còn bán, Khách hàng) + "Hiệu suất danh mục" + "Đơn gần đây"; toàn bộ số liệu thật từ `api/dashboard` (xem §4.3) |
 | `admin/products.html` | Admin/Products | modal CRUD AJAX thật; **ảnh chỉ đọc, không thêm/sửa được** (§6) |
 | `admin/orders.html` | Admin/Orders | danh sách/chi tiết/đổi trạng thái + timeline lịch sử; **chưa xác nhận thanh toán, chưa ghi người thao tác** (§5–§6) |
 | `admin/coupons.html` | Admin/Coupons | modal CRUD thật |
@@ -131,7 +133,10 @@ Ranh giới "đụng backend": đợt Account (Profile), Danh mục/NCC/Tài kho
 - **Voucher khả dụng:** `GET api/coupons/available` (Authorize) — Active, chưa hết hạn, còn lượt; DTO gọn không lộ `UsedCount/UsageLimit`. Không có coupon gán riêng theo khách.
 
 ### 4.3 Admin
-- **Chỗ còn lệch thiết kế admin (chưa sửa):** (1) Dashboard — xem B7; (2) topbar thiếu nút chuông thông báo (`admin-topbar__icon` + chấm đỏ) của thiết kế — đưa vào B7, hiển thị số đơn `Pending` + liên hệ `New` thật; (3) nút "Xuất file" ở đầu các trang quản lý của thiết kế đã bỏ vì không có chức năng thật.
+- **Dashboard (`api/dashboard`, Admin/Staff):** một lời gọi duy nhất trả về mọi số liệu. *Doanh thu tháng* = tổng đơn `Completed` của tháng hiện tại (dùng lại `RevenueService`), **chỉ Admin thấy** — Staff nhận `null` và thẻ bị ẩn (Staff còn 3 thẻ). *Đơn hàng mới* = đơn `Pending` (kèm "N đơn tạo hôm nay", theo ngày UTC). *Sản phẩm còn bán* = tồn kho > 0 (kèm "N mẫu sắp hết", ngưỡng `DashboardService.LowStockThreshold = 5`). *Khách hàng* = số tài khoản role `Customer` (kèm "+N trong 30 ngày"). *Hiệu suất danh mục* = % đơn (trừ đơn hủy) có chứa ít nhất một sản phẩm của danh mục → tổng các % có thể vượt 100 (đúng ý thiết kế: 72+54+46+33); thanh tiến trình đặt độ rộng bằng JS từ `data-progress` (không inline style). *Đơn gần đây* = 5 đơn mới nhất mọi trạng thái. Đã đối chiếu các số với DB thật.
+- **Chuông thông báo (topbar):** `GET api/dashboard/notifications` (nhẹ) qua `Admin/Notifications/Summary`; chuông + chấm đỏ + menu 4 dòng: đơn `Pending`, liên hệ `New`, bài blog `Pending`, hàng 2nd `PendingPricing`, mỗi dòng dẫn tới danh sách đã lọc sẵn. JS trong `_AdminLayout` (một menu mở tại một thời điểm, cùng với menu hồ sơ). Lỗi mạng thì chuông giữ trạng thái ẩn, không chặn trang.
+- **Nút "Xuất file":** ở 10 trang quản lý (Sản phẩm, Đơn hàng, Coupon, Blog, Hàng 2nd, Liên hệ, Danh mục, Nhà phân phối, Tài khoản, Doanh thu) — xuất **đúng bộ lọc đang áp dụng**, lấy toàn bộ các trang (API tối đa 100 dòng/trang, trần 20.000 dòng). Không có ở Dashboard/Hồ sơ/Đăng nhập (không phải danh sách). Logic chung: `Application/Common/CsvBuilder` (định dạng) + `WebMvc/Services/AdminExport` (lấy dữ liệu + trả file); mỗi controller chỉ thêm 1 action `Export`. **Định dạng:** UTF-8 có BOM, phân tách bằng **dấu chấm phẩy** (Excel máy đặt vùng Việt Nam mở đúng cột; Excel vùng Mỹ sẽ dồn 1 cột — dùng Data → Text to Columns hoặc Google Sheets), số không có dấu phân cách nghìn. **Chống CSV/formula injection:** ô văn bản bắt đầu bằng `= + - @` được thêm `'` phía trước (đã test end-to-end với liên hệ có tên `=HYPERLINK(...)`). Action Export thừa hưởng phân quyền của controller (Tài khoản/Doanh thu chỉ Admin).
+- **Chỗ còn lệch thiết kế admin:** không còn. Đã bỏ có chủ ý các khối không có dữ liệu thật (điểm thưởng, "Hoạt động gần đây", "Cài đặt nhanh", số liệu giả) — xem bảng §3.3.
 - **Đăng nhập admin:** `/Admin/**` chưa đăng nhập → `/Admin/Login?returnUrl=…`; đăng nhập nhưng không phải Admin/Staff → `/Admin/Login?denied=1` (Program.cs `OnRedirectToLogin`/`OnRedirectToAccessDenied`). Đăng xuất: `POST /Auth/Logout`.
 - **Doanh thu (`api/revenue`, chỉ Admin):** doanh thu = tổng `GrandTotal` đơn `Completed` gom theo **tháng tạo đơn** (chưa có ngày hoàn tất riêng); doanh thu dự kiến = đơn `Pending/Confirmed/Delivering`; bảng liên tục theo tháng; `months` 1–24.
 - **Danh mục / NCC / Tài khoản:** API ghi `[Authorize(Roles="Admin,Staff")]`; slug danh mục/tên NCC duy nhất; chặn xóa khi còn sản phẩm (kể cả xóa mềm — `IgnoreQueryFilters`) hoặc còn danh mục con; trạng thái NCC 4 giá trị khớp seed. `api/users` **chỉ Admin**: không xóa (khóa thay xóa), không sửa email/mật khẩu, không tự hạ quyền/tự khóa.
@@ -178,7 +183,7 @@ Ranh giới "đụng backend": đợt Account (Profile), Danh mục/NCC/Tài kho
 | ĐATN FR-07 / CNPM FR-09 — Ảnh sản phẩm | hiển thị ảnh seed | **Thêm/xóa/đặt ảnh chính** trong admin | B4 |
 | ĐATN FR-07 / CNPM FR-12 — Banner | entity `Banner` có sẵn | **API + trang admin + trang chủ đọc banner** (hiện 3 ảnh tĩnh) | B5 |
 | ĐATN "Quản trị đơn hàng" / CNPM FR-11 | danh sách, chi tiết, đổi trạng thái, lịch sử, hủy | **Xác nhận thanh toán** (R8), **người thao tác** (R7) | B6 |
-| ĐATN luồng 1.5 + "Báo cáo" / CNPM FR-13 | doanh thu theo tháng, phân quyền nhân viên | **Dashboard: doanh thu + cảnh báo tồn kho; báo cáo sản phẩm bán chạy, tồn kho thấp** | B7 |
+| ĐATN luồng 1.5 + "Báo cáo" / CNPM FR-13 | doanh thu theo tháng, phân quyền nhân viên | Dashboard (doanh thu tháng, cảnh báo sắp hết hàng) đã có; **còn thiếu báo cáo sản phẩm bán chạy + danh sách tồn thấp** (B7) | B7 |
 | CNPM FR-09 — Thương hiệu, series | chỉ đọc (`api/brands`, `api/series`) | **CRUD admin** | C1 |
 | CNPM FR-08 — Đánh giá | xem + gửi | **Chỉ khách đã mua**, kiểm duyệt (R2) | A2, C2 |
 | CNPM FR-10 — Kho | sửa số tồn trong form sản phẩm; NCC đầy đủ | nhập/xuất/điều chỉnh có lịch sử | §8 (quyết) |
@@ -225,7 +230,7 @@ Phạm vi mở rộng mà đề cương **cho phép để sau** (ghi vào "hư�
 | B4 | Upload + quản lý ảnh sản phẩm (kiểm loại/kích thước, lưu `wwwroot/uploads/products`, đặt ảnh chính); dùng lại cho form cộng đồng | ✅ có sẵn: ô `.admin-upload` trong modal sản phẩm của thiết kế admin | ĐATN FR-07 | L |
 | B5 | Banner: API + Admin/Banners (pattern modal CRUD) + trang chủ đọc banner đang bật | ⚠️ thiết kế chưa có trang → ghép `.admin-table` + modal + `.admin-upload`; trang chủ giữ nguyên slider hiện có | ĐATN FR-07 | M |
 | B6 | Xác nhận thanh toán + ghi `ChangedBy` vào lịch sử đơn (R7, R8) | ✅ trang chi tiết đơn admin đã có | ĐATN quản trị đơn | S |
-| B7 | Dashboard **bám lại thiết kế gốc** (Doanh thu tháng, Đơn hàng mới, Sản phẩm còn bán, Khách hàng, "Hiệu suất danh mục", "Đơn gần đây" — bản MVC hiện đang lệch thiết kế) + cảnh báo tồn kho thấp + chuông thông báo ở topbar; Revenue: top bán chạy + tồn thấp | ✅ có sẵn: `admin/dashboard.html` | ĐATN FR-07 "báo cáo" | M |
+| B7 | *(Dashboard, chuông thông báo, xuất file: **đã xong**, xem §4.3)* Còn lại: Revenue thêm **top sản phẩm bán chạy** + **danh sách sản phẩm tồn thấp** (dùng chung ngưỡng `LowStockThreshold`) | ✅ có sẵn: bảng `.admin-table` | ĐATN FR-07 "báo cáo" | S |
 
 **Sprint C — Khớp báo cáo ĐA CNPM (nên có)**
 
@@ -290,7 +295,7 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 3. Kiểm DTO/API có đủ field; kiểm dữ liệu thật trong DB (`sqlcmd -I`) — tránh lọc ra rỗng.
 4. Backend: DTO ở `Application/DTOs`, interface ở `Application/Interfaces/Services`, service ở `Services/Services`, đăng ký DI ở `Services/Extensions/ServiceCollectionExtensions.cs`; lỗi nghiệp vụ ném `BusinessException`; API luôn lọc theo `UserId` trong token khi là dữ liệu cá nhân.
 5. View bám nguyên markup, đổi id nguy hiểm, JS riêng trong `@section Scripts`; grep `style="` = 0.
-6. Dừng server → `dotnet build` (0 warning) → `dotnet test` (hiện 76/76).
+6. Dừng server → `dotnet build` (0 warning) → `dotnet test` (hiện 94/94).
 7. Chạy 2 app, kiểm bằng DOM/console + chụp ảnh; test luồng ghi thật rồi **dọn dữ liệu test**.
 8. **Git:** tạo nhánh `feature/<việc>` từ `main` → commit phạm vi `ichiE_Shop_API/` + `docs/ban-giao-ui-mvc.md` (không kéo file tĩnh ở root) → push → PR vào `main` → merge (merge commit) → kéo `main` → xóa nhánh local + remote.
 9. Cập nhật README, `doi-chieu-de-cuong.md`, văn bản này (Definition of Done §7.1).

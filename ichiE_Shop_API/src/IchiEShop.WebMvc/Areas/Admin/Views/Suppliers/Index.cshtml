@@ -24,6 +24,7 @@
         <p>@Model.Count đối tác — theo dõi nguồn hàng chính hãng cho shop</p>
     </div>
     <div class="admin-actions">
+        <a asp-action="Export" class="admin-btn admin-btn--ghost" title="Tải danh sách (CSV)"><i class="fa-solid fa-download"></i> Xuất file</a>
         <button class="admin-btn admin-btn--primary" type="button" data-modal-url="/Admin/Suppliers/Create" data-modal-title="Thêm đối tác">
             <i class="fa-solid fa-plus"></i> Thêm đối tác
         </button>

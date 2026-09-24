@@ -97,4 +97,18 @@ public class CategoriesController : AdminBaseController
         TempData[ok ? "Success" : "Error"] = ok ? "Đã xóa danh mục." : (error ?? "Không xóa được.");
         return RedirectToAction(nameof(Index));
     }
+
+
+    [HttpGet]
+    public async Task<IActionResult> Export()
+    {
+        var items = await _api.GetAsync<List<CategoryDto>>("api/categories") ?? new();
+
+        return AdminExport.Csv(this, "danh-muc",
+            new[] { "Danh mục", "Slug", "Mã", "Số sản phẩm", "Thứ tự", "Trạng thái", "Mô tả" },
+            items.Select(c => new object?[]
+            {
+                c.Title, c.Slug, c.Code, c.ProductCount, c.Position, c.IsActive ? "Hoạt động" : "Tạm ẩn", c.Description
+            }));
+    }
 }

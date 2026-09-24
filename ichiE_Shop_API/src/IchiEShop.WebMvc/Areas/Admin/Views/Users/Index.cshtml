@@ -30,6 +30,7 @@
         <p>@Model.TotalItems tài khoản — khách hàng, nhân viên và quản trị viên</p>
     </div>
     <div class="admin-actions">
+        <a asp-action="Export" asp-route-search="@currentSearch" asp-route-role="@currentRole" asp-route-status="@currentStatus" class="admin-btn admin-btn--ghost" title="Tải danh sách (CSV) theo bộ lọc hiện tại"><i class="fa-solid fa-download"></i> Xuất file</a>
         <button class="admin-btn admin-btn--primary" type="button" data-modal-url="/Admin/Users/Create" data-modal-title="Thêm tài khoản">
             <i class="fa-solid fa-plus"></i> Thêm tài khoản
         </button>

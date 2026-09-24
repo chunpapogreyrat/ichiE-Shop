@@ -106,4 +106,18 @@ public class SuppliersController : AdminBaseController
         TempData[ok ? "Success" : "Error"] = ok ? "Đã xóa nhà cung cấp." : (error ?? "Không xóa được.");
         return RedirectToAction(nameof(Index));
     }
+
+
+    [HttpGet]
+    public async Task<IActionResult> Export()
+    {
+        var items = await _api.GetAsync<List<SupplierDto>>("api/suppliers") ?? new();
+
+        return AdminExport.Csv(this, "nha-phan-phoi",
+            new[] { "Nhà phân phối", "Nhóm hàng", "Email", "Số điện thoại", "Quốc gia", "Hạn hợp đồng", "Trạng thái", "Địa chỉ" },
+            items.Select(s => new object?[]
+            {
+                s.Name, s.ContactGroup, s.Email, s.Phone, s.Country, s.ContractExpiry?.ToString("dd/MM/yyyy"), s.Status, s.Address
+            }));
+    }
 }
