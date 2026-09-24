@@ -53,7 +53,10 @@ public class UnitOfWork : IUnitOfWork, IDisposable
 
     public void Dispose()
     {
-        ApplicationDbContext.DbContext.Dispose();
+        // Không chạm ApplicationDbContext.DbContext ở đây: getter tạo context lười, nên nếu request lỗi trước khi
+        // dùng DB (vd BusinessException khi validate) thì Dispose sẽ dựng context từ scope đang bị hủy → ObjectDisposedException.
+        // Vòng đời DbContext do DI (AddDbContext, scoped) quản lý.
+        _transaction?.Dispose();
         GC.SuppressFinalize(this);
     }
 }

@@ -1,0 +1,20 @@
+@model IchiEShop.WebMvc.Models.UserFormVm
+@{
+    ViewData["Title"] = "Thêm tài khoản";
+}
+
+<div class="admin-page-head">
+    <div>
+        <h1>Thêm tài khoản</h1>
+        <p>Tạo tài khoản khách hàng, nhân viên hoặc quản trị viên.</p>
+    </div>
+    <div class="admin-actions">
+        <a asp-action="Index" class="admin-btn admin-btn--ghost"><i class="fa-solid fa-arrow-left"></i> Quay lại danh sách</a>
+    </div>
+</div>
+
+<section class="admin-panel">
+    <div class="admin-panel__body">
+        <partial name="_UserForm" model="Model" />
+    </div>
+</section>

@@ -1,5 +1,6 @@
 using IchiEShop.Application.DTOs;
 using IchiEShop.Application.Interfaces.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace IchiEShop.WebApi.Controllers;
@@ -20,4 +21,25 @@ public class CategoriesController : ControllerBase
         var dto = await _service.GetByIdAsync(id);
         return dto is null ? NotFound() : Ok(dto);
     }
+
+    [Authorize(Roles = "Admin,Staff")]
+    [HttpPost]
+    public async Task<ActionResult<CategoryDto>> Create([FromBody] SaveCategoryDto dto)
+    {
+        var created = await _service.CreateAsync(dto);
+        return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
+    }
+
+    [Authorize(Roles = "Admin,Staff")]
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<CategoryDto>> Update(int id, [FromBody] SaveCategoryDto dto)
+    {
+        var updated = await _service.UpdateAsync(id, dto);
+        return updated is null ? NotFound() : Ok(updated);
+    }
+
+    [Authorize(Roles = "Admin,Staff")]
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+        => await _service.DeleteAsync(id) ? Ok() : NotFound();
 }

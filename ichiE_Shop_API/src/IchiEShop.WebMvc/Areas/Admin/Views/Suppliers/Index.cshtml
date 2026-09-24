@@ -1,0 +1,89 @@
+@using IchiEShop.Application.DTOs
+@model List<SupplierDto>
+@{
+    ViewData["Title"] = "Nhà phân phối";
+
+    string statusTone(string s) => s switch
+    {
+        "Đối tác chính" => "green", "Đang nhập" => "blue", "Pre-order" => "amber", "Tạm dừng" => "gray", _ => "gray"
+    };
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="admin-alert admin-alert--success"><i class="fa-solid fa-circle-check"></i> @TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="admin-alert admin-alert--error"><i class="fa-solid fa-circle-exclamation"></i> @TempData["Error"]</div>
+}
+
+<div class="admin-page-head" data-aos="fade-down">
+    <div>
+        <h1>Nhà phân phối</h1>
+        <p>@Model.Count đối tác — theo dõi nguồn hàng chính hãng cho shop</p>
+    </div>
+    <div class="admin-actions">
+        <button class="admin-btn admin-btn--primary" type="button" data-modal-url="/Admin/Suppliers/Create" data-modal-title="Thêm đối tác">
+            <i class="fa-solid fa-plus"></i> Thêm đối tác
+        </button>
+    </div>
+</div>
+
+<section class="admin-panel" data-aos="fade-up" data-aos-delay="80">
+    <div class="admin-panel__head">
+        <div>
+            <h2 class="admin-panel__title">Danh sách đối tác</h2>
+            <p class="admin-panel__sub">Nguồn hàng, liên hệ và trạng thái nhập hàng</p>
+        </div>
+    </div>
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr><th>Nhà phân phối</th><th>Nhóm hàng</th><th>Liên hệ</th><th>Hợp đồng</th><th>Trạng thái</th><th></th></tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="6"><div class="admin-empty"><i class="fa-solid fa-building"></i><br>Chưa có nhà phân phối nào.</div></td></tr>
+                }
+                else
+                {
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="admin-table__product">
+                                    <div class="admin-icon-btn"><i class="fa-solid fa-building"></i></div>
+                                    <div>
+                                        <div class="admin-table__name">@item.Name</div>
+                                        <div class="admin-table__muted">@(string.IsNullOrEmpty(item.Country) ? "—" : item.Country)</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>@(string.IsNullOrEmpty(item.ContactGroup) ? "—" : item.ContactGroup)</td>
+                            <td>
+                                <div>@(string.IsNullOrEmpty(item.Email) ? "—" : item.Email)</div>
+                                @if (!string.IsNullOrEmpty(item.Phone))
+                                {
+                                    <div class="admin-table__muted">@item.Phone</div>
+                                }
+                            </td>
+                            <td>@(item.ContractExpiry.HasValue ? item.ContractExpiry.Value.ToString("dd/MM/yyyy") : "—")</td>
+                            <td><span class="admin-badge admin-badge--@statusTone(item.Status)">@item.Status</span></td>
+                            <td>
+                                <div class="admin-table__actions">
+                                    <button class="admin-icon-btn" type="button" data-modal-url="/Admin/Suppliers/Edit/@item.Id" data-modal-title="Sửa đối tác" title="Sửa"><i class="fa-solid fa-pen"></i></button>
+                                    <form asp-action="Delete" asp-route-id="@item.Id" method="post" onsubmit="return confirm('Xóa đối tác này? Thao tác này không thể hoàn tác.')">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="admin-icon-btn admin-icon-btn--danger" title="Xóa"><i class="fa-solid fa-trash-can"></i></button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

@@ -1,0 +1,54 @@
+@model IchiEShop.WebMvc.Models.CategoryFormVm
+
+<form id="categoryForm" method="post" asp-action="@(Model.Id.HasValue ? "Edit" : "Create")" asp-route-id="@Model.Id" class="admin-entity-form admin-modal__grid">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="admin-form-error admin-field--wide"></div>
+    <input type="hidden" asp-for="Id" />
+
+    <div class="admin-field">
+        <label asp-for="Title" class="admin-field__label">Tên danh mục *</label>
+        <input asp-for="Title" class="admin-input" placeholder="Gundam / Gunpla" />
+        <span asp-validation-for="Title" class="field-validation-error"></span>
+    </div>
+    <div class="admin-field">
+        <label asp-for="Slug" class="admin-field__label">Slug *</label>
+        <input asp-for="Slug" class="admin-input" placeholder="gundam" />
+        <span asp-validation-for="Slug" class="field-validation-error"></span>
+    </div>
+
+    <div class="admin-field">
+        <label asp-for="Code" class="admin-field__label">Mã danh mục</label>
+        <input asp-for="Code" class="admin-input" placeholder="gundam" />
+        <span asp-validation-for="Code" class="field-validation-error"></span>
+    </div>
+    <div class="admin-field">
+        <label asp-for="Icon" class="admin-field__label">Icon FontAwesome</label>
+        <input asp-for="Icon" class="admin-input" placeholder="fa-robot" />
+        <span asp-validation-for="Icon" class="field-validation-error"></span>
+    </div>
+
+    <div class="admin-field">
+        <label asp-for="Position" class="admin-field__label">Thứ tự hiển thị</label>
+        <input asp-for="Position" type="number" min="0" class="admin-input" />
+        <span asp-validation-for="Position" class="field-validation-error"></span>
+    </div>
+    <div class="admin-field">
+        <span class="admin-field__label">Trạng thái</span>
+        <div class="admin-permission-grid">
+            <label><input type="checkbox" asp-for="IsActive" /> Hiển thị ngoài cửa hàng</label>
+        </div>
+    </div>
+
+    <div class="admin-field admin-field--wide">
+        <label asp-for="Description" class="admin-field__label">Mô tả</label>
+        <textarea asp-for="Description" rows="3" class="admin-textarea" placeholder="Mô tả ngắn về nhóm sản phẩm..."></textarea>
+        <span asp-validation-for="Description" class="field-validation-error"></span>
+    </div>
+
+    <div class="admin-field--wide admin-form-actions">
+        <a asp-action="Index" class="admin-btn admin-btn--ghost" data-close-modal>Hủy</a>
+        <button type="submit" class="admin-btn admin-btn--primary">
+            <i class="fa-solid fa-floppy-disk"></i> @(Model.Id.HasValue ? "Lưu thay đổi" : "Tạo danh mục")
+        </button>
+    </div>
+</form>

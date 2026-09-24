@@ -235,6 +235,102 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         SetBearer(null);
     }
 
+    /// <summary>k) Categories: đọc công khai; ghi cần Admin/Staff; xóa danh mục có sản phẩm → 400.</summary>
+    [Fact]
+    public async Task Categories_ReadPublic_WriteNeedsStaff_DeleteWithProducts400()
+    {
+        SetBearer(null);
+        var pub = await _client.GetAsync("/api/categories");
+        Assert.Equal(HttpStatusCode.OK, pub.StatusCode);
+        var pubDoc = await JsonDocument.ParseAsync(await pub.Content.ReadAsStreamAsync());
+        Assert.Contains(GetData(pubDoc).EnumerateArray(), c => c.GetProperty("productCount").GetInt32() > 0);
+
+        var body = new { title = "IT Cat", slug = "it-cat-" + Guid.NewGuid().ToString("N")[..6], position = 9, isActive = true };
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.PostAsJsonAsync("/api/categories", body)).StatusCode);
+
+        SetBearer(await LoginAsync("khach", "Khach@123"));
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.PostAsJsonAsync("/api/categories", body)).StatusCode);
+
+        SetBearer(await LoginAsync("admin", "Admin@123"));
+        var created = await _client.PostAsJsonAsync("/api/categories", body);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var id = GetData(await JsonDocument.ParseAsync(await created.Content.ReadAsStreamAsync())).GetProperty("id").GetInt32();
+
+        Assert.Equal(HttpStatusCode.OK, (await _client.DeleteAsync($"/api/categories/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.DeleteAsync("/api/categories/4")).StatusCode);
+        SetBearer(null);
+    }
+
+    /// <summary>l) Suppliers: trạng thái không hợp lệ → 400; tạo/sửa/xóa hợp lệ.</summary>
+    [Fact]
+    public async Task Suppliers_Crud_AsAdmin_InvalidStatus400()
+    {
+        SetBearer(await LoginAsync("admin", "Admin@123"));
+        var name = "IT Supplier " + Guid.NewGuid().ToString("N")[..6];
+
+        var bad = await _client.PostAsJsonAsync("/api/suppliers", new { name, status = "Nope" });
+        Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
+
+        var created = await _client.PostAsJsonAsync("/api/suppliers", new { name, status = "Pre-order", country = "Nhật Bản" });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var id = GetData(await JsonDocument.ParseAsync(await created.Content.ReadAsStreamAsync())).GetProperty("id").GetInt32();
+
+        var upd = await _client.PutAsJsonAsync($"/api/suppliers/{id}", new { name, status = "Tạm dừng" });
+        Assert.Equal(HttpStatusCode.OK, upd.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _client.DeleteAsync($"/api/suppliers/{id}")).StatusCode);
+        SetBearer(null);
+    }
+
+    /// <summary>m) Users: chỉ Admin; tạo → đăng nhập được; khóa → không đăng nhập được; không tự khóa mình.</summary>
+    [Fact]
+    public async Task Users_AdminOnly_CreateLockAndSelfGuard()
+    {
+        SetBearer(null);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/users")).StatusCode);
+        SetBearer(await LoginAsync("khach", "Khach@123"));
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.GetAsync("/api/users")).StatusCode);
+
+        SetBearer(await LoginAsync("admin", "Admin@123"));
+        var list = await _client.GetAsync("/api/users?search=admin");
+        Assert.Equal(HttpStatusCode.OK, list.StatusCode);
+        var listDoc = await JsonDocument.ParseAsync(await list.Content.ReadAsStreamAsync());
+        var adminRow = GetData(listDoc).GetProperty("items").EnumerateArray().First(u => u.GetProperty("userName").GetString() == "admin");
+        Assert.Equal("Admin", adminRow.GetProperty("role").GetString());
+        var adminId = adminRow.GetProperty("id").GetString()!;
+
+        // tự khóa mình → 400
+        var selfLock = await _client.PutAsJsonAsync($"/api/users/{adminId}", new { fullName = "Admin", role = "Admin", status = "Locked" });
+        Assert.Equal(HttpStatusCode.BadRequest, selfLock.StatusCode);
+        // tự hạ quyền → 400
+        var selfDemote = await _client.PutAsJsonAsync($"/api/users/{adminId}", new { fullName = "Admin", role = "Staff", status = "Active" });
+        Assert.Equal(HttpStatusCode.BadRequest, selfDemote.StatusCode);
+
+        var email = $"it-{Guid.NewGuid().ToString("N")[..6]}@ichie.test";
+        var badRole = await _client.PostAsJsonAsync("/api/users", new { fullName = "IT", email, password = "Test@1234", role = "Root" });
+        Assert.Equal(HttpStatusCode.BadRequest, badRole.StatusCode);
+        var weak = await _client.PostAsJsonAsync("/api/users", new { fullName = "IT", email, password = "1", role = "Staff" });
+        Assert.Equal(HttpStatusCode.BadRequest, weak.StatusCode);
+
+        var created = await _client.PostAsJsonAsync("/api/users", new { fullName = "IT User", email, password = "Test@1234", role = "Staff" });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var newId = GetData(await JsonDocument.ParseAsync(await created.Content.ReadAsStreamAsync())).GetProperty("id").GetString()!;
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync("/api/users", new { fullName = "Dup", email, password = "Test@1234", role = "Staff" })).StatusCode);
+
+        // đăng nhập được, rồi khóa → bị từ chối
+        SetBearer(null);
+        await LoginAsync(email, "Test@1234");
+        SetBearer(await LoginAsync("admin", "Admin@123"));
+        var locked = await _client.PutAsJsonAsync($"/api/users/{newId}", new { fullName = "IT User", role = "Customer", status = "Locked" });
+        Assert.Equal(HttpStatusCode.OK, locked.StatusCode);
+        var lockedDoc = await JsonDocument.ParseAsync(await locked.Content.ReadAsStreamAsync());
+        Assert.Equal("Customer", GetData(lockedDoc).GetProperty("role").GetString());
+        Assert.Equal("Locked", GetData(lockedDoc).GetProperty("status").GetString());
+
+        SetBearer(null);
+        var denied = await _client.PostAsJsonAsync("/api/auth/login", new { userName = email, password = "Test@1234" });
+        Assert.Equal(HttpStatusCode.BadRequest, denied.StatusCode);
+    }
+
     // ─────────────────────── private helpers ───────────────────
 
     private static object BuildValidProduct(string prefix)

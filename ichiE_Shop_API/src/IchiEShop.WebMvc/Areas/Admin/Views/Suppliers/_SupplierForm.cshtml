@@ -1,0 +1,66 @@
+@model IchiEShop.WebMvc.Models.SupplierFormVm
+@{
+    var statusOptions = ViewBag.StatusOptions as string[] ?? Array.Empty<string>();
+}
+
+<form id="supplierForm" method="post" asp-action="@(Model.Id.HasValue ? "Edit" : "Create")" asp-route-id="@Model.Id" class="admin-entity-form admin-modal__grid">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="admin-form-error admin-field--wide"></div>
+    <input type="hidden" asp-for="Id" />
+
+    <div class="admin-field">
+        <label asp-for="Name" class="admin-field__label">Nhà phân phối *</label>
+        <input asp-for="Name" class="admin-input" placeholder="Bandai Namco" />
+        <span asp-validation-for="Name" class="field-validation-error"></span>
+    </div>
+    <div class="admin-field">
+        <label asp-for="ContactGroup" class="admin-field__label">Nhóm hàng</label>
+        <input asp-for="ContactGroup" class="admin-input" placeholder="Gunpla, Tokusatsu" />
+        <span asp-validation-for="ContactGroup" class="field-validation-error"></span>
+    </div>
+
+    <div class="admin-field">
+        <label asp-for="Email" class="admin-field__label">Email</label>
+        <input asp-for="Email" type="email" class="admin-input" placeholder="contact@supplier.jp" />
+        <span asp-validation-for="Email" class="field-validation-error"></span>
+    </div>
+    <div class="admin-field">
+        <label asp-for="Phone" class="admin-field__label">Số điện thoại</label>
+        <input asp-for="Phone" class="admin-input" />
+        <span asp-validation-for="Phone" class="field-validation-error"></span>
+    </div>
+
+    <div class="admin-field">
+        <label asp-for="Country" class="admin-field__label">Quốc gia</label>
+        <input asp-for="Country" class="admin-input" placeholder="Nhật Bản" />
+        <span asp-validation-for="Country" class="field-validation-error"></span>
+    </div>
+    <div class="admin-field">
+        <label asp-for="ContractExpiry" class="admin-field__label">Hạn hợp đồng</label>
+        <input asp-for="ContractExpiry" type="date" class="admin-input" value="@(Model.ContractExpiry.HasValue ? Model.ContractExpiry.Value.ToString("yyyy-MM-dd") : "")" />
+        <span asp-validation-for="ContractExpiry" class="field-validation-error"></span>
+    </div>
+
+    <div class="admin-field admin-field--wide">
+        <label asp-for="Status" class="admin-field__label">Trạng thái *</label>
+        <select asp-for="Status" class="admin-select">
+            @foreach (var s in statusOptions)
+            {
+                <option value="@s">@s</option>
+            }
+        </select>
+    </div>
+
+    <div class="admin-field admin-field--wide">
+        <label asp-for="Address" class="admin-field__label">Địa chỉ</label>
+        <textarea asp-for="Address" rows="2" class="admin-textarea"></textarea>
+        <span asp-validation-for="Address" class="field-validation-error"></span>
+    </div>
+
+    <div class="admin-field--wide admin-form-actions">
+        <a asp-action="Index" class="admin-btn admin-btn--ghost" data-close-modal>Hủy</a>
+        <button type="submit" class="admin-btn admin-btn--primary">
+            <i class="fa-solid fa-floppy-disk"></i> @(Model.Id.HasValue ? "Lưu thay đổi" : "Thêm đối tác")
+        </button>
+    </div>
+</form>

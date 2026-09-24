@@ -1,0 +1,20 @@
+@model IchiEShop.WebMvc.Models.SupplierFormVm
+@{
+    ViewData["Title"] = "Thêm đối tác";
+}
+
+<div class="admin-page-head">
+    <div>
+        <h1>Thêm đối tác</h1>
+        <p>Thêm nhà phân phối / nhà cung cấp mới.</p>
+    </div>
+    <div class="admin-actions">
+        <a asp-action="Index" class="admin-btn admin-btn--ghost"><i class="fa-solid fa-arrow-left"></i> Quay lại danh sách</a>
+    </div>
+</div>
+
+<section class="admin-panel">
+    <div class="admin-panel__body">
+        <partial name="_SupplierForm" model="Model" />
+    </div>
+</section>

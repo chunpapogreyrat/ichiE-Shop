@@ -6,4 +6,7 @@ public interface ISupplierService
 {
     Task<IReadOnlyList<SupplierDto>> GetAllAsync();
     Task<SupplierDto?> GetByIdAsync(int id);
+    Task<SupplierDto> CreateAsync(SaveSupplierDto dto);
+    Task<SupplierDto?> UpdateAsync(int id, SaveSupplierDto dto);
+    Task<bool> DeleteAsync(int id);
 }
