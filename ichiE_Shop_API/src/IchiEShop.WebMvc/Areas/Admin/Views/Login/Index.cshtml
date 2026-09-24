@@ -1,0 +1,87 @@
+@{
+    Layout = null;
+    var denied = ViewData["Denied"] is true;
+    var returnUrl = ViewData["ReturnUrl"] as string;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng nhập Admin · ichiE Shop</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
+    <link rel="stylesheet" href="~/assets/vendor/aos/aos.css">
+    <link rel="stylesheet" href="~/assets/css/tokens.css">
+    <link rel="stylesheet" href="~/assets/css/base.css">
+    <link rel="stylesheet" href="~/assets/css/admin.css" asp-append-version="true">
+</head>
+<body class="admin-login-body">
+    <main class="admin-login" data-aos="zoom-in-up">
+        <section class="admin-login__visual" aria-label="Không gian quản trị ichiE" data-aos="fade-right" data-aos-delay="80">
+            <h1>ichiE Admin</h1>
+            <p>Quản lý sản phẩm, đơn hàng, khách hàng và doanh thu trong một bảng điều khiển gọn gàng cho đội ngũ vận hành.</p>
+        </section>
+        <form class="admin-login__form" id="adminLoginForm" method="post" action="/Admin/Login" data-aos="fade-left" data-aos-delay="140">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="returnUrl" value="@returnUrl" />
+            <img class="admin-login__logo" src="~/assets/images/logo/ichie-logo.jpg" alt="ichiE Shop">
+            <h2>Đăng nhập quản trị</h2>
+            <p>Dùng tài khoản nội bộ của ichiE Shop để vào dashboard.</p>
+            <div class="admin-field">
+                <label for="adminEmail">Email hoặc tên đăng nhập</label>
+                <input class="admin-input" id="adminEmail" name="UserName" type="text" autocomplete="username" required autofocus>
+            </div>
+            <div class="admin-field">
+                <label for="adminPassword">Mật khẩu</label>
+                <input class="admin-input" id="adminPassword" name="Password" type="password" autocomplete="current-password" required>
+            </div>
+            <div class="admin-login__message@(denied ? " is-show is-error" : "")" id="adminLoginMessage" role="status">@(denied ? "Tài khoản hiện tại không có quyền quản trị. Vui lòng đăng nhập bằng tài khoản quản trị." : "")</div>
+            <button class="admin-btn admin-btn--primary" type="submit"><i class="fa-solid fa-right-to-bracket"></i> Vào Dashboard</button>
+            <a class="admin-btn admin-btn--ghost" href="/"><i class="fa-solid fa-arrow-left"></i> Về cửa hàng</a>
+        </form>
+    </main>
+
+    <script src="~/assets/vendor/aos/aos.js"></script>
+    <script>
+        (function () {
+            if (typeof AOS !== 'undefined') AOS.init({ once: true, duration: 480 });
+
+            var form = document.getElementById('adminLoginForm');
+            var message = document.getElementById('adminLoginMessage');
+            var submit = form.querySelector('button[type="submit"]');
+
+            function show(text, isError) {
+                message.textContent = text;
+                message.classList.add('is-show');
+                message.classList.toggle('is-error', !!isError);
+            }
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                submit.disabled = true;
+                fetch(form.action, {
+                    method: 'POST',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    body: new FormData(form),
+                    credentials: 'same-origin'
+                }).then(function (r) { return r.json(); }).then(function (data) {
+                    if (data.success) {
+                        show('Đăng nhập thành công. Đang mở Dashboard...', false);
+                        window.setTimeout(function () { window.location.href = data.redirectUrl || '/Admin/Dashboard'; }, 400);
+                        return;
+                    }
+                    show(data.message || 'Đăng nhập thất bại.', true);
+                    submit.disabled = false;
+                }).catch(function () {
+                    show('Không kết nối được máy chủ. Vui lòng thử lại.', true);
+                    submit.disabled = false;
+                });
+            });
+        })();
+    </script>
+</body>
+</html>

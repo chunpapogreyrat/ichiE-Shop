@@ -1,0 +1,79 @@
+@using IchiEShop.Application.DTOs
+@model AuthResponseDto
+@{
+    ViewData["Title"] = "Hồ sơ admin";
+    var roleLabel = ViewBag.RoleLabel as string ?? "";
+    var displayName = string.IsNullOrEmpty(Model.FullName) ? Model.UserName : Model.FullName;
+    var initial = displayName.Length > 0 ? displayName.Substring(0, 1).ToUpperInvariant() : "A";
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="admin-alert admin-alert--success"><i class="fa-solid fa-circle-check"></i> @TempData["Success"]</div>
+}
+
+<div class="admin-page-head" data-aos="fade-down">
+    <div>
+        <h1>Hồ sơ admin</h1>
+        <p>Quản lý thông tin cá nhân của tài khoản quản trị</p>
+    </div>
+</div>
+
+<section class="admin-profile">
+    <article class="admin-profile__hero" data-aos="fade-up" data-aos-delay="80">
+        <div class="admin-profile__avatar">@initial</div>
+        <div class="admin-profile__meta">
+            <span class="admin-badge admin-badge--amber">@roleLabel</span>
+            <h2>@displayName</h2>
+            <p>@Model.Email · @roleLabel</p>
+        </div>
+        <button class="admin-btn admin-btn--primary" type="button" data-modal-url="/Admin/Profile/Edit" data-modal-title="Chỉnh sửa hồ sơ"><i class="fa-solid fa-pen"></i> Chỉnh sửa hồ sơ</button>
+    </article>
+
+    <div class="admin-grid admin-grid--3">
+        <article class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="0">
+            <div class="admin-stat-card__meta">
+                <div class="admin-stat-card__label">Vai trò</div>
+                <div class="admin-stat-card__value">@roleLabel</div>
+                <div class="admin-stat-card__trend"><i class="fa-solid fa-shield-halved"></i> Quyền truy cập admin</div>
+            </div>
+            <div class="admin-stat-card__icon"><i class="fa-solid fa-key"></i></div>
+        </article>
+        <article class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="60">
+            <div class="admin-stat-card__meta">
+                <div class="admin-stat-card__label">Tài khoản tạo ngày</div>
+                <div class="admin-stat-card__value">@Model.CreatedAt.ToString("dd/MM/yyyy")</div>
+                <div class="admin-stat-card__trend"><i class="fa-solid fa-calendar-check"></i> Ngày tạo tài khoản</div>
+            </div>
+            <div class="admin-stat-card__icon"><i class="fa-solid fa-calendar-days"></i></div>
+        </article>
+        <article class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="120">
+            <div class="admin-stat-card__meta">
+                <div class="admin-stat-card__label">Xác thực email</div>
+                <div class="admin-stat-card__value">@(Model.EmailConfirmed ? "Đã xác thực" : "Chưa xác thực")</div>
+                <div class="admin-stat-card__trend"><i class="fa-solid fa-envelope-circle-check"></i> @Model.Email</div>
+            </div>
+            <div class="admin-stat-card__icon"><i class="fa-solid fa-envelope"></i></div>
+        </article>
+    </div>
+
+    <section class="admin-grid admin-grid--2">
+        <article class="admin-panel" data-aos="fade-right" data-aos-delay="120">
+            <div class="admin-panel__head"><div><h2 class="admin-panel__title">Thông tin cơ bản</h2><p class="admin-panel__sub">Dữ liệu tài khoản nội bộ</p></div></div>
+            <div class="admin-panel__body admin-profile__form">
+                <div class="admin-field"><label>Họ tên</label><input class="admin-input" value="@Model.FullName" readonly></div>
+                <div class="admin-field"><label>Email</label><input class="admin-input" value="@Model.Email" readonly></div>
+                <div class="admin-field"><label>Số điện thoại</label><input class="admin-input" value="@Model.Phone" readonly></div>
+                <div class="admin-field"><label>Vai trò</label><input class="admin-input" value="@roleLabel" readonly></div>
+            </div>
+        </article>
+        <article class="admin-panel" data-aos="fade-left" data-aos-delay="180">
+            <div class="admin-panel__head"><div><h2 class="admin-panel__title">Bảo mật</h2><p class="admin-panel__sub">Đăng nhập và mật khẩu</p></div></div>
+            <div class="admin-panel__body admin-kpi-list">
+                <div class="admin-kpi"><span>Tên đăng nhập</span><strong>@Model.UserName</strong></div>
+                <div class="admin-kpi"><span>Mật khẩu</span><strong>••••••••</strong></div>
+                <button class="admin-btn admin-btn--ghost" type="button" data-modal-url="/Admin/Profile/Password" data-modal-title="Đổi mật khẩu"><i class="fa-solid fa-lock"></i> Đổi mật khẩu</button>
+            </div>
+        </article>
+    </section>
+</section>

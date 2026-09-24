@@ -4,7 +4,9 @@
         string.Equals(currentCtrl, ctrl, StringComparison.OrdinalIgnoreCase) ? " is-active" : "";
 
     // chữ cái đầu của user hiện tại để hiển thị trong avatar
-    var userName = User.Identity?.Name ?? "A";
+    var fullName = User.FindFirst("fullName")?.Value;
+    var userName = !string.IsNullOrWhiteSpace(fullName) ? fullName : (User.Identity?.Name ?? "A");
+    var userRole = User.IsInRole("Admin") ? "Quản trị viên" : "Nhân viên";
     var avatarLetter = userName.Length > 0 ? userName[0].ToString().ToUpperInvariant() : "A";
 }
 <!DOCTYPE html>
@@ -129,11 +131,24 @@
                     <input type="search" placeholder="Tìm trong admin...">
                 </div>
                 <div class="admin-topbar__spacer"></div>
-                <div class="admin-topbar__user" tabindex="0">
+                <div class="admin-topbar__user" id="adminUserMenu" tabindex="0" role="button" aria-haspopup="menu" aria-expanded="false">
                     <div class="admin-topbar__avatar">@avatarLetter</div>
                     <div>
                         <div class="admin-topbar__name">@userName</div>
-                        <div class="admin-topbar__role">Quản trị</div>
+                        <div class="admin-topbar__role">@userRole</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-down admin-topbar__chevron" aria-hidden="true"></i>
+                    <div class="admin-profile-menu" role="menu">
+                        <div class="admin-profile-menu__head">
+                            <div class="admin-topbar__avatar">@avatarLetter</div>
+                            <div><strong>@userName</strong><span>@userRole</span></div>
+                        </div>
+                        <a href="/Admin/Profile" role="menuitem"><i class="fa-regular fa-user"></i> Hồ sơ admin</a>
+                        <a href="/" role="menuitem"><i class="fa-solid fa-store"></i> Về cửa hàng</a>
+                        <form method="post" action="/Auth/Logout">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="is-danger" role="menuitem"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</button>
+                        </form>
                     </div>
                 </div>
             </header>
@@ -251,6 +266,21 @@
                         alert('Không kết nối được máy chủ.');
                     });
                 });
+            }
+
+            /* ── Dropdown hồ sơ ở topbar ── */
+            var userMenu = document.getElementById('adminUserMenu');
+            if (userMenu) {
+                function setMenu(open) {
+                    userMenu.classList.toggle('is-open', open);
+                    userMenu.setAttribute('aria-expanded', String(open));
+                }
+                userMenu.addEventListener('click', function (e) {
+                    setMenu(!userMenu.classList.contains('is-open'));
+                    e.stopPropagation();
+                });
+                userMenu.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
+                document.addEventListener('click', function () { setMenu(false); });
             }
 
             /* ── AOS init ── */

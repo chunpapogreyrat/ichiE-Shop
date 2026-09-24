@@ -1,0 +1,26 @@
+@model IchiEShop.WebMvc.Models.AdminProfileEditVm
+
+<form id="profileForm" method="post" asp-area="Admin" asp-controller="Profile" asp-action="Edit" class="admin-entity-form admin-modal__grid">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="admin-form-error admin-field--wide"></div>
+
+    <div class="admin-field">
+        <label asp-for="FullName" class="admin-field__label">Họ tên *</label>
+        <input asp-for="FullName" class="admin-input" />
+        <span asp-validation-for="FullName" class="field-validation-error"></span>
+    </div>
+    <div class="admin-field">
+        <label asp-for="Phone" class="admin-field__label">Số điện thoại</label>
+        <input asp-for="Phone" class="admin-input" />
+        <span asp-validation-for="Phone" class="field-validation-error"></span>
+    </div>
+
+    <div class="admin-field admin-field--wide">
+        <span class="admin-muted">Email, tên đăng nhập và vai trò do quản trị viên quản lý ở mục Tài khoản nên không sửa tại đây.</span>
+    </div>
+
+    <div class="admin-field--wide admin-form-actions">
+        <a asp-action="Index" class="admin-btn admin-btn--ghost" data-close-modal>Hủy</a>
+        <button type="submit" class="admin-btn admin-btn--primary"><i class="fa-solid fa-floppy-disk"></i> Lưu thay đổi</button>
+    </div>
+</form>
