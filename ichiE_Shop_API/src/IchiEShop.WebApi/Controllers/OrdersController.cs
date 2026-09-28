@@ -18,15 +18,24 @@ public class OrdersController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<OrderDto>> Create([FromBody] CreateOrderDto dto)
     {
+        // UserId LUÔN lấy từ token (null nếu khách vãng lai) — không tin giá trị client gửi lên,
+        // nếu không ai cũng có thể gắn đơn giả vào lịch sử/quyền hủy đơn của người khác.
+        dto.UserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var order = await _service.CreateAsync(dto);
         return CreatedAtAction(nameof(GetByCode), new { orderCode = order.OrderCode }, order);
     }
 
-    // Tra cứu đơn theo mã — public (khách tra đơn)
+    // Tra cứu đơn theo mã. Đơn chứa tên/SĐT/địa chỉ khách nên KHÔNG mở công khai chỉ bằng mã:
+    // Admin/Staff xem mọi đơn; khách đăng nhập xem đơn của mình; khách vãng lai phải kèm ?phone= đúng SĐT người nhận.
+    // Không đủ quyền → 404 (giống như đơn không tồn tại) để không lộ mã đơn nào có thật.
     [HttpGet("{orderCode}")]
-    public async Task<ActionResult<OrderDto>> GetByCode(string orderCode)
+    public async Task<ActionResult<OrderDto>> GetByCode(string orderCode, [FromQuery] string? phone = null)
     {
-        var order = await _service.GetByCodeAsync(orderCode);
+        var viewer = new OrderViewer(
+            User.FindFirstValue(ClaimTypes.NameIdentifier),
+            User.IsInRole("Admin") || User.IsInRole("Staff"),
+            phone);
+        var order = await _service.GetByCodeAsync(orderCode, viewer);
         return order is null ? NotFound() : Ok(order);
     }
 

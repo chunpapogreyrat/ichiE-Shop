@@ -23,13 +23,15 @@ public class LoginController : Controller
     }
 
     [HttpGet("Admin/Login")]
-    public IActionResult Index(string? returnUrl = null, bool denied = false)
+    public IActionResult Index(string? returnUrl = null, string? denied = null, string? expired = null)
     {
         if (User.Identity?.IsAuthenticated == true && StaffRoles.Any(User.IsInRole))
             return LocalRedirect(SafeReturnUrl(returnUrl));
 
         ViewData["ReturnUrl"] = returnUrl;
-        ViewData["Denied"] = denied;
+        // Cờ đến từ query string (?denied=1 / ?expired=1) — model binding của bool không hiểu "1" nên nhận chuỗi.
+        ViewData["Denied"] = IsFlag(denied);
+        ViewData["Expired"] = IsFlag(expired);
         return View();
     }
 
@@ -55,6 +57,8 @@ public class LoginController : Controller
         await _signIn.SignInAsync(data);
         return Json(new { success = true, redirectUrl = SafeReturnUrl(returnUrl) });
     }
+
+    private static bool IsFlag(string? value) => value is "1" || string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
 
     // Chỉ chấp nhận URL nội bộ thuộc khu vực /Admin (chống open-redirect).
     private string SafeReturnUrl(string? returnUrl) =>

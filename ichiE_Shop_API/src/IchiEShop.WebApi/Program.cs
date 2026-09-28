@@ -70,9 +70,13 @@ try
             ValidateIssuerSigningKey = true,
             ValidIssuer = jwt["Issuer"],
             ValidAudience = jwt["Audience"],
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["Key"]!))
+            // IssuerSigningKey đặt bên dưới, đọc khóa từ cấu hình cuối cùng (user-secrets / biến môi trường), không đọc sớm.
         };
     });
+    builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+        .Configure<IConfiguration>((options, config) =>
+            options.TokenValidationParameters.IssuerSigningKey =
+                new SymmetricSecurityKey(Encoding.UTF8.GetBytes(JwtKey.Require(config))));
     builder.Services.AddAuthorization();
     builder.Services.AddScoped<ITokenService, JwtTokenService>();
 
@@ -109,6 +113,7 @@ try
     builder.Services.AddIchiEShopServices();
 
     var app = builder.Build();
+    JwtKey.Require(app.Configuration);   // fail-fast: thiếu/yếu khóa JWT thì không khởi động
 
     app.UseSerilogRequestLogging();
 

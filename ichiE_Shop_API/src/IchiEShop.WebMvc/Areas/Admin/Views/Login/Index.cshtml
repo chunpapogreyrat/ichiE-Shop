@@ -1,6 +1,8 @@
 @{
     Layout = null;
     var denied = ViewData["Denied"] is true;
+    var expired = ViewData["Expired"] is true;
+    var notice = expired ? "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại." : denied ? "Tài khoản hiện tại không có quyền quản trị. Vui lòng đăng nhập bằng tài khoản quản trị." : "";
     var returnUrl = ViewData["ReturnUrl"] as string;
 }
 <!DOCTYPE html>
@@ -39,7 +41,7 @@
                 <label for="adminPassword">Mật khẩu</label>
                 <input class="admin-input" id="adminPassword" name="Password" type="password" autocomplete="current-password" required>
             </div>
-            <div class="admin-login__message@(denied ? " is-show is-error" : "")" id="adminLoginMessage" role="status">@(denied ? "Tài khoản hiện tại không có quyền quản trị. Vui lòng đăng nhập bằng tài khoản quản trị." : "")</div>
+            <div class="admin-login__message@(notice.Length > 0 ? " is-show is-error" : "")" id="adminLoginMessage" role="status">@notice</div>
             <button class="admin-btn admin-btn--primary" type="submit"><i class="fa-solid fa-right-to-bracket"></i> Vào Dashboard</button>
             <a class="admin-btn admin-btn--ghost" href="/"><i class="fa-solid fa-arrow-left"></i> Về cửa hàng</a>
         </form>

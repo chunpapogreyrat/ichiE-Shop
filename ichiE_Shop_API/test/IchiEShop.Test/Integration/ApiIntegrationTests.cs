@@ -353,15 +353,9 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
     [Fact]
     public async Task Orders_CustomerCancel_OwnPendingOnly()
     {
-        SetBearer(await LoginAsync("admin", "Admin@123"));
-        var users = await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/users?search=khach")).Content.ReadAsStreamAsync());
-        var khachId = GetData(users).GetProperty("items").EnumerateArray()
-            .First(u => u.GetProperty("userName").GetString() == "khach").GetProperty("id").GetString();
-
-        SetBearer(null);
+        SetBearer(await LoginAsync("khach", "Khach@123"));      // đơn được gắn với khách theo TOKEN
         var placed = await _client.PostAsJsonAsync("/api/orders", new
         {
-            userId = khachId,
             recipientName = "Khach IT",
             recipientPhone = "0909123456",
             shippingAddress = "1 Test Street",
@@ -370,6 +364,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         Assert.Equal(HttpStatusCode.Created, placed.StatusCode);
         var code = GetData(await JsonDocument.ParseAsync(await placed.Content.ReadAsStreamAsync())).GetProperty("orderCode").GetString()!;
 
+        SetBearer(null);
         Assert.Equal(HttpStatusCode.Unauthorized, (await _client.PutAsJsonAsync($"/api/orders/{code}/cancel", new { })).StatusCode);
 
         SetBearer(await LoginAsync("admin", "Admin@123"));      // admin không phải chủ đơn → 404, không lộ sự tồn tại
@@ -380,6 +375,95 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
         Assert.Equal("Cancelled", GetData(await JsonDocument.ParseAsync(await ok.Content.ReadAsStreamAsync())).GetProperty("orderStatus").GetString());
         Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsJsonAsync($"/api/orders/{code}/cancel", new { })).StatusCode);
+        SetBearer(null);
+    }
+
+    /// <summary>r) Tra cứu đơn theo mã KHÔNG còn công khai: chủ đơn/Staff xem được; khách vãng lai cần đúng SĐT; người khác → 404.
+    /// Đồng thời userId client gửi lên khi đặt hàng bị bỏ qua (chống gắn đơn giả vào tài khoản người khác).</summary>
+    [Fact]
+    public async Task Orders_LookupByCode_RequiresOwnerStaffOrMatchingPhone_AndUserIdBodyIgnored()
+    {
+        // 1) Khách vãng lai đặt đơn, cố gắn đơn vào tài khoản khách (userId trong body phải bị bỏ qua).
+        SetBearer(await LoginAsync("admin", "Admin@123"));
+        var users = await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/users?search=khach")).Content.ReadAsStreamAsync());
+        var khachId = GetData(users).GetProperty("items").EnumerateArray()
+            .First(u => u.GetProperty("userName").GetString() == "khach").GetProperty("id").GetString();
+
+        SetBearer(null);
+        var placed = await _client.PostAsJsonAsync("/api/orders", new
+        {
+            userId = khachId,
+            recipientName = "Vang Lai IT",
+            recipientPhone = "0977 123 456",
+            shippingAddress = "9 Test Street",
+            items = new[] { new { productId = 4, quantity = 1 } }
+        });
+        Assert.Equal(HttpStatusCode.Created, placed.StatusCode);
+        var code = GetData(await JsonDocument.ParseAsync(await placed.Content.ReadAsStreamAsync())).GetProperty("orderCode").GetString()!;
+        Assert.Matches("^ICE\\d{12}$", code);                    // ICE + yyMMdd + 6 số ngẫu nhiên
+
+        // 2) Khách vãng lai: chỉ mã → 404; sai SĐT → 404; đúng SĐT (kể cả định dạng khác) → 200.
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/orders/{code}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/orders/{code}?phone=0900000000")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/orders/{code}?phone=123")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync($"/api/orders/{code}?phone=0977123456")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync($"/api/orders/{code}?phone=%2B84977123456")).StatusCode);
+
+        // 3) Đơn KHÔNG bị gắn vào khách → khách không thấy trong lịch sử, cũng không xem/hủy được.
+        SetBearer(await LoginAsync("khach", "Khach@123"));
+        var mine = await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/orders/mine")).Content.ReadAsStreamAsync());
+        Assert.DoesNotContain(GetData(mine).EnumerateArray(), o => o.GetProperty("orderCode").GetString() == code);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/orders/{code}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.PutAsJsonAsync($"/api/orders/{code}/cancel", new { })).StatusCode);
+
+        // 4) Staff/Admin xem được mọi đơn; đơn seed của khách: chủ đơn xem được, người lạ thì không.
+        SetBearer(await LoginAsync("admin", "Admin@123"));
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync($"/api/orders/{code}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync("/api/orders/NOPE-000")).StatusCode);
+
+        SetBearer(await LoginAsync("khach", "Khach@123"));
+        var own = await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/orders/mine")).Content.ReadAsStreamAsync());
+        var ownCode = GetData(own).EnumerateArray().First().GetProperty("orderCode").GetString()!;
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync($"/api/orders/{ownCode}")).StatusCode);
+
+        var email = $"other-{Guid.NewGuid().ToString("N")[..6]}@ichie.test";
+        var reg = await _client.PostAsJsonAsync("/api/auth/register", new { userName = email, email, fullName = "Nguoi La", password = "Test@1234" });
+        Assert.Equal(HttpStatusCode.OK, reg.StatusCode);
+        SetBearer(await LoginAsync(email, "Test@1234"));
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/orders/{ownCode}")).StatusCode);   // khách khác không xem được đơn của khach
+        SetBearer(null);
+    }
+
+    /// <summary>s) Đánh giá sản phẩm: phải đăng nhập, đã mua & nhận hàng (đơn Completed), mỗi khách 1 lần / sản phẩm.
+    /// Seed: khach có đơn Completed chứa sản phẩm 9 và đơn Delivering chứa sản phẩm 1, 12.</summary>
+    [Fact]
+    public async Task Reviews_RequireLogin_Purchase_AndOnePerProduct()
+    {
+        var body = new { rating = 5, content = "Rất hài lòng với sản phẩm này" };
+
+        SetBearer(null);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.PostAsJsonAsync("/api/products/9/reviews", body)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/products/9/reviews/eligibility")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/api/products/9/reviews")).StatusCode);     // xem đánh giá vẫn công khai
+
+        SetBearer(await LoginAsync("khach", "Khach@123"));
+        // Đơn còn Delivering → chưa được đánh giá SP 1; SP chưa từng mua → không được.
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync("/api/products/1/reviews", body)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync("/api/products/5/reviews", body)).StatusCode);
+        var notYet = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/products/1/reviews/eligibility")).Content.ReadAsStreamAsync()));
+        Assert.False(notYet.GetProperty("canReview").GetBoolean());
+
+        // Sản phẩm 9 (đơn Completed) → được; body sai (rating 9) → 400 (validation).
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync("/api/products/9/reviews", new { rating = 9, content = "ok ok ok" })).StatusCode);
+        var eligible = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/products/9/reviews/eligibility")).Content.ReadAsStreamAsync()));
+        Assert.True(eligible.GetProperty("canReview").GetBoolean());
+
+        var created = await _client.PostAsJsonAsync("/api/products/9/reviews", new { rating = 5, content = "Rất hài lòng với sản phẩm này", authorName = "Tên giả" });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var review = GetData(await JsonDocument.ParseAsync(await created.Content.ReadAsStreamAsync()));
+        Assert.Equal("Nguyễn Văn Khách", review.GetProperty("authorName").GetString());   // tên lấy từ tài khoản, không tin body
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync("/api/products/9/reviews", body)).StatusCode);   // đã đánh giá rồi
         SetBearer(null);
     }
 

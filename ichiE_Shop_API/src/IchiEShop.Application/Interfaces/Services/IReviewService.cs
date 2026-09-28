@@ -5,5 +5,12 @@ namespace IchiEShop.Application.Interfaces.Services;
 public interface IReviewService
 {
     Task<IReadOnlyList<ReviewDto>> GetByProductAsync(int productId);
-    Task<ReviewDto> CreateAsync(CreateReviewDto dto);
+
+    /// <summary>
+    /// Gửi đánh giá. Chỉ khách ĐÃ MUA và ĐÃ NHẬN sản phẩm (có đơn <c>Completed</c> chứa sản phẩm đó) và mỗi khách
+    /// chỉ đánh giá một lần cho mỗi sản phẩm. Tên hiển thị lấy từ tài khoản, không nhận từ client.
+    /// </summary>
+    Task<ReviewDto> CreateAsync(string userId, CreateReviewDto dto);
+
+    Task<ReviewEligibilityDto> CheckEligibilityAsync(string userId, int productId);
 }

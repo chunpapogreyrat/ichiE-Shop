@@ -322,35 +322,44 @@
                 }
             </div>
 
-            <!-- Form gửi đánh giá -->
+            <!-- Form gửi đánh giá: chỉ khách đã mua & nhận hàng -->
             <div class="review-write">
                 <h3><i class="fa-solid fa-pen"></i> Viết bình luận của bạn</h3>
-                <form method="post" action="/Products/AddReview" id="reviewForm">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" name="productId" value="@p.Id" />
-                    <input type="hidden" name="rating" id="reviewRatingInput" value="5" />
+                @if (!Model.IsAuthenticated)
+                {
+                    <p class="review-write__note">Vui lòng <a href="/Auth/Login?returnUrl=@Uri.EscapeDataString("/Products/Detail?id=" + p.Id)">đăng nhập</a> để đánh giá. Chỉ khách đã mua và nhận sản phẩm này mới được gửi đánh giá.</p>
+                }
+                else if (Model.ReviewEligibility is { CanReview: false } blocked)
+                {
+                    <p class="review-write__note">@blocked.Reason</p>
+                }
+                else
+                {
+                    <form method="post" action="/Products/AddReview" id="reviewForm">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="productId" value="@p.Id" />
+                        <input type="hidden" name="rating" id="reviewRatingInput" value="5" />
 
-                    <div class="review-write">
-                        <input type="text" name="authorName" id="reviewName" class="review-write__name" placeholder="Tên của bạn (vd: Minh Quân)" maxlength="40" required />
-
-                        <div class="review-write__stars">
-                            <span>Đánh giá:</span>
-                            <div class="review-card__picker" id="detailStarPicker" role="radiogroup" aria-label="Chấm sao">
-                                <i class="fa-solid fa-star" data-val="1" role="radio" aria-label="1 sao"></i>
-                                <i class="fa-solid fa-star" data-val="2" role="radio" aria-label="2 sao"></i>
-                                <i class="fa-solid fa-star" data-val="3" role="radio" aria-label="3 sao"></i>
-                                <i class="fa-solid fa-star" data-val="4" role="radio" aria-label="4 sao"></i>
-                                <i class="fa-solid fa-star" data-val="5" role="radio" aria-label="5 sao"></i>
+                        <div class="review-write">
+                            <div class="review-write__stars">
+                                <span>Đánh giá:</span>
+                                <div class="review-card__picker" id="detailStarPicker" role="radiogroup" aria-label="Chấm sao">
+                                    <i class="fa-solid fa-star" data-val="1" role="radio" aria-label="1 sao"></i>
+                                    <i class="fa-solid fa-star" data-val="2" role="radio" aria-label="2 sao"></i>
+                                    <i class="fa-solid fa-star" data-val="3" role="radio" aria-label="3 sao"></i>
+                                    <i class="fa-solid fa-star" data-val="4" role="radio" aria-label="4 sao"></i>
+                                    <i class="fa-solid fa-star" data-val="5" role="radio" aria-label="5 sao"></i>
+                                </div>
                             </div>
+
+                            <textarea name="content" id="reviewText" class="review-write__text" rows="3" maxlength="1000" placeholder="Chia sẻ cảm nhận của bạn về sản phẩm này..." required></textarea>
+
+                            <button class="btn btn--primary" type="submit">
+                                <i class="fa-solid fa-paper-plane"></i> Gửi bình luận
+                            </button>
                         </div>
-
-                        <textarea name="content" id="reviewText" class="review-write__text" rows="3" placeholder="Chia sẻ cảm nhận của bạn về sản phẩm này..." required></textarea>
-
-                        <button class="btn btn--primary" type="submit">
-                            <i class="fa-solid fa-paper-plane"></i> Gửi bình luận
-                        </button>
-                    </div>
-                </form>
+                    </form>
+                }
             </div>
         </div>
     </div>

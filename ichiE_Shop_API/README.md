@@ -121,6 +121,19 @@ Chuỗi kết nối mặc định được cấu hình trong `src/IchiEShop.WebA
 
 Hệ thống bao gồm 2 dự án độc lập, khuyến nghị mở 2 cửa sổ terminal riêng biệt:
 
+### Bước 0: Cấu hình khóa ký JWT (bắt buộc, chỉ làm một lần trên mỗi máy)
+
+Khóa ký JWT là bí mật nên **không nằm trong `appsettings.json`**. Nếu chưa cấu hình, Web API sẽ từ chối khởi động và báo lỗi `Jwt:Key`.
+
+```bash
+cd src/IchiEShop.WebApi
+dotnet user-secrets set "Jwt:Key" "<chuỗi ngẫu nhiên từ 32 ký tự trở lên>"
+```
+
+- Tạo chuỗi ngẫu nhiên nhanh: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` (dùng dạng hex để tránh ký tự `/` bị Git Bash đổi thành đường dẫn).
+- Môi trường Production: đặt biến môi trường `Jwt__Key` (hai dấu gạch dưới).
+- Đổi khóa thì mọi phiên đăng nhập cũ mất hiệu lực (người dùng đăng nhập lại) — hệ thống tự đưa về trang đăng nhập.
+
 ### Bước 1: Khởi chạy Web API (Port 5100)
 ```bash
 cd src/IchiEShop.WebApi

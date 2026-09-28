@@ -3,7 +3,8 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+    options.Filters.Add<IchiEShop.WebMvc.Filters.ExpiredSessionFilter>());
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(o => { o.IdleTimeout = TimeSpan.FromHours(1); o.Cookie.HttpOnly = true; o.Cookie.IsEssential = true; });
@@ -24,7 +25,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.LogoutPath = "/Auth/Logout";
         options.AccessDeniedPath = "/Auth/Login";
         options.ExpireTimeSpan = TimeSpan.FromHours(2);
-        options.SlidingExpiration = true;
+        // Không gia hạn trượt: cookie hết hạn cùng lúc với JWT (xem CookieSignInService).
+        options.SlidingExpiration = false;
         // Khu vực /Admin có trang đăng nhập riêng (giao diện admin-login).
         options.Events.OnRedirectToLogin = ctx =>
         {
