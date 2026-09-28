@@ -3,6 +3,10 @@
     ViewData["Title"] = "Tài khoản";
     var returnUrl = ViewData["ReturnUrl"] as string ?? "";
     var authError = TempData["AuthError"] as string;
+    // /Auth/ResetPassword?email=..&token=.. (liên kết trong email) dùng lại khung này: ô "Quên mật khẩu" đổi thành form đặt mật khẩu mới.
+    var resetEmail = ViewData["ResetEmail"] as string;
+    var resetToken = ViewData["ResetToken"] as string;
+    var resetMode = !string.IsNullOrEmpty(resetToken);
 }
 <!DOCTYPE html>
 <html lang="vi">
@@ -10,6 +14,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@ViewData["Title"] - ichiE Shop</title>
+    @if (resetMode)
+    {
+        <meta name="referrer" content="no-referrer">
+        <meta name="robots" content="noindex">
+    }
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" media="print" onload="this.media='all'">
@@ -130,21 +139,61 @@
                     <button class="btn btn--primary auth-submit" type="submit">Tạo tài khoản</button>
                 </form>
 
-                <form class="auth-view auth-view--forgot" id="forgotForm" data-view="forgot">
-                    <span class="auth-view__badge"><i class="fa-solid fa-key"></i> Khôi phục tài khoản</span>
-                    <h2>Quên mật khẩu</h2>
-                    <p>Nhập email đã đăng ký, ichiE sẽ gửi liên kết đặt lại mật khẩu cho bạn.</p>
+                @if (resetMode)
+                {
+                    <form class="auth-view auth-view--forgot" id="resetFormReal" data-view="forgot" method="post" action="/Auth/ResetPassword">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="Token" value="@resetToken" />
+                        <span class="auth-view__badge"><i class="fa-solid fa-key"></i> Khôi phục tài khoản</span>
+                        <h2>Đặt lại mật khẩu</h2>
+                        <p>Tạo mật khẩu mới cho tài khoản của bạn.</p>
 
-                    <label class="auth-field">
-                        <span>Email của bạn</span>
-                        <div>
-                            <i class="fa-regular fa-envelope"></i>
-                            <input type="email" id="forgotEmail" placeholder="collector@ichie.vn" autocomplete="email" required>
-                        </div>
-                    </label>
-                    <button class="btn btn--primary auth-submit" type="submit">Gửi link đặt lại</button>
-                    <p class="auth-switch"><button type="button" data-auth-target="login"><i class="fa-solid fa-arrow-left"></i> Quay lại đăng nhập</button></p>
-                </form>
+                        <label class="auth-field">
+                            <span>Email</span>
+                            <div>
+                                <i class="fa-regular fa-envelope"></i>
+                                <input type="email" name="Email" value="@resetEmail" autocomplete="username" readonly required>
+                            </div>
+                        </label>
+                        <label class="auth-field">
+                            <span>Mật khẩu mới</span>
+                            <div>
+                                <i class="fa-solid fa-lock"></i>
+                                <input type="password" name="NewPassword" id="resetPasswordNew" placeholder="Tối thiểu 6 ký tự" autocomplete="new-password" required minlength="6">
+                                <button class="auth-eye toggle-auth-password" type="button" aria-label="Hiện mật khẩu"><i class="fa-regular fa-eye"></i></button>
+                            </div>
+                        </label>
+                        <label class="auth-field">
+                            <span>Xác nhận mật khẩu</span>
+                            <div>
+                                <i class="fa-solid fa-shield-halved"></i>
+                                <input type="password" name="ConfirmPassword" id="resetPasswordConfirm" placeholder="Nhập lại mật khẩu mới" autocomplete="new-password" required>
+                                <button class="auth-eye toggle-auth-password" type="button" aria-label="Hiện mật khẩu"><i class="fa-regular fa-eye"></i></button>
+                            </div>
+                        </label>
+                        <button class="btn btn--primary auth-submit" type="submit">Đặt lại mật khẩu</button>
+                        <p class="auth-switch"><a class="auth-link" href="/Auth/Login#forgot">Liên kết hết hạn? Yêu cầu liên kết mới</a></p>
+                    </form>
+                }
+                else
+                {
+                    <form class="auth-view auth-view--forgot" id="forgotFormReal" data-view="forgot" method="post" action="/Auth/ForgotPassword">
+                        @Html.AntiForgeryToken()
+                        <span class="auth-view__badge"><i class="fa-solid fa-key"></i> Khôi phục tài khoản</span>
+                        <h2>Quên mật khẩu</h2>
+                        <p>Nhập email đã đăng ký, ichiE sẽ gửi liên kết đặt lại mật khẩu cho bạn.</p>
+
+                        <label class="auth-field">
+                            <span>Email của bạn</span>
+                            <div>
+                                <i class="fa-regular fa-envelope"></i>
+                                <input type="email" name="Email" id="forgotEmail" placeholder="collector@ichie.vn" autocomplete="email" required>
+                            </div>
+                        </label>
+                        <button class="btn btn--primary auth-submit" type="submit">Gửi link đặt lại</button>
+                        <p class="auth-switch"><button type="button" data-auth-target="login"><i class="fa-solid fa-arrow-left"></i> Quay lại đăng nhập</button></p>
+                    </form>
+                }
             </div>
 
             <div class="auth-overlay-box" aria-label="Chuyển chế độ tài khoản">
@@ -167,6 +216,10 @@
     </main>
     <!-- #endregion -->
 
+    @if (resetMode)
+    {
+        <script>if (location.hash !== '#forgot') { try { history.replaceState(null, '', location.pathname + location.search + '#forgot'); } catch (e) { location.hash = '#forgot'; } }</script>
+    }
     <script src="~/assets/js/main.js" asp-append-version="true"></script>
     <script src="~/assets/js/enhance.js" asp-append-version="true"></script>
     <script>
@@ -253,6 +306,55 @@
                     }).catch(function () {
                         btn.disabled = false;
                         showMessage(registerForm, 'err', 'Không kết nối được máy chủ.');
+                    });
+                });
+            }
+
+            // Quên mật khẩu — thay handler demo của main.js (đã đổi id forgotForm -> forgotFormReal để né)
+            var forgotForm = document.getElementById('forgotFormReal');
+            if (forgotForm) {
+                forgotForm.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    var btn = forgotForm.querySelector('.auth-submit');
+                    btn.disabled = true;
+                    postAjax(forgotForm).then(function (data) {
+                        showMessage(forgotForm, data.success ? 'ok' : 'err', data.message || (data.success ? 'Đã gửi yêu cầu.' : 'Chưa gửi được yêu cầu.'));
+                        // Gửi được thì khóa nút một lúc: API cũng chỉ gửi lại sau ~60 giây, bấm dồn chỉ vô ích.
+                        window.setTimeout(function () { btn.disabled = false; }, data.success ? 15000 : 0);
+                    }).catch(function () {
+                        btn.disabled = false;
+                        showMessage(forgotForm, 'err', 'Không kết nối được máy chủ.');
+                    });
+                });
+            }
+
+            // Đặt mật khẩu mới từ liên kết trong email
+            var resetForm = document.getElementById('resetFormReal');
+            if (resetForm) {
+                resetForm.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    if (document.getElementById('resetPasswordNew').value !== document.getElementById('resetPasswordConfirm').value) {
+                        showMessage(resetForm, 'err', 'Mật khẩu xác nhận chưa khớp. Bạn kiểm tra lại giúp ichiE nhé.');
+                        if (authCardEl) {
+                            authCardEl.classList.remove('is-shaking');
+                            void authCardEl.offsetWidth;
+                            authCardEl.classList.add('is-shaking');
+                        }
+                        return;
+                    }
+                    var btn = resetForm.querySelector('.auth-submit');
+                    btn.disabled = true;
+                    postAjax(resetForm).then(function (data) {
+                        if (data.success) {
+                            showMessage(resetForm, 'ok', 'Đã đặt lại mật khẩu. Đang chuyển về trang đăng nhập...');
+                            window.setTimeout(function () { window.location.href = data.redirectUrl || '/Auth/Login#login'; }, 1200);
+                        } else {
+                            btn.disabled = false;
+                            showMessage(resetForm, 'err', data.message || 'Đặt lại mật khẩu thất bại.');
+                        }
+                    }).catch(function () {
+                        btn.disabled = false;
+                        showMessage(resetForm, 'err', 'Không kết nối được máy chủ.');
                     });
                 });
             }

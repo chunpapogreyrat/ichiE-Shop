@@ -1,6 +1,6 @@
 # BÀN GIAO — ichiE Shop (Web API .NET 10 + MVC)
 
-> Cập nhật: 2026-09-24 · `main` = `93fd761` (đã gồm PR #1–#5) · PR #6 đang chờ merge (`feature/admin-dashboard-design`) · Nhánh đang làm: `feature/security-sprint-a` (tách từ nhánh PR #6, xong Sprint A — **cần merge PR #6 trước**) · Người bàn giao: 01 (Claude)
+> Cập nhật: 2026-09-24 · `main` = `93fd761` (đã gồm PR #1–#5) · PR #6 (`feature/admin-dashboard-design`) và PR #7 (`feature/security-sprint-a`, xếp chồng trên #6) đang chờ merge · Nhánh đang làm: `feature/sprint-b-forgot-password` (tách từ nhánh PR #7 — xong **B1 quên mật khẩu + D6 Việt hóa lỗi Identity**; **cần merge PR #6 → #7 trước**) · Người bàn giao: 01 (Claude)
 > Đọc kèm: `docs/hien-phap-code.md` (Mục 6/7/8/9) · Đề cương ĐATN `docs/de-cuong/De_Cuong_Do_An_Tot_Nghiep_ichiE_Shop.docx` · Báo cáo ĐA CNPM `docs/de-cuong/DoAnMonHoc_ichiE_Shop.docx` · `ichiE_Shop_API/README.md` · `ichiE_Shop_API/docs/doi-chieu-de-cuong.md`
 
 ---
@@ -8,8 +8,9 @@
 ## 0. Tóm tắt cho người nhận (đọc trước)
 
 - **Đã xong:** toàn bộ 15 trang khách + 13 trang admin (+ `admin/index.html` chỉ là trang chuyển hướng) của thiết kế tĩnh đã chạy trên MVC với dữ liệu thật; Web API 16 controller (~70 endpoint); **76/76 test pass** (60 unit + 16 integration); build 0 warning. Chi tiết §3–§4.
-- **Chưa khớp đề cương:** 4/7 FR của đề cương ĐATN và 8/13 FR của báo cáo ĐA CNPM mới đạt **một phần** — thiếu quên mật khẩu, lọc thương hiệu/series, phí vận chuyển theo lựa chọn, quản lý ảnh sản phẩm, banner, xác nhận thanh toán, báo cáo bán chạy/tồn kho. Chi tiết §6.
+- **Chưa khớp đề cương:** 3/7 FR của đề cương ĐATN và 7/13 FR của báo cáo ĐA CNPM mới đạt **một phần** — thiếu lọc thương hiệu/series, phí vận chuyển theo lựa chọn, quản lý ảnh sản phẩm, banner, xác nhận thanh toán, báo cáo bán chạy/tồn kho. (Quên mật khẩu đã xong ở B1.) Chi tiết §6.
 - **Sprint A (vá rủi ro bảo mật) đã xong** trên nhánh `feature/security-sprint-a`: tra đơn theo mã không còn lộ thông tin khách, đánh giá cần đăng nhập + đã mua, khóa JWT ra khỏi repo (**phải tự cấu hình `Jwt:Key`, xem README**), phiên MVC hết hạn cùng token và tự đưa về đăng nhập. Chi tiết §5. Còn mở: R5–R8, R10 (làm ở Sprint B/C).
+- **Sprint B đã bắt đầu — B1 xong:** quên/đặt lại mật khẩu chạy thật (email **giả lập** ghi ra file `src/IchiEShop.WebApi/mail-outbox/`, liên kết dùng 1 lần, hết hạn 60 phút) và lỗi Identity đã Việt hóa. Chi tiết §4.4. Còn lại B2–B7.
 - **Việc kế tiếp:** làm theo lộ trình Sprint A → B → C → D ở §7 (A = vá rủi ro, B = đóng khoảng trống đề cương ĐATN, C = khớp báo cáo CNPM, D = minh chứng bảo vệ).
 - **Cần chủ dự án quyết:** 5 điểm ở §8 (47 file web tĩnh, phạm vi FR báo cáo CNPM, cách gửi mail, vai trò, nhánh lạ).
 
@@ -30,9 +31,9 @@
 | Trang khách (public + tài khoản) | ✅ 15/15 (index, products, detail, cart, checkout, order-success, auth, community, post, 404, about, contact, profile, order-history, order-detail) |
 | Trang admin | ✅ 13/13 (toàn bộ `admin/*.html`) |
 | Web API | 16 controller, ~70 endpoint; envelope `ApiResponse<T>`, middleware lỗi, JWT, CORS hẹp, lockout |
-| Test | ✅ 123/123 — unit 101 (Coupon 13, Review 13, CategorySupplier 12, OrderAccess 11, CsvBuilder 9, AddressWishlistCoupon 9, Dashboard 8, Contact 7, OrderCancel 7, Consignment 6, Revenue 6) + integration 22 (gồm 3 ca khởi động thiếu/yếu khóa JWT) |
-| Đề cương ĐATN (FR-01…07) | ✅ 3 đủ · ⚠️ 4 một phần (FR-01, FR-03, FR-05, FR-07) |
-| Báo cáo ĐA CNPM (FR-01…13) | ✅ 5 đủ · ⚠️ 8 một phần (FR-02, 04, 06, 08, 09, 10, 12, 13) |
+| Test | ✅ 144/144 — unit 118 (Coupon 13, Review 13, CategorySupplier 12, OrderAccess 11, CsvBuilder 9, AddressWishlistCoupon 9, Dashboard 8, Contact 7, OrderCancel 7, Consignment 6, Revenue 6, AccountRecovery 15, VietnameseIdentityErrorDescriber 2) + integration 26 (gồm 3 ca khởi động thiếu/yếu khóa JWT, 3 ca quên/đặt lại mật khẩu, 1 ca lỗi mật khẩu tiếng Việt) |
+| Đề cương ĐATN (FR-01…07) | ✅ 4 đủ · ⚠️ 3 một phần (FR-03, FR-05, FR-07) |
+| Báo cáo ĐA CNPM (FR-01…13) | ✅ 6 đủ · ⚠️ 7 một phần (FR-02, 06, 08, 09, 10, 12, 13) |
 | NFR | ⚠️ NFR-03 responsive chưa test có hệ thống trên MVC · ❌ NFR-07 sao lưu DB chưa có kế hoạch |
 | Tài liệu bảo vệ | ⚠️ `README.md` và `doi-chieu-de-cuong.md` **dừng ở 19/09** (ghi 36 test, thiếu ~10 chức năng mới) |
 
@@ -66,6 +67,7 @@ Ranh giới "đụng backend": đợt Account (Profile), Danh mục/NCC/Tài kho
 | `148a27d` | *chưa push* | **Sprint A1** — tra đơn theo mã cần chủ đơn/Staff/đúng SĐT; `userId` khi đặt hàng lấy từ token; mã đơn 6 số ngẫu nhiên |
 | `809b3ab` | *chưa push* | **Sprint A2** — đánh giá cần đăng nhập + đã mua & nhận hàng + 1 lần/sản phẩm |
 | *(mới)* | *chưa push* | **Sprint A3–A5** — khóa JWT ra khỏi repo (user-secrets), phiên MVC hết hạn cùng token + tự đăng xuất khi API trả 401, CSRF cho đăng xuất, xóa file rác |
+| *(mới)* | *chưa push* | **Sprint B1 + D6** — quên/đặt lại mật khẩu (API + email giả lập + trang đặt lại), Việt hóa lỗi Identity, test tích hợp chạy tuần tự để hết lỗi Serilog chập chờn |
 
 ### 3.2 Chrome dùng chung — `_Layout.cshtml`
 - Khôi phục đủ chrome của các trang tĩnh: `scroll-progress`, `announce-bar`, `search-suggest`.
@@ -86,7 +88,7 @@ Ranh giới "đụng backend": đợt Account (Profile), Danh mục/NCC/Tài kho
 | `cart.html` | Cart/Index | coupon thật (`api/coupons/validate`), gợi ý SP bán chạy thật |
 | `checkout.html` | Checkout/Index | đặt hàng thật; điền sẵn địa chỉ mặc định + chọn nhanh từ sổ địa chỉ; nút "hỏa tốc 55k" **chỉ là nhãn** (§5) |
 | `order-success.html` | Checkout/Success | đơn thật, tracker theo `OrderStatus` thật |
-| `auth.html` | Auth/Login (Layout=null) | login/register AJAX thật, `UserName = Email`; "Quên mật khẩu" **còn là demo** |
+| `auth.html` | Auth/Login (Layout=null) | login/register AJAX thật, `UserName = Email`; "Quên mật khẩu" chạy thật: form gửi yêu cầu, liên kết trong email mở `/Auth/ResetPassword` (dùng lại chính ô "Quên mật khẩu" — không thêm giao diện) |
 | `community.html` | Community/Index | hero/blog/chợ 2nd, lọc client-side |
 | `post.html` | Community/Post | mục lục tự sinh, latest/topics/related thật |
 | `404.html` | Shared/Error | sạch sẵn |
@@ -110,10 +112,11 @@ Ranh giới "đụng backend": đợt Account (Profile), Danh mục/NCC/Tài kho
 | `admin/profile.html` | Admin/Profile | hồ sơ + đổi mật khẩu qua modal; bỏ số liệu giả và "Hoạt động gần đây" |
 
 ### 3.4 Vá bảo mật đã làm
-- `[ValidateAntiForgeryToken]` cho POST của Cart, Checkout, Auth Login/Register, Account, Wishlist, Admin (riêng `POST /Auth/Logout` còn thiếu — R11).
+- `[ValidateAntiForgeryToken]` cho POST của Cart, Checkout, Auth Login/Register, Account, Wishlist, Admin (kể cả `POST /Auth/Logout`, `ForgotPassword`, `ResetPassword`).
 - **Chặn stored XSS:** Community/Post chỉ `Html.Raw(Content)` khi `Source=="Team"`, bài cộng đồng luôn Razor-encode (đã test inject `<script>`); Admin/Blog/Detail luôn Razor-encode.
 - Object-level ở `api/orders/mine`, `api/orders/{code}/cancel`, `api/addresses`, `api/wishlist` (luôn lọc theo `UserId` trong token).
 - Chống open-redirect ở `/Admin/Login`; không cho tài khoản đang đăng nhập tự hạ quyền/tự khóa.
+- **Quên mật khẩu (B1):** phản hồi luôn giống nhau dù email có hay không (chống dò tài khoản), tài khoản `Locked` không nhận thư, mỗi tài khoản chỉ được gửi lại sau 60 giây, token dùng 1 lần và chỉ hợp lệ với đúng tài khoản, địa chỉ website trong liên kết lấy từ cấu hình `App:PublicUrl` (không tin dữ liệu client), lỗi gửi thư không làm lộ tài khoản.
 
 ---
 
@@ -154,6 +157,15 @@ Ranh giới "đụng backend": đợt Account (Profile), Danh mục/NCC/Tài kho
 - Phân trang: `@await Html.PartialAsync("_AdminPagination", (Model.Page, Model.TotalPages, Model.TotalItems), new ViewDataDictionary(ViewData) { { "Unit", "…" } })`.
 - Validation: dùng đúng class `admin-form-error`/`field-validation-error` (CSS đã ẩn `-valid`).
 
+### 4.4 Quên / đặt lại mật khẩu (B1)
+
+- **Luồng:** `auth.html` › "Quên mật khẩu" › `POST /Auth/ForgotPassword` (AJAX) › `POST api/auth/forgot-password` › `AccountRecoveryService` tạo token Identity (`GeneratePasswordResetTokenAsync`) › `IMailSender` gửi thư › khách bấm liên kết `http://…/Auth/ResetPassword?email=…&token=…#forgot` › MVC dựng lại `Login.cshtml` với **form đặt mật khẩu mới thế chỗ form quên mật khẩu** (cùng class `auth-view auth-view--forgot`, không có CSS/JS mới) › `POST /Auth/ResetPassword` › `POST api/auth/reset-password` › về `/Auth/Login#login`.
+- **Email giả lập:** `FileMailSender` ghi mỗi thư thành một file `.html` trong `Email:OutboxPath` (mặc định `mail-outbox`, tính từ thư mục chạy của WebApi, tức `src/IchiEShop.WebApi/mail-outbox/`; đã `.gitignore`). Mở file bằng trình duyệt rồi bấm nút trong thư. Muốn gửi thật: viết một `IMailSender` dùng SMTP và đổi một dòng đăng ký trong `ServiceCollectionExtensions.AddIchiEShopServices` (chờ quyết định §8.3).
+- **Cấu hình:** `App:PublicUrl` (mặc định `http://localhost:5200`, **bắt buộc** — thiếu thì API báo lỗi với mọi email); `Email:OutboxPath`. Hạn token = `AccountRecoveryService.TokenLifetime` (60 phút, dùng chung cho cấu hình Identity và câu chữ trong thư); chờ gửi lại = `ResendCooldown` (60 giây, lưu trong `IMemoryCache` nên mất khi khởi động lại và không chia sẻ giữa nhiều instance).
+- **Đặt lại thành công** còn gỡ khóa "đăng nhập sai nhiều lần" của tài khoản (người dùng vừa chứng minh sở hữu email). Mật khẩu yếu bị từ chối **mà không đốt liên kết** (nhập lại với cùng liên kết được).
+- **Không làm:** đặt lại mật khẩu **không** vô hiệu JWT đang lưu hành (R6/R13); chưa giới hạn tần suất theo IP.
+- **D6 (làm kèm):** `Services/Identity/VietnameseIdentityErrorDescriber` (đăng ký bằng `.AddErrorDescriber<…>()`) — giữ nguyên `Code`, dịch `Description`; có test phản chiếu buộc phải dịch mọi lỗi mới nếu bản Identity sau này thêm. Lưu ý: ô nhập mật khẩu của thiết kế ghi "Tối thiểu 6 ký tự" nhưng chính sách Identity còn đòi chữ hoa + chữ số + ký tự đặc biệt — thông báo lỗi giờ nói rõ thiếu gì; chưa đổi placeholder vì đó là chữ của thiết kế gốc.
+
 ---
 
 ## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24) — trạng thái xử lý
@@ -172,6 +184,7 @@ Ranh giới "đụng backend": đợt Account (Profile), Danh mục/NCC/Tài kho
 | R10 | 🟡 Thấp | Trang Sản phẩm tải `pageSize=100` rồi lọc phía client — ổn với 40 SP, sẽ sai khi >100 SP. | Chuyển lọc/sort/phân trang sang server (gộp với Sprint B2). |
 | R11 | 🟡 Thấp | ✅ ĐÃ SỬA (A5). `POST /Auth/Logout` không có `[ValidateAntiForgeryToken]` (trang khác có thể ép người dùng đăng xuất). Các form đăng xuất đều đã render token sẵn. | Thêm attribute (gộp vào A5). — **Đã thêm `[ValidateAntiForgeryToken]` cho `POST /Auth/Logout` (mọi form đăng xuất đã có token)** |
 | R12 | 🟠 TB | **`POST api/orders` tin `userId` do client gửi** → ai gọi API cũng gắn được đơn giả vào lịch sử/quyền hủy đơn của người khác. Phát hiện lúc làm A1. — **✅ ĐÃ SỬA (A1):** `UserId` luôn lấy từ token, bỏ qua giá trị trong body (có integration test). |
+| R13 | 🟡 Thấp | **Quên mật khẩu (B1) còn 2 giới hạn:** (1) chỉ chống spam theo tài khoản (60 giây, bộ nhớ trong) — chưa có rate limit theo IP/tổng, và vì MVC gọi API nên IP thấy ở API luôn là của MVC, nếu làm rate limit theo IP phải lấy IP thật từ header chuyển tiếp; (2) đặt lại mật khẩu không thu hồi JWT đang lưu hành (chung gốc với R6). | Gộp vào C3 (kiểm `SecurityStamp`/`Status` khi validate token) và rate limit ở Sprint D nếu cần. |
 
 ---
 
@@ -181,7 +194,7 @@ Ranh giới "đụng backend": đợt Account (Profile), Danh mục/NCC/Tài kho
 
 | Yêu cầu | Đã có | Còn thiếu | Sprint |
 |---|---|---|---|
-| ĐATN FR-01 / CNPM FR-04 — Tài khoản | đăng ký, đăng nhập, hồ sơ, địa chỉ | **Quên/đặt lại mật khẩu** | B1 |
+| ĐATN FR-01 / CNPM FR-04 — Tài khoản | đăng ký, đăng nhập, hồ sơ, địa chỉ, **quên/đặt lại mật khẩu (B1 ✅)** | — (đã đủ; SMTP thật là hướng phát triển) | ✅ B1 |
 | ĐATN FR-03 / CNPM FR-02 — Tìm kiếm & lọc | tên, danh mục, grade, tỉ lệ, khoảng giá, sắp xếp | **Lọc thương hiệu, series, trạng thái**; lọc phía server | B2 |
 | ĐATN FR-05 / CNPM FR-06 — Thanh toán | thông tin nhận hàng, voucher, chọn phương thức thanh toán (mô phỏng) | **Phí theo phương thức vận chuyển** (R5) | B3 |
 | ĐATN FR-07 / CNPM FR-09 — Ảnh sản phẩm | hiển thị ảnh seed | **Thêm/xóa/đặt ảnh chính** trong admin | B4 |
@@ -195,7 +208,7 @@ Ranh giới "đụng backend": đợt Account (Profile), Danh mục/NCC/Tài kho
 | CNPM FR-12 — Trang tĩnh, góc trưng bày | — | không có entity | §8 (đề xuất ngoài phạm vi) |
 | CNPM NFR-03 — Responsive | CSS responsive từ bản tĩnh | chưa test hệ thống trên MVC (375/768/1280) | D3 |
 | CNPM NFR-07 — Sao lưu | — | kế hoạch + script sao lưu/khôi phục | D4 |
-| CNPM NFR-08 — Tiếng Việt | UTF-8, NVARCHAR, JSON không escape | lỗi mật khẩu của Identity còn tiếng Anh | D6 |
+| CNPM NFR-08 — Tiếng Việt | UTF-8, NVARCHAR, JSON không escape, lỗi Identity đã Việt hóa (D6 ✅) | — | ✅ D6 |
 | Sản phẩm bàn giao ĐATN | website, admin, CSDL, ERD/UML | **kịch bản kiểm thử + biên bản**, **hướng dẫn triển khai**, sơ đồ use case/activity/sequence, README/đối chiếu cập nhật | D1–D5 |
 
 Phạm vi mở rộng mà đề cương **cho phép để sau** (ghi vào "hướng phát triển" của báo cáo, không làm): cổng thanh toán thật, đồng bộ đơn vị vận chuyển, gửi email tự động qua SMTP thật, phân quyền nhiều cấp chi tiết.
@@ -228,7 +241,7 @@ Phạm vi mở rộng mà đề cương **cho phép để sau** (ghi vào "hư�
 
 | ID | Việc | Giao diện | Gắn với | Cỡ |
 |---|---|---|---|---|
-| B1 | Quên mật khẩu: Identity `GeneratePasswordResetTokenAsync`/`ResetPasswordAsync`; email **mô phỏng** ghi file vào `mail-outbox/` (SMTP thật để hướng phát triển) | ✅ có sẵn: `#forgotForm` trong `auth.html` | ĐATN FR-01 | M |
+| B1 | ✅ Quên mật khẩu: Identity `GeneratePasswordResetTokenAsync`/`ResetPasswordAsync`; email **mô phỏng** ghi file vào `mail-outbox/` (SMTP thật để hướng phát triển) — xem §4.4 | ✅ dùng lại ô "Quên mật khẩu" của `auth.html` | ĐATN FR-01 | M |
 | B2 | Lọc thương hiệu/series/trạng thái; chuyển lọc/sort/phân trang sang API (`brandId`, `seriesId`, `status`, `minPrice`, `maxPrice`) (R10) | ⚠️ thiết kế có grade/tỉ lệ/giá; thêm ô thương hiệu/series dùng lại `.filter-select` | ĐATN FR-03 | M |
 | B3 | Phí vận chuyển theo phương thức, tính server-side (R5) | ✅ có sẵn: 3 lựa chọn vận chuyển ở `checkout.html` | ĐATN FR-05 | S |
 | B4 | Upload + quản lý ảnh sản phẩm (kiểm loại/kích thước, lưu `wwwroot/uploads/products`, đặt ảnh chính); dùng lại cho form cộng đồng | ✅ có sẵn: ô `.admin-upload` trong modal sản phẩm của thiết kế admin | ĐATN FR-07 | L |
@@ -254,7 +267,7 @@ Phạm vi mở rộng mà đề cương **cho phép để sau** (ghi vào "hư�
 | D3 | Kiểm responsive 375/768/1280 cho trang chính + admin, sửa lỗi vỡ layout | NFR-03 | M |
 | D4 | Hướng dẫn triển khai (IIS/Kestrel) + script sao lưu/khôi phục DB | Sản phẩm bàn giao, NFR-07 | S |
 | D5 | Sơ đồ chương 3–4: use case tổng quát, activity đặt hàng/xử lý đơn, sequence đặt hàng; cập nhật ERD/UML theo code | Chương 3–4 báo cáo | M |
-| D6 | Việt hóa lỗi Identity (`IdentityErrorDescriber`) | NFR-08 | S |
+| D6 | ✅ Việt hóa lỗi Identity (`IdentityErrorDescriber`) — làm kèm B1 | NFR-08 | S |
 
 Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song song dần) → C → D3–D6**. D1 nên cập nhật sau mỗi sprint thay vì dồn cuối.
 
@@ -264,7 +277,7 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 
 1. **Lưu bản thiết kế hiện có vào git hay không** — *không phải làm thiết kế mới.* Trong `E:\ichiE_Shop` (bản thiết kế) có 47 file đã sửa/thêm nhưng chưa commit (`*.html`, `assets/`, `admin/`, `database/`, một phần `docs/`, `.gitignore`); bản trên GitHub (`main`, nhánh cũ `feature/static-ui-audit`) là bản thiết kế cũ hơn. Chọn: (a) commit nguyên trạng lên một nhánh riêng rồi PR để GitHub giữ đúng bản thiết kế đang dùng làm tham chiếu (đề xuất), hoặc (b) để nguyên ngoài git. Cả hai đều không ảnh hưởng web MVC.
 2. **Phạm vi FR báo cáo CNPM** — biến thể sản phẩm, kho nhập/xuất/điều chỉnh (FR-10), trang tĩnh & góc trưng bày (FR-12): đề xuất **đưa vào "hướng phát triển"**, ưu tiên hoàn tất FR bắt buộc của ĐATN. Nếu thầy yêu cầu thì làm C4 và thêm migration.
-3. **Quên mật khẩu:** email mô phỏng ghi file (đề xuất, đủ demo) hay SMTP thật (cần tài khoản mail, lưu mật khẩu ở user-secrets)?
+3. **Quên mật khẩu:** hiện đang dùng email mô phỏng ghi file (B1 đã xong, đủ demo). Có cần SMTP thật không (cần tài khoản mail, lưu mật khẩu ở user-secrets; chỉ thêm 1 lớp `IMailSender`)?
 4. **Vai trò:** đề xuất ánh xạ actor "Quản lý cửa hàng" ↔ role `Admin` (xem doanh thu, quản lý tài khoản), "Quản trị viên" ↔ role `Staff`. Role `Warehouse` đang seed nhưng không dùng — bỏ, hoặc gán cho việc kho nếu làm C4.
 5. **Nhánh remote `feature/khoa-ten-viec`** chưa rõ nội dung/chủ — kiểm với nhóm trước khi xóa hay merge.
 
@@ -293,6 +306,10 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 19. **Git Bash đổi tham số bắt đầu bằng `/` thành đường dẫn Windows** (`/abc…` → `C:/Program Files/Git/abc…`): base64 ngẫu nhiên có thể bắt đầu bằng `/` nên khi truyền khóa vào `dotnet user-secrets set` hãy dùng hex (`randomBytes(48).toString('hex')`).
 20. **Cờ bool trên query string (`?denied=1`) không bind được** vào tham số `bool` (chỉ hiểu `true/false`) → nhận `string?` rồi so sánh. (Lỗi này làm thông báo "không có quyền quản trị" ở `/Admin/Login` không hiện từ PR #5.)
 21. **`JwtBearer` với token sai chữ ký trên endpoint công khai không trả 401** — request vẫn chạy như khách vãng lai. Vì vậy phiên hết hạn chỉ bị phát hiện ở endpoint cần đăng nhập (đã xử lý bằng `ExpiredSessionFilter`), không phải ở mọi lời gọi API.
+22. **`AddIdentityCore` không tự thêm token provider** → `GeneratePasswordResetTokenAsync` ném lỗi "No IUserTwoFactorTokenProvider named 'Default'". Phải `.AddDefaultTokenProviders()`; hàm này (và `DataProtectionTokenProviderOptions`) nằm trong shared framework ASP.NET nên `IchiEShop.Services.csproj` có `<FrameworkReference Include="Microsoft.AspNetCore.App" />` (đã gỡ 2 `PackageReference` Extensions thừa vì sinh cảnh báo NU1510).
+23. **Token đặt lại mật khẩu dựa vào Data Protection keys.** Mất/đổi khóa (chạy container không lưu keys, đổi máy, xóa `%LOCALAPPDATA%\ASP.NET\DataProtection-Keys`) thì mọi liên kết đã gửi thành vô hiệu — khách chỉ cần xin liên kết mới. Khi triển khai nên cấu hình `PersistKeysToFileSystem`.
+24. **Test dựng `WebApplicationFactory` phải cùng `[Collection("Integration")]`.** `Program.cs` dùng Serilog bootstrap logger, chỉ "đóng băng" được một lần: hai host khởi động song song thỉnh thoảng nổ `The logger is already frozen` (test đỏ chập chờn). Từng gặp khi `JwtKeyStartupTests` chạy song song với `ApiIntegrationTests`.
+25. **Trong cùng một tab, sau khi đăng nhập AJAX thì token CSRF của form cũ hết hiệu lực** (token gắn với danh tính) → khi thử bằng JS đừng POST lần hai bằng form cũ; tải lại trang hoặc gọi thẳng API bằng `curl`.
 
 ---
 
@@ -303,7 +320,7 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 3. Kiểm DTO/API có đủ field; kiểm dữ liệu thật trong DB (`sqlcmd -I`) — tránh lọc ra rỗng.
 4. Backend: DTO ở `Application/DTOs`, interface ở `Application/Interfaces/Services`, service ở `Services/Services`, đăng ký DI ở `Services/Extensions/ServiceCollectionExtensions.cs`; lỗi nghiệp vụ ném `BusinessException`; API luôn lọc theo `UserId` trong token khi là dữ liệu cá nhân.
 5. View bám nguyên markup, đổi id nguy hiểm, JS riêng trong `@section Scripts`; grep `style="` = 0.
-6. Dừng server → `dotnet build` (0 warning) → `dotnet test` (hiện 123/123).
+6. Dừng server → `dotnet build` (0 warning) → `dotnet test` (hiện 144/144).
 7. Chạy 2 app, kiểm bằng DOM/console + chụp ảnh; test luồng ghi thật rồi **dọn dữ liệu test**.
 8. **Git:** tạo nhánh `feature/<việc>` từ `main` → commit phạm vi `ichiE_Shop_API/` + `docs/ban-giao-ui-mvc.md` (không kéo file tĩnh ở root) → push → PR vào `main` → merge (merge commit) → kéo `main` → xóa nhánh local + remote.
 9. Cập nhật README, `doi-chieu-de-cuong.md`, văn bản này (Definition of Done §7.1).

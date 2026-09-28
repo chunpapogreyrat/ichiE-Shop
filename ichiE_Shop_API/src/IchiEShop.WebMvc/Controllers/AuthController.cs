@@ -85,6 +85,47 @@ public class AuthController : Controller
         return Redirect("/");
     }
 
+    // Quên mật khẩu: luôn trả cùng một thông báo dù email có tồn tại hay không (API cũng không tiết lộ) — chống dò tài khoản.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordVm vm)
+    {
+        if (!ModelState.IsValid)
+            return Json(new { success = false, message = FirstModelError() ?? "Vui lòng kiểm tra lại thông tin." });
+
+        var (ok, _, error) = await _api.PostAsync<object>("api/auth/forgot-password", new { email = vm.Email });
+        if (!ok) return Json(new { success = false, message = error ?? "Chưa gửi được yêu cầu, vui lòng thử lại sau." });
+        return Json(new { success = true, message = "Nếu email này đã đăng ký, ichiE vừa gửi liên kết đặt lại mật khẩu (có hiệu lực 1 giờ). Bạn kiểm tra hộp thư giúp ichiE nhé." });
+    }
+
+    // Liên kết trong email trỏ về đây. Trang dùng lại khung auth-card ở ô "Quên mật khẩu" (không thêm giao diện mới).
+    [HttpGet]
+    public IActionResult ResetPassword(string? email = null, string? token = null)
+    {
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(token))
+            return Redirect("/Auth/Login#forgot");
+        ViewData["ResetEmail"] = email;
+        ViewData["ResetToken"] = token;
+        return View("Login");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResetPassword(ResetPasswordVm vm)
+    {
+        if (!ModelState.IsValid)
+            return Json(new { success = false, message = FirstModelError() ?? "Vui lòng kiểm tra lại thông tin." });
+
+        var (ok, _, error) = await _api.PostAsync<object>("api/auth/reset-password", new
+        {
+            email = vm.Email,
+            token = vm.Token,
+            newPassword = vm.NewPassword
+        });
+        if (!ok) return Json(new { success = false, message = error ?? "Đặt lại mật khẩu thất bại." });
+        return Json(new { success = true, redirectUrl = "/Auth/Login#login" });
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()

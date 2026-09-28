@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using IchiEShop.Test.TestSupport;
 
 namespace IchiEShop.Test.Integration;
 
@@ -13,6 +14,7 @@ namespace IchiEShop.Test.Integration;
 public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
 {
     private readonly HttpClient _client;
+    private readonly CapturingMailSender _mail;
 
     private static readonly JsonSerializerOptions _json = new()
     {
@@ -21,6 +23,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
 
     public ApiIntegrationTests(ApiTestFactory factory)
     {
+        _mail = factory.Mail;
         _client = factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
         {
             AllowAutoRedirect = false
@@ -544,6 +547,75 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         Assert.Equal(JsonValueKind.Null, staffData.GetProperty("revenueThisMonth").ValueKind);
         Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/api/dashboard/notifications")).StatusCode);
         SetBearer(null);
+    }
+
+    /// <summary>
+    /// Quên mật khẩu (B1): email lạ và email thật đều nhận 200 (không dò được tài khoản) nhưng chỉ email thật có thư;
+    /// đặt lại bằng liên kết trong thư → mật khẩu mới đăng nhập được, mật khẩu cũ hỏng, liên kết dùng lần hai bị từ chối.
+    /// </summary>
+    [Fact]
+    public async Task ForgotPassword_EndToEnd_ResetsPasswordOnce()
+    {
+        SetBearer(null);
+        var email = $"forgot-{Guid.NewGuid().ToString("N")[..6]}@ichie.test";
+        var register = await _client.PostAsJsonAsync("/api/auth/register", new { fullName = "Forgot IT", userName = email, email, password = "Old@1234" });
+        Assert.Equal(HttpStatusCode.OK, register.StatusCode);
+
+        var stranger = $"nobody-{Guid.NewGuid().ToString("N")[..6]}@ichie.test";
+        var unknownResp = await _client.PostAsJsonAsync("/api/auth/forgot-password", new { email = stranger });
+        Assert.Equal(HttpStatusCode.OK, unknownResp.StatusCode);
+        Assert.Null(_mail.LastLinkTo(stranger));
+
+        var knownResp = await _client.PostAsJsonAsync("/api/auth/forgot-password", new { email });
+        Assert.Equal(HttpStatusCode.OK, knownResp.StatusCode);
+        var link = _mail.LastLinkTo(email);
+        Assert.NotNull(link);
+        var (linkEmail, token) = CapturingMailSender.ParseLink(link!);
+        Assert.Equal(email, linkEmail);
+
+        // mật khẩu yếu bị từ chối nhưng không "đốt" liên kết
+        var weak = await _client.PostAsJsonAsync("/api/auth/reset-password", new { email, token, newPassword = "abcdef" });
+        Assert.Equal(HttpStatusCode.BadRequest, weak.StatusCode);
+
+        var reset = await _client.PostAsJsonAsync("/api/auth/reset-password", new { email, token, newPassword = "New@5678" });
+        Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
+
+        Assert.False(string.IsNullOrEmpty(await LoginAsync(email, "New@5678")));
+        var oldLogin = await _client.PostAsJsonAsync("/api/auth/login", new { userName = email, password = "Old@1234" });
+        Assert.Equal(HttpStatusCode.BadRequest, oldLogin.StatusCode);
+
+        var again = await _client.PostAsJsonAsync("/api/auth/reset-password", new { email, token, newPassword = "Third@9999" });
+        Assert.Equal(HttpStatusCode.BadRequest, again.StatusCode);
+    }
+
+    [Fact]
+    public async Task ForgotPassword_MalformedEmail_Returns400()
+    {
+        SetBearer(null);
+        var resp = await _client.PostAsJsonAsync("/api/auth/forgot-password", new { email = "khong-phai-email" });
+        Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
+    }
+
+    [Fact]
+    public async Task ResetPassword_WithGarbageToken_Returns400_AndKeepsOldPassword()
+    {
+        SetBearer(null);
+        var resp = await _client.PostAsJsonAsync("/api/auth/reset-password", new { email = "khach@ichie.vn", token = "khong-hop-le", newPassword = "Hacked@123" });
+        Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
+        Assert.False(string.IsNullOrEmpty(await LoginAsync("khach", "Khach@123")));
+    }
+
+    /// <summary>Lỗi chính sách mật khẩu của Identity trả về bằng tiếng Việt (đăng ký với mật khẩu quá đơn giản).</summary>
+    [Fact]
+    public async Task Register_WeakPassword_ReturnsVietnameseMessage()
+    {
+        SetBearer(null);
+        var email = $"weak-{Guid.NewGuid().ToString("N")[..6]}@ichie.test";
+        var resp = await _client.PostAsJsonAsync("/api/auth/register", new { fullName = "Weak IT", userName = email, email, password = "abcdef" });
+        Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
+        var message = (await JsonDocument.ParseAsync(await resp.Content.ReadAsStreamAsync())).RootElement.GetProperty("message").GetString()!;
+        Assert.Contains("Mật khẩu phải", message);
+        Assert.DoesNotContain("Passwords must", message);
     }
 
     // ─────────────────────── private helpers ───────────────────

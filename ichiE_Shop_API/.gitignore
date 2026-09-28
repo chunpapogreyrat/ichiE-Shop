@@ -38,3 +38,6 @@ Thumbs.db
 # ---- Secrets (dev) ----
 appsettings.*.local.json
 secrets.json
+
+# ---- Email giả lập (chứa liên kết đặt lại mật khẩu) ----
+mail-outbox/

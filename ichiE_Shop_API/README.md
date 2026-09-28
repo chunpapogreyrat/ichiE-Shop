@@ -134,6 +134,8 @@ dotnet user-secrets set "Jwt:Key" "<chuỗi ngẫu nhiên từ 32 ký tự trở
 - Môi trường Production: đặt biến môi trường `Jwt__Key` (hai dấu gạch dưới).
 - Đổi khóa thì mọi phiên đăng nhập cũ mất hiệu lực (người dùng đăng nhập lại) — hệ thống tự đưa về trang đăng nhập.
 
+**Quên mật khẩu (email giả lập):** Web API không gửi email thật mà ghi mỗi thư thành một file HTML vào `src/IchiEShop.WebApi/mail-outbox/` (thư mục đã `.gitignore`). Để thử: vào `/Auth/Login#forgot`, nhập email của một tài khoản, mở file mới nhất trong thư mục đó bằng trình duyệt rồi bấm nút "Đặt lại mật khẩu". Hai cấu hình liên quan trong `appsettings.json` của Web API: `App:PublicUrl` (địa chỉ Web MVC dùng để dựng liên kết trong thư, mặc định `http://localhost:5200` — đổi khi triển khai) và `Email:OutboxPath`.
+
 ### Bước 1: Khởi chạy Web API (Port 5100)
 ```bash
 cd src/IchiEShop.WebApi
@@ -174,11 +176,12 @@ dotnet run --urls http://localhost:5200
 - **Giỏ hàng trực tuyến**: Thêm, bớt, cập nhật số lượng, lưu trữ giỏ hàng an toàn qua Session.
 - **Thanh toán & Đặt hàng**: Snapshot giá tại thời điểm mua, tính phí vận chuyển theo giá trị đơn (miễn phí ship cho đơn ≥ 500.000 VNĐ), trừ kho tự động khi tạo đơn.
 - **Áp dụng Mã giảm giá (Coupon)**: Kiểm tra điều kiện đơn hàng tối thiểu, thời hạn, giới hạn số lượt sử dụng và khấu trừ chiết khấu (theo % hoặc số tiền cố định).
-- **Tra cứu đơn hàng**: Tra cứu nhanh hành trình và trạng thái đơn hàng công khai qua Mã đơn (`OrderCode`).
+- **Tra cứu đơn hàng**: Xem hành trình và trạng thái đơn qua Mã đơn (`OrderCode`) — chỉ chủ đơn (đang đăng nhập) hoặc người nhập đúng số điện thoại nhận hàng mới xem được; khách vãng lai xem đơn vừa đặt ngay ở trang thành công.
 - **Chợ đồ 2nd Hand (Ký gửi)**: Xem danh sách hàng 2nd đã qua thẩm định, gửi yêu cầu ký gửi kèm ảnh chụp và mô tả tình trạng.
 - **Blog cộng đồng**: Đọc bài viết hướng dẫn lắp ráp/sơn mô hình, gửi bài viết đóng góp từ cộng đồng.
 - **Liên hệ hỗ trợ**: Gửi biểu mẫu yêu cầu tư vấn, giải đáp thắc mắc.
 - **Tài khoản cá nhân**: Đăng ký, đăng nhập JWT, xem hồ sơ cá nhân và theo dõi lịch sử các đơn hàng đã đặt của chính mình.
+- **Quên / đặt lại mật khẩu**: Nhập email đã đăng ký để nhận liên kết đặt lại (dùng một lần, hết hạn sau 60 phút); đặt xong tự gỡ khóa "đăng nhập sai nhiều lần". Thông báo lỗi mật khẩu bằng tiếng Việt.
 
 ### B. Phân hệ Quản trị (Admin / Staff)
 - **Bảng điều khiển (Dashboard)**: Thống kê nhanh — số sản phẩm, số đơn hàng, số bài viết blog chờ duyệt, số sản phẩm ký gửi chờ định giá, số liên hệ mới.
@@ -196,6 +199,7 @@ dotnet run --urls http://localhost:5200
 - **Chuẩn hóa xác thực JWT**: Token chứa định danh `sub`, tên người dùng và danh sách `roles`, ký bằng khóa bí mật HMAC-SHA256.
 - **Phân quyền đa tầng (RBAC)**: Phân định ranh giới rõ ràng giữa quyền Khách hàng (`Customer`) và quyền Ban quản trị (`Admin`, `Staff`).
 - **Bảo mật cấp đối tượng (Object-Level Authorization)**: Khách hàng chỉ được phép truy vấn và xem lịch sử đơn hàng do chính tài khoản của mình tạo lập (`GET /api/orders/mine`).
+- **Quên mật khẩu an toàn**: Phản hồi luôn giống nhau dù email có tồn tại hay không (chống dò tài khoản), tài khoản bị khóa không nhận thư, giới hạn gửi lại 60 giây/tài khoản, token Identity dùng một lần, liên kết dựng từ cấu hình `App:PublicUrl` chứ không tin dữ liệu do client gửi.
 - **Phòng chống tấn công dò mật khẩu (Account Lockout)**: Tự động khóa tài khoản tạm thời nếu nhập sai mật khẩu liên tiếp vượt ngưỡng cho phép.
 - **Kiểm soát nguồn gốc chia sẻ tài nguyên (CORS)**: Cấu hình giới hạn chỉ các domain được phê duyệt mới được phép gọi API.
 - **Phòng chống tấn công CSRF**: Mọi form gửi dữ liệu POST trong ứng dụng WebMvc đều được xác thực với `[ValidateAntiForgeryToken]` và ASP.NET Antiforgery Token.
