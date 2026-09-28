@@ -10,4 +10,10 @@ public interface IOrderService
     Task<IReadOnlyList<OrderSummaryDto>> GetByUserAsync(string userId);
     Task<PagedResult<OrderAdminListDto>> GetPagedAsync(OrderQueryParams query);
     Task<OrderDto?> UpdateStatusAsync(string orderCode, string newStatus, string? note);
+
+    /// <summary>
+    /// Khách tự hủy đơn của chính mình khi còn <c>Pending</c>. Trả null nếu không có đơn nào khớp mã + chủ sở hữu
+    /// (không phân biệt "không tồn tại" và "của người khác" để không lộ thông tin).
+    /// </summary>
+    Task<OrderDto?> CancelByCustomerAsync(string orderCode, string userId, string? reason);
 }

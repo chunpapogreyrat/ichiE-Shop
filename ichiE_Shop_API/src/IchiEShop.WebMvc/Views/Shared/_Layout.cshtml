@@ -29,7 +29,7 @@
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
     <link rel="stylesheet" href="~/assets/vendor/aos/aos.css">
 </head>
-<body>
+<body data-auth="@(User.Identity?.IsAuthenticated == true ? "1" : "0")">
     <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
     @* Announcement marquee — bê nguyên từ trang tĩnh (chrome chung toàn site) *@
     <div class="announce-bar">

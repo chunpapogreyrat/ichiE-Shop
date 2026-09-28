@@ -403,11 +403,45 @@
 
   /* ---------- Wishlist toggle ---------- */
   function initWishlist() {
+    const isAuth = document.body.dataset.auth === '1';
+    const setActive = (btn, on) => {
+      btn.classList.toggle('is-active', on);
+      const ic = btn.querySelector('i');
+      if (ic) ic.className = on ? 'fa-solid fa-heart' : 'fa-regular fa-heart';
+    };
+
+    // Đăng nhập rồi: nạp danh sách yêu thích thật từ server để tô sẵn các trái tim.
+    if (isAuth) {
+      fetch('/Wishlist/Ids', { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!data || !data.authenticated) return;
+          const ids = new Set(data.ids.map(String));
+          $$('.js-wish[data-product-id]').forEach((btn) => setActive(btn, ids.has(btn.dataset.productId)));
+        })
+        .catch(() => {});
+    }
+
     document.addEventListener('click', (e) => {
       const btn = e.target.closest('.js-wish'); if (!btn) return;
-      btn.classList.toggle('is-active');
-      const ic = btn.querySelector('i');
-      if (ic) ic.className = btn.classList.contains('is-active') ? 'fa-solid fa-heart' : 'fa-regular fa-heart';
+      const productId = btn.dataset.productId;
+
+      // Chưa đăng nhập: yêu thích cần tài khoản → chuyển sang trang đăng nhập, quay lại đúng trang này sau đó.
+      if (productId && !isAuth) {
+        window.location.href = '/Auth/Login?returnUrl=' + encodeURIComponent(window.location.pathname + window.location.search);
+        return;
+      }
+
+      const next = !btn.classList.contains('is-active');
+      setActive(btn, next);          // cập nhật ngay (toast của enhance.js đọc trạng thái này)
+      if (!productId) return;
+
+      postCart('/Wishlist/Toggle', { productId, active: next }, btn.closest('article') || document)
+        .then((res) => {
+          if (res && res.needLogin) { window.location.href = '/Auth/Login'; return; }
+          if (!res || !res.success) setActive(btn, !next);   // server từ chối → trả lại trạng thái cũ
+        })
+        .catch(() => setActive(btn, !next));
     });
   }
 

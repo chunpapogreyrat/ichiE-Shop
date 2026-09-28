@@ -52,4 +52,20 @@ public class ContactController : AdminBaseController
         TempData[ok ? "Success" : "Error"] = ok ? "Đã cập nhật trạng thái liên hệ." : (error ?? "Không cập nhật được.");
         return RedirectToAction(nameof(Detail), new { id });
     }
+
+
+    [HttpGet]
+    public async Task<IActionResult> Export(string? status = null, string? search = null)
+    {
+        var items = await AdminExport.FetchAllAsync<ContactRequestDto>(_api,
+            AdminExport.Url("api/contact/admin", ("status", status), ("search", search)));
+        string statusLabel(string s) => StatusOptions.FirstOrDefault(o => o.Value == s).Label ?? s;
+
+        return AdminExport.Csv(this, "lien-he",
+            new[] { "Mã", "Người gửi", "Email", "Số điện thoại", "Chủ đề", "Nội dung", "Ngày gửi", "Trạng thái", "Ngày xử lý" },
+            items.Select(c => new object?[]
+            {
+                c.Code, c.FullName, c.Email, c.Phone, c.Subject, c.Message, c.CreatedAt, statusLabel(c.Status), c.ResolvedAt
+            }));
+    }
 }

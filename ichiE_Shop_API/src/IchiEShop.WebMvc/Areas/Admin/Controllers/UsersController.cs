@@ -125,4 +125,21 @@ public class UsersController : AdminBaseController
         ModelState.AddModelError(string.Empty, error ?? "Không cập nhật được tài khoản.");
         return FormResult(vm);
     }
+
+
+    [HttpGet]
+    public async Task<IActionResult> Export(string? search = null, string? role = null, string? status = null)
+    {
+        var items = await AdminExport.FetchAllAsync<UserAdminDto>(_api,
+            AdminExport.Url("api/users", ("search", search), ("role", role), ("status", status)));
+        string roleLabel(string r) => RoleOptions.FirstOrDefault(o => o.Value == r).Label ?? r;
+        string statusLabel(string s) => StatusOptions.FirstOrDefault(o => o.Value == s).Label ?? s;
+
+        return AdminExport.Csv(this, "tai-khoan",
+            new[] { "Họ tên", "Tên đăng nhập", "Email", "Số điện thoại", "Vai trò", "Trạng thái", "Ngày tạo" },
+            items.Select(u => new object?[]
+            {
+                u.FullName, u.UserName, u.Email, u.Phone, roleLabel(u.Role), statusLabel(u.Status), u.CreatedAt
+            }));
+    }
 }

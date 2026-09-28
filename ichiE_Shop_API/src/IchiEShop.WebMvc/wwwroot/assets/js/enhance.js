@@ -52,7 +52,12 @@
       var clearBtn = t.closest('.cart-list__head button');
       if (clearBtn) { ichiToast('Đã xoá toàn bộ giỏ hàng', 'info'); return; }
       var wish = t.closest('.js-wish');
-      if (wish) { ichiToast(wish.classList.contains('is-active') ? 'Đã thêm vào yêu thích' : 'Đã bỏ khỏi yêu thích', 'success'); return; }
+      if (wish) {
+        // Khách chưa đăng nhập bị chuyển sang trang đăng nhập (main.js) nên không có trạng thái để báo.
+        if (wish.dataset.productId && doc.body.dataset.auth !== '1') { ichiToast('Đăng nhập để lưu sản phẩm yêu thích', 'info'); return; }
+        ichiToast(wish.classList.contains('is-active') ? 'Đã thêm vào yêu thích' : 'Đã bỏ khỏi yêu thích', 'success');
+        return;
+      }
     });
   }
 

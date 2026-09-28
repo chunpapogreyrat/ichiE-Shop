@@ -62,4 +62,21 @@ public class ConsignmentController : AdminBaseController
         TempData[ok ? "Success" : "Error"] = ok ? "Đã cập nhật trạng thái." : (error ?? "Không cập nhật được.");
         return RedirectToAction(nameof(Detail), new { id });
     }
+
+
+    [HttpGet]
+    public async Task<IActionResult> Export(string? status = null, string? search = null)
+    {
+        var items = await AdminExport.FetchAllAsync<ConsignmentAdminDto>(_api,
+            AdminExport.Url("api/consignment/admin", ("status", status), ("search", search)));
+        string statusLabel(string s) => StatusOptions.FirstOrDefault(o => o.Value == s).Label ?? s;
+
+        return AdminExport.Csv(this, "hang-2nd",
+            new[] { "Sản phẩm", "Tình trạng", "Giá gốc (đ)", "Giá 2nd (đ)", "Người bán", "Liên hệ", "Ngày gửi", "Trạng thái" },
+            items.Select(i => new object?[]
+            {
+                i.Name, i.ConditionLabel ?? i.Condition, i.OriginalPrice, i.UsedPrice, i.SellerName, i.SellerContact,
+                i.CreatedAt, statusLabel(i.Status)
+            }));
+    }
 }

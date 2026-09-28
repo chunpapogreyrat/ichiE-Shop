@@ -349,6 +349,119 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         SetBearer(null);
     }
 
+    /// <summary>o) Khách tự hủy đơn của mình: 401 khi chưa đăng nhập, 404 với đơn người khác, 200 rồi 400 khi hủy lại.</summary>
+    [Fact]
+    public async Task Orders_CustomerCancel_OwnPendingOnly()
+    {
+        SetBearer(await LoginAsync("admin", "Admin@123"));
+        var users = await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/users?search=khach")).Content.ReadAsStreamAsync());
+        var khachId = GetData(users).GetProperty("items").EnumerateArray()
+            .First(u => u.GetProperty("userName").GetString() == "khach").GetProperty("id").GetString();
+
+        SetBearer(null);
+        var placed = await _client.PostAsJsonAsync("/api/orders", new
+        {
+            userId = khachId,
+            recipientName = "Khach IT",
+            recipientPhone = "0909123456",
+            shippingAddress = "1 Test Street",
+            items = new[] { new { productId = 3, quantity = 1 } }
+        });
+        Assert.Equal(HttpStatusCode.Created, placed.StatusCode);
+        var code = GetData(await JsonDocument.ParseAsync(await placed.Content.ReadAsStreamAsync())).GetProperty("orderCode").GetString()!;
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.PutAsJsonAsync($"/api/orders/{code}/cancel", new { })).StatusCode);
+
+        SetBearer(await LoginAsync("admin", "Admin@123"));      // admin không phải chủ đơn → 404, không lộ sự tồn tại
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.PutAsJsonAsync($"/api/orders/{code}/cancel", new { })).StatusCode);
+
+        SetBearer(await LoginAsync("khach", "Khach@123"));
+        var ok = await _client.PutAsJsonAsync($"/api/orders/{code}/cancel", new { reason = "Đổi ý" });
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        Assert.Equal("Cancelled", GetData(await JsonDocument.ParseAsync(await ok.Content.ReadAsStreamAsync())).GetProperty("orderStatus").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsJsonAsync($"/api/orders/{code}/cancel", new { })).StatusCode);
+        SetBearer(null);
+    }
+
+    /// <summary>p) Sổ địa chỉ / yêu thích / voucher khả dụng: cần đăng nhập, dữ liệu tách theo từng user.</summary>
+    [Fact]
+    public async Task Account_Addresses_Wishlist_Vouchers_AuthAndIsolation()
+    {
+        SetBearer(null);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/addresses")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/wishlist/ids")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/coupons/available")).StatusCode);
+
+        SetBearer(await LoginAsync("khach", "Khach@123"));
+        var created = await _client.PostAsJsonAsync("/api/addresses", new
+        {
+            recipientName = "Khach IT", phone = "0909123456", province = "TP. Hồ Chí Minh", district = "Quận 1", addressLine = "1 Test"
+        });
+        Assert.Equal(HttpStatusCode.OK, created.StatusCode);
+        var addr = GetData(await JsonDocument.ParseAsync(await created.Content.ReadAsStreamAsync()));
+        var addrId = addr.GetProperty("id").GetInt32();
+        Assert.False(addr.GetProperty("isDefault").GetBoolean());   // khách seed đã có địa chỉ mặc định
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync("/api/addresses", new { recipientName = "", phone = "x", addressLine = "" })).StatusCode);
+
+        Assert.Equal(HttpStatusCode.OK, (await _client.PutAsync("/api/wishlist/2", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsync("/api/wishlist/999999", null)).StatusCode);
+        var ids = await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/wishlist/ids")).Content.ReadAsStreamAsync());
+        Assert.Contains(GetData(ids).EnumerateArray(), e => e.GetInt32() == 2);
+        var items = await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/wishlist")).Content.ReadAsStreamAsync());
+        Assert.Contains(GetData(items).EnumerateArray(), e => e.GetProperty("id").GetInt32() == 2);
+
+        var vouchers = await _client.GetAsync("/api/coupons/available");
+        Assert.Equal(HttpStatusCode.OK, vouchers.StatusCode);
+        var vdoc = await JsonDocument.ParseAsync(await vouchers.Content.ReadAsStreamAsync());
+        Assert.All(GetData(vdoc).EnumerateArray(), c => Assert.False(c.TryGetProperty("usedCount", out _)));   // không lộ số liệu nội bộ
+
+        // Admin (user khác) không thấy / không sửa được dữ liệu của khách.
+        SetBearer(await LoginAsync("admin", "Admin@123"));
+        var adminAddrs = await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/addresses")).Content.ReadAsStreamAsync());
+        Assert.Empty(GetData(adminAddrs).EnumerateArray());
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.DeleteAsync($"/api/addresses/{addrId}")).StatusCode);
+        var adminIds = await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/wishlist/ids")).Content.ReadAsStreamAsync());
+        Assert.Empty(GetData(adminIds).EnumerateArray());
+
+        // Dọn dẹp bằng chính khách.
+        SetBearer(await LoginAsync("khach", "Khach@123"));
+        Assert.Equal(HttpStatusCode.OK, (await _client.DeleteAsync($"/api/addresses/{addrId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _client.DeleteAsync("/api/wishlist/2")).StatusCode);
+        SetBearer(null);
+    }
+
+    /// <summary>q) Dashboard: cần Admin/Staff; Staff không thấy doanh thu, Admin thấy; chuông thông báo cho cả hai.</summary>
+    [Fact]
+    public async Task Dashboard_AdminSeesRevenue_StaffDoesNot_CustomerForbidden()
+    {
+        SetBearer(null);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/dashboard")).StatusCode);
+        SetBearer(await LoginAsync("khach", "Khach@123"));
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.GetAsync("/api/dashboard")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.GetAsync("/api/dashboard/notifications")).StatusCode);
+
+        SetBearer(await LoginAsync("admin", "Admin@123"));
+        var adminResp = await _client.GetAsync("/api/dashboard");
+        Assert.Equal(HttpStatusCode.OK, adminResp.StatusCode);
+        var adminData = GetData(await JsonDocument.ParseAsync(await adminResp.Content.ReadAsStreamAsync()));
+        Assert.NotEqual(JsonValueKind.Null, adminData.GetProperty("revenueThisMonth").ValueKind);
+        Assert.True(adminData.GetProperty("productsInStock").GetInt32() > 0);
+        Assert.True(adminData.GetProperty("customers").GetInt32() >= 1);
+        Assert.NotEmpty(adminData.GetProperty("categoryShares").EnumerateArray());
+
+        var email = $"staff-{Guid.NewGuid().ToString("N")[..6]}@ichie.test";
+        var created = await _client.PostAsJsonAsync("/api/users", new { fullName = "Staff IT", email, password = "Test@1234", role = "Staff" });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+
+        SetBearer(await LoginAsync(email, "Test@1234"));
+        var staffResp = await _client.GetAsync("/api/dashboard");
+        Assert.Equal(HttpStatusCode.OK, staffResp.StatusCode);
+        var staffData = GetData(await JsonDocument.ParseAsync(await staffResp.Content.ReadAsStreamAsync()));
+        Assert.Equal(JsonValueKind.Null, staffData.GetProperty("revenueThisMonth").ValueKind);
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/api/dashboard/notifications")).StatusCode);
+        SetBearer(null);
+    }
+
     // ─────────────────────── private helpers ───────────────────
 
     private static object BuildValidProduct(string prefix)

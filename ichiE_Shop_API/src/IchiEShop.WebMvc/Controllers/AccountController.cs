@@ -25,17 +25,67 @@ public class AccountController : Controller
     {
         var me = await _api.GetAsync<AuthResponseDto>("api/auth/me");
         if (me is null) return RedirectToAction("Login", "Auth");
-        var orders = await _api.GetAsync<List<OrderSummaryDto>>("api/orders/mine") ?? new List<OrderSummaryDto>();
+        var ordersTask = _api.GetAsync<List<OrderSummaryDto>>("api/orders/mine");
+        var addressesTask = _api.GetAsync<List<AddressDto>>("api/addresses");
+        var wishlistTask = _api.GetAsync<List<ProductDto>>("api/wishlist");
+        var vouchersTask = _api.GetAsync<List<AvailableCouponDto>>("api/coupons/available");
+        await Task.WhenAll(ordersTask, addressesTask, wishlistTask, vouchersTask);
 
+        var orders = ordersTask.Result ?? new List<OrderSummaryDto>();
         var vm = new ProfileVm
         {
             Me = me,
             Orders = orders.OrderByDescending(o => o.CreatedAt).ToList(),
             TotalOrders = orders.Count,
             ShippingOrders = orders.Count(o => o.OrderStatus == "Delivering"),
-            CompletedOrders = orders.Count(o => o.OrderStatus == "Completed")
+            CompletedOrders = orders.Count(o => o.OrderStatus == "Completed"),
+            Addresses = addressesTask.Result ?? new(),
+            Wishlist = wishlistTask.Result ?? new(),
+            Vouchers = vouchersTask.Result ?? new()
         };
         return View(vm);
+    }
+
+    // ── Sổ địa chỉ ──
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveAddress(AddressFormVm vm)
+    {
+        if (!ModelState.IsValid)
+            return Json(new { success = false, message = FirstModelError() ?? "Vui lòng kiểm tra lại thông tin." });
+
+        var body = new
+        {
+            recipientName = vm.RecipientName,
+            phone = vm.Phone,
+            province = vm.Province,
+            district = vm.District,
+            ward = vm.Ward,
+            addressLine = vm.AddressLine,
+            isDefault = vm.IsDefault
+        };
+        var (ok, _, error) = vm.Id is int id
+            ? await _api.PutAsync<AddressDto>($"api/addresses/{id}", body)
+            : await _api.PostAsync<AddressDto>("api/addresses", body);
+        if (!ok) return Json(new { success = false, message = error ?? "Không lưu được địa chỉ." });
+        return Json(new { success = true });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetDefaultAddress(int id)
+    {
+        var (ok, _, error) = await _api.PutAsync<AddressDto>($"api/addresses/{id}/default", new { });
+        return Json(new { success = ok, message = ok ? null : (error ?? "Không đặt được địa chỉ mặc định.") });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteAddress(int id)
+    {
+        var (ok, error) = await _api.DeleteAsync($"api/addresses/{id}");
+        return Json(new { success = ok, message = ok ? null : (error ?? "Không xóa được địa chỉ.") });
     }
 
     [HttpPost]
@@ -74,6 +124,18 @@ public class AccountController : Controller
             newPassword = vm.NewPassword
         });
         if (!ok) return Json(new { success = false, message = error ?? "Đổi mật khẩu thất bại." });
+        return Json(new { success = true });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CancelOrder(string code, string? reason)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+            return Json(new { success = false, message = "Thiếu mã đơn hàng." });
+
+        var (ok, _, error) = await _api.PutAsync<OrderDto>($"api/orders/{Uri.EscapeDataString(code)}/cancel", new { reason });
+        if (!ok) return Json(new { success = false, message = error ?? "Không hủy được đơn hàng." });
         return Json(new { success = true });
     }
 

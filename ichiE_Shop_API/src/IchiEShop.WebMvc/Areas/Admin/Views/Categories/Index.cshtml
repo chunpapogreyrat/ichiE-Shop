@@ -19,6 +19,7 @@
         <p>@Model.Count danh mục — tổ chức catalog Gunpla, Figure, Tokusatsu và phụ kiện</p>
     </div>
     <div class="admin-actions">
+        <a asp-action="Export" class="admin-btn admin-btn--ghost" title="Tải danh sách (CSV)"><i class="fa-solid fa-download"></i> Xuất file</a>
         <button class="admin-btn admin-btn--primary" type="button" data-modal-url="/Admin/Categories/Create" data-modal-title="Thêm danh mục">
             <i class="fa-solid fa-plus"></i> Thêm danh mục
         </button>

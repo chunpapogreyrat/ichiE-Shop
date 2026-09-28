@@ -28,6 +28,9 @@
         <h1>Quản lý đơn hàng</h1>
         <p>@Model.TotalItems đơn hàng</p>
     </div>
+    <div class="admin-actions">
+        <a asp-action="Export" asp-route-status="@currentStatus" asp-route-search="@currentSearch" class="admin-btn admin-btn--ghost" title="Tải danh sách (CSV) theo bộ lọc hiện tại"><i class="fa-solid fa-download"></i> Xuất file</a>
+    </div>
 </div>
 
 <form method="get" asp-action="Index" class="admin-toolbar" data-aos="fade-up">

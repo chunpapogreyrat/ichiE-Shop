@@ -1,0 +1,7 @@
+@* Nút thao tác nhanh trên ảnh product-card (theo cardQuickActions của thiết kế): yêu thích + xem chi tiết.
+   Model: (Id, Name). Trạng thái tim & lưu server do main.js (initWishlist) xử lý. *@
+@model (int Id, string Name)
+<div class="product-card__quick" aria-label="Thao tác nhanh">
+    <button class="product-card__quick-btn js-wish" type="button" data-product-id="@Model.Id" aria-label="Yêu thích @Model.Name"><i class="fa-regular fa-heart"></i></button>
+    <a class="product-card__quick-btn" href="/Products/Detail?id=@Model.Id" aria-label="Xem chi tiết @Model.Name"><i class="fa-regular fa-eye"></i></a>
+</div>

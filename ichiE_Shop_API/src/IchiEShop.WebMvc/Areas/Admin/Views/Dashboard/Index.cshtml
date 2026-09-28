@@ -1,70 +1,152 @@
-@model IchiEShop.WebMvc.Models.DashboardVm
+@using System.Globalization
+@using IchiEShop.Application.DTOs
+@model DashboardSummaryDto
 @{
-    ViewData["Title"] = "Tổng quan";
+    ViewData["Title"] = "Dashboard";
+    var vi = CultureInfo.GetCultureInfo("vi-VN");
+
+    // Rút gọn tiền như thiết kế ("198,4tr").
+    string shortVnd(decimal v) =>
+        v >= 1_000_000_000m ? (v / 1_000_000_000m).ToString("0.#", vi) + " tỷ"
+        : v >= 1_000_000m ? (v / 1_000_000m).ToString("0.#", vi) + "tr"
+        : v.ToString("N0") + " đ";
+
+    string statusLabel(string s) => s switch
+    {
+        "Pending" => "Chờ xử lý", "Confirmed" => "Đã xác nhận", "Delivering" => "Đang giao",
+        "Completed" => "Hoàn tất", "Cancelled" => "Đã hủy", _ => s
+    };
+    string statusTone(string s) => s switch
+    {
+        "Pending" => "amber", "Confirmed" => "blue", "Delivering" => "blue",
+        "Completed" => "green", "Cancelled" => "red", _ => "gray"
+    };
+    var delay = 0;
 }
 
 <div class="admin-page-head" data-aos="fade-down">
     <div>
-        <h1>Tổng quan</h1>
-        <p>Tình hình vận hành ichiE Shop hôm nay</p>
+        <h1>Dashboard</h1>
+        <p>Tổng quan vận hành ichiE Shop hôm nay</p>
     </div>
 </div>
 
 <section class="admin-grid admin-grid--4">
-    <a href="/Admin/Products" class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="0">
+    @if (Model.RevenueThisMonth.HasValue)
+    {
+        <a href="/Admin/Revenue" class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="@(delay += 0)">
+            <div class="admin-stat-card__meta">
+                <div class="admin-stat-card__label">Doanh thu tháng</div>
+                <div class="admin-stat-card__value">@shortVnd(Model.RevenueThisMonth.Value)</div>
+                <div class="admin-stat-card__trend"><i class="fa-solid fa-arrow-trend-up"></i> @(Model.CompletedOrdersThisMonth ?? 0) đơn hoàn tất</div>
+            </div>
+            <div class="admin-stat-card__icon"><i class="fa-solid fa-chart-line"></i></div>
+        </a>
+    }
+    <a href="/Admin/Orders?status=Pending" class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="@(delay += 60)">
         <div class="admin-stat-card__meta">
-            <div class="admin-stat-card__label">Sản phẩm</div>
-            <div class="admin-stat-card__value">@Model.ProductCount</div>
-            <div class="admin-stat-card__trend"><i class="fa-solid fa-arrow-right"></i> Xem danh sách</div>
-        </div>
-        <div class="admin-stat-card__icon"><i class="fa-solid fa-box-open"></i></div>
-    </a>
-
-    <a href="/Admin/Orders" class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="60">
-        <div class="admin-stat-card__meta">
-            <div class="admin-stat-card__label">Đơn hàng</div>
-            <div class="admin-stat-card__value">@Model.OrderCount</div>
-            <div class="admin-stat-card__trend"><i class="fa-solid fa-arrow-right"></i> Xem đơn hàng</div>
+            <div class="admin-stat-card__label">Đơn hàng mới</div>
+            <div class="admin-stat-card__value">@Model.PendingOrders.ToString("N0")</div>
+            <div class="admin-stat-card__trend"><i class="fa-solid fa-arrow-trend-up"></i> @Model.OrdersToday đơn tạo hôm nay</div>
         </div>
         <div class="admin-stat-card__icon"><i class="fa-solid fa-receipt"></i></div>
     </a>
-
-    <a href="/Admin/Blog" class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="120">
+    <a href="/Admin/Products" class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="@(delay += 60)">
         <div class="admin-stat-card__meta">
-            <div class="admin-stat-card__label">Blog chờ duyệt</div>
-            <div class="admin-stat-card__value">@Model.PendingBlogCount</div>
-            <div class="admin-stat-card__trend"><i class="fa-solid fa-arrow-right"></i> Xem bài viết</div>
+            <div class="admin-stat-card__label">Sản phẩm còn bán</div>
+            <div class="admin-stat-card__value">@Model.ProductsInStock.ToString("N0")</div>
+            <div class="admin-stat-card__trend">
+                <i class="fa-solid @(Model.LowStockProducts > 0 ? "fa-triangle-exclamation" : "fa-circle-check")"></i>
+                @(Model.LowStockProducts > 0 ? $"{Model.LowStockProducts} mẫu sắp hết (tồn ≤ {Model.LowStockThreshold})" : "Tồn kho ổn định")
+            </div>
         </div>
-        <div class="admin-stat-card__icon"><i class="fa-solid fa-newspaper"></i></div>
+        <div class="admin-stat-card__icon"><i class="fa-solid fa-box"></i></div>
     </a>
-
-    <a href="/Admin/Consignment" class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="180">
+    <a href="/Admin/Users?role=Customer" class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="@(delay += 60)">
         <div class="admin-stat-card__meta">
-            <div class="admin-stat-card__label">Hàng 2nd chờ định giá</div>
-            <div class="admin-stat-card__value">@Model.PendingConsignmentCount</div>
-            <div class="admin-stat-card__trend"><i class="fa-solid fa-arrow-right"></i> Xem hàng ký gửi</div>
+            <div class="admin-stat-card__label">Khách hàng</div>
+            <div class="admin-stat-card__value">@Model.Customers.ToString("N0")</div>
+            <div class="admin-stat-card__trend"><i class="fa-solid fa-arrow-trend-up"></i> +@Model.NewCustomers30Days trong 30 ngày</div>
         </div>
-        <div class="admin-stat-card__icon"><i class="fa-solid fa-handshake"></i></div>
-    </a>
-
-    <a href="/Admin/Contact" class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="240">
-        <div class="admin-stat-card__meta">
-            <div class="admin-stat-card__label">Liên hệ mới</div>
-            <div class="admin-stat-card__value">@Model.NewContactCount</div>
-            <div class="admin-stat-card__trend"><i class="fa-solid fa-arrow-right"></i> Xem liên hệ</div>
-        </div>
-        <div class="admin-stat-card__icon"><i class="fa-solid fa-envelope"></i></div>
+        <div class="admin-stat-card__icon"><i class="fa-solid fa-users"></i></div>
     </a>
 </section>
 
-<section class="admin-panel" data-aos="fade-up" data-aos-delay="80">
-    <div class="admin-panel__head">
-        <div>
-            <h2 class="admin-panel__title">Chào mừng bạn đến với khu vực quản trị ichiE Shop</h2>
-            <p class="admin-panel__sub">Quản lý toàn diện danh mục sản phẩm, đơn hàng, blog cộng đồng, chợ đồ 2nd và liên hệ từ khách hàng</p>
+<section class="admin-grid admin-grid--2">
+    <article class="admin-panel" data-aos="fade-right" data-aos-delay="120">
+        <div class="admin-panel__head">
+            <div>
+                <h2 class="admin-panel__title">Hiệu suất danh mục</h2>
+                <p class="admin-panel__sub">Tỉ trọng đơn theo nhóm sản phẩm</p>
+            </div>
         </div>
-    </div>
-    <div class="admin-panel__body">
-        <p class="admin-muted">Chọn một chức năng từ thanh điều hướng bên trái hoặc thẻ thống kê ở trên để bắt đầu.</p>
-    </div>
+        <div class="admin-panel__body admin-kpi-list">
+            @if (Model.CategoryShares.Count == 0)
+            {
+                <p class="admin-muted">Chưa có danh mục nào.</p>
+            }
+            else
+            {
+                @foreach (var share in Model.CategoryShares)
+                {
+                    <div>
+                        <div class="admin-kpi"><span>@share.Title</span><strong>@share.Percent%</strong></div>
+                        <div class="admin-progress"><i data-progress="@share.Percent"></i></div>
+                    </div>
+                }
+            }
+        </div>
+    </article>
+
+    <article class="admin-panel" data-aos="fade-left" data-aos-delay="180">
+        <div class="admin-panel__head">
+            <div>
+                <h2 class="admin-panel__title">Đơn gần đây</h2>
+                <p class="admin-panel__sub">Các đơn mới nhất cần theo dõi</p>
+            </div>
+        </div>
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead>
+                    <tr><th>Mã đơn</th><th>Khách hàng</th><th>Tổng tiền</th><th>Trạng thái</th><th>Ngày đặt</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @if (Model.RecentOrders.Count == 0)
+                    {
+                        <tr><td colspan="6"><div class="admin-empty"><i class="fa-solid fa-receipt"></i><br>Chưa có đơn hàng nào.</div></td></tr>
+                    }
+                    else
+                    {
+                        @foreach (var o in Model.RecentOrders)
+                        {
+                            <tr>
+                                <td class="admin-accent">@o.OrderCode</td>
+                                <td>
+                                    <div class="admin-table__name">@o.RecipientName</div>
+                                    <div class="admin-table__muted">@o.ItemCount món</div>
+                                </td>
+                                <td>@o.GrandTotal.ToString("N0") đ</td>
+                                <td><span class="admin-badge admin-badge--@statusTone(o.OrderStatus)">@statusLabel(o.OrderStatus)</span></td>
+                                <td class="admin-muted">@o.CreatedAt.ToString("dd/MM/yyyy")</td>
+                                <td>
+                                    <div class="admin-table__actions">
+                                        <a asp-controller="Orders" asp-action="Detail" asp-route-code="@o.OrderCode" class="admin-icon-btn admin-icon-btn--view" title="Xem chi tiết"><i class="fa-regular fa-eye"></i></a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </article>
 </section>
+
+@section Scripts {
+    <script>
+        // Độ rộng thanh tiến trình lấy từ data-progress (Razor không được chứa thuộc tính style).
+        document.querySelectorAll('.admin-progress i[data-progress]').forEach(function (bar) {
+            bar.style.width = Math.min(100, Math.max(0, Number(bar.dataset.progress) || 0)) + '%';
+        });
+    </script>
+}

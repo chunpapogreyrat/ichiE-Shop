@@ -14,6 +14,9 @@
         <h1>Báo cáo doanh thu</h1>
         <p>Theo dõi tăng trưởng bán hàng của ichiE Shop — @currentMonths tháng gần nhất</p>
     </div>
+    <div class="admin-actions">
+        <a asp-action="Export" asp-route-months="@currentMonths" class="admin-btn admin-btn--ghost" title="Tải danh sách (CSV) theo bộ lọc hiện tại"><i class="fa-solid fa-download"></i> Xuất file</a>
+    </div>
 </div>
 
 <form method="get" asp-action="Index" class="admin-toolbar" data-aos="fade-up">

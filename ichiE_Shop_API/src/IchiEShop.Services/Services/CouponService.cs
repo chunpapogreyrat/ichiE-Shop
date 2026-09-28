@@ -42,6 +42,27 @@ public class CouponService : ICouponService
         return list.Select(c => c.ToDto()).ToList();
     }
 
+    public async Task<IReadOnlyList<AvailableCouponDto>> GetAvailableAsync()
+    {
+        var today = DateTime.UtcNow.Date;
+        var list = await _uow.Repository<Coupon>().Entities.AsNoTracking()
+            .Where(c => c.Status == "Active"
+                        && (c.ExpiryDate == null || c.ExpiryDate.Value >= today)
+                        && (c.UsageLimit == null || c.UsedCount < c.UsageLimit))
+            .OrderBy(c => c.MinOrderAmount).ThenBy(c => c.Code)
+            .ToListAsync();
+
+        return list.Select(c => new AvailableCouponDto
+        {
+            Code = c.Code,
+            Description = c.Description,
+            DiscountType = c.DiscountType,
+            DiscountValue = c.DiscountValue,
+            MinOrderAmount = c.MinOrderAmount,
+            ExpiryDate = c.ExpiryDate
+        }).ToList();
+    }
+
     public async Task<CouponDto?> GetByIdAsync(int id)
     {
         var c = await _uow.Repository<Coupon>().Entities.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);

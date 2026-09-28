@@ -186,4 +186,23 @@ public class ProductsController : AdminBaseController
         TempData[ok ? "Success" : "Error"] = ok ? "Đã xóa sản phẩm." : (error ?? "Không xóa được.");
         return RedirectToAction(nameof(Index));
     }
+
+
+    /// <summary>Xuất CSV theo đúng bộ lọc đang áp dụng ở trang danh sách.</summary>
+    [HttpGet]
+    public async Task<IActionResult> Export(string? search = null, int? categoryId = null, string? sort = null)
+    {
+        var url = AdminExport.Url("api/products",
+            ("search", search), ("categoryId", categoryId?.ToString()), ("sort", string.IsNullOrWhiteSpace(sort) ? "newest" : sort));
+        var items = await AdminExport.FetchAllAsync<ProductDto>(_api, url);
+        var categories = (await _api.GetAsync<List<CategoryDto>>("api/categories") ?? new()).ToDictionary(c => c.Id, c => c.Title);
+
+        return AdminExport.Csv(this, "san-pham",
+            new[] { "Id", "Tên sản phẩm", "SKU", "Danh mục", "Grade", "Tỉ lệ", "Giá gốc (đ)", "Giá bán (đ)", "Tồn kho", "Đã bán", "Trạng thái" },
+            items.Select(p => new object?[]
+            {
+                p.Id, p.Name, p.SKU, categories.GetValueOrDefault(p.CategoryId), p.Grade, p.Scale,
+                p.Price, p.SalePrice ?? p.Price, p.StockQuantity, p.SoldCount, p.ProductStatus
+            }));
+    }
 }
