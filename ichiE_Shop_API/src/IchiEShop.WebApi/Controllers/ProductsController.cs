@@ -21,6 +21,12 @@ public class ProductsController : ControllerBase
     public async Task<ActionResult<PagedResult<ProductDto>>> GetProducts([FromQuery] ProductQueryParams query)
         => Ok(await _productService.GetPagedAsync(query));
 
+    // GET: api/products/facets — Grade/Scale thật có trong toàn bộ danh mục, để dựng dropdown lọc (Sprint B2, R10)
+    [HttpGet("facets")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ProductFacetsDto))]
+    public async Task<ActionResult<ProductFacetsDto>> GetFacets()
+        => Ok(await _productService.GetFacetsAsync());
+
     // GET: api/products/5
     [HttpGet("{id:int}")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ProductDetailDto))]

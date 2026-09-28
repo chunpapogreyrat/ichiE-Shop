@@ -1,0 +1,102 @@
+@* Lưới sản phẩm + phân trang của trang /Products — tách riêng để dùng chung cho lần tải đầu (Index.cshtml)
+   và mỗi lần đổi bộ lọc (ProductsController.Grid, gọi bằng fetch, xem @section Scripts ở Index.cshtml).
+   Model = trang kết quả hiện tại (đã lọc/sắp/phân trang thật trên API — Sprint B2, R10), KHÔNG phải toàn bộ danh mục. *@
+@model IchiEShop.Application.DTOs.Common.PagedResult<IchiEShop.Application.DTOs.ProductDto>
+@{
+    var cats = ViewData["Categories"] as List<IchiEShop.Application.DTOs.CategoryDto> ?? new();
+    var catSlug = cats.GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.First().Slug);
+
+    var catLabel = new Dictionary<string, string>
+    {
+        ["gundam"] = "Gunpla",
+        ["model-kit"] = "Model kit",
+        ["figure"] = "Figure",
+        ["tokusatsu"] = "Tokusatsu",
+        ["accessory"] = "Phụ kiện"
+    };
+    string labelOf(string slug) => catLabel.TryGetValue(slug, out var l) ? l : "Sưu tầm";
+
+    string img(string? u) => string.IsNullOrEmpty(u) ? "/assets/images/placeholder.svg" : "/" + u.TrimStart('/');
+
+    var totalPages = Math.Max((int)Math.Ceiling(Model.TotalItems / (double)Math.Max(Model.PageSize, 1)), 1);
+}
+<div class="products-grid" id="catalogGrid" data-total="@Model.TotalItems">
+    @if (!Model.Items.Any())
+    {
+        <div class="products-empty"><i class="fa-solid fa-box-open"></i>Chưa tìm thấy sản phẩm phù hợp với bộ lọc.</div>
+    }
+    @foreach (var p in Model.Items)
+    {
+        var slug = catSlug.TryGetValue(p.CategoryId, out var sv) ? sv : "";
+        var isSale = p.ProductStatus == "Sale" || (p.SalePrice.HasValue && p.SalePrice < p.Price);
+        var eff = (p.SalePrice.HasValue && p.SalePrice < p.Price) ? p.SalePrice.Value : p.Price;
+        var oldPrice = p.OldPrice.HasValue && p.OldPrice > p.Price
+            ? p.OldPrice.Value
+            : (p.SalePrice.HasValue && p.SalePrice < p.Price ? p.Price : (decimal?)null);
+
+        var stateClass = "product-card--standard";
+        if (p.StockQuantity <= 0 && p.ProductStatus != "PreOrder") { stateClass = "product-card--out"; }
+        else if (isSale) { stateClass = "product-card--sale"; }
+        else if (p.ProductStatus == "PreOrder") { stateClass = "product-card--preorder"; }
+        else if (p.ProductStatus == "New") { stateClass = "product-card--new"; }
+
+        <article class="product-card catalog-card @stateClass" data-detail-href="/Products/Detail?id=@p.Id">
+            <div class="product-card__media">
+                <a class="catalog-card__link product-card__media-link" href="/Products/Detail?id=@p.Id" aria-label="Xem chi tiết @p.Name">
+                    @if (isSale)
+                    {
+                        var pct = p.DiscountPercent.HasValue && p.DiscountPercent > 0
+                            ? p.DiscountPercent.Value
+                            : (p.OldPrice.HasValue && p.OldPrice > 0 ? (int)Math.Round((1 - (p.Price / p.OldPrice.Value)) * 100) : 0);
+                        <span class="product-card__badge badge badge--sale">-@(pct)%</span>
+                    }
+                    else if (p.ProductStatus == "PreOrder")
+                    {
+                        <span class="product-card__badge badge badge--preorder">Pre-order</span>
+                    }
+                    else if (p.ProductStatus == "New")
+                    {
+                        <span class="product-card__badge badge badge--new">Mới</span>
+                    }
+                    <img class="product-card__image" src="@img(p.PrimaryImageUrl)" alt="@p.Name" onerror="this.src='/assets/images/placeholder.svg'" loading="lazy">
+                </a>
+                <partial name="_CardQuick" model="(p.Id, p.Name)" />
+            </div>
+            <div class="product-card__body">
+                <div class="product-card__meta">
+                    <span class="product-card__brand">@(string.IsNullOrEmpty(p.Grade) ? "ichiE" : p.Grade)</span>
+                    <span>@labelOf(slug) · @(string.IsNullOrEmpty(p.Scale) ? "Non-scale" : p.Scale)</span>
+                    <span>@(p.StockQuantity > 0 || p.ProductStatus == "PreOrder" ? "Còn hàng" : "Tạm hết")</span>
+                </div>
+                <a class="catalog-card__link product-card__title-link" href="/Products/Detail?id=@p.Id"><h3 class="product-card__title">@p.Name</h3></a>
+                <div class="product-card__rating"><i class="fa-solid fa-star"></i> <span>@p.Rating.ToString("0.0")</span></div>
+                <div class="product-card__actions">
+                    <div class="product-card__price">
+                        @if (oldPrice.HasValue)
+                        {
+                            <span class="product-card__old">@oldPrice.Value.ToString("N0")đ</span>
+                        }
+                        <span class="product-card__price-current">@eff.ToString("N0")đ</span>
+                    </div>
+                    <form asp-controller="Cart" asp-action="Add" method="post" class="d-none-inline">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="productId" value="@p.Id" />
+                        <input type="hidden" name="quantity" value="1" />
+                        <button class="product-card__add product-card__add--circle js-add" type="submit" aria-label="Thêm vào giỏ"><i class="fa-solid fa-cart-plus"></i></button>
+                    </form>
+                </div>
+            </div>
+        </article>
+    }
+</div>
+<div class="product-pagination" id="productPagination" aria-label="Phân trang sản phẩm">
+    @if (totalPages > 1)
+    {
+        <button type="button" data-page="@(Model.Page - 1)" disabled="@(Model.Page == 1 ? "disabled" : null)" aria-label="Trang trước"><i class="fa-solid fa-chevron-left"></i></button>
+        @for (var i = 1; i <= totalPages; i++)
+        {
+            <button type="button" class="@(i == Model.Page ? "is-active" : "")" data-page="@i">@i</button>
+        }
+        <button type="button" data-page="@(Model.Page + 1)" disabled="@(Model.Page == totalPages ? "disabled" : null)">Tiếp</button>
+    }
+</div>

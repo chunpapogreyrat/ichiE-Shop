@@ -1,16 +1,16 @@
 # BÀN GIAO — ichiE Shop (Web API .NET 10 + MVC)
 
-> Cập nhật: 2026-09-24 · `main` = `93fd761` (đã gồm PR #1–#5) · PR #6 (`feature/admin-dashboard-design`) và PR #7 (`feature/security-sprint-a`, xếp chồng trên #6) đang chờ merge · Nhánh đang làm: `feature/sprint-b-forgot-password` (tách từ nhánh PR #7 — xong **B1 quên mật khẩu + D6 Việt hóa lỗi Identity**; **cần merge PR #6 → #7 trước**) · Người bàn giao: 01 (Claude)
+> Cập nhật: 2026-09-28 · `main` = `2f8c18e` (đã gồm PR #1–#8: Sprint A + Sprint B1) · Nhánh đang làm: `feature/sprint-b2-product-filters` (xong **B2 lọc thương hiệu/series/trạng thái + lọc/sort/phân trang chuyển hẳn sang server**) · Người bàn giao: 01 (Claude)
 > Đọc kèm: `docs/hien-phap-code.md` (Mục 6/7/8/9) · Đề cương ĐATN `docs/de-cuong/De_Cuong_Do_An_Tot_Nghiep_ichiE_Shop.docx` · Báo cáo ĐA CNPM `docs/de-cuong/DoAnMonHoc_ichiE_Shop.docx` · `ichiE_Shop_API/README.md` · `ichiE_Shop_API/docs/doi-chieu-de-cuong.md`
 
 ---
 
 ## 0. Tóm tắt cho người nhận (đọc trước)
 
-- **Đã xong:** toàn bộ 15 trang khách + 13 trang admin (+ `admin/index.html` chỉ là trang chuyển hướng) của thiết kế tĩnh đã chạy trên MVC với dữ liệu thật; Web API 16 controller (~70 endpoint); **76/76 test pass** (60 unit + 16 integration); build 0 warning. Chi tiết §3–§4.
-- **Chưa khớp đề cương:** 3/7 FR của đề cương ĐATN và 7/13 FR của báo cáo ĐA CNPM mới đạt **một phần** — thiếu lọc thương hiệu/series, phí vận chuyển theo lựa chọn, quản lý ảnh sản phẩm, banner, xác nhận thanh toán, báo cáo bán chạy/tồn kho. (Quên mật khẩu đã xong ở B1.) Chi tiết §6.
+- **Đã xong:** toàn bộ 15 trang khách + 13 trang admin (+ `admin/index.html` chỉ là trang chuyển hướng) của thiết kế tĩnh đã chạy trên MVC với dữ liệu thật; Web API 16 controller (~70 endpoint); **160/160 test pass** (132 unit + 28 integration); build 0 warning. Chi tiết §3–§4.
+- **Chưa khớp đề cương:** 2/7 FR của đề cương ĐATN và 6/13 FR của báo cáo ĐA CNPM mới đạt **một phần** — thiếu phí vận chuyển theo lựa chọn, quản lý ảnh sản phẩm, banner, xác nhận thanh toán, báo cáo bán chạy/tồn kho. (Quên mật khẩu ở B1, lọc thương hiệu/series/trạng thái ở B2 đã xong.) Chi tiết §6.
 - **Sprint A (vá rủi ro bảo mật) đã xong** trên nhánh `feature/security-sprint-a`: tra đơn theo mã không còn lộ thông tin khách, đánh giá cần đăng nhập + đã mua, khóa JWT ra khỏi repo (**phải tự cấu hình `Jwt:Key`, xem README**), phiên MVC hết hạn cùng token và tự đưa về đăng nhập. Chi tiết §5. Còn mở: R5–R8, R10 (làm ở Sprint B/C).
-- **Sprint B đã bắt đầu — B1 xong:** quên/đặt lại mật khẩu chạy thật (email **giả lập** ghi ra file `src/IchiEShop.WebApi/mail-outbox/`, liên kết dùng 1 lần, hết hạn 60 phút) và lỗi Identity đã Việt hóa. Chi tiết §4.4. Còn lại B2–B7.
+- **Sprint B đã bắt đầu — B1 xong:** quên/đặt lại mật khẩu chạy thật (email **giả lập** ghi ra file `src/IchiEShop.WebApi/mail-outbox/`, liên kết dùng 1 lần, hết hạn 60 phút) và lỗi Identity đã Việt hóa. Chi tiết §4.4. B2 xong: lọc thương hiệu/series/trạng thái + toàn bộ lọc/sort/phân trang trang Sản phẩm chuyển hẳn sang server, sửa xong R10 (trước đây tải 100 SP rồi lọc bằng JS phía client). Chi tiết §4.5. Còn lại B3–B7.
 - **Việc kế tiếp:** làm theo lộ trình Sprint A → B → C → D ở §7 (A = vá rủi ro, B = đóng khoảng trống đề cương ĐATN, C = khớp báo cáo CNPM, D = minh chứng bảo vệ).
 - **Cần chủ dự án quyết:** 5 điểm ở §8 (47 file web tĩnh, phạm vi FR báo cáo CNPM, cách gửi mail, vai trò, nhánh lạ).
 
@@ -31,9 +31,9 @@
 | Trang khách (public + tài khoản) | ✅ 15/15 (index, products, detail, cart, checkout, order-success, auth, community, post, 404, about, contact, profile, order-history, order-detail) |
 | Trang admin | ✅ 13/13 (toàn bộ `admin/*.html`) |
 | Web API | 16 controller, ~70 endpoint; envelope `ApiResponse<T>`, middleware lỗi, JWT, CORS hẹp, lockout |
-| Test | ✅ 144/144 — unit 118 (Coupon 13, Review 13, CategorySupplier 12, OrderAccess 11, CsvBuilder 9, AddressWishlistCoupon 9, Dashboard 8, Contact 7, OrderCancel 7, Consignment 6, Revenue 6, AccountRecovery 15, VietnameseIdentityErrorDescriber 2) + integration 26 (gồm 3 ca khởi động thiếu/yếu khóa JWT, 3 ca quên/đặt lại mật khẩu, 1 ca lỗi mật khẩu tiếng Việt) |
-| Đề cương ĐATN (FR-01…07) | ✅ 4 đủ · ⚠️ 3 một phần (FR-03, FR-05, FR-07) |
-| Báo cáo ĐA CNPM (FR-01…13) | ✅ 6 đủ · ⚠️ 7 một phần (FR-02, 06, 08, 09, 10, 12, 13) |
+| Test | ✅ 160/160 — unit 131 (Coupon 13, Review 13, Product 13, CategorySupplier 12, OrderAccess 11, CsvBuilder 9, AddressWishlistCoupon 9, Dashboard 8, Contact 7, OrderCancel 7, Consignment 6, Revenue 6, AccountRecovery 15, VietnameseIdentityErrorDescriber 2) + integration 29 (gồm 3 ca khởi động thiếu/yếu khóa JWT, 3 ca quên/đặt lại mật khẩu, 1 ca lỗi mật khẩu tiếng Việt, 3 ca lọc/phân trang/facets sản phẩm) |
+| Đề cương ĐATN (FR-01…07) | ✅ 5 đủ · ⚠️ 2 một phần (FR-05, FR-07) |
+| Báo cáo ĐA CNPM (FR-01…13) | ✅ 7 đủ · ⚠️ 6 một phần (FR-06, 08, 09, 10, 12, 13) |
 | NFR | ⚠️ NFR-03 responsive chưa test có hệ thống trên MVC · ❌ NFR-07 sao lưu DB chưa có kế hoạch |
 | Tài liệu bảo vệ | ⚠️ `README.md` và `doi-chieu-de-cuong.md` **dừng ở 19/09** (ghi 36 test, thiếu ~10 chức năng mới) |
 
@@ -67,7 +67,8 @@ Ranh giới "đụng backend": đợt Account (Profile), Danh mục/NCC/Tài kho
 | `148a27d` | *chưa push* | **Sprint A1** — tra đơn theo mã cần chủ đơn/Staff/đúng SĐT; `userId` khi đặt hàng lấy từ token; mã đơn 6 số ngẫu nhiên |
 | `809b3ab` | *chưa push* | **Sprint A2** — đánh giá cần đăng nhập + đã mua & nhận hàng + 1 lần/sản phẩm |
 | *(mới)* | *chưa push* | **Sprint A3–A5** — khóa JWT ra khỏi repo (user-secrets), phiên MVC hết hạn cùng token + tự đăng xuất khi API trả 401, CSRF cho đăng xuất, xóa file rác |
-| *(mới)* | *chưa push* | **Sprint B1 + D6** — quên/đặt lại mật khẩu (API + email giả lập + trang đặt lại), Việt hóa lỗi Identity, test tích hợp chạy tuần tự để hết lỗi Serilog chập chờn |
+| `cdb805c` | ✅ đã merge (PR #8) | **Sprint B1 + D6** — quên/đặt lại mật khẩu (API + email giả lập + trang đặt lại), Việt hóa lỗi Identity, test tích hợp chạy tuần tự để hết lỗi Serilog chập chờn |
+| *(mới)* | *chưa push* | **Sprint B2** — lọc thương hiệu/series/trạng thái + `api/products/facets`; lọc/sort/phân trang trang Sản phẩm chuyển hẳn sang server (partial `_ProductGrid` + AJAX, không còn tải 100 SP về lọc bằng JS) |
 
 ### 3.2 Chrome dùng chung — `_Layout.cshtml`
 - Khôi phục đủ chrome của các trang tĩnh: `scroll-progress`, `announce-bar`, `search-suggest`.
@@ -166,6 +167,18 @@ Ranh giới "đụng backend": đợt Account (Profile), Danh mục/NCC/Tài kho
 - **Không làm:** đặt lại mật khẩu **không** vô hiệu JWT đang lưu hành (R6/R13); chưa giới hạn tần suất theo IP.
 - **D6 (làm kèm):** `Services/Identity/VietnameseIdentityErrorDescriber` (đăng ký bằng `.AddErrorDescriber<…>()`) — giữ nguyên `Code`, dịch `Description`; có test phản chiếu buộc phải dịch mọi lỗi mới nếu bản Identity sau này thêm. Lưu ý: ô nhập mật khẩu của thiết kế ghi "Tối thiểu 6 ký tự" nhưng chính sách Identity còn đòi chữ hoa + chữ số + ký tự đặc biệt — thông báo lỗi giờ nói rõ thiếu gì; chưa đổi placeholder vì đó là chữ của thiết kế gốc.
 
+### 4.5 Lọc/sort/phân trang sản phẩm phía server (B2)
+
+- **Vấn đề cũ (R10):** `Products/Index` gọi `api/products?pageSize=100` một lần, server-render cả trăm card vào DOM rồi JS ẩn/hiện bằng `data-*` — đúng với ≤100 sản phẩm, sai khi vượt quá.
+- **Giờ:** `ProductQueryParams` (API) có thêm `BrandId`, `SeriesId`, `Status`, `Grade`, `Scale`, `MinPrice`, `MaxPrice`; `ProductService.GetPagedAsync` lọc/sắp thật trên EF Core (giá lọc/so sánh dùng **giá hiệu lực** `SalePrice ?? Price`, giống hiển thị trên card). Thêm `sort=rating` (giảm dần theo `Rating`, hòa thì theo `ReviewCount`).
+- **Dropdown Grade/Scale** không thể lấy từ trang hiện tại nữa (chỉ còn 6 sản phẩm/trang) → `GET api/products/facets` trả `Distinct` toàn bộ danh mục (không tính sản phẩm đã xóa mềm).
+- **Giữ cảm giác lọc tức thì** (đúng như thiết kế) mà không tải hết dữ liệu: `Views/Products/_ProductGrid.cshtml` tách riêng lưới + phân trang; `ProductsController.Grid` (mới, `GET /Products/Grid`) trả `PartialView` này. `Index.cshtml` render lần đầu bằng chính partial đó, các lần đổi lọc sau gọi `fetch('/Products/Grid?...')` rồi thay `#catalogGrid`/`#productPagination` bằng `outerHTML`-swap (không dùng `innerHTML` để giữ nguyên thuộc tính `id`).
+- **3 khoảng giá cố định** của `#productPrice` (dưới 500k / 500k–1.5tr / trên 1.5tr) được `ProductsController.PriceBucket()` quy sang `minPrice`/`maxPrice` — API không biết khái niệm "khoảng giá", chỉ nhận số.
+- **`?grade=dx` từ link trang chủ** (chữ thường) so khớp không phân biệt hoa/thường cả ở `ProductService` (SQL `UPPER()`) lẫn lúc chọn `<option selected>` trên server.
+- **Nút "Thêm giỏ"/tim yêu thích vẫn hoạt động** sau khi lưới bị thay bằng AJAX vì cả hai đều là `document.addEventListener('click', …)` (ủy quyền sự kiện ở `main.js`) — không bind trực tiếp lên từng nút nên không "chết" khi DOM được thay. Riêng việc **tô sẵn trái tim đã yêu thích** thì KHÔNG tự nhiên đúng cho card mới (chỉ chạy 1 lần lúc tải trang) → tách `initWishlist()` thành `syncWishlistHearts(scope)` và export `window.ichiSyncWishlistHearts`, gọi lại sau mỗi lần thay lưới.
+- **Nút phân trang** cũng bị thay nguyên khối mỗi lần lọc → nghe click ở `#productsCatalogSection` (phần tử **không bao giờ bị thay**) bằng ủy quyền sự kiện, không bind trực tiếp lên `#productPagination`.
+- Trang Admin/Products **không đụng tới** (controller/API riêng, `ProductQueryParams` chỉ thêm field tùy chọn — không phá tương thích ngược); đã kiểm tay không lỗi.
+
 ---
 
 ## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24) — trạng thái xử lý
@@ -181,7 +194,7 @@ Ranh giới "đụng backend": đợt Account (Profile), Danh mục/NCC/Tài kho
 | R7 | 🟡 Thấp | `OrderStatusHistory.ChangedBy` **không bao giờ được ghi** → lịch sử đơn không biết ai thao tác (luồng 1.5 đề cương: "ghi nhận lịch sử thao tác"). | Ghi tên/ID người đổi trạng thái (admin hoặc "Khách hàng"). |
 | R8 | 🟡 Thấp | `PaymentStatus` chỉ được gán `Unpaid` lúc tạo đơn, **không có đường nào đổi** → admin không "xác nhận thanh toán" được (FR quản trị đơn). | Thêm thao tác xác nhận thanh toán; COD tự `Paid` khi `Completed`. |
 | R9 | 🟡 Thấp | ✅ ĐÃ SỬA một phần (A5). File rác `ichiE_Shop_API/0` (8 byte) đã bị commit. Role `Warehouse` được seed nhưng không dùng ở đâu. | Xóa file; quyết vai trò ở §8. — **Đã xóa file `0`; còn quyết định vai trò `Warehouse` ở §8** |
-| R10 | 🟡 Thấp | Trang Sản phẩm tải `pageSize=100` rồi lọc phía client — ổn với 40 SP, sẽ sai khi >100 SP. | Chuyển lọc/sort/phân trang sang server (gộp với Sprint B2). |
+| R10 | 🟡 Thấp | ✅ ĐÃ SỬA (B2). Trang Sản phẩm tải `pageSize=100` rồi lọc phía client — ổn với 40 SP, sẽ sai khi >100 SP. | Chuyển lọc/sort/phân trang sang server (gộp với Sprint B2). — **Đã làm: xem §4.5.** |
 | R11 | 🟡 Thấp | ✅ ĐÃ SỬA (A5). `POST /Auth/Logout` không có `[ValidateAntiForgeryToken]` (trang khác có thể ép người dùng đăng xuất). Các form đăng xuất đều đã render token sẵn. | Thêm attribute (gộp vào A5). — **Đã thêm `[ValidateAntiForgeryToken]` cho `POST /Auth/Logout` (mọi form đăng xuất đã có token)** |
 | R12 | 🟠 TB | **`POST api/orders` tin `userId` do client gửi** → ai gọi API cũng gắn được đơn giả vào lịch sử/quyền hủy đơn của người khác. Phát hiện lúc làm A1. — **✅ ĐÃ SỬA (A1):** `UserId` luôn lấy từ token, bỏ qua giá trị trong body (có integration test). |
 | R13 | 🟡 Thấp | **Quên mật khẩu (B1) còn 2 giới hạn:** (1) chỉ chống spam theo tài khoản (60 giây, bộ nhớ trong) — chưa có rate limit theo IP/tổng, và vì MVC gọi API nên IP thấy ở API luôn là của MVC, nếu làm rate limit theo IP phải lấy IP thật từ header chuyển tiếp; (2) đặt lại mật khẩu không thu hồi JWT đang lưu hành (chung gốc với R6). | Gộp vào C3 (kiểm `SecurityStamp`/`Status` khi validate token) và rate limit ở Sprint D nếu cần. |
@@ -195,7 +208,7 @@ Ranh giới "đụng backend": đợt Account (Profile), Danh mục/NCC/Tài kho
 | Yêu cầu | Đã có | Còn thiếu | Sprint |
 |---|---|---|---|
 | ĐATN FR-01 / CNPM FR-04 — Tài khoản | đăng ký, đăng nhập, hồ sơ, địa chỉ, **quên/đặt lại mật khẩu (B1 ✅)** | — (đã đủ; SMTP thật là hướng phát triển) | ✅ B1 |
-| ĐATN FR-03 / CNPM FR-02 — Tìm kiếm & lọc | tên, danh mục, grade, tỉ lệ, khoảng giá, sắp xếp | **Lọc thương hiệu, series, trạng thái**; lọc phía server | B2 |
+| ĐATN FR-03 / CNPM FR-02 — Tìm kiếm & lọc | tên, danh mục, grade, tỉ lệ, khoảng giá, sắp xếp, **thương hiệu, series, trạng thái (B2 ✅)**, lọc phía server | — (đã đủ) | ✅ B2 |
 | ĐATN FR-05 / CNPM FR-06 — Thanh toán | thông tin nhận hàng, voucher, chọn phương thức thanh toán (mô phỏng) | **Phí theo phương thức vận chuyển** (R5) | B3 |
 | ĐATN FR-07 / CNPM FR-09 — Ảnh sản phẩm | hiển thị ảnh seed | **Thêm/xóa/đặt ảnh chính** trong admin | B4 |
 | ĐATN FR-07 / CNPM FR-12 — Banner | entity `Banner` có sẵn | **API + trang admin + trang chủ đọc banner** (hiện 3 ảnh tĩnh) | B5 |
@@ -242,7 +255,7 @@ Phạm vi mở rộng mà đề cương **cho phép để sau** (ghi vào "hư�
 | ID | Việc | Giao diện | Gắn với | Cỡ |
 |---|---|---|---|---|
 | B1 | ✅ Quên mật khẩu: Identity `GeneratePasswordResetTokenAsync`/`ResetPasswordAsync`; email **mô phỏng** ghi file vào `mail-outbox/` (SMTP thật để hướng phát triển) — xem §4.4 | ✅ dùng lại ô "Quên mật khẩu" của `auth.html` | ĐATN FR-01 | M |
-| B2 | Lọc thương hiệu/series/trạng thái; chuyển lọc/sort/phân trang sang API (`brandId`, `seriesId`, `status`, `minPrice`, `maxPrice`) (R10) | ⚠️ thiết kế có grade/tỉ lệ/giá; thêm ô thương hiệu/series dùng lại `.filter-select` | ĐATN FR-03 | M |
+| B2 | ✅ Lọc thương hiệu/series/trạng thái;
 | B3 | Phí vận chuyển theo phương thức, tính server-side (R5) | ✅ có sẵn: 3 lựa chọn vận chuyển ở `checkout.html` | ĐATN FR-05 | S |
 | B4 | Upload + quản lý ảnh sản phẩm (kiểm loại/kích thước, lưu `wwwroot/uploads/products`, đặt ảnh chính); dùng lại cho form cộng đồng | ✅ có sẵn: ô `.admin-upload` trong modal sản phẩm của thiết kế admin | ĐATN FR-07 | L |
 | B5 | Banner: API + Admin/Banners (pattern modal CRUD) + trang chủ đọc banner đang bật | ⚠️ thiết kế chưa có trang → ghép `.admin-table` + modal + `.admin-upload`; trang chủ giữ nguyên slider hiện có | ĐATN FR-07 | M |
@@ -310,6 +323,9 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 23. **Token đặt lại mật khẩu dựa vào Data Protection keys.** Mất/đổi khóa (chạy container không lưu keys, đổi máy, xóa `%LOCALAPPDATA%\ASP.NET\DataProtection-Keys`) thì mọi liên kết đã gửi thành vô hiệu — khách chỉ cần xin liên kết mới. Khi triển khai nên cấu hình `PersistKeysToFileSystem`.
 24. **Test dựng `WebApplicationFactory` phải cùng `[Collection("Integration")]`.** `Program.cs` dùng Serilog bootstrap logger, chỉ "đóng băng" được một lần: hai host khởi động song song thỉnh thoảng nổ `The logger is already frozen` (test đỏ chập chờn). Từng gặp khi `JwtKeyStartupTests` chạy song song với `ApiIntegrationTests`.
 25. **Trong cùng một tab, sau khi đăng nhập AJAX thì token CSRF của form cũ hết hiệu lực** (token gắn với danh tính) → khi thử bằng JS đừng POST lần hai bằng form cũ; tải lại trang hoặc gọi thẳng API bằng `curl`.
+26. **Razor không có cú pháp rút gọn cho thuộc tính HTML boolean có điều kiện** (`disabled`, `checked`, `selected`) — viết `disabled="@(cond ? "disabled" : null)"` (giá trị `null` thì Razor **bỏ hẳn** thuộc tính, không in ra `disabled=""`); viết `@(cond ? "disabled" : "")` sẽ luôn in thuộc tính (dù rỗng), có thể vẫn kích hoạt tùy trình duyệt.
+27. **Thay DOM bằng `outerHTML`-swap (không phải `innerHTML`) khi phần tử con có `id` mà code khác dùng `document.getElementById` để tìm** — `outerHTML` giữ nguyên `id` trên phần tử mới nên các lần gọi `getElementById` sau đó vẫn thấy đúng phần tử (nhưng listener gắn trực tiếp lên nó thì mất — phải ủy quyền sự kiện lên phần tử cha ổn định, xem §4.5).
+28. **So khớp giá phải dùng "giá hiệu lực" (`SalePrice ?? Price`), không phải `Price`** — nếu không, sản phẩm đang giảm giá sẽ rơi vào sai khoảng lọc (giá hiển thị trên card là giá hiệu lực, lọc theo `Price` sẽ ra kết quả người dùng thấy vô lý).
 
 ---
 

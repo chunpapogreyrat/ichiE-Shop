@@ -1,32 +1,39 @@
 @model IchiEShop.Application.DTOs.Common.PagedResult<IchiEShop.Application.DTOs.ProductDto>
-@using System.Globalization
 @{
     ViewData["Title"] = "Sản phẩm";
     ViewData["MainClass"] = "products-page";
 
-    var cats = ViewBag.Categories as List<IchiEShop.Application.DTOs.CategoryDto> ?? new List<IchiEShop.Application.DTOs.CategoryDto>();
-    var catSlug = cats.GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.First().Slug);
-    var initialCategory = ViewBag.InitialCategory as string ?? "all";
-    var initialSearch = ViewBag.InitialSearch as string ?? "";
-    var initialGrade = ViewBag.InitialGrade as string ?? "";
+    var cats = ViewBag.Categories as List<IchiEShop.Application.DTOs.CategoryDto> ?? new();
+    var brands = ViewBag.Brands as List<IchiEShop.Application.DTOs.BrandDto> ?? new();
+    var seriesList = ViewBag.SeriesList as List<IchiEShop.Application.DTOs.SeriesDto> ?? new();
+    var facets = ViewBag.Facets as IchiEShop.Application.DTOs.ProductFacetsDto ?? new();
+    var filter = ViewBag.Filter as IchiEShop.WebMvc.Models.ProductFilterVm ?? new();
 
-    // Nhãn danh mục ngắn (bám getProductCategoryLabel của main.js)
-    var catLabel = new Dictionary<string, string>
+    // Giá trị hiệu lực (dùng "all"/"newest" làm mặc định) — vừa để render lựa chọn đang chọn, vừa để JS đọc lại lúc khởi tạo.
+    var category = string.IsNullOrWhiteSpace(filter.Category) ? "all" : filter.Category;
+    var grade = string.IsNullOrWhiteSpace(filter.Grade) ? "all" : filter.Grade;
+    var scale = string.IsNullOrWhiteSpace(filter.Scale) ? "all" : filter.Scale;
+    var price = string.IsNullOrWhiteSpace(filter.Price) ? "all" : filter.Price;
+    var sort = string.IsNullOrWhiteSpace(filter.Sort) ? "newest" : filter.Sort;
+    var status = string.IsNullOrWhiteSpace(filter.Status) ? "all" : filter.Status;
+
+    string labelOf(string slug) => slug switch
     {
-        ["gundam"] = "Gunpla",
-        ["model-kit"] = "Model kit",
-        ["figure"] = "Figure",
-        ["tokusatsu"] = "Tokusatsu",
-        ["accessory"] = "Phụ kiện"
+        "gundam" => "Gunpla",
+        "model-kit" => "Model kit",
+        "figure" => "Figure",
+        "tokusatsu" => "Tokusatsu",
+        "accessory" => "Phụ kiện",
+        _ => "Sưu tầm"
     };
-    string labelOf(string slug) => catLabel.TryGetValue(slug, out var l) ? l : "Sưu tầm";
-
-    // Options grade/scale lấy từ DATA THẬT (DB chỉ có Standard/DX, Non-scale/1-64 — không hardcode như trang tĩnh)
-    var grades = Model.Items.Where(p => !string.IsNullOrWhiteSpace(p.Grade)).Select(p => p.Grade!).Distinct().OrderBy(x => x).ToList();
-    var scales = Model.Items.Where(p => !string.IsNullOrWhiteSpace(p.Scale)).Select(p => p.Scale!).Distinct().OrderBy(x => x).ToList();
-
-    string img(string? u) => string.IsNullOrEmpty(u) ? "/assets/images/placeholder.svg" : "/" + u.TrimStart('/');
-    string inv(decimal d) => d.ToString(CultureInfo.InvariantCulture);
+    string statusLabel(string s) => s switch
+    {
+        "Available" => "Có sẵn",
+        "Sale" => "Giảm giá",
+        "New" => "Mới về",
+        "PreOrder" => "Đặt trước",
+        _ => s
+    };
 }
 
 <!-- #region PRODUCTS-HEADER -->
@@ -47,42 +54,63 @@
 <section class="product-filter-card" aria-label="Bộ lọc sản phẩm">
     <div class="filter-chip-row" id="productCategoryTabs">
         <span>Danh mục:</span>
-        <button type="button" class="filter-chip is-active" data-category="all">Tất cả</button>
+        <button type="button" class="filter-chip @(category == "all" ? "is-active" : "")" data-category="all">Tất cả</button>
         @foreach (var c in cats)
         {
-            <button type="button" class="filter-chip" data-category="@c.Slug">@labelOf(c.Slug)</button>
+            <button type="button" class="filter-chip @(string.Equals(category, c.Slug, StringComparison.OrdinalIgnoreCase) ? "is-active" : "")" data-category="@c.Slug">@labelOf(c.Slug)</button>
         }
     </div>
     <div class="filter-toolbar">
         <select class="filter-select" id="productGrade" aria-label="Lọc theo grade">
             <option value="all">Grade</option>
-            @foreach (var g in grades)
+            @foreach (var g in facets.Grades)
             {
-                <option value="@g">@g</option>
+                <option value="@g" selected="@(string.Equals(grade, g, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@g</option>
             }
         </select>
         <select class="filter-select" id="productScale" aria-label="Lọc theo tỉ lệ">
             <option value="all">Tỉ lệ</option>
-            @foreach (var s in scales)
+            @foreach (var s in facets.Scales)
             {
-                <option value="@s">@s</option>
+                <option value="@s" selected="@(string.Equals(scale, s, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@s</option>
             }
         </select>
         <select class="filter-select" id="productPrice" aria-label="Lọc theo khoảng giá">
             <option value="all">Khoảng giá</option>
-            <option value="under-500">Dưới 500.000đ</option>
-            <option value="500-1500">500.000đ - 1.500.000đ</option>
-            <option value="over-1500">Trên 1.500.000đ</option>
+            <option value="under-500" selected="@(price == "under-500" ? "selected" : null)">Dưới 500.000đ</option>
+            <option value="500-1500" selected="@(price == "500-1500" ? "selected" : null)">500.000đ - 1.500.000đ</option>
+            <option value="over-1500" selected="@(price == "over-1500" ? "selected" : null)">Trên 1.500.000đ</option>
+        </select>
+        <select class="filter-select" id="productBrand" aria-label="Lọc theo thương hiệu">
+            <option value="">Thương hiệu</option>
+            @foreach (var b in brands)
+            {
+                <option value="@b.Id" selected="@(filter.BrandId == b.Id ? "selected" : null)">@b.Name</option>
+            }
+        </select>
+        <select class="filter-select" id="productSeries" aria-label="Lọc theo series">
+            <option value="">Series</option>
+            @foreach (var s in seriesList)
+            {
+                <option value="@s.Id" selected="@(filter.SeriesId == s.Id ? "selected" : null)">@s.Name</option>
+            }
+        </select>
+        <select class="filter-select" id="productStatusFilter" aria-label="Lọc theo trạng thái">
+            <option value="all">Trạng thái</option>
+            <option value="Available" selected="@(status == "Available" ? "selected" : null)">@statusLabel("Available")</option>
+            <option value="Sale" selected="@(status == "Sale" ? "selected" : null)">@statusLabel("Sale")</option>
+            <option value="New" selected="@(status == "New" ? "selected" : null)">@statusLabel("New")</option>
+            <option value="PreOrder" selected="@(status == "PreOrder" ? "selected" : null)">@statusLabel("PreOrder")</option>
         </select>
         <div class="filter-toolbar__spacer"></div>
-        <span id="productResultCount">Hiển thị @Model.Items.Count sản phẩm</span>
+        <span id="productResultCount">Hiển thị @Model.TotalItems sản phẩm</span>
         <label class="filter-sort">
             <span>Sắp xếp:</span>
             <select id="productSort" aria-label="Sắp xếp sản phẩm">
-                <option value="newest">Mới nhất</option>
-                <option value="price-asc">Giá tăng dần</option>
-                <option value="price-desc">Giá giảm dần</option>
-                <option value="rating">Đánh giá cao</option>
+                <option value="newest" selected="@(sort == "newest" ? "selected" : null)">Mới nhất</option>
+                <option value="price-asc" selected="@(sort == "price-asc" ? "selected" : null)">Giá tăng dần</option>
+                <option value="price-desc" selected="@(sort == "price-desc" ? "selected" : null)">Giá giảm dần</option>
+                <option value="rating" selected="@(sort == "rating" ? "selected" : null)">Đánh giá cao</option>
             </select>
         </label>
     </div>
@@ -90,224 +118,107 @@
 <!-- #endregion -->
 
 <!-- #region PRODUCTS-LIST -->
-<section class="products-catalog" aria-label="Danh sách sản phẩm">
-    <div class="products-grid" id="catalogGrid" data-init-category="@initialCategory" data-init-search="@initialSearch" data-init-grade="@initialGrade">
-        @foreach (var p in Model.Items)
-        {
-            var slug = catSlug.TryGetValue(p.CategoryId, out var sv) ? sv : "";
-            var isSale = p.ProductStatus == "Sale" || (p.SalePrice.HasValue && p.SalePrice < p.Price);
-            var eff = (p.SalePrice.HasValue && p.SalePrice < p.Price) ? p.SalePrice.Value : p.Price;
-            var oldPrice = p.OldPrice.HasValue && p.OldPrice > p.Price
-                ? p.OldPrice.Value
-                : (p.SalePrice.HasValue && p.SalePrice < p.Price ? p.Price : (decimal?)null);
-
-            var stateClass = "product-card--standard";
-            if (p.StockQuantity <= 0 && p.ProductStatus != "PreOrder") { stateClass = "product-card--out"; }
-            else if (isSale) { stateClass = "product-card--sale"; }
-            else if (p.ProductStatus == "PreOrder") { stateClass = "product-card--preorder"; }
-            else if (p.ProductStatus == "New") { stateClass = "product-card--new"; }
-
-            <article class="product-card catalog-card @stateClass"
-                     data-detail-href="/Products/Detail?id=@p.Id"
-                     data-category="@slug"
-                     data-grade="@(p.Grade ?? "")"
-                     data-scale="@(p.Scale ?? "")"
-                     data-price="@inv(eff)"
-                     data-rating="@inv(p.Rating)"
-                     data-name="@p.Name.ToLower()">
-                <div class="product-card__media">
-                    <a class="catalog-card__link product-card__media-link" href="/Products/Detail?id=@p.Id" aria-label="Xem chi tiết @p.Name">
-                        @if (isSale)
-                        {
-                            var pct = p.DiscountPercent.HasValue && p.DiscountPercent > 0
-                                ? p.DiscountPercent.Value
-                                : (p.OldPrice.HasValue && p.OldPrice > 0 ? (int)Math.Round((1 - (p.Price / p.OldPrice.Value)) * 100) : 0);
-                            <span class="product-card__badge badge badge--sale">-@(pct)%</span>
-                        }
-                        else if (p.ProductStatus == "PreOrder")
-                        {
-                            <span class="product-card__badge badge badge--preorder">Pre-order</span>
-                        }
-                        else if (p.ProductStatus == "New")
-                        {
-                            <span class="product-card__badge badge badge--new">Mới</span>
-                        }
-                        <img class="product-card__image" src="@img(p.PrimaryImageUrl)" alt="@p.Name" onerror="this.src='/assets/images/placeholder.svg'" loading="lazy">
-                    </a>
-                    <partial name="_CardQuick" model="(p.Id, p.Name)" />
-                </div>
-                <div class="product-card__body">
-                    <div class="product-card__meta">
-                        <span class="product-card__brand">@(string.IsNullOrEmpty(p.Grade) ? "ichiE" : p.Grade)</span>
-                        <span>@labelOf(slug) · @(string.IsNullOrEmpty(p.Scale) ? "Non-scale" : p.Scale)</span>
-                        <span>@(p.StockQuantity > 0 || p.ProductStatus == "PreOrder" ? "Còn hàng" : "Tạm hết")</span>
-                    </div>
-                    <a class="catalog-card__link product-card__title-link" href="/Products/Detail?id=@p.Id"><h3 class="product-card__title">@p.Name</h3></a>
-                    <div class="product-card__rating"><i class="fa-solid fa-star"></i> <span>@p.Rating.ToString("0.0")</span></div>
-                    <div class="product-card__actions">
-                        <div class="product-card__price">
-                            @if (oldPrice.HasValue)
-                            {
-                                <span class="product-card__old">@oldPrice.Value.ToString("N0")đ</span>
-                            }
-                            <span class="product-card__price-current">@eff.ToString("N0")đ</span>
-                        </div>
-                        <form asp-controller="Cart" asp-action="Add" method="post" class="d-none-inline">
-                            @Html.AntiForgeryToken()
-                            <input type="hidden" name="productId" value="@p.Id" />
-                            <input type="hidden" name="quantity" value="1" />
-                            <button class="product-card__add product-card__add--circle js-add" type="submit" aria-label="Thêm vào giỏ"><i class="fa-solid fa-cart-plus"></i></button>
-                        </form>
-                    </div>
-                </div>
-            </article>
-        }
-    </div>
-    <div class="product-pagination" id="productPagination" aria-label="Phân trang sản phẩm"></div>
+<section class="products-catalog" id="productsCatalogSection" aria-label="Danh sách sản phẩm" data-init-search="@filter.Search">
+    <partial name="_ProductGrid" model="Model" />
 </section>
 <!-- #endregion -->
 
 @section Scripts {
     <script>
         (function () {
-            var grid = document.getElementById('catalogGrid');
-            if (!grid) return;
+            var section = document.getElementById('productsCatalogSection');
+            if (!section) return;
 
-            var PAGE_SIZE = 6; // bám products.html
-            var allCards = Array.prototype.slice.call(grid.querySelectorAll('.product-card'));
-            var order = new Map();
-            allCards.forEach(function (c, i) { order.set(c, i); }); // thứ tự gốc = mới nhất (server sort=newest)
-
-            var state = {
-                category: (grid.dataset.initCategory && grid.dataset.initCategory !== '') ? grid.dataset.initCategory : 'all',
-                grade: 'all', scale: 'all', price: 'all', sort: 'newest',
-                search: (grid.dataset.initSearch || ''),
-                page: 1
-            };
-
-            function norm(s) {
-                return (s || '').toString().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+            // Đọc trạng thái ban đầu thẳng từ markup do server render (đã đúng theo query string lúc vào trang) —
+            // tránh lặp lại logic tính toán ở cả C# lẫn JS.
+            function readState() {
+                var activeChip = document.querySelector('#productCategoryTabs .filter-chip.is-active');
+                return {
+                    category: (activeChip && activeChip.dataset.category) || 'all',
+                    grade: document.getElementById('productGrade').value,
+                    scale: document.getElementById('productScale').value,
+                    price: document.getElementById('productPrice').value,
+                    sort: document.getElementById('productSort').value,
+                    brandId: document.getElementById('productBrand').value,
+                    seriesId: document.getElementById('productSeries').value,
+                    status: document.getElementById('productStatusFilter').value,
+                    search: section.dataset.initSearch || '',
+                    page: 1
+                };
             }
-            function matchPrice(price, range) {
-                if (range === 'under-500') return price < 500000;
-                if (range === '500-1500') return price >= 500000 && price <= 1500000;
-                if (range === 'over-1500') return price > 1500000;
-                return true;
-            }
+            var state = readState();
 
-            function renderPagination(totalPages) {
-                var box = document.getElementById('productPagination');
-                if (!box) return;
-                if (totalPages <= 1) { box.innerHTML = ''; return; }
-                var html = '<button type="button" data-page="' + (state.page - 1) + '" ' + (state.page === 1 ? 'disabled' : '') + ' aria-label="Trang trước"><i class="fa-solid fa-chevron-left"></i></button>';
-                for (var i = 1; i <= totalPages; i++) {
-                    html += '<button type="button" class="' + (i === state.page ? 'is-active' : '') + '" data-page="' + i + '">' + i + '</button>';
-                }
-                html += '<button type="button" data-page="' + (state.page + 1) + '" ' + (state.page === totalPages ? 'disabled' : '') + '>Tiếp</button>';
-                box.innerHTML = html;
-            }
-
-            function apply() {
-                var search = norm(state.search);
-                var matched = allCards.filter(function (card) {
-                    var d = card.dataset;
-                    if (state.category !== 'all' && d.category !== state.category) return false;
-                    if (state.grade !== 'all' && d.grade !== state.grade) return false;
-                    if (state.scale !== 'all' && d.scale !== state.scale) return false;
-                    if (!matchPrice(parseFloat(d.price) || 0, state.price)) return false;
-                    if (search && norm(d.name).indexOf(search) === -1) return false;
-                    return true;
-                });
-
-                if (state.sort === 'price-asc') matched.sort(function (a, b) { return (parseFloat(a.dataset.price) || 0) - (parseFloat(b.dataset.price) || 0); });
-                else if (state.sort === 'price-desc') matched.sort(function (a, b) { return (parseFloat(b.dataset.price) || 0) - (parseFloat(a.dataset.price) || 0); });
-                else if (state.sort === 'rating') matched.sort(function (a, b) { return (parseFloat(b.dataset.rating) || 0) - (parseFloat(a.dataset.rating) || 0); });
-                else matched.sort(function (a, b) { return order.get(a) - order.get(b); });
-
-                var totalPages = Math.max(Math.ceil(matched.length / PAGE_SIZE), 1);
-                if (state.page > totalPages) state.page = totalPages;
-                var start = (state.page - 1) * PAGE_SIZE;
-                var visible = matched.slice(start, start + PAGE_SIZE);
-
-                allCards.forEach(function (c) { c.style.display = 'none'; });
-                visible.forEach(function (c) { c.style.display = ''; grid.appendChild(c); });
-
-                var empty = grid.querySelector('.products-empty');
-                if (matched.length === 0) {
-                    if (!empty) {
-                        empty = document.createElement('div');
-                        empty.className = 'products-empty';
-                        empty.innerHTML = '<i class="fa-solid fa-box-open"></i>Chưa tìm thấy sản phẩm phù hợp với bộ lọc.';
-                        grid.appendChild(empty);
-                    }
-                    empty.style.display = '';
-                } else if (empty) {
-                    empty.style.display = 'none';
-                }
-
-                var count = document.getElementById('productResultCount');
-                if (count) count.textContent = 'Hiển thị ' + matched.length + ' sản phẩm';
-                renderPagination(totalPages);
+            function buildQuery(page) {
+                var p = new URLSearchParams();
+                if (state.category && state.category !== 'all') p.set('category', state.category);
+                if (state.grade && state.grade !== 'all') p.set('grade', state.grade);
+                if (state.scale && state.scale !== 'all') p.set('scale', state.scale);
+                if (state.price && state.price !== 'all') p.set('price', state.price);
+                if (state.sort) p.set('sort', state.sort);
+                if (state.brandId) p.set('brandId', state.brandId);
+                if (state.seriesId) p.set('seriesId', state.seriesId);
+                if (state.status && state.status !== 'all') p.set('status', state.status);
+                if (state.search) p.set('search', state.search);
+                p.set('page', page || state.page);
+                return p.toString();
             }
 
-            // Đồng bộ chip danh mục ban đầu theo query (?category=slug)
+            var pending = 0;
+            function load(page) {
+                state.page = page || 1;
+                var qs = buildQuery(state.page);
+                var seq = ++pending;
+                section.classList.add('is-loading');
+                fetch('/Products/Grid?' + qs, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+                    .then(function (r) { return r.text(); })
+                    .then(function (html) {
+                        if (seq !== pending) return; // phản hồi cũ tới muộn (đổi lọc liên tiếp) — bỏ qua
+                        var tmp = document.createElement('div');
+                        tmp.innerHTML = html;
+                        var newGrid = tmp.querySelector('#catalogGrid');
+                        var newPag = tmp.querySelector('#productPagination');
+                        var oldGrid = document.getElementById('catalogGrid');
+                        var oldPag = document.getElementById('productPagination');
+                        if (newGrid && oldGrid) oldGrid.replaceWith(newGrid);
+                        if (newPag && oldPag) oldPag.replaceWith(newPag);
+                        var count = document.getElementById('productResultCount');
+                        if (count && newGrid) count.textContent = 'Hiển thị ' + (newGrid.dataset.total || '0') + ' sản phẩm';
+                        if (window.ichiSyncWishlistHearts && newGrid) window.ichiSyncWishlistHearts(newGrid);
+                        try { history.replaceState(null, '', '/Products?' + qs); } catch (e) { /* file://, trình duyệt cũ… bỏ qua */ }
+                    })
+                    .catch(function () { /* lỗi mạng: giữ nguyên lưới đang hiện, không phá trang */ })
+                    .finally(function () { section.classList.remove('is-loading'); });
+            }
+
             var tabs = document.getElementById('productCategoryTabs');
-            if (tabs) {
-                tabs.querySelectorAll('button[data-category]').forEach(function (b) {
-                    b.classList.toggle('is-active', b.dataset.category === state.category);
-                });
-                if (!tabs.querySelector('button.is-active[data-category]')) {
-                    var allBtn = tabs.querySelector('button[data-category="all"]');
-                    if (allBtn) allBtn.classList.add('is-active');
-                    state.category = 'all';
-                }
-                tabs.addEventListener('click', function (e) {
-                    var btn = e.target.closest('button[data-category]');
-                    if (!btn) return;
-                    tabs.querySelectorAll('button[data-category]').forEach(function (item) { item.classList.remove('is-active'); });
-                    btn.classList.add('is-active');
-                    state.category = btn.dataset.category || 'all';
-                    state.page = 1;
-                    apply();
-                });
-            }
-
-            // Đồng bộ grade ban đầu theo query (?grade=...) — so khớp không phân biệt hoa/thường
-            // vì URL gợi ý tìm kiếm dùng chữ thường (vd "dx") còn option thực lấy từ data ("DX").
-            var initGrade = grid.dataset.initGrade || '';
-            if (initGrade) {
-                var gradeSelect = document.getElementById('productGrade');
-                var matchOpt = gradeSelect ? Array.prototype.slice.call(gradeSelect.options).find(function (o) {
-                    return o.value.toLowerCase() === initGrade.toLowerCase();
-                }) : null;
-                if (matchOpt) {
-                    gradeSelect.value = matchOpt.value;
-                    state.grade = matchOpt.value;
-                }
-            }
+            tabs.addEventListener('click', function (e) {
+                var btn = e.target.closest('button[data-category]'); if (!btn) return;
+                tabs.querySelectorAll('button[data-category]').forEach(function (b) { b.classList.remove('is-active'); });
+                btn.classList.add('is-active');
+                state.category = btn.dataset.category || 'all';
+                load(1);
+            });
 
             function bindSelect(id, key) {
                 var el = document.getElementById(id);
-                if (!el) return;
-                el.addEventListener('change', function (e) { state[key] = e.target.value; state.page = 1; apply(); });
+                el.addEventListener('change', function (e) { state[key] = e.target.value; load(1); });
             }
             bindSelect('productGrade', 'grade');
             bindSelect('productScale', 'scale');
             bindSelect('productPrice', 'price');
             bindSelect('productSort', 'sort');
+            bindSelect('productBrand', 'brandId');
+            bindSelect('productSeries', 'seriesId');
+            bindSelect('productStatusFilter', 'status');
 
-            var pag = document.getElementById('productPagination');
-            if (pag) {
-                pag.addEventListener('click', function (e) {
-                    var btn = e.target.closest('button[data-page]');
-                    if (!btn || btn.disabled) return;
-                    state.page = parseInt(btn.dataset.page, 10) || 1;
-                    apply();
-                    grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                });
-            }
-
-            apply();
+            // #productPagination bị thay nguyên khối mỗi lần load() → gắn sự kiện lên section (không bao giờ bị thay)
+            // để nút phân trang của lưới mới vẫn hoạt động (event delegation).
+            section.addEventListener('click', function (e) {
+                var btn = e.target.closest('#productPagination button[data-page]');
+                if (!btn || btn.disabled) return;
+                load(parseInt(btn.dataset.page, 10) || 1);
+                section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
         })();
     </script>
 }

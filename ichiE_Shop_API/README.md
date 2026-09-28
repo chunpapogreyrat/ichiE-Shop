@@ -170,7 +170,7 @@ dotnet run --urls http://localhost:5200
 
 ### A. Phân hệ Khách hàng (Public & Customer)
 - **Trang chủ**: Banner quảng cáo, sản phẩm mới về, sản phẩm bán chạy, sản phẩm giảm giá, tin tức nổi bật.
-- **Danh mục & Bộ lọc sản phẩm**: Lọc theo danh mục, tìm kiếm từ khóa (tên/SKU), sắp xếp (giá tăng/giảm, mới nhất) và phân trang.
+- **Danh mục & Bộ lọc sản phẩm**: Lọc theo danh mục, thương hiệu, series, trạng thái, grade, tỉ lệ, khoảng giá; tìm kiếm từ khóa (tên/SKU); sắp xếp (giá tăng/giảm, đánh giá cao, mới nhất) và phân trang — toàn bộ tính trên server (`api/products`), không tải hết sản phẩm về lọc bằng JavaScript.
 - **Chi tiết sản phẩm**: Gallery ảnh, bảng thông số kỹ thuật, tình trạng kho, mô tả chi tiết và danh sách đánh giá từ người mua.
 - **Đánh giá sản phẩm**: Xem nhận xét, gửi đánh giá kèm điểm sao (1 - 5 sao).
 - **Giỏ hàng trực tuyến**: Thêm, bớt, cập nhật số lượng, lưu trữ giỏ hàng an toàn qua Session.
@@ -210,18 +210,21 @@ dotnet run --urls http://localhost:5200
 
 ## 10. Kiểm thử tự động (Unit & Integration Tests)
 
-Hệ thống được trang bị bộ kiểm thử tự động toàn diện gồm **36 test cases** thực thi độc lập và nhanh chóng:
+Hệ thống được trang bị bộ kiểm thử tự động toàn diện, thực thi độc lập và nhanh chóng:
 
 ```bash
 dotnet test test/IchiEShop.Test --verbosity normal
 ```
 
-### Kết quả kiểm thử:
-- **26 Unit Tests** (Tầng Service):
+> Số lượng test đổi theo từng sprint; con số **đang đúng nhất** nằm ở `docs/ban-giao-ui-mvc.md` (mục "Test" trong bảng tiến độ §2). Bên dưới là ví dụ minh họa các nhóm test tiêu biểu, không phải danh sách đầy đủ.
+
+### Ví dụ các nhóm test tiêu biểu:
+- **Unit Tests** (Tầng Service):
   - `ContactServiceTests` (7 tests): Kiểm tra tìm kiếm theo ID, chuyển trạng thái canonical (`New` → `Processing` → `Resolved`), cập nhật tự động `ResolvedAt`, xóa `ResolvedAt` khi quay lại trạng thái trước, bắt ngoại lệ với trạng thái không hợp lệ, chuẩn hóa chữ thường/hoa, lọc phân trang theo trạng thái.
   - `ConsignmentServiceTests` (6 tests): Kiểm tra quy trình định giá và duyệt bán (`ApproveAsync`), kiểm tra ràng buộc giá > 0, xử lý không tìm thấy, ngăn chặn chuyển `Selling` khi chưa có giá thẩm định, chuyển trạng thái `Rejected`, xử lý trạng thái không hợp lệ.
   - `CouponServiceTests` (13 tests): Kiểm thử kiểm tra hợp lệ coupon (chiết khấu phần trăm, chiết khấu cố định, mã không tồn tại, mã tạm dừng, mã hết hạn, mã vượt quá số lượt dùng, đơn hàng chưa đạt giá trị tối thiểu); kiểm thử tạo mới (tạo hợp lệ, trùng mã, phần trăm > 100%, loại giảm giá không hợp lệ); kiểm thử xóa (xóa thành công khi chưa dùng, ngăn chặn xóa khi đã có đơn hàng tham chiếu).
-- **10 Integration Tests** (End-to-End API via `WebApplicationFactory`):
+  - `ProductServiceTests` (13 tests): Lọc theo thương hiệu/series/trạng thái/grade/scale (không phân biệt hoa-thường)/khoảng giá (theo giá hiệu lực `SalePrice ?? Price`), kết hợp nhiều bộ lọc, sắp xếp theo đánh giá và theo giá hiệu lực, phân trang không lặp/không bỏ sót, loại sản phẩm đã xóa mềm, `GetFacetsAsync` trả Grade/Scale thật có trong toàn bộ danh mục.
+- **Integration Tests** (End-to-End API via `WebApplicationFactory`):
   - Chạy trên cơ sở dữ liệu SQL Server độc lập `IchiEShopDb_IntegrationTest` (tự động xóa và tái tạo seed sạch mỗi lần chạy).
   - Kiểm tra định dạng vỏ bọc phản hồi `ApiResponse<T>`, phân trang danh sách sản phẩm.
   - Kiểm tra mã phản hồi chi tiết sản phẩm tồn tại (200) và không tồn tại (404).
@@ -232,6 +235,7 @@ dotnet test test/IchiEShop.Test --verbosity normal
   - Kiểm thử toàn vẹn quy trình Đặt hàng: kiểm tra tính toán tổng tiền `GrandTotal` (tiền hàng + phí ship tự động) và xác nhận tồn kho `StockQuantity` bị khấu trừ chính xác.
   - Kiểm tra xác thực Coupon `GUNDAM15` qua API trả về mức giảm giá hợp lệ.
   - Kiểm tra bảo vệ endpoint quản trị Coupon (401 khi chưa đăng nhập, 200 khi có Admin token).
+  - Đối chiếu bộ lọc sản phẩm (thương hiệu/series/trạng thái/grade/khoảng giá/sắp theo đánh giá) trên HTTP thật với kết quả tính lại từ một lần gọi không lọc — không hardcode số lượng theo dữ liệu seed; kiểm tra phân trang trang 2 không trùng sản phẩm với trang 1; kiểm tra `api/products/facets` trả danh sách không lặp, đã sắp alphabet.
 
 ---
 
