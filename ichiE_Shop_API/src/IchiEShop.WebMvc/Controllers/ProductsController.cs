@@ -1,3 +1,4 @@
+using System.Globalization;
 using IchiEShop.Application.DTOs;
 using IchiEShop.Application.DTOs.Common;
 using IchiEShop.WebMvc.Models;
@@ -8,20 +9,80 @@ namespace IchiEShop.WebMvc.Controllers;
 
 public class ProductsController : Controller
 {
+    // Số sản phẩm/trang — bám đúng products.html gốc (PRODUCT_PAGE_SIZE); lọc/sắp/phân trang giờ chạy ở API (Sprint B2, R10).
+    private const int PageSize = 6;
+
     private readonly ApiClient _api;
     public ProductsController(ApiClient api) => _api = api;
 
-    public async Task<IActionResult> Index(string? category = null, string? search = null, string? grade = null)
+    public async Task<IActionResult> Index(ProductFilterVm q)
     {
-        // Lấy toàn bộ sản phẩm rồi lọc/sắp xếp/phân trang client-side y như trang tĩnh (products.html)
-        var paged = await _api.GetAsync<PagedResult<ProductDto>>("api/products?pageSize=100&sort=newest")
-                    ?? new PagedResult<ProductDto>();
-        ViewBag.Categories = await _api.GetAsync<List<CategoryDto>>("api/categories") ?? new List<CategoryDto>();
-        ViewBag.InitialCategory = category;
-        ViewBag.InitialGrade = grade;
-        ViewBag.InitialSearch = search;
+        var (paged, cats) = await LoadAsync(q);
+        ViewBag.Categories = cats;
+        ViewBag.Brands = await _api.GetAsync<List<BrandDto>>("api/brands") ?? new List<BrandDto>();
+        ViewBag.SeriesList = await _api.GetAsync<List<SeriesDto>>("api/series") ?? new List<SeriesDto>();
+        ViewBag.Facets = await _api.GetAsync<ProductFacetsDto>("api/products/facets") ?? new ProductFacetsDto();
+        ViewBag.Filter = q;
+        ViewData["Categories"] = cats;
         return View(paged);
     }
+
+    // AJAX: chỉ trả lại lưới sản phẩm + phân trang (giữ cảm giác lọc tức thì như thiết kế gốc, nhưng dữ liệu/phân trang
+    // giờ tính thật trên server thay vì tải 100 sản phẩm rồi ẩn/hiện bằng JS — xem docs/ban-giao-ui-mvc.md §4, R10).
+    [HttpGet]
+    public async Task<IActionResult> Grid(ProductFilterVm q)
+    {
+        var (paged, cats) = await LoadAsync(q);
+        ViewData["Categories"] = cats;
+        return PartialView("_ProductGrid", paged);
+    }
+
+    private async Task<(PagedResult<ProductDto> Paged, List<CategoryDto> Categories)> LoadAsync(ProductFilterVm q)
+    {
+        var cats = await _api.GetAsync<List<CategoryDto>>("api/categories") ?? new List<CategoryDto>();
+
+        var qs = System.Web.HttpUtility.ParseQueryString(string.Empty);
+        qs["page"] = Math.Max(q.Page, 1).ToString();
+        qs["pageSize"] = PageSize.ToString();
+        qs["sort"] = MapSort(q.Sort);
+
+        if (!string.IsNullOrWhiteSpace(q.Category) && q.Category != "all")
+        {
+            var cat = cats.FirstOrDefault(c => string.Equals(c.Slug, q.Category, StringComparison.OrdinalIgnoreCase));
+            if (cat is not null) qs["categoryId"] = cat.Id.ToString();
+        }
+        if (!string.IsNullOrWhiteSpace(q.Search)) qs["search"] = q.Search.Trim();
+        if (!string.IsNullOrWhiteSpace(q.Grade) && q.Grade != "all") qs["grade"] = q.Grade;
+        if (!string.IsNullOrWhiteSpace(q.Scale) && q.Scale != "all") qs["scale"] = q.Scale;
+        if (q.BrandId is int brandId) qs["brandId"] = brandId.ToString();
+        if (q.SeriesId is int seriesId) qs["seriesId"] = seriesId.ToString();
+        if (!string.IsNullOrWhiteSpace(q.Status) && q.Status != "all") qs["status"] = q.Status;
+
+        var (min, max) = PriceBucket(q.Price);
+        if (min is decimal mn) qs["minPrice"] = mn.ToString(CultureInfo.InvariantCulture);
+        if (max is decimal mx) qs["maxPrice"] = mx.ToString(CultureInfo.InvariantCulture);
+
+        var paged = await _api.GetAsync<PagedResult<ProductDto>>($"api/products?{qs}") ?? new PagedResult<ProductDto>();
+        return (paged, cats);
+    }
+
+    // Chuyển nhãn sort của giao diện (gạch nối, giữ nguyên từ products.html) sang tham số API (gạch dưới).
+    private static string MapSort(string? sort) => sort switch
+    {
+        "price-asc"  => "price_asc",
+        "price-desc" => "price_desc",
+        "rating"     => "rating",
+        _            => "newest"
+    };
+
+    // 3 khoảng giá cố định của thiết kế gốc (#productPrice) — quy sang minPrice/maxPrice cho API.
+    private static (decimal? Min, decimal? Max) PriceBucket(string? price) => price switch
+    {
+        "under-500" => (null, 499_999m),
+        "500-1500"  => (500_000m, 1_500_000m),
+        "over-1500" => (1_500_001m, null),
+        _           => (null, null)
+    };
 
     public async Task<IActionResult> Detail(int id)
     {

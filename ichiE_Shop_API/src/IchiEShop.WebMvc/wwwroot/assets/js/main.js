@@ -410,17 +410,23 @@
       if (ic) ic.className = on ? 'fa-solid fa-heart' : 'fa-regular fa-heart';
     };
 
-    // Đăng nhập rồi: nạp danh sách yêu thích thật từ server để tô sẵn các trái tim.
-    if (isAuth) {
+    // Nạp danh sách yêu thích thật từ server để tô sẵn các trái tim trong `scope` (mặc định: cả trang).
+    // Tách riêng để trang Sản phẩm gọi lại sau mỗi lần tải lưới bằng AJAX (Sprint B2) — trái tim của các
+    // card MỚI thêm vào DOM cũng cần đồng bộ, không chỉ những card có sẵn lúc tải trang.
+    function syncWishlistHearts(scope) {
+      if (!isAuth) return;
       fetch('/Wishlist/Ids', { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
           if (!data || !data.authenticated) return;
           const ids = new Set(data.ids.map(String));
-          $$('.js-wish[data-product-id]').forEach((btn) => setActive(btn, ids.has(btn.dataset.productId)));
+          $$('.js-wish[data-product-id]', scope || document).forEach((btn) => setActive(btn, ids.has(btn.dataset.productId)));
         })
         .catch(() => {});
     }
+    window.ichiSyncWishlistHearts = syncWishlistHearts;
+
+    syncWishlistHearts();
 
     document.addEventListener('click', (e) => {
       const btn = e.target.closest('.js-wish'); if (!btn) return;

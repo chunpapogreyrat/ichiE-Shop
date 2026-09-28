@@ -618,6 +618,95 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         Assert.DoesNotContain("Passwords must", message);
     }
 
+    /// <summary>
+    /// Sprint B2 (vá R10): bộ lọc thương hiệu/series/trạng thái/grade/scale/khoảng giá và sắp xếp theo đánh giá
+    /// giờ chạy thật trên server. Đối chiếu với một lần gọi KHÔNG lọc (pageSize=100, gần như toàn bộ danh mục)
+    /// để không phải hardcode số lượng theo dữ liệu seed cụ thể.
+    /// </summary>
+    [Fact]
+    public async Task Products_ServerSideFilters_MatchClientSideComputationOnFullCatalog()
+    {
+        SetBearer(null);
+        var allDoc = await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/products?pageSize=100")).Content.ReadAsStreamAsync());
+        var all = GetData(allDoc).GetProperty("items").EnumerateArray().ToList();
+        Assert.True(all.Count >= 40);
+
+        int Prop(JsonElement e, string name) => e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : -1;
+        string? Str(JsonElement e, string name) => e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+        decimal Dec(JsonElement e, string name) => e.GetProperty(name).GetDecimal();
+
+        // brandId — chọn thương hiệu có ít nhất 2 sản phẩm để phép lọc thật sự thu hẹp kết quả.
+        var brandGroup = all.GroupBy(p => Prop(p, "brandId")).Where(g => g.Key >= 0 && g.Count() >= 2).First();
+        var byBrand = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync($"/api/products?brandId={brandGroup.Key}&pageSize=100")).Content.ReadAsStreamAsync()));
+        Assert.Equal(brandGroup.Count(), byBrand.GetProperty("totalItems").GetInt32());
+        Assert.All(byBrand.GetProperty("items").EnumerateArray(), i => Assert.Equal(brandGroup.Key, Prop(i, "brandId")));
+
+        // seriesId
+        var seriesGroup = all.GroupBy(p => Prop(p, "seriesId")).Where(g => g.Key >= 0 && g.Count() >= 2).First();
+        var bySeries = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync($"/api/products?seriesId={seriesGroup.Key}&pageSize=100")).Content.ReadAsStreamAsync()));
+        Assert.Equal(seriesGroup.Count(), bySeries.GetProperty("totalItems").GetInt32());
+        Assert.All(bySeries.GetProperty("items").EnumerateArray(), i => Assert.Equal(seriesGroup.Key, Prop(i, "seriesId")));
+
+        // status
+        var statusGroup = all.GroupBy(p => Str(p, "productStatus")!).First(g => g.Count() >= 1);
+        var byStatus = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync($"/api/products?status={statusGroup.Key}&pageSize=100")).Content.ReadAsStreamAsync()));
+        Assert.Equal(statusGroup.Count(), byStatus.GetProperty("totalItems").GetInt32());
+        Assert.All(byStatus.GetProperty("items").EnumerateArray(), i => Assert.Equal(statusGroup.Key, Str(i, "productStatus")));
+
+        // grade — so khớp không phân biệt hoa/thường, như link từ trang chủ (?grade=dx)
+        var gradeGroup = all.Where(p => !string.IsNullOrEmpty(Str(p, "grade"))).GroupBy(p => Str(p, "grade")!).First();
+        var byGrade = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync($"/api/products?grade={gradeGroup.Key!.ToLowerInvariant()}&pageSize=100")).Content.ReadAsStreamAsync()));
+        Assert.Equal(gradeGroup.Count(), byGrade.GetProperty("totalItems").GetInt32());
+
+        // khoảng giá — dùng giá hiệu lực (salePrice nếu có, không thì price), đúng bucket "500.000đ - 1.500.000đ"
+        decimal Effective(JsonElement e) => e.TryGetProperty("salePrice", out var sp) && sp.ValueKind == JsonValueKind.Number && sp.GetDecimal() < Dec(e, "price")
+            ? sp.GetDecimal() : Dec(e, "price");
+        var midExpected = all.Count(p => Effective(p) is >= 500_000m and <= 1_500_000m);
+        var byPrice = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/products?minPrice=500000&maxPrice=1500000&pageSize=100")).Content.ReadAsStreamAsync()));
+        Assert.Equal(midExpected, byPrice.GetProperty("totalItems").GetInt32());
+
+        // sort=rating — giảm dần
+        var byRating = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/products?sort=rating&pageSize=100")).Content.ReadAsStreamAsync()));
+        var ratings = byRating.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("rating").GetDecimal()).ToList();
+        Assert.Equal(ratings.OrderByDescending(r => r), ratings);
+    }
+
+    /// <summary>Trang thứ hai (pageSize nhỏ) không lặp sản phẩm và tổng số không phụ thuộc pageSize (R10).</summary>
+    [Fact]
+    public async Task Products_Pagination_SecondPageHasNoOverlapWithFirst()
+    {
+        SetBearer(null);
+        var page1 = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/products?pageSize=6&page=1&sort=newest")).Content.ReadAsStreamAsync()));
+        var page2 = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/products?pageSize=6&page=2&sort=newest")).Content.ReadAsStreamAsync()));
+
+        var ids1 = page1.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("id").GetInt32()).ToList();
+        var ids2 = page2.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("id").GetInt32()).ToList();
+
+        Assert.Equal(6, ids1.Count);
+        Assert.NotEmpty(ids2);
+        Assert.Empty(ids1.Intersect(ids2));
+        Assert.Equal(page1.GetProperty("totalItems").GetInt32(), page2.GetProperty("totalItems").GetInt32());
+    }
+
+    /// <summary>GET /api/products/facets — chỉ liệt kê Grade/Scale THẬT có trong danh mục (Sprint B2).</summary>
+    [Fact]
+    public async Task ProductsFacets_ReturnsRealDistinctValues()
+    {
+        SetBearer(null);
+        var resp = await _client.GetAsync("/api/products/facets");
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        var data = GetData(await JsonDocument.ParseAsync(await resp.Content.ReadAsStreamAsync()));
+
+        var grades = data.GetProperty("grades").EnumerateArray().Select(g => g.GetString()).ToList();
+        var scales = data.GetProperty("scales").EnumerateArray().Select(sc => sc.GetString()).ToList();
+
+        Assert.NotEmpty(grades);
+        Assert.Equal(grades.Distinct().Count(), grades.Count);          // không lặp
+        Assert.Equal(grades.OrderBy(g => g), grades);                   // đã sắp theo alphabet
+        Assert.DoesNotContain(null, grades);
+        Assert.DoesNotContain(null, scales);
+    }
+
     // ─────────────────────── private helpers ───────────────────
 
     private static object BuildValidProduct(string prefix)

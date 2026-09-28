@@ -89,6 +89,26 @@ public class ProductService : DataServiceBase<Product>, IProductService
 
         if (query.CategoryId is int cat)
             q = q.Where(p => p.CategoryId == cat);
+        if (query.BrandId is int brand)
+            q = q.Where(p => p.BrandId == brand);
+        if (query.SeriesId is int series)
+            q = q.Where(p => p.SeriesId == series);
+        if (!string.IsNullOrWhiteSpace(query.Status))
+            q = q.Where(p => p.ProductStatus == query.Status);
+        if (!string.IsNullOrWhiteSpace(query.Grade))
+        {
+            var grade = query.Grade.Trim();
+            q = q.Where(p => p.Grade != null && p.Grade.ToUpper() == grade.ToUpper());
+        }
+        if (!string.IsNullOrWhiteSpace(query.Scale))
+        {
+            var scale = query.Scale.Trim();
+            q = q.Where(p => p.Scale != null && p.Scale.ToUpper() == scale.ToUpper());
+        }
+        if (query.MinPrice is decimal min)
+            q = q.Where(p => (p.SalePrice ?? p.Price) >= min);
+        if (query.MaxPrice is decimal max)
+            q = q.Where(p => (p.SalePrice ?? p.Price) <= max);
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
             var s = query.Search.Trim();
@@ -97,8 +117,9 @@ public class ProductService : DataServiceBase<Product>, IProductService
 
         q = query.Sort switch
         {
-            "price_asc"  => q.OrderBy(p => p.Price),
-            "price_desc" => q.OrderByDescending(p => p.Price),
+            "price_asc"  => q.OrderBy(p => p.SalePrice ?? p.Price),
+            "price_desc" => q.OrderByDescending(p => p.SalePrice ?? p.Price),
+            "rating"     => q.OrderByDescending(p => p.Rating).ThenByDescending(p => p.ReviewCount),
             "newest"     => q.OrderByDescending(p => p.Id),
             _            => q.OrderBy(p => p.Id)
         };
@@ -117,6 +138,24 @@ public class ProductService : DataServiceBase<Product>, IProductService
             PageSize = size,
             TotalItems = total
         };
+    }
+
+    // Dựng dropdown Grade/Scale từ TOÀN BỘ danh mục (không phải chỉ trang hiện tại) — xem R10, Sprint B2.
+    public async Task<ProductFacetsDto> GetFacetsAsync()
+    {
+        var grades = await Repo.Entities.AsNoTracking()
+            .Where(p => p.Grade != null && p.Grade != "")
+            .Select(p => p.Grade!)
+            .Distinct()
+            .OrderBy(g => g)
+            .ToListAsync();
+        var scales = await Repo.Entities.AsNoTracking()
+            .Where(p => p.Scale != null && p.Scale != "")
+            .Select(p => p.Scale!)
+            .Distinct()
+            .OrderBy(s => s)
+            .ToListAsync();
+        return new ProductFacetsDto { Grades = grades, Scales = scales };
     }
 
     public async Task<ProductDetailDto?> GetDetailAsync(int id)

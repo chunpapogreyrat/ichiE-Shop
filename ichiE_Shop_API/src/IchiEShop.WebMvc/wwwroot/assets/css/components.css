@@ -1785,6 +1785,7 @@ button.order-cancel-btn:disabled{opacity:.6;cursor:not-allowed;}
 .filter-sort{display:flex;align-items:center;gap:10px;}
 .filter-sort select{color:var(--c-blue-dark);}
 .products-catalog{display:flex;flex-direction:column;gap:36px;}
+.products-catalog.is-loading{opacity:.55;pointer-events:none;transition:var(--trans);} /* đang tải lại lưới sau khi đổi bộ lọc (Sprint B2) */
 .products-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;}
 .catalog-card{min-height:100%;}
 .catalog-card .product-card__media{margin:22px 22px 12px;border-radius:4px;overflow:hidden;background:linear-gradient(145deg,#fff,#F4F9FF);}
