@@ -69,7 +69,8 @@ public class OrderService : IOrderService
                 await productRepo.UpdateAsync(product, saveChanges: false);
             }
 
-            decimal shippingFee = subtotal >= 500000 ? 0 : 30000;
+            // Phí vận chuyển tính theo phương thức đã chọn (Sprint B3, vá R5 — trước đây luôn tính như tiêu chuẩn dù chọn hỏa tốc).
+            decimal shippingFee = ShippingMethods.CalculateFee(dto.ShippingMethod, subtotal);
 
             decimal discount = 0;
             Coupon? coupon = null;

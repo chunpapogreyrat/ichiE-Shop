@@ -174,7 +174,7 @@ dotnet run --urls http://localhost:5200
 - **Chi tiết sản phẩm**: Gallery ảnh, bảng thông số kỹ thuật, tình trạng kho, mô tả chi tiết và danh sách đánh giá từ người mua.
 - **Đánh giá sản phẩm**: Xem nhận xét, gửi đánh giá kèm điểm sao (1 - 5 sao).
 - **Giỏ hàng trực tuyến**: Thêm, bớt, cập nhật số lượng, lưu trữ giỏ hàng an toàn qua Session.
-- **Thanh toán & Đặt hàng**: Snapshot giá tại thời điểm mua, tính phí vận chuyển theo giá trị đơn (miễn phí ship cho đơn ≥ 500.000 VNĐ), trừ kho tự động khi tạo đơn.
+- **Thanh toán & Đặt hàng**: Snapshot giá tại thời điểm mua, chọn phương thức vận chuyển (tiêu chuẩn 30.000đ — miễn phí cho đơn ≥ 500.000đ; hỏa tốc 55.000đ — luôn tính phí), trừ kho tự động khi tạo đơn.
 - **Áp dụng Mã giảm giá (Coupon)**: Kiểm tra điều kiện đơn hàng tối thiểu, thời hạn, giới hạn số lượt sử dụng và khấu trừ chiết khấu (theo % hoặc số tiền cố định).
 - **Tra cứu đơn hàng**: Xem hành trình và trạng thái đơn qua Mã đơn (`OrderCode`) — chỉ chủ đơn (đang đăng nhập) hoặc người nhập đúng số điện thoại nhận hàng mới xem được; khách vãng lai xem đơn vừa đặt ngay ở trang thành công.
 - **Chợ đồ 2nd Hand (Ký gửi)**: Xem danh sách hàng 2nd đã qua thẩm định, gửi yêu cầu ký gửi kèm ảnh chụp và mô tả tình trạng.
@@ -224,6 +224,7 @@ dotnet test test/IchiEShop.Test --verbosity normal
   - `ConsignmentServiceTests` (6 tests): Kiểm tra quy trình định giá và duyệt bán (`ApproveAsync`), kiểm tra ràng buộc giá > 0, xử lý không tìm thấy, ngăn chặn chuyển `Selling` khi chưa có giá thẩm định, chuyển trạng thái `Rejected`, xử lý trạng thái không hợp lệ.
   - `CouponServiceTests` (13 tests): Kiểm thử kiểm tra hợp lệ coupon (chiết khấu phần trăm, chiết khấu cố định, mã không tồn tại, mã tạm dừng, mã hết hạn, mã vượt quá số lượt dùng, đơn hàng chưa đạt giá trị tối thiểu); kiểm thử tạo mới (tạo hợp lệ, trùng mã, phần trăm > 100%, loại giảm giá không hợp lệ); kiểm thử xóa (xóa thành công khi chưa dùng, ngăn chặn xóa khi đã có đơn hàng tham chiếu).
   - `ProductServiceTests` (13 tests): Lọc theo thương hiệu/series/trạng thái/grade/scale (không phân biệt hoa-thường)/khoảng giá (theo giá hiệu lực `SalePrice ?? Price`), kết hợp nhiều bộ lọc, sắp xếp theo đánh giá và theo giá hiệu lực, phân trang không lặp/không bỏ sót, loại sản phẩm đã xóa mềm, `GetFacetsAsync` trả Grade/Scale thật có trong toàn bộ danh mục.
+  - `ShippingFeeTests` (16 tests): `ShippingMethods.CalculateFee` — tiêu chuẩn miễn phí đúng ngưỡng 500.000đ, hỏa tốc không bao giờ miễn phí, phương thức rỗng/lạ mặc định về tiêu chuẩn, không phân biệt hoa-thường; `OrderService.CreateAsync` đặt hàng thật với từng phương thức tính đúng `ShippingFee`/`GrandTotal`.
 - **Integration Tests** (End-to-End API via `WebApplicationFactory`):
   - Chạy trên cơ sở dữ liệu SQL Server độc lập `IchiEShopDb_IntegrationTest` (tự động xóa và tái tạo seed sạch mỗi lần chạy).
   - Kiểm tra định dạng vỏ bọc phản hồi `ApiResponse<T>`, phân trang danh sách sản phẩm.

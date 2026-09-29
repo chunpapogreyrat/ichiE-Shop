@@ -7,8 +7,11 @@
     var shippingFee = (decimal)(ViewBag.ShippingFee ?? 0m);
     var discount = (decimal)(ViewBag.Discount ?? 0m);
     var total = (decimal)(ViewBag.Total ?? 0m);
+    // Phương thức đang chọn — mặc định Tiêu chuẩn, khớp với ShippingMethods.CalculateFee(null, ...) ở server.
+    var shippingMethod = string.IsNullOrEmpty(Model.ShippingMethod) ? IchiEShop.Application.Common.ShippingMethods.Standard : Model.ShippingMethod;
 
     string img(string? u) => string.IsNullOrEmpty(u) ? "assets/images/placeholder.svg" : u!.TrimStart('/');
+    string inv(decimal d) => d.ToString(System.Globalization.CultureInfo.InvariantCulture);
     var savedAddresses = ViewBag.Addresses as List<IchiEShop.Application.DTOs.AddressDto> ?? new();
     var provinceOptions = new[] { "TP. Hồ Chí Minh", "Hà Nội", "Đà Nẵng", "Cần Thơ" };
     var districtOptions = new[] { "Quận 1", "Quận Bình Thạnh", "Thành phố Thủ Đức", "Quận Cầu Giấy" };
@@ -36,7 +39,7 @@
 <form method="post" action="/Checkout/Place" id="checkoutForm">
     @Html.AntiForgeryToken()
     <div asp-validation-summary="All" class="checkout-validation-summary"></div>
-    <input type="hidden" name="ShippingMethod" id="checkoutShippingMethod" value="@(string.IsNullOrEmpty(Model.ShippingMethod) ? "Giao hàng tiêu chuẩn" : Model.ShippingMethod)" />
+    <input type="hidden" name="ShippingMethod" id="checkoutShippingMethod" value="@shippingMethod" />
     <input type="hidden" name="PaymentMethod" id="checkoutPaymentMethod" value="@(string.IsNullOrEmpty(Model.PaymentMethod) ? "COD" : Model.PaymentMethod)" />
     <input type="hidden" name="CouponCode" id="checkoutCouponHidden" value="@Model.CouponCode" />
 
@@ -106,21 +109,21 @@
             <section class="checkout-card">
                 <h2><i class="fa-solid fa-route"></i> Phương thức vận chuyển</h2>
                 <div class="shipping-options" id="shippingOptions">
-                    <button class="shipping-option is-active" type="button" data-fee="30000" data-label="Giao hàng tiêu chuẩn">
+                    <button class="shipping-option @(shippingMethod == IchiEShop.Application.Common.ShippingMethods.Standard ? "is-active" : "")" type="button" data-fee="30000" data-label="@IchiEShop.Application.Common.ShippingMethods.Standard" data-freeship="true">
                         <span>
                             <strong>Giao hàng tiêu chuẩn</strong>
                             <small>3-5 ngày làm việc</small>
                         </span>
                         <b>30.000đ</b>
-                        <i class="fa-regular fa-circle-check"></i>
+                        <i class="@(shippingMethod == IchiEShop.Application.Common.ShippingMethods.Standard ? "fa-regular fa-circle-check" : "fa-regular fa-circle")"></i>
                     </button>
-                    <button class="shipping-option" type="button" data-fee="55000" data-label="Giao hàng hỏa tốc">
+                    <button class="shipping-option @(shippingMethod == IchiEShop.Application.Common.ShippingMethods.Express ? "is-active" : "")" type="button" data-fee="55000" data-label="@IchiEShop.Application.Common.ShippingMethods.Express" data-freeship="false">
                         <span>
                             <strong>Giao hàng hỏa tốc</strong>
                             <small>2-4 giờ tại nội thành</small>
                         </span>
                         <b>55.000đ</b>
-                        <i class="fa-regular fa-circle"></i>
+                        <i class="@(shippingMethod == IchiEShop.Application.Common.ShippingMethods.Express ? "fa-regular fa-circle-check" : "fa-regular fa-circle")"></i>
                     </button>
                 </div>
             </section>
@@ -152,7 +155,7 @@
             </section>
         </div>
 
-        <aside class="checkout-summary">
+        <aside class="checkout-summary" id="checkoutSummary" data-subtotal="@inv(cart.Subtotal)" data-discount="@inv(discount)">
             <section class="checkout-summary__card">
                 <h2>Tóm tắt đơn hàng</h2>
                 <div class="checkout-summary__items">
@@ -238,14 +241,33 @@
                 });
             }
 
-            // Ghi lại phương thức vận chuyển đã chọn vào hidden input để gửi kèm khi đặt hàng
-            // (main.js tự đổi is-active/icon; số tiền thật hiển thị luôn theo đúng công thức server — xem ghi chú dưới)
+            // Ghi lại phương thức vận chuyển đã chọn vào hidden input để gửi kèm khi đặt hàng, và tính lại
+            // phí ship + tổng cộng hiển thị ngay (main.js lo phần đổi is-active/icon — xem initCheckoutShipping).
+            // CÔNG THỨC PHẢI KHỚP IchiEShop.Application.Common.ShippingMethods.CalculateFee (Sprint B3, vá R5):
+            // hỏa tốc luôn tính phí đầy đủ; tiêu chuẩn miễn phí khi tạm tính ≥ ngưỡng miễn ship. Server tính lại
+            // toàn bộ khi đặt hàng thật — đây chỉ là xem trước, sai thì cùng lắm hiển thị lệch, không mất tiền.
+            var FREESHIP_THRESHOLD = @inv(IchiEShop.Application.Common.ShippingMethods.FreeShipThreshold);
+            var summary = document.getElementById('checkoutSummary');
             var shippingOptions = document.getElementById('shippingOptions');
             var shippingMethodInput = document.getElementById('checkoutShippingMethod');
-            if (shippingOptions && shippingMethodInput) {
+            if (shippingOptions && shippingMethodInput && summary) {
+                var fmtMoney = function (n) { return n.toLocaleString('vi-VN') + 'đ'; };
+                var fmtFee = function (n) { return n <= 0 ? 'Miễn phí' : fmtMoney(n); };
                 shippingOptions.addEventListener('click', function (e) {
                     var opt = e.target.closest('.shipping-option'); if (!opt) return;
                     shippingMethodInput.value = opt.dataset.label || '';
+
+                    var subtotal = parseFloat(summary.dataset.subtotal) || 0;
+                    var discount = parseFloat(summary.dataset.discount) || 0;
+                    var baseFee = parseFloat(opt.dataset.fee) || 0;
+                    var isFreeshipEligible = opt.dataset.freeship === 'true' && subtotal >= FREESHIP_THRESHOLD;
+                    var fee = isFreeshipEligible ? 0 : baseFee;
+                    var total = Math.max(subtotal + fee - discount, 0);
+
+                    var feeEl = document.getElementById('checkoutShippingReal');
+                    var totalEl = document.getElementById('checkoutTotalReal');
+                    if (feeEl) feeEl.textContent = fmtFee(fee);
+                    if (totalEl) totalEl.textContent = fmtMoney(total);
                 });
             }
 
