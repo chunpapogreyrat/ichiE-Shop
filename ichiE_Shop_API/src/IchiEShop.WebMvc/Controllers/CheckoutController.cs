@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using IchiEShop.Application.Common;
 using IchiEShop.Application.DTOs;
 using IchiEShop.WebMvc.Models;
 using IchiEShop.WebMvc.Services;
@@ -8,8 +9,6 @@ namespace IchiEShop.WebMvc.Controllers;
 
 public class CheckoutController : Controller
 {
-    // Bám ĐÚNG công thức server thật (OrderService.CreateAsync) để hiển thị xem trước khớp số tiền sẽ bị tính khi đặt hàng
-    private const decimal FreeshipThreshold = 500_000m;
     private const string LastOrderSessionKey = "LastOrder";
 
     private readonly CartService _cart;
@@ -44,12 +43,12 @@ public class CheckoutController : Controller
         return vm;
     }
 
-    public async Task<IActionResult> Index()
+// Đọc lại tạm tính/phí ship/giảm giá/tổng — dùng chung cho GET Index và cho lần re-render khi POST Place thất bại
+    // validation, để trang không hiện "0đ" sai lệch (khoảng trống trước Sprint B3: ViewBag totals không được set lại
+    // khi ModelState invalid).
+    private async Task<(decimal ShippingFee, decimal Discount, decimal Total, string? CouponCode)> BuildTotalsAsync(
+        CartVm cart, string? couponCode, string? shippingMethod)
     {
-        var cart = await BuildCartAsync();
-        if (cart.Lines.Count == 0) return RedirectToAction("Index", "Cart");
-
-        var couponCode = _cart.GetCouponCode();
         decimal discount = 0;
         if (!string.IsNullOrEmpty(couponCode) && cart.Subtotal > 0)
         {
@@ -59,8 +58,18 @@ public class CheckoutController : Controller
             else couponCode = null; // mã không còn hợp lệ theo tạm tính hiện tại
         }
 
-        var shippingFee = cart.Subtotal >= FreeshipThreshold ? 0 : 30_000m;
+        // Phí vận chuyển theo phương thức đã chọn — cùng công thức API dùng khi đặt hàng thật (Sprint B3, vá R5).
+        var shippingFee = ShippingMethods.CalculateFee(shippingMethod, cart.Subtotal);
         var total = Math.Max(cart.Subtotal + shippingFee - discount, 0);
+        return (shippingFee, discount, total, couponCode);
+    }
+
+    public async Task<IActionResult> Index()
+    {
+        var cart = await BuildCartAsync();
+        if (cart.Lines.Count == 0) return RedirectToAction("Index", "Cart");
+
+        var (shippingFee, discount, total, couponCode) = await BuildTotalsAsync(cart, _cart.GetCouponCode(), null);
 
         ViewBag.Cart = cart;
         ViewBag.ShippingFee = shippingFee;
@@ -95,10 +104,7 @@ public class CheckoutController : Controller
         var items = _cart.GetItems();
         if (items.Count == 0) return RedirectToAction("Index", "Cart");
         if (!ModelState.IsValid)
-        {
-            ViewBag.Cart = await BuildCartAsync();
-            return View("Index", vm);
-        }
+            return await ReRenderIndexAsync(vm);
 
         var body = new
         {
@@ -118,13 +124,28 @@ public class CheckoutController : Controller
         if (!ok || data is null)
         {
             ModelState.AddModelError(string.Empty, error ?? "Đặt hàng thất bại.");
-            ViewBag.Cart = await BuildCartAsync();
-            return View("Index", vm);
+            return await ReRenderIndexAsync(vm);
         }
         _cart.Clear();
         // Nhớ đơn vừa đặt (mã + SĐT người nhận) trong session để khách vãng lai xem lại trang thành công.
         HttpContext.Session.SetString(LastOrderSessionKey, $"{data.OrderCode}|{vm.RecipientPhone}");
         return RedirectToAction("Success", new { code = data.OrderCode });
+    }
+
+    // Dựng lại đúng model + ViewBag của Index (giỏ hàng, phí ship theo phương thức đã chọn, sổ địa chỉ) khi Place
+    // thất bại (validation hoặc API từ chối) — tránh trang hiện "0đ" sai lệch hoặc thiếu ô chọn địa chỉ đã lưu.
+    private async Task<IActionResult> ReRenderIndexAsync(CheckoutVm vm)
+    {
+        var cartVm = await BuildCartAsync();
+        var (shippingFee, discount, total, _) = await BuildTotalsAsync(cartVm, vm.CouponCode, vm.ShippingMethod);
+        ViewBag.Cart = cartVm;
+        ViewBag.ShippingFee = shippingFee;
+        ViewBag.Discount = discount;
+        ViewBag.Total = total;
+        ViewBag.Addresses = User.Identity?.IsAuthenticated == true
+            ? await _api.GetAsync<List<AddressDto>>("api/addresses") ?? new()
+            : new List<AddressDto>();
+        return View("Index", vm);
     }
 
     public async Task<IActionResult> Success(string code)

@@ -208,6 +208,41 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         Assert.Equal(stockBefore - qty, stockAfter);
     }
 
+    /// <summary>
+    /// Sprint B3 (vá R5): chọn "Giao hàng hỏa tốc" phải bị tính phí 55.000đ dù đơn đủ điều kiện miễn ship
+    /// tiêu chuẩn (≥500.000đ) — trước đây server luôn tính như giao hàng tiêu chuẩn, bỏ qua lựa chọn của khách.
+    /// </summary>
+    [Fact]
+    public async Task CreateOrder_ExpressShipping_ChargesFullFee_EvenOnLargeOrder()
+    {
+        SetBearer(null);
+        var beforeResp = await _client.GetAsync("/api/products/3");
+        var beforeData = GetData(await JsonDocument.ParseAsync(await beforeResp.Content.ReadAsStreamAsync()));
+        var unitPrice = beforeData.TryGetProperty("salePrice", out var sp) && sp.ValueKind != JsonValueKind.Null
+            ? sp.GetDecimal() : beforeData.GetProperty("price").GetDecimal();
+        var stockBefore = beforeData.GetProperty("stockQuantity").GetInt32();
+        // Đặt đủ số lượng để vượt ngưỡng miễn ship 500.000đ (nếu 1 sản phẩm chưa đủ) — vẫn phải bị tính phí hỏa tốc.
+        var qty = Math.Max(1, (int)Math.Ceiling(500_000m / Math.Max(unitPrice, 1) ) );
+        qty = Math.Min(qty, Math.Max(stockBefore, 1));
+        Assert.True(stockBefore >= qty, "Product #3 must have enough stock for this test.");
+
+        var orderResp = await _client.PostAsJsonAsync("/api/orders", new
+        {
+            recipientName = "Express Buyer",
+            recipientPhone = "0909123457",
+            shippingAddress = "123 Test Street, HCM",
+            shippingMethod = "Giao hàng hỏa tốc",
+            items = new[] { new { productId = 3, quantity = qty } }
+        });
+        Assert.Equal(HttpStatusCode.Created, orderResp.StatusCode);
+        var orderData = GetData(await JsonDocument.ParseAsync(await orderResp.Content.ReadAsStreamAsync()));
+
+        var subtotal = unitPrice * qty;
+        Assert.Equal(55_000m, orderData.GetProperty("shippingFee").GetDecimal());
+        Assert.Equal(subtotal + 55_000m, orderData.GetProperty("grandTotal").GetDecimal());
+        Assert.Equal("Giao hàng hỏa tốc", orderData.GetProperty("shippingMethod").GetString());
+    }
+
     /// <summary>i) POST /api/coupons/validate with GUNDAM15 coupon → valid, discount > 0.</summary>
     [Fact]
     public async Task ValidateCoupon_Gundam15_ReturnsDiscount()

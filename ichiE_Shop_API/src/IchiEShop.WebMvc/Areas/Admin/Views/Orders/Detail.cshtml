@@ -39,7 +39,7 @@
                 <div class="admin-field"><span class="admin-field__label">Người nhận</span><strong>@Model.RecipientName</strong></div>
                 <div class="admin-field"><span class="admin-field__label">Số điện thoại</span><strong>@(Model.RecipientPhone ?? "—")</strong></div>
                 <div class="admin-field admin-field--wide"><span class="admin-field__label">Địa chỉ nhận hàng</span><strong>@Model.ShippingAddress</strong></div>
-                <div class="admin-field"><span class="admin-field__label">Phương thức giao hàng</span><strong>@(string.IsNullOrEmpty(Model.ShippingMethod) ? "Giao hàng tiêu chuẩn" : Model.ShippingMethod)</strong></div>
+                <div class="admin-field"><span class="admin-field__label">Phương thức giao hàng</span><strong>@(string.IsNullOrEmpty(Model.ShippingMethod) ? IchiEShop.Application.Common.ShippingMethods.Standard : Model.ShippingMethod)</strong></div>
                 <div class="admin-field">
                     <span class="admin-field__label">Thanh toán</span>
                     <strong>@Model.PaymentMethod &nbsp;<span class="admin-badge admin-badge--@(Model.PaymentStatus == "Paid" ? "green" : "gray")">@(Model.PaymentStatus == "Paid" ? "Đã thanh toán" : "Chưa thanh toán")</span></strong>
