@@ -106,12 +106,12 @@
                     ? p.DiscountPercent.Value
                     : (p.OldPrice.HasValue && p.OldPrice > 0 ? (int)Math.Round((1 - (p.Price / p.OldPrice.Value)) * 100) : 0);
                 var oldPrice = p.OldPrice.HasValue && p.OldPrice > p.Price ? p.OldPrice.Value : (decimal?)null;
-                var img = string.IsNullOrEmpty(p.PrimaryImageUrl) ? "assets/images/placeholder.svg" : p.PrimaryImageUrl.TrimStart('/');
+                var img = ImageUrl.Resolve(p.PrimaryImageUrl);
                 <article class="product-card sale-card product-card--sale" data-detail-href="/Products/Detail?id=@p.Id">
                     <div class="product-card__media">
                         <a class="product-card__media-link" href="/Products/Detail?id=@p.Id" aria-label="Xem chi tiết @p.Name">
                             <span class="product-card__badge badge badge--sale">-@(off)%</span>
-                            <img class="product-card__image" src="~/@img" alt="@p.Name" onerror="this.src='/assets/images/placeholder.svg'" loading="lazy">
+                            <img class="product-card__image" src="@img" alt="@p.Name" onerror="this.src='/assets/images/placeholder.svg'" loading="lazy">
                         </a>
                         <partial name="_CardQuick" model="(p.Id, p.Name)" />
                     </div>
@@ -194,7 +194,7 @@
                             {
                                 <span class="product-card__badge badge badge--preorder">Pre-order</span>
                             }
-                            <img class="product-card__image" src="~/@(string.IsNullOrEmpty(p.PrimaryImageUrl) ? "assets/images/placeholder.svg" : p.PrimaryImageUrl.TrimStart('/'))" alt="@p.Name" onerror="this.src='/assets/images/placeholder.svg'" loading="lazy">
+                            <img class="product-card__image" src="@ImageUrl.Resolve(p.PrimaryImageUrl)" alt="@p.Name" onerror="this.src='/assets/images/placeholder.svg'" loading="lazy">
                         </a>
                         <partial name="_CardQuick" model="(p.Id, p.Name)" />
                     </div>

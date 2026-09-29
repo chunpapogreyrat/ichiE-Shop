@@ -248,6 +248,7 @@
                     .then(function (html) {
                         modalTitle.textContent = btn.dataset.modalTitle || 'Thông tin';
                         modalBody.innerHTML = html;
+                        modalBody.dataset.currentUrl = btn.dataset.modalUrl;   // để làm mới lại đúng form sau khi sửa ảnh (bên dưới)
                         if (modalFoot) modalFoot.style.display = 'none';
                         openModal();
                     });
@@ -278,6 +279,87 @@
                         if (submitBtn) submitBtn.disabled = false;
                         alert('Không kết nối được máy chủ.');
                     });
+                });
+            }
+
+            /* ── Ảnh sản phẩm trong form Sửa (Sprint B4): tải lên / xóa / đặt ảnh chính.
+                  KHÔNG phải submit của #productForm (dùng type="button" để không đụng nút Lưu chính) —
+                  gọi thẳng API qua ApiClient (Areas/Admin/Controllers/ProductsController.UploadImage/DeleteImage/SetPrimaryImage),
+                  xong thì nạp lại đúng form đang mở (modalBody.dataset.currentUrl) để lưới ảnh cập nhật. ── */
+            function refreshModalBody() {
+                if (!modalBody || !modalBody.dataset.currentUrl) return Promise.resolve();
+                return fetch(modalBody.dataset.currentUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+                    .then(function (r) { return r.text(); })
+                    .then(function (html) { modalBody.innerHTML = html; });
+            }
+            function csrfToken() {
+                var el = modalBody && modalBody.querySelector('input[name="__RequestVerificationToken"]');
+                return el ? el.value : '';
+            }
+            function setImageStatus(text, isError) {
+                var status = document.getElementById('productImageStatus');
+                if (!status) return;
+                status.textContent = text || '';
+                status.classList.toggle('admin-upload__status--error', !!isError);
+            }
+
+            if (modalBody) {
+                modalBody.addEventListener('change', function (e) {
+                    var input = e.target.closest('#productImageFile');
+                    if (!input) return;
+                    var uploadBtn = document.getElementById('productImageUploadBtn');
+                    if (uploadBtn) uploadBtn.disabled = !(input.files && input.files.length);
+                    setImageStatus('');
+                });
+
+                modalBody.addEventListener('click', function (e) {
+                    var uploadBtn = e.target.closest('#productImageUploadBtn');
+                    var deleteBtn = e.target.closest('[data-delete-image]');
+                    var primaryBtn = e.target.closest('[data-set-primary]');
+                    if (!uploadBtn && !deleteBtn && !primaryBtn) return;
+
+                    var gallery = document.getElementById('productImageGallery');
+                    var productId = gallery ? gallery.dataset.productId : null;
+                    if (!productId) return;
+
+                    if (uploadBtn) {
+                        var input = document.getElementById('productImageFile');
+                        if (!input || !input.files || !input.files.length) return;
+                        var body = new FormData();
+                        body.append('file', input.files[0]);
+                        body.append('__RequestVerificationToken', csrfToken());
+                        uploadBtn.disabled = true;
+                        setImageStatus('Đang tải lên...');
+                        fetch('/Admin/Products/UploadImage?id=' + productId, { method: 'POST', body: body, credentials: 'same-origin' })
+                            .then(function (r) { return r.json(); })
+                            .then(function (data) {
+                                if (!data.success) { setImageStatus(data.message || 'Tải ảnh lên thất bại.', true); uploadBtn.disabled = false; return; }
+                                refreshModalBody();
+                            })
+                            .catch(function () { setImageStatus('Không kết nối được máy chủ.', true); uploadBtn.disabled = false; });
+                        return;
+                    }
+
+                    var imageId = (deleteBtn || primaryBtn).dataset.imageId;
+                    var action = deleteBtn ? 'DeleteImage' : 'SetPrimaryImage';
+                    if (deleteBtn && !confirm('Xóa ảnh này khỏi sản phẩm?')) return;
+
+                    var params = new URLSearchParams();
+                    params.set('id', productId);
+                    params.set('imageId', imageId);
+                    params.set('__RequestVerificationToken', csrfToken());
+                    fetch('/Admin/Products/' + action, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        body: params.toString(),
+                        credentials: 'same-origin'
+                    })
+                        .then(function (r) { return r.json(); })
+                        .then(function (data) {
+                            if (!data.success) { alert(data.message || 'Thao tác thất bại.'); return; }
+                            refreshModalBody();
+                        })
+                        .catch(function () { alert('Không kết nối được máy chủ.'); });
                 });
             }
 

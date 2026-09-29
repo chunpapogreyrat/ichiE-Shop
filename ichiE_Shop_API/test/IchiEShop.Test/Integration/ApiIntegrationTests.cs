@@ -742,7 +742,92 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         Assert.DoesNotContain(null, scales);
     }
 
+    /// <summary>
+    /// Sprint B4 (ĐATN FR-07): admin tải ảnh lên, đặt ảnh chính, xóa ảnh — chạy trên IFileStorage giả lập
+    /// (ApiTestFactory.Storage), không ghi file thật vào wwwroot/uploads. Kiểm tra nguyên vẹn vòng đời qua HTTP thật.
+    /// </summary>
+    [Fact]
+    public async Task ProductImages_Admin_FullLifecycle_UploadSetPrimaryDelete()
+    {
+        SetBearer(await LoginAsync("admin", "Admin@123"));
+        var created = await _client.PostAsJsonAsync("/api/products", BuildValidProduct("img"));
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var productId = GetData(await JsonDocument.ParseAsync(await created.Content.ReadAsStreamAsync())).GetProperty("id").GetInt32();
+
+        // Ảnh đầu tiên tự động là ảnh chính.
+        var first = await UploadImageAsync(productId, "image/jpeg", "a.jpg");
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        var firstData = GetData(await JsonDocument.ParseAsync(await first.Content.ReadAsStreamAsync()));
+        Assert.True(firstData.GetProperty("isPrimary").GetBoolean());
+        var firstId = firstData.GetProperty("id").GetInt32();
+
+        // Ảnh thứ hai không tự động là ảnh chính.
+        var second = await UploadImageAsync(productId, "image/png", "b.png");
+        Assert.Equal(HttpStatusCode.Created, second.StatusCode);
+        var secondId = GetData(await JsonDocument.ParseAsync(await second.Content.ReadAsStreamAsync())).GetProperty("id").GetInt32();
+
+        var list1 = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync($"/api/products/{productId}/images")).Content.ReadAsStreamAsync()));
+        Assert.Equal(2, list1.GetArrayLength());
+
+        // Đặt ảnh thứ hai làm ảnh chính.
+        var setPrimary = await _client.PutAsync($"/api/products/{productId}/images/{secondId}/primary", null);
+        Assert.Equal(HttpStatusCode.OK, setPrimary.StatusCode);
+        var list2 = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync($"/api/products/{productId}/images")).Content.ReadAsStreamAsync()));
+        var byId = list2.EnumerateArray().ToDictionary(i => i.GetProperty("id").GetInt32(), i => i.GetProperty("isPrimary").GetBoolean());
+        Assert.True(byId[secondId]);
+        Assert.False(byId[firstId]);
+
+        // Xóa ảnh chính hiện tại (secondId) → ảnh còn lại (firstId) phải được đôn lên làm ảnh chính.
+        var del = await _client.DeleteAsync($"/api/products/{productId}/images/{secondId}");
+        Assert.Equal(HttpStatusCode.OK, del.StatusCode);
+        var list3 = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync($"/api/products/{productId}/images")).Content.ReadAsStreamAsync()));
+        Assert.Equal(1, list3.GetArrayLength());
+        Assert.Equal(firstId, list3[0].GetProperty("id").GetInt32());
+        Assert.True(list3[0].GetProperty("isPrimary").GetBoolean());
+
+        SetBearer(null);
+    }
+
+    [Fact]
+    public async Task ProductImages_RejectsDisallowedFileType()
+    {
+        SetBearer(await LoginAsync("admin", "Admin@123"));
+        var created = await _client.PostAsJsonAsync("/api/products", BuildValidProduct("imgbad"));
+        var productId = GetData(await JsonDocument.ParseAsync(await created.Content.ReadAsStreamAsync())).GetProperty("id").GetInt32();
+
+        var resp = await UploadImageAsync(productId, "application/pdf", "not-an-image.pdf");
+
+        Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
+        SetBearer(null);
+    }
+
+    [Fact]
+    public async Task ProductImages_RequireAdminOrStaff()
+    {
+        SetBearer(await LoginAsync("admin", "Admin@123"));
+        var created0 = await _client.PostAsJsonAsync("/api/products", BuildValidProduct("imgauth"));
+        var productId = GetData(await JsonDocument.ParseAsync(await created0.Content.ReadAsStreamAsync())).GetProperty("id").GetInt32();
+        SetBearer(null);
+
+        // Không token → 401
+        Assert.Equal(HttpStatusCode.Unauthorized, (await UploadImageAsync(productId, "image/jpeg", "x.jpg")).StatusCode);
+
+        // Token khách hàng → 403
+        SetBearer(await LoginAsync("khach", "Khach@123"));
+        Assert.Equal(HttpStatusCode.Forbidden, (await UploadImageAsync(productId, "image/jpeg", "x.jpg")).StatusCode);
+        SetBearer(null);
+    }
+
     // ─────────────────────── private helpers ───────────────────
+
+    private async Task<HttpResponseMessage> UploadImageAsync(int productId, string contentType, string fileName)
+    {
+        using var content = new MultipartFormDataContent();
+        var bytes = new ByteArrayContent(new byte[] { 1, 2, 3, 4 });
+        bytes.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(contentType);
+        content.Add(bytes, "file", fileName);
+        return await _client.PostAsync($"/api/products/{productId}/images", content);
+    }
 
     private static object BuildValidProduct(string prefix)
     {

@@ -20,6 +20,9 @@ public class ApiTestFactory : WebApplicationFactory<Program>
     /// <summary>Thư hệ thống gửi ra trong lúc chạy test (thay cho FileMailSender — không ghi file vào mail-outbox).</summary>
     public CapturingMailSender Mail { get; } = new();
 
+    /// <summary>Ảnh tải lên trong lúc chạy test (thay cho LocalFileStorage — không ghi file thật vào wwwroot/uploads).</summary>
+    public FakeFileStorage Storage { get; } = new();
+
     public ApiTestFactory()
     {
         // Drop the test DB before the host boots — DbInitializer will Migrate+seed fresh.
@@ -38,6 +41,8 @@ public class ApiTestFactory : WebApplicationFactory<Program>
         {
             services.RemoveAll<IMailSender>();
             services.AddSingleton<IMailSender>(Mail);
+            services.RemoveAll<IFileStorage>();
+            services.AddSingleton<IFileStorage>(Storage);
         });
 
         builder.ConfigureAppConfiguration((_, cfg) =>

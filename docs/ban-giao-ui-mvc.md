@@ -1,16 +1,16 @@
 # BÀN GIAO — ichiE Shop (Web API .NET 10 + MVC)
 
-> Cập nhật: 2026-09-29 · `main` = `8b822b6` (đã gồm PR #1–#9: Sprint A + Sprint B1 + B2) · Nhánh đang làm: `feature/sprint-b3-shipping-fee` (xong **B3 phí vận chuyển theo phương thức, tính server-side**) · Người bàn giao: 01 (Claude)
+> Cập nhật: 2026-09-29 · `main` = `b036cc3` (đã gồm PR #1–#10: Sprint A + Sprint B1 + B2 + B3) · Nhánh đang làm: `feature/sprint-b4-product-images` (xong **B4 upload/quản lý ảnh sản phẩm**) · Người bàn giao: 01 (Claude)
 > Đọc kèm: `docs/hien-phap-code.md` (Mục 6/7/8/9) · Đề cương ĐATN `docs/de-cuong/De_Cuong_Do_An_Tot_Nghiep_ichiE_Shop.docx` · Báo cáo ĐA CNPM `docs/de-cuong/DoAnMonHoc_ichiE_Shop.docx` · `ichiE_Shop_API/README.md` · `ichiE_Shop_API/docs/doi-chieu-de-cuong.md`
 
 ---
 
 ## 0. Tóm tắt cho người nhận (đọc trước)
 
-- **Đã xong:** toàn bộ 15 trang khách + 13 trang admin (+ `admin/index.html` chỉ là trang chuyển hướng) của thiết kế tĩnh đã chạy trên MVC với dữ liệu thật; Web API 16 controller (~70 endpoint); **177/177 test pass** (147 unit + 30 integration); build 0 warning. Chi tiết §3–§4.
-- **Chưa khớp đề cương:** 1/7 FR của đề cương ĐATN và 5/13 FR của báo cáo ĐA CNPM mới đạt **một phần** — thiếu quản lý ảnh sản phẩm, banner, xác nhận thanh toán, báo cáo bán chạy/tồn kho. (Quên mật khẩu ở B1, lọc thương hiệu/series/trạng thái ở B2, phí vận chuyển theo phương thức ở B3 đã xong.) Chi tiết §6.
+- **Đã xong:** toàn bộ 15 trang khách + 13 trang admin (+ `admin/index.html` chỉ là trang chuyển hướng) của thiết kế tĩnh đã chạy trên MVC với dữ liệu thật; Web API 16 controller (~70 endpoint); **195/195 test pass** (162 unit + 33 integration); build 0 warning. Chi tiết §3–§4.
+- **Chưa khớp đề cương:** 0/7 FR của đề cương ĐATN (tất cả 7 FR bắt buộc đã đủ) và 4/13 FR của báo cáo ĐA CNPM mới đạt **một phần** — thiếu banner, xác nhận thanh toán, báo cáo bán chạy/tồn kho. (Quên mật khẩu ở B1, lọc thương hiệu/series/trạng thái ở B2, phí vận chuyển theo phương thức ở B3, upload/quản lý ảnh sản phẩm ở B4 đã xong.) Chi tiết §6.
 - **Sprint A (vá rủi ro bảo mật) đã xong** trên nhánh `feature/security-sprint-a`: tra đơn theo mã không còn lộ thông tin khách, đánh giá cần đăng nhập + đã mua, khóa JWT ra khỏi repo (**phải tự cấu hình `Jwt:Key`, xem README**), phiên MVC hết hạn cùng token và tự đưa về đăng nhập. Chi tiết §5. Còn mở: R5–R8, R10 (làm ở Sprint B/C).
-- **Sprint B đã bắt đầu — B1 xong:** quên/đặt lại mật khẩu chạy thật (email **giả lập** ghi ra file `src/IchiEShop.WebApi/mail-outbox/`, liên kết dùng 1 lần, hết hạn 60 phút) và lỗi Identity đã Việt hóa. Chi tiết §4.4. B2 xong: lọc thương hiệu/series/trạng thái + toàn bộ lọc/sort/phân trang trang Sản phẩm chuyển hẳn sang server, sửa xong R10 (trước đây tải 100 SP rồi lọc bằng JS phía client). Chi tiết §4.5. B3 xong: phí vận chuyển tính theo phương thức đã chọn (tiêu chuẩn 30k, miễn phí ≥500k; hỏa tốc 55k, không bao giờ miễn phí) — sửa xong R5 (trước đây chọn hỏa tốc vẫn bị tính như tiêu chuẩn). Chi tiết §4.6. Còn lại B4–B7.
+- **Sprint B đã bắt đầu — B1 xong:** quên/đặt lại mật khẩu chạy thật (email **giả lập** ghi ra file `src/IchiEShop.WebApi/mail-outbox/`, liên kết dùng 1 lần, hết hạn 60 phút) và lỗi Identity đã Việt hóa. Chi tiết §4.4. B2 xong: lọc thương hiệu/series/trạng thái + toàn bộ lọc/sort/phân trang trang Sản phẩm chuyển hẳn sang server, sửa xong R10 (trước đây tải 100 SP rồi lọc bằng JS phía client). Chi tiết §4.5. B3 xong: phí vận chuyển tính theo phương thức đã chọn (tiêu chuẩn 30k, miễn phí ≥500k; hỏa tốc 55k, không bao giờ miễn phí) — sửa xong R5 (trước đây chọn hỏa tốc vẫn bị tính như tiêu chuẩn). Chi tiết §4.6. B4 xong: admin tải/xóa/đặt ảnh chính cho sản phẩm thật (trước đây form chỉ hiện ảnh seed, không sửa được) — hoàn tất FR-07 phần sản phẩm. Chi tiết §4.7. Còn lại B5–B7 (form cộng đồng dùng chung hạ tầng upload này CHƯA làm — xem R15).
 - **Việc kế tiếp:** làm theo lộ trình Sprint A → B → C → D ở §7 (A = vá rủi ro, B = đóng khoảng trống đề cương ĐATN, C = khớp báo cáo CNPM, D = minh chứng bảo vệ).
 - **Cần chủ dự án quyết:** 5 điểm ở §8 (47 file web tĩnh, phạm vi FR báo cáo CNPM, cách gửi mail, vai trò, nhánh lạ).
 
@@ -31,9 +31,9 @@
 | Trang khách (public + tài khoản) | ✅ 15/15 (index, products, detail, cart, checkout, order-success, auth, community, post, 404, about, contact, profile, order-history, order-detail) |
 | Trang admin | ✅ 13/13 (toàn bộ `admin/*.html`) |
 | Web API | 16 controller, ~70 endpoint; envelope `ApiResponse<T>`, middleware lỗi, JWT, CORS hẹp, lockout |
-| Test | ✅ 177/177 — unit 147 (Coupon 13, Review 13, Product 13, ShippingFee 16, CategorySupplier 12, OrderAccess 11, CsvBuilder 9, AddressWishlistCoupon 9, Dashboard 8, Contact 7, OrderCancel 7, Consignment 6, Revenue 6, AccountRecovery 15, VietnameseIdentityErrorDescriber 2) + integration 30 (gồm 3 ca khởi động thiếu/yếu khóa JWT, 3 ca quên/đặt lại mật khẩu, 1 ca lỗi mật khẩu tiếng Việt, 3 ca lọc/phân trang/facets sản phẩm, 1 ca đặt hàng hỏa tốc) |
-| Đề cương ĐATN (FR-01…07) | ✅ 6 đủ · ⚠️ 1 một phần (FR-07) |
-| Báo cáo ĐA CNPM (FR-01…13) | ✅ 8 đủ · ⚠️ 5 một phần (FR-08, 09, 10, 12, 13) |
+| Test | ✅ 195/195 — unit 162 (Coupon 13, Review 13, Product 13, ProductImage 15, ShippingFee 16, CategorySupplier 12, OrderAccess 11, CsvBuilder 9, AddressWishlistCoupon 9, Dashboard 8, Contact 7, OrderCancel 7, Consignment 6, Revenue 6, AccountRecovery 15, VietnameseIdentityErrorDescriber 2) + integration 33 (gồm 3 ca khởi động thiếu/yếu khóa JWT, 3 ca quên/đặt lại mật khẩu, 1 ca lỗi mật khẩu tiếng Việt, 3 ca lọc/phân trang/facets sản phẩm, 1 ca đặt hàng hỏa tốc, 3 ca vòng đời ảnh sản phẩm) |
+| Đề cương ĐATN (FR-01…07) | ✅ 7/7 đủ — **hết FR bắt buộc còn thiếu** |
+| Báo cáo ĐA CNPM (FR-01…13) | ✅ 9 đủ · ⚠️ 4 một phần (FR-08, 09 [bài viết/ký gửi — xem R15], 12, 13) |
 | NFR | ⚠️ NFR-03 responsive chưa test có hệ thống trên MVC · ❌ NFR-07 sao lưu DB chưa có kế hoạch |
 | Tài liệu bảo vệ | ⚠️ `README.md` và `doi-chieu-de-cuong.md` **dừng ở 19/09** (ghi 36 test, thiếu ~10 chức năng mới) |
 
@@ -70,6 +70,7 @@ Ranh giới "đụng backend": đợt Account (Profile), Danh mục/NCC/Tài kho
 | `cdb805c` | ✅ đã merge (PR #8) | **Sprint B1 + D6** — quên/đặt lại mật khẩu (API + email giả lập + trang đặt lại), Việt hóa lỗi Identity, test tích hợp chạy tuần tự để hết lỗi Serilog chập chờn |
 | *(mới)* | *chưa push* | **Sprint B2** — lọc thương hiệu/series/trạng thái + `api/products/facets`; lọc/sort/phân trang trang Sản phẩm chuyển hẳn sang server (partial `_ProductGrid` + AJAX, không còn tải 100 SP về lọc bằng JS) |
 | *(mới)* | *chưa push* | **Sprint B3** — `Application/Common/ShippingMethods` (nguồn chân lý duy nhất, dùng cả ở `OrderService` lẫn `CheckoutController`); phí vận chuyển tính theo phương thức đã chọn thay vì luôn theo tiêu chuẩn; trang Thanh toán xem trước cập nhật tức thì khi đổi phương thức |
+| *(mới)* | *chưa push* | **Sprint B4** — `IFileStorage`/`LocalFileStorage` (lưu vào `WebApi/wwwroot/uploads/`, phục vụ qua `UseStaticFiles`), `api/products/{id}/images` (tải lên/xóa/đặt ảnh chính), gallery ảnh thật trong modal Sửa sản phẩm; helper `ImageUrl.Resolve` dùng chung ở 12 view để URL ảnh tuyệt đối (API, khác origin) và tương đối (ảnh seed, cùng origin) không bị lẫn |
 
 ### 3.2 Chrome dùng chung — `_Layout.cshtml`
 - Khôi phục đủ chrome của các trang tĩnh: `scroll-progress`, `announce-bar`, `search-suggest`.
@@ -189,6 +190,18 @@ Ranh giới "đụng backend": đợt Account (Profile), Danh mục/NCC/Tài kho
 - **Xem trước tức thì phía client:** đổi phương thức vận chuyển cập nhật ngay `#checkoutShippingReal`/`#checkoutTotalReal` bằng JS (đọc `data-fee`/`data-freeship` trên nút + `data-subtotal`/`data-discount` trên `#checkoutSummary`) — công thức JS **phải khớp tay** với `ShippingMethods.CalculateFee` (có ghi chú trong code); server vẫn tính lại toàn bộ khi đặt hàng thật nên JS sai chỉ làm lệch số xem trước, không mất tiền.
 - **Định dạng tiền tệ:** JS dùng `toLocaleString('vi-VN')` (dấu chấm phân cách hàng nghìn) trong khi Razor `ToString("N0")` phía server dùng văn hóa mặc định của máy (thường ra dấu phẩy) vì dự án **chưa cấu hình `CultureInfo`/`RequestLocalization`** — cùng kiểu lệch đã có sẵn ở `Views/Cart/Index.cshtml`, không phải lỗi mới của B3. Đã thêm R14 ở §5, chưa sửa (sửa đúng cách cần cấu hình culture cho toàn site, ngoài phạm vi B3).
 
+### 4.7 Upload & quản lý ảnh sản phẩm (B4)
+
+- **Vì sao ảnh tải lên phải là URL TUYỆT ĐỐI:** Web API (:5100) và WebMvc (:5200) là hai origin khác nhau và không dùng chung `wwwroot`. Ảnh seed là đường dẫn tương đối phục vụ từ `WebMvc/wwwroot`; ảnh admin tải lên (Sprint B4) được ghi vào `WebApi/wwwroot/uploads/products/{productId}/` và Web API tự phục vụ qua `app.UseStaticFiles()` — nên `ProductImage.ImageUrl` cho ảnh mới là URL tuyệt đối kèm host (`App:SelfUrl`, mặc định `http://localhost:5100`). `<img>` hiển thị URL khác origin bình thường, **không cần CORS** (CORS chỉ chặn `fetch`/XHR, không chặn thẻ ảnh).
+- **`IFileStorage`** (Application) + **`LocalFileStorage`** (Services) là lớp duy nhất chạm ổ đĩa — `ProductService` gọi qua interface này nên có thể thay bằng S3/Azure Blob sau này mà không sửa nghiệp vụ. `Delete()` tự chặn path traversal (chỉ xóa file thật sự nằm trong `uploads/`) và bỏ qua URL không phải do chính nó quản lý (ảnh seed) — không bao giờ lỡ tay xóa nhầm ảnh thiết kế.
+- **`ImageUploadPolicy`** (Application/Common): chỉ nhận `image/jpeg|png|webp`, tối đa 5MB — validate ở tầng Service (ném `BusinessException` → 400 qua `GlobalExceptionMiddleware`, giống mọi lỗi nghiệp vụ khác trong dự án), không phải ở Controller.
+- **Ảnh đầu tiên của sản phẩm tự động là ảnh chính**; xóa ảnh chính thì ảnh còn lại có `Position` nhỏ nhất được tự đôn lên — sản phẩm còn ảnh không bao giờ bị "không có ảnh chính".
+- **`ImageUrl.Resolve`** (`WebMvc/Helpers/ImageUrl.cs`, có trong `@using` mặc định của cả `Views/_ViewImports.cshtml` và `Areas/Admin/Views/_ViewImports.cshtml`): nhận diện `http(s)://` thì giữ nguyên, còn lại coi là tương đối và thêm `/`. **12 view** trước đó tự làm việc này bằng tay (`u.TrimStart('/')`, `"/" + u`…) — cách cũ biến URL tuyệt đối thành `"/http://…"` sai, đã thay hết bằng helper dùng chung (Products/Detail, Products/_ProductGrid, Home/Index, Cart/Index, Checkout/Index, Account/OrderDetail, Community/Index, Community/Post, Shared/_Layout, Admin/Orders/Detail, Admin/Products/Index, Admin/Products/_ProductForm).
+- **Modal Sửa sản phẩm dùng hạ tầng modal-CRUD chung** (`_AdminLayout.cshtml`) nhưng ảnh KHÔNG đi qua submit của `#productForm` — script inline chèn qua `innerHTML` không tự chạy, nên toàn bộ JS xử lý tải lên/xóa/đặt ảnh chính nằm trong `_AdminLayout.cshtml` (ủy quyền sự kiện trên `#adminModalBody`, giống cách bell thông báo/dropdown đã làm), gọi 3 action mới của `Areas/Admin/Controllers/ProductsController` (`UploadImage`/`DeleteImage`/`SetPrimaryImage`) rồi nạp lại đúng form đang mở qua `modalBody.dataset.currentUrl`.
+- **`ApiClient.PostFileAsync`** (mới): MVC không lưu file trực tiếp — chỉ chuyển tiếp `multipart/form-data` cho API xử lý, đúng nguyên tắc mọi ghi dữ liệu đi qua API.
+- **Sản phẩm mới tạo (chưa có Id) không thêm được ảnh** — modal hiện "Lưu sản phẩm trước", đúng UX chuẩn (ảnh cần gắn vào một `ProductId` đã tồn tại). Sau khi lưu, mở lại modal Sửa để thêm ảnh.
+- **Test tích hợp không ghi file thật:** `ApiTestFactory` thay `IFileStorage` bằng `FakeFileStorage` (cùng cách đã làm với `IMailSender`/`CapturingMailSender` ở B1) — test không đụng `wwwroot/uploads` thật trên máy chạy test.
+
 ---
 
 ## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24) — trạng thái xử lý
@@ -209,6 +222,7 @@ Ranh giới "đụng backend": đợt Account (Profile), Danh mục/NCC/Tài kho
 | R12 | 🟠 TB | **`POST api/orders` tin `userId` do client gửi** → ai gọi API cũng gắn được đơn giả vào lịch sử/quyền hủy đơn của người khác. Phát hiện lúc làm A1. — **✅ ĐÃ SỬA (A1):** `UserId` luôn lấy từ token, bỏ qua giá trị trong body (có integration test). |
 | R13 | 🟡 Thấp | **Quên mật khẩu (B1) còn 2 giới hạn:** (1) chỉ chống spam theo tài khoản (60 giây, bộ nhớ trong) — chưa có rate limit theo IP/tổng, và vì MVC gọi API nên IP thấy ở API luôn là của MVC, nếu làm rate limit theo IP phải lấy IP thật từ header chuyển tiếp; (2) đặt lại mật khẩu không thu hồi JWT đang lưu hành (chung gốc với R6). | Gộp vào C3 (kiểm `SecurityStamp`/`Status` khi validate token) và rate limit ở Sprint D nếu cần. |
 | R14 | 🟡 Thấp | **Định dạng tiền tệ lệch giữa server và JS** (server ra dấu phẩy vì thiếu cấu hình culture, JS `toLocaleString('vi-VN')` ra dấu chấm) — thấy rõ nhất khi đổi phương thức vận chuyển ở Checkout (B3) nhưng đã có sẵn ở giỏ hàng trước đó. | Cấu hình `RequestLocalization` (culture `vi-VN`) cho WebMvc, làm ở Sprint D khi dọn toàn site — không sửa lẻ tẻ từng trang. |
+| R15 | 🟡 Thấp | **Hạ tầng upload ảnh (B4) chưa dùng cho form cộng đồng** — ô chọn ảnh ở form gửi bài viết (`#articlePhotos`) và ký gửi (`#sellPhotos`) vẫn chỉ đếm số ảnh phía client, không gửi lên server (entity `BlogPostImage`/`ConsignmentImage` đã có sẵn, chỉ chưa nối). Không chặn FR bắt buộc nào (CNPM FR-09 chỉ đòi ảnh sản phẩm) nhưng roadmap B4 gốc có nhắc "dùng lại cho form cộng đồng" — để dành Sprint C/D nếu cần trọn vẹn. | Thêm `POST api/blog/{id}/images`, `api/consignments/{id}/images` dùng lại `IFileStorage`/`ImageUploadPolicy` sẵn có — phần khó (lưu trữ, validate) đã xong, chỉ còn nối controller + form. |
 
 ---
 
@@ -221,7 +235,7 @@ Ranh giới "đụng backend": đợt Account (Profile), Danh mục/NCC/Tài kho
 | ĐATN FR-01 / CNPM FR-04 — Tài khoản | đăng ký, đăng nhập, hồ sơ, địa chỉ, **quên/đặt lại mật khẩu (B1 ✅)** | — (đã đủ; SMTP thật là hướng phát triển) | ✅ B1 |
 | ĐATN FR-03 / CNPM FR-02 — Tìm kiếm & lọc | tên, danh mục, grade, tỉ lệ, khoảng giá, sắp xếp, **thương hiệu, series, trạng thái (B2 ✅)**, lọc phía server | — (đã đủ) | ✅ B2 |
 | ĐATN FR-05 / CNPM FR-06 — Thanh toán | thông tin nhận hàng, voucher, chọn phương thức thanh toán (mô phỏng), **phí theo phương thức vận chuyển (B3 ✅)** | — (đã đủ) | ✅ B3 |
-| ĐATN FR-07 / CNPM FR-09 — Ảnh sản phẩm | hiển thị ảnh seed | **Thêm/xóa/đặt ảnh chính** trong admin | B4 |
+| ĐATN FR-07 / CNPM FR-09 — Ảnh sản phẩm | hiển thị ảnh seed, **thêm/xóa/đặt ảnh chính trong admin (B4 ✅)** | — (đã đủ; form cộng đồng dùng lại hạ tầng này để sau — xem R15) | ✅ B4 |
 | ĐATN FR-07 / CNPM FR-12 — Banner | entity `Banner` có sẵn | **API + trang admin + trang chủ đọc banner** (hiện 3 ảnh tĩnh) | B5 |
 | ĐATN "Quản trị đơn hàng" / CNPM FR-11 | danh sách, chi tiết, đổi trạng thái, lịch sử, hủy | **Xác nhận thanh toán** (R8), **người thao tác** (R7) | B6 |
 | ĐATN luồng 1.5 + "Báo cáo" / CNPM FR-13 | doanh thu theo tháng, phân quyền nhân viên | Dashboard (doanh thu tháng, cảnh báo sắp hết hàng) đã có; **còn thiếu báo cáo sản phẩm bán chạy + danh sách tồn thấp** (B7) | B7 |
@@ -268,7 +282,7 @@ Phạm vi mở rộng mà đề cương **cho phép để sau** (ghi vào "hư�
 | B1 | ✅ Quên mật khẩu: Identity `GeneratePasswordResetTokenAsync`/`ResetPasswordAsync`; email **mô phỏng** ghi file vào `mail-outbox/` (SMTP thật để hướng phát triển) — xem §4.4 | ✅ dùng lại ô "Quên mật khẩu" của `auth.html` | ĐATN FR-01 | M |
 | B2 | ✅ Lọc thương hiệu/series/trạng thái; chuyển lọc/sort/phân trang sang API (`brandId`, `seriesId`, `status`, `minPrice`, `maxPrice`) (R10) — xem §4.5 | ✅ đã làm: thêm ô thương hiệu/series dùng lại `.filter-select` | ĐATN FR-03 | M |
 | B3 | ✅ Phí vận chuyển theo phương thức, tính server-side (R5) — xem §4.6 | ✅ có sẵn: 2 lựa chọn vận chuyển ở `checkout.html` (không phải 3 như ghi nhầm trước đây) | ĐATN FR-05 | S |
-| B4 | Upload + quản lý ảnh sản phẩm (kiểm loại/kích thước, lưu `wwwroot/uploads/products`, đặt ảnh chính); dùng lại cho form cộng đồng | ✅ có sẵn: ô `.admin-upload` trong modal sản phẩm của thiết kế admin | ĐATN FR-07 | L |
+| B4 | ✅ Upload + quản lý ảnh sản phẩm (kiểm loại/kích thước, lưu `wwwroot/uploads/products`, đặt ảnh chính) — xem §4.7. **Form cộng đồng CHƯA nối** (R15) | ✅ đã làm: gallery + upload thật trong modal sản phẩm, dùng lại đúng class `.admin-upload` của thiết kế | ĐATN FR-07 | L |
 | B5 | Banner: API + Admin/Banners (pattern modal CRUD) + trang chủ đọc banner đang bật | ⚠️ thiết kế chưa có trang → ghép `.admin-table` + modal + `.admin-upload`; trang chủ giữ nguyên slider hiện có | ĐATN FR-07 | M |
 | B6 | Xác nhận thanh toán + ghi `ChangedBy` vào lịch sử đơn (R7, R8) | ✅ trang chi tiết đơn admin đã có | ĐATN quản trị đơn | S |
 | B7 | *(Dashboard, chuông thông báo, xuất file: **đã xong**, xem §4.3)* Còn lại: Revenue thêm **top sản phẩm bán chạy** + **danh sách sản phẩm tồn thấp** (dùng chung ngưỡng `LowStockThreshold`) | ✅ có sẵn: bảng `.admin-table` | ĐATN FR-07 "báo cáo" | S |
@@ -339,6 +353,9 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 28. **So khớp giá phải dùng "giá hiệu lực" (`SalePrice ?? Price`), không phải `Price`** — nếu không, sản phẩm đang giảm giá sẽ rơi vào sai khoảng lọc (giá hiển thị trên card là giá hiệu lực, lọc theo `Price` sẽ ra kết quả người dùng thấy vô lý).
 29. **`WebMvc` tham chiếu thẳng `Application`** (không chỉ gọi API qua `ApiClient`) → hằng số/công thức nghiệp vụ đơn giản dùng chung cả hai phía (ví dụ `ShippingMethods`) nên đặt trong `Application/Common`, KHÔNG lặp lại công thức ở MVC — tránh lặp lại kiểu "Bám ĐÚNG công thức server thật" bằng comment nhắc nhở như đã làm với ngưỡng miễn ship trước Sprint B3.
 30. **`ViewBag`/tổng tiền phải được set lại ở MỌI nhánh trả về cùng một View`** — `CheckoutController.Place` từng chỉ set `ViewBag.ShippingFee/Discount/Total` ở nhánh GET `Index`, quên set khi POST thất bại rồi `return View("Index", vm)`, khiến trang hiện "0đ" sai. Gộp logic dùng chung vào một hàm private là cách tránh lặp bẫy này.
+31. **Script `<script>` chèn vào DOM qua `innerHTML` (kể cả qua `fetch().then(html => el.innerHTML = html)`) KHÔNG tự chạy** — trình duyệt không thực thi thẻ script được gắn theo cách này (khác với script có sẵn khi tải trang). Mọi tương tác của nội dung nạp qua modal AJAX (partial `_ProductForm`, …) phải xử lý bằng ủy quyền sự kiện đặt sẵn ở `_AdminLayout.cshtml` (nghe trên `#adminModalBody`), không đặt `<script>` trong chính partial.
+32. **`<img src="~/@absoluteUrl">` (Razor tilde-slash) không nhận ra URL tuyệt đối** — `~/` chỉ thay bằng PathBase của ứng dụng rồi NỐI THẲNG phần còn lại, nên `~/http://host/x.jpg` ra `/http://host/x.jpg` (vỡ ảnh). Ảnh có thể ở origin khác (Web API, Sprint B4) phải qua helper chuẩn hóa (`ImageUrl.Resolve`) và bỏ hẳn `~/`, dùng `src="@resolved"` với đường dẫn `/`-tuyệt-đối hoặc URL đầy đủ.
+33. **`<img>` hiển thị ảnh khác origin không cần CORS** (CORS chỉ áp dụng cho `fetch`/`XMLHttpRequest`/canvas readback) — không cần sửa `Cors:AllowedOrigins` chỉ vì thêm ảnh từ origin khác, dễ tưởng nhầm là phải cấu hình.
 
 ---
 

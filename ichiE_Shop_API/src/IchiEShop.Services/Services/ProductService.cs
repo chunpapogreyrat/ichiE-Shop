@@ -16,11 +16,16 @@ namespace IchiEShop.Services.Services;
 public class ProductService : DataServiceBase<Product>, IProductService
 {
     private readonly IDataCached _cache;
+    private readonly IFileStorage _storage;
 
-    public ProductService(IUnitOfWork unitOfWork, IDataCached cache) : base(unitOfWork)
-        => _cache = cache;
+    public ProductService(IUnitOfWork unitOfWork, IDataCached cache, IFileStorage storage) : base(unitOfWork)
+    {
+        _cache = cache;
+        _storage = storage;
+    }
 
     private IRepository<Product> Repo => UnitOfWork.Repository<Product>();
+    private IRepository<ProductImage> ImageRepo => UnitOfWork.Repository<ProductImage>();
 
     private static string CacheKey(int id) => string.Format(CachingDefaults.CacheKey, nameof(Product), id);
 
@@ -212,5 +217,80 @@ public class ProductService : DataServiceBase<Product>, IProductService
         _cache.Remove(CacheKey(id));
 
         return true;
+    }
+
+    // ---- Ảnh sản phẩm (Sprint B4, vá "ảnh sản phẩm không quản lý được ở admin") ----
+
+    private static ProductImageDto ToImageDto(ProductImage i) =>
+        new() { Id = i.Id, ImageUrl = i.ImageUrl, IsPrimary = i.IsPrimary, Position = i.Position };
+
+    public async Task<IReadOnlyList<ProductImageDto>> GetImagesAsync(int productId)
+    {
+        var images = await ImageRepo.Entities.AsNoTracking()
+            .Where(i => i.ProductId == productId)
+            .OrderByDescending(i => i.IsPrimary).ThenBy(i => i.Position)
+            .ToListAsync();
+        return images.Select(ToImageDto).ToList();
+    }
+
+    public async Task<ProductImageDto> AddImageAsync(int productId, Stream content, string contentType, long sizeBytes)
+    {
+        if (!await Repo.Entities.AnyAsync(p => p.Id == productId))
+            throw new BusinessException("Sản phẩm không tồn tại.");
+
+        ImageUploadPolicy.Validate(contentType, sizeBytes);
+
+        var existing = await ImageRepo.Entities.Where(i => i.ProductId == productId).ToListAsync();
+        var url = await _storage.SaveImageAsync(content, contentType, "products", productId);
+
+        var image = new ProductImage
+        {
+            ProductId = productId,
+            ImageUrl = url,
+            IsPrimary = existing.Count == 0,   // ảnh đầu tiên của sản phẩm tự động là ảnh chính
+            Position = existing.Count == 0 ? 0 : existing.Max(i => i.Position) + 1
+        };
+        await ImageRepo.InsertAsync(image);
+        _cache.Remove(CacheKey(productId));
+
+        return ToImageDto(image);
+    }
+
+    public async Task DeleteImageAsync(int productId, int imageId)
+    {
+        var image = await ImageRepo.Entities.FirstOrDefaultAsync(i => i.Id == imageId && i.ProductId == productId);
+        if (image is null) throw new BusinessException("Ảnh không tồn tại.");
+
+        var wasPrimary = image.IsPrimary;
+        await ImageRepo.DeleteAsync(image);
+        _storage.Delete(image.ImageUrl);   // xóa file sau khi xóa DB thành công — lỡ có ảnh mồ côi trên đĩa còn dễ dọn hơn record trỏ tới file đã mất
+
+        if (wasPrimary)
+        {
+            // Còn ảnh khác thì đôn ảnh theo Position nhỏ nhất lên làm ảnh chính, không được để sản phẩm còn ảnh mà không có ảnh chính.
+            var next = await ImageRepo.Entities.Where(i => i.ProductId == productId).OrderBy(i => i.Position).FirstOrDefaultAsync();
+            if (next is not null)
+            {
+                next.IsPrimary = true;
+                await ImageRepo.UpdateAsync(next);
+            }
+        }
+        _cache.Remove(CacheKey(productId));
+    }
+
+    public async Task SetPrimaryImageAsync(int productId, int imageId)
+    {
+        var images = await ImageRepo.Entities.Where(i => i.ProductId == productId).ToListAsync();
+        if (images.All(i => i.Id != imageId))
+            throw new BusinessException("Ảnh không tồn tại.");
+
+        foreach (var image in images)
+        {
+            var shouldBePrimary = image.Id == imageId;
+            if (image.IsPrimary == shouldBePrimary) continue;
+            image.IsPrimary = shouldBePrimary;
+            await ImageRepo.UpdateAsync(image);
+        }
+        _cache.Remove(CacheKey(productId));
     }
 }

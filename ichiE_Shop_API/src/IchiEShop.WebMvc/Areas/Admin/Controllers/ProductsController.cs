@@ -101,6 +101,8 @@ public class ProductsController : AdminBaseController
         var p = await _api.GetAsync<ProductDetailDto>($"api/products/{id}");
         if (p is null) return NotFound();
 
+        ViewBag.Images = await _api.GetAsync<List<ProductImageDto>>($"api/products/{id}/images") ?? new();
+
         var vm = new ProductFormVm
         {
             Id = p.Id,
@@ -138,6 +140,7 @@ public class ProductsController : AdminBaseController
         if (!ModelState.IsValid)
         {
             await PopulateLookupsAsync();
+            ViewBag.Images = await _api.GetAsync<List<ProductImageDto>>($"api/products/{id}/images") ?? new();
             return IsAjax() ? PartialView("_ProductForm", vm) : View(vm);
         }
 
@@ -175,6 +178,7 @@ public class ProductsController : AdminBaseController
 
         ModelState.AddModelError(string.Empty, error ?? "Không cập nhật được.");
         await PopulateLookupsAsync();
+        ViewBag.Images = await _api.GetAsync<List<ProductImageDto>>($"api/products/{id}/images") ?? new();
         return IsAjax() ? PartialView("_ProductForm", vm) : View(vm);
     }
 
@@ -185,6 +189,38 @@ public class ProductsController : AdminBaseController
         var (ok, error) = await _api.DeleteAsync($"api/products/{id}");
         TempData[ok ? "Success" : "Error"] = ok ? "Đã xóa sản phẩm." : (error ?? "Không xóa được.");
         return RedirectToAction(nameof(Index));
+    }
+
+    // ---- Ảnh sản phẩm (Sprint B4) — chỉ có ở form Sửa: sản phẩm mới tạo chưa có Id để gắn ảnh vào. ----
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UploadImage(int id, IFormFile? file)
+    {
+        if (file is null || file.Length == 0)
+            return Json(new { success = false, message = "Vui lòng chọn file ảnh." });
+
+        var (ok, image, error) = await _api.PostFileAsync<ProductImageDto>($"api/products/{id}/images", file);
+        if (!ok || image is null)
+            return Json(new { success = false, message = error ?? "Tải ảnh lên thất bại." });
+
+        return Json(new { success = true, image = new { image.Id, imageUrl = image.ImageUrl, image.IsPrimary } });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteImage(int id, int imageId)
+    {
+        var (ok, error) = await _api.DeleteAsync($"api/products/{id}/images/{imageId}");
+        return Json(new { success = ok, message = ok ? null : (error ?? "Không xóa được ảnh.") });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetPrimaryImage(int id, int imageId)
+    {
+        var (ok, _, error) = await _api.PutAsync<object>($"api/products/{id}/images/{imageId}/primary", new { });
+        return Json(new { success = ok, message = ok ? null : (error ?? "Không đặt được ảnh chính.") });
     }
 
 

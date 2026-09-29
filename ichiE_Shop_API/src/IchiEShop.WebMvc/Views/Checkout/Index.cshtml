@@ -10,7 +10,7 @@
     // Phương thức đang chọn — mặc định Tiêu chuẩn, khớp với ShippingMethods.CalculateFee(null, ...) ở server.
     var shippingMethod = string.IsNullOrEmpty(Model.ShippingMethod) ? IchiEShop.Application.Common.ShippingMethods.Standard : Model.ShippingMethod;
 
-    string img(string? u) => string.IsNullOrEmpty(u) ? "assets/images/placeholder.svg" : u!.TrimStart('/');
+    string img(string? u) => ImageUrl.Resolve(u);
     string inv(decimal d) => d.ToString(System.Globalization.CultureInfo.InvariantCulture);
     var savedAddresses = ViewBag.Addresses as List<IchiEShop.Application.DTOs.AddressDto> ?? new();
     var provinceOptions = new[] { "TP. Hồ Chí Minh", "Hà Nội", "Đà Nẵng", "Cần Thơ" };
@@ -164,7 +164,7 @@
                         <article class="checkout-summary__item">
                             <div>
                                 <a href="/Products/Detail?id=@l.ProductId" aria-label="Xem chi tiết @l.Name">
-                                    <img src="~/@img(l.Image)" alt="@l.Name" onerror="this.src='/assets/images/placeholder.svg'" loading="lazy">
+                                    <img src="@img(l.Image)" alt="@l.Name" onerror="this.src='/assets/images/placeholder.svg'" loading="lazy">
                                 </a>
                                 <span>@l.Quantity</span>
                             </div>

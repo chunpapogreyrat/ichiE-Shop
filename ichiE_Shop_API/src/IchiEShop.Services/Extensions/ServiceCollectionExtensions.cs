@@ -9,6 +9,7 @@ using IchiEShop.Infrastructure.Repositories;
 using IchiEShop.Services.Identity;
 using IchiEShop.Services.Mail;
 using IchiEShop.Services.Services;
+using IchiEShop.Services.Storage;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -67,6 +68,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IContactService, ContactService>();
         services.AddSingleton<IMailSender, FileMailSender>();
         services.AddScoped<IAccountRecoveryService, AccountRecoveryService>();
+        services.AddScoped<IFileStorage, LocalFileStorage>();
         return services;
     }
 }

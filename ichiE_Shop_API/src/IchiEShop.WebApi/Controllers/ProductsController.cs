@@ -1,3 +1,4 @@
+using IchiEShop.Application.Common;
 using IchiEShop.Application.DTOs;
 using IchiEShop.Application.DTOs.Common;
 using IchiEShop.Application.Interfaces.Services;
@@ -66,5 +67,46 @@ public class ProductsController : ControllerBase
     {
         var ok = await _productService.SoftDeleteAsync(id);
         return ok ? Ok() : NotFound();
+    }
+
+    // ---- Ảnh sản phẩm (Sprint B4) ----
+
+    [Authorize(Roles = "Admin,Staff")]
+    [HttpGet("{id:int}/images")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(IReadOnlyList<ProductImageDto>))]
+    public async Task<ActionResult<IReadOnlyList<ProductImageDto>>> GetImages(int id)
+        => Ok(await _productService.GetImagesAsync(id));
+
+    [Authorize(Roles = "Admin,Staff")]
+    [HttpPost("{id:int}/images")]
+    [RequestSizeLimit(ImageUploadPolicy.MaxSizeBytes + 1024)]   // dư chút cho phần header của multipart — file quá cỡ vẫn bị chặn ở ImageUploadPolicy.Validate
+    [ProducesResponseType(StatusCodes.Status201Created, Type = typeof(ProductImageDto))]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<ProductImageDto>> UploadImage(int id, IFormFile? file)
+    {
+        if (file is null || file.Length == 0)
+            throw new BusinessException("Chưa chọn file ảnh.");
+
+        await using var stream = file.OpenReadStream();
+        var image = await _productService.AddImageAsync(id, stream, file.ContentType, file.Length);
+        return CreatedAtAction(nameof(GetImages), new { id }, image);
+    }
+
+    [Authorize(Roles = "Admin,Staff")]
+    [HttpDelete("{id:int}/images/{imageId:int}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> DeleteImage(int id, int imageId)
+    {
+        await _productService.DeleteImageAsync(id, imageId);
+        return Ok();
+    }
+
+    [Authorize(Roles = "Admin,Staff")]
+    [HttpPut("{id:int}/images/{imageId:int}/primary")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> SetPrimaryImage(int id, int imageId)
+    {
+        await _productService.SetPrimaryImageAsync(id, imageId);
+        return Ok();
     }
 }

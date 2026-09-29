@@ -12,7 +12,7 @@
     {
         "Available" => "green", "Sale" => "red", "New" => "blue", "PreOrder" => "amber", _ => "gray"
     };
-    string img(string? u) => string.IsNullOrEmpty(u) ? "/assets/images/placeholder.svg" : "/" + u;
+    string img(string? u) => ImageUrl.Resolve(u);
 }
 
 @if (TempData["Success"] != null)

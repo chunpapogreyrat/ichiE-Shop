@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using IchiEShop.Application.Common;
+using Microsoft.AspNetCore.Http;
 
 namespace IchiEShop.WebMvc.Services;
 
@@ -79,6 +80,33 @@ public class ApiClient
         try
         {
             var resp = await _http.PutAsJsonAsync(url, body);
+            NoteUnauthorized(resp.StatusCode);
+            var wrapper = await resp.Content.ReadFromJsonAsync<ApiResponse<T>>();
+            if (resp.IsSuccessStatusCode && wrapper is { Success: true })
+                return (true, wrapper.Data, null);
+            return (false, default, wrapper?.Message ?? "Đã có lỗi xảy ra.");
+        }
+        catch
+        {
+            return (false, default, "Không kết nối được máy chủ.");
+        }
+    }
+
+    /// <summary>Chuyển tiếp một file (multipart/form-data) lên API — dùng cho upload ảnh (Sprint B4). MVC không lưu
+    /// file trực tiếp, chỉ chuyển tiếp stream cho API xử lý (đúng nguyên tắc: mọi ghi dữ liệu đi qua API).</summary>
+    public async Task<(bool ok, T? data, string? error)> PostFileAsync<T>(string url, IFormFile file, string fieldName = "file")
+    {
+        AttachToken();
+        try
+        {
+            using var content = new MultipartFormDataContent();
+            await using var stream = file.OpenReadStream();
+            using var streamContent = new StreamContent(stream);
+            if (!string.IsNullOrEmpty(file.ContentType))
+                streamContent.Headers.ContentType = new MediaTypeHeaderValue(file.ContentType);
+            content.Add(streamContent, fieldName, file.FileName);
+
+            var resp = await _http.PostAsync(url, content);
             NoteUnauthorized(resp.StatusCode);
             var wrapper = await resp.Content.ReadFromJsonAsync<ApiResponse<T>>();
             if (resp.IsSuccessStatusCode && wrapper is { Success: true })

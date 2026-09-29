@@ -9,7 +9,7 @@
 
     string catSlug(int id) => categories.TryGetValue(id, out var c) ? c.Slug : "news";
     string catLabel(int id) => categories.TryGetValue(id, out var c) ? c.Title : "Cộng đồng";
-    string img(string? u) => string.IsNullOrEmpty(u) ? "assets/images/placeholder.svg" : u!.TrimStart('/');
+    string img(string? u) => ImageUrl.Resolve(u);
     string fmtDate(DateTime? d) => d.HasValue ? d.Value.ToString("dd/MM/yyyy") : "";
 
     // Hero slider: bám đúng logic initCommunityHero gốc — ưu tiên bài Featured, bù bằng bài mới nhất, tối đa 4
@@ -81,7 +81,7 @@
             @foreach (var p in Model)
             {
                 <article class="blog-card" data-cat="@catSlug(p.BlogCategoryId)">
-                    <a class="blog-card__media" href="/Community/Post/@p.Slug"><img src="~/@img(p.Thumbnail)" alt="@p.Title" onerror="this.src='/assets/images/placeholder.svg'" loading="lazy"></a>
+                    <a class="blog-card__media" href="/Community/Post/@p.Slug"><img src="@img(p.Thumbnail)" alt="@p.Title" onerror="this.src='/assets/images/placeholder.svg'" loading="lazy"></a>
                     <div class="blog-card__body">
                         <span class="blog-tag blog-tag--@catSlug(p.BlogCategoryId)">@catLabel(p.BlogCategoryId)</span>
                         <h3 class="blog-card__title"><a href="/Community/Post/@p.Slug">@p.Title</a></h3>

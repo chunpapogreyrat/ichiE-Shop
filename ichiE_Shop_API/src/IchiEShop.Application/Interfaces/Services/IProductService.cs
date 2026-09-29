@@ -12,4 +12,10 @@ public interface IProductService : IDataService<Product>
     Task<ProductDto> CreateAsync(CreateProductDto dto);
     Task<ProductDto?> UpdateAsync(int id, UpdateProductDto dto);
     Task<bool> SoftDeleteAsync(int id);
+
+    // ---- Ảnh sản phẩm (Sprint B4) ----
+    Task<IReadOnlyList<ProductImageDto>> GetImagesAsync(int productId);
+    Task<ProductImageDto> AddImageAsync(int productId, Stream content, string contentType, long sizeBytes);
+    Task DeleteImageAsync(int productId, int imageId);
+    Task SetPrimaryImageAsync(int productId, int imageId);
 }

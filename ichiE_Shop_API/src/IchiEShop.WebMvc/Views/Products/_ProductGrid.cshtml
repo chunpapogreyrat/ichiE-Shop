@@ -16,7 +16,7 @@
     };
     string labelOf(string slug) => catLabel.TryGetValue(slug, out var l) ? l : "Sưu tầm";
 
-    string img(string? u) => string.IsNullOrEmpty(u) ? "/assets/images/placeholder.svg" : "/" + u.TrimStart('/');
+    string img(string? u) => ImageUrl.Resolve(u);
 
     var totalPages = Math.Max((int)Math.Ceiling(Model.TotalItems / (double)Math.Max(Model.PageSize, 1)), 1);
 }

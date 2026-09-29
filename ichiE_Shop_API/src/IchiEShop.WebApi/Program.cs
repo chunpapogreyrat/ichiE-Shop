@@ -115,6 +115,11 @@ try
     var app = builder.Build();
     JwtKey.Require(app.Configuration);   // fail-fast: thiếu/yếu khóa JWT thì không khởi động
 
+    // Sprint B4: ảnh sản phẩm/bài viết/ký gửi do người dùng tải lên được lưu và phục vụ tĩnh ngay tại API
+    // (WebMvc chạy khác origin :5200 nên không dùng chung wwwroot được) — xem LocalFileStorage.
+    Directory.CreateDirectory(Path.Combine(app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot"), "uploads"));
+    app.UseStaticFiles();
+
     app.UseSerilogRequestLogging();
 
     await DbInitializer.SeedAsync(app.Services);

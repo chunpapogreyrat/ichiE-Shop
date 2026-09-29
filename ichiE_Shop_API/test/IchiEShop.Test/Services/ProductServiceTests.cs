@@ -12,7 +12,7 @@ namespace IchiEShop.Test.Services;
 public class ProductServiceTests
 {
     private static ProductService Svc(IchiEShop.Infrastructure.Repositories.UnitOfWork uow) =>
-        new(uow, new DataCached(new MemoryCache(new MemoryCacheOptions())));
+        new(uow, new DataCached(new MemoryCache(new MemoryCacheOptions())), new FakeFileStorage());
 
     private static Product Seed(TestDbContext ctx, string name, int categoryId, decimal price,
         int? brandId = null, int? seriesId = null, string? status = "Available",
