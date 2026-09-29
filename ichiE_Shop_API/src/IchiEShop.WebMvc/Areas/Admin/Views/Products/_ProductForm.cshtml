@@ -5,7 +5,8 @@
     var brands = ViewBag.Brands as List<BrandDto> ?? new();
     var seriesList = ViewBag.SeriesList as List<SeriesDto> ?? new();
     var suppliers = ViewBag.Suppliers as List<SupplierDto> ?? new();
-    string img(string? u) => string.IsNullOrEmpty(u) ? "/assets/images/placeholder.svg" : "/" + u;
+    var images = ViewBag.Images as List<ProductImageDto> ?? new();
+    string img(string? u) => ImageUrl.Resolve(u);
 }
 
 <form id="productForm" method="post" asp-action="@(Model.Id.HasValue ? "Edit" : "Create")" asp-route-id="@Model.Id" class="admin-entity-form admin-modal__grid">
@@ -13,19 +14,55 @@
     <div asp-validation-summary="All" class="admin-form-error admin-field--wide"></div>
     <input type="hidden" asp-for="Id" />
 
-    @if (Model.Id != null && !string.IsNullOrEmpty(Model.PrimaryImageUrl))
-    {
-        <div class="admin-field admin-field--wide">
-            <span class="admin-field__label">Ảnh đại diện hiện tại</span>
+    @* Ảnh sản phẩm (Sprint B4): sản phẩm mới tạo chưa có Id nên chưa gắn ảnh được — chỉ hiện sau khi đã lưu lần đầu. *@
+    <div class="admin-field admin-field--wide">
+        <span class="admin-field__label">Ảnh sản phẩm</span>
+        @if (Model.Id.HasValue)
+        {
+            <div class="admin-image-gallery" id="productImageGallery" data-product-id="@Model.Id">
+                @foreach (var image in images)
+                {
+                    <div class="admin-image-gallery__item@(image.IsPrimary ? " is-primary" : "")">
+                        <img src="@img(image.ImageUrl)" alt="Ảnh sản phẩm @Model.Name" onerror="this.src='/assets/images/placeholder.svg';">
+                        @if (image.IsPrimary)
+                        {
+                            <span class="admin-image-gallery__badge">Ảnh chính</span>
+                        }
+                        <div class="admin-image-gallery__actions">
+                            @if (!image.IsPrimary)
+                            {
+                                <button type="button" class="admin-btn admin-btn--ghost" data-set-primary data-image-id="@image.Id" title="Đặt làm ảnh chính"><i class="fa-regular fa-star"></i></button>
+                            }
+                            <button type="button" class="admin-btn admin-btn--danger" data-delete-image data-image-id="@image.Id" title="Xóa ảnh"><i class="fa-solid fa-trash-can"></i></button>
+                        </div>
+                    </div>
+                }
+            </div>
             <div class="admin-upload">
-                <div class="admin-upload__preview"><img src="@img(Model.PrimaryImageUrl)" alt="@Model.Name" onerror="this.src='/assets/images/placeholder.svg';"></div>
+                <div class="admin-upload__preview"><img src="/assets/images/placeholder.svg" alt="Thêm ảnh mới"></div>
                 <div class="admin-upload__content">
-                    <strong>Chỉ đọc</strong>
-                    <span>Ảnh sản phẩm được quản lý riêng (bảng ProductImages) — form này chưa hỗ trợ đổi ảnh.</span>
+                    <strong>Thêm ảnh mới</strong>
+                    <span>PNG, JPG hoặc WebP, tối đa 5MB. Ảnh đầu tiên tự động là ảnh chính.</span>
+                    <div class="admin-upload__actions">
+                        <label class="admin-btn admin-btn--ghost" for="productImageFile"><i class="fa-solid fa-image"></i> Chọn ảnh</label>
+                        <button class="admin-btn admin-btn--primary" type="button" id="productImageUploadBtn" disabled>Tải lên</button>
+                    </div>
+                    <input id="productImageFile" class="admin-upload__input" type="file" accept="image/jpeg,image/png,image/webp">
+                    <span class="admin-upload__status" id="productImageStatus"></span>
                 </div>
             </div>
-        </div>
-    }
+        }
+        else
+        {
+            <div class="admin-upload">
+                <div class="admin-upload__preview"><img src="/assets/images/placeholder.svg" alt="Chưa có ảnh"></div>
+                <div class="admin-upload__content">
+                    <strong>Lưu sản phẩm trước</strong>
+                    <span>Tạo sản phẩm xong rồi quay lại đây để thêm ảnh (cần mã sản phẩm để gắn ảnh vào).</span>
+                </div>
+            </div>
+        }
+    </div>
 
     <div class="admin-field admin-field--wide">
         <label asp-for="Name" class="admin-field__label">Tên sản phẩm *</label>

@@ -9,11 +9,7 @@
             ? new List<string> { p.PrimaryImageUrl }
             : new List<string> { "assets/images/placeholder.svg" });
 
-    string resolveImg(string? u)
-    {
-        if (string.IsNullOrEmpty(u)) return "/assets/images/placeholder.svg";
-        return u.StartsWith("/") ? u : "/" + u;
-    }
+    string resolveImg(string? u) => ImageUrl.Resolve(u);
 }
 
 <!-- #region PRODUCT-DETAIL-BREADCRUMB -->

@@ -6,7 +6,7 @@
     if (string.IsNullOrWhiteSpace(fullName)) fullName = isAuth ? (User.Identity?.Name ?? "Bạn") : "Khách";
     var initial = string.IsNullOrWhiteSpace(fullName) ? "K" : fullName.Trim().Substring(0, 1).ToUpper();
     var bestSellers = await NavData.GetBestSellersAsync();
-    string bsImg(string? u) => string.IsNullOrEmpty(u) ? "assets/images/placeholder.svg" : u.TrimStart('/');
+    string bsImg(string? u) => ImageUrl.Resolve(u);
 }
 @inject IchiEShop.WebMvc.Services.CartService Cart
 @inject IchiEShop.WebMvc.Services.NavDataService NavData
@@ -89,7 +89,7 @@
                     {
                         var bsPrice = bs.SalePrice.HasValue && bs.SalePrice < bs.Price ? bs.SalePrice.Value : bs.Price;
                         <a class="bs-item" href="/Products/Detail?id=@bs.Id">
-                            <img class="bs-item__img" src="~/@bsImg(bs.PrimaryImageUrl)" alt="@bs.Name" onerror="this.src='/assets/images/placeholder.svg'">
+                            <img class="bs-item__img" src="@bsImg(bs.PrimaryImageUrl)" alt="@bs.Name" onerror="this.src='/assets/images/placeholder.svg'">
                             <div>
                                 <div class="bs-item__name">@bs.Name</div>
                                 <div class="bs-item__price">@bsPrice.ToString("N0")đ</div>

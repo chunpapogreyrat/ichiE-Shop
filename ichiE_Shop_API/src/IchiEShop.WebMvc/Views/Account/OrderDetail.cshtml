@@ -3,7 +3,7 @@
     ViewData["Title"] = "Chi tiết đơn hàng #" + Model.OrderCode;
     ViewData["MainClass"] = "account-page order-detail-page";
 
-    string img(string? u) => string.IsNullOrEmpty(u) ? "assets/images/placeholder.svg" : u!.TrimStart('/');
+    string img(string? u) => ImageUrl.Resolve(u);
 
     string statusPill(string s) => s switch
     {
@@ -71,7 +71,7 @@
             {
                 <article class="order-product-line">
                     <a href="/Products/Detail?id=@it.ProductId" aria-label="Xem chi tiết @it.ProductName">
-                        <img src="~/@img(it.ImageUrl)" alt="@it.ProductName" loading="lazy">
+                        <img src="@img(it.ImageUrl)" alt="@it.ProductName" loading="lazy">
                     </a>
                     <div>
                         <a href="/Products/Detail?id=@it.ProductId"><h3>@it.ProductName</h3></a>

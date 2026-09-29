@@ -10,7 +10,7 @@
         "Completed" => "green", "Cancelled" => "red", _ => "gray"
     };
     var currentStatusLabel = statusOptions.FirstOrDefault(s => s.Value == Model.OrderStatus).Label ?? Model.OrderStatus;
-    string img(string? u) => string.IsNullOrEmpty(u) ? "/assets/images/placeholder.svg" : "/" + u;
+    string img(string? u) => ImageUrl.Resolve(u);
 }
 
 <a asp-action="Index" class="admin-btn admin-btn--ghost"><i class="fa-solid fa-arrow-left"></i> Quay lại danh sách đơn hàng</a>

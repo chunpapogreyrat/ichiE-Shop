@@ -136,6 +136,8 @@ dotnet user-secrets set "Jwt:Key" "<chuỗi ngẫu nhiên từ 32 ký tự trở
 
 **Quên mật khẩu (email giả lập):** Web API không gửi email thật mà ghi mỗi thư thành một file HTML vào `src/IchiEShop.WebApi/mail-outbox/` (thư mục đã `.gitignore`). Để thử: vào `/Auth/Login#forgot`, nhập email của một tài khoản, mở file mới nhất trong thư mục đó bằng trình duyệt rồi bấm nút "Đặt lại mật khẩu". Hai cấu hình liên quan trong `appsettings.json` của Web API: `App:PublicUrl` (địa chỉ Web MVC dùng để dựng liên kết trong thư, mặc định `http://localhost:5200` — đổi khi triển khai) và `Email:OutboxPath`.
 
+**Ảnh sản phẩm tải lên:** Web API lưu ảnh vào `src/IchiEShop.WebApi/wwwroot/uploads/` (đã `.gitignore`) và tự phục vụ qua `http://localhost:5100/uploads/...` — khác origin với Web MVC (:5200) nên URL ảnh tải lên là **tuyệt đối** (kèm host), không giống ảnh seed (đường dẫn tương đối). Cấu hình `App:SelfUrl` trong `appsettings.json` của Web API (mặc định `http://localhost:5100`) dùng để dựng URL này — đổi khi triển khai. Chỉ nhận JPG/PNG/WebP, tối đa 5MB.
+
 ### Bước 1: Khởi chạy Web API (Port 5100)
 ```bash
 cd src/IchiEShop.WebApi
@@ -185,7 +187,7 @@ dotnet run --urls http://localhost:5200
 
 ### B. Phân hệ Quản trị (Admin / Staff)
 - **Bảng điều khiển (Dashboard)**: Thống kê nhanh — số sản phẩm, số đơn hàng, số bài viết blog chờ duyệt, số sản phẩm ký gửi chờ định giá, số liên hệ mới.
-- **Quản lý Sản phẩm**: Danh sách phân trang, tìm kiếm, tạo mới, chỉnh sửa thông tin, cập nhật kho/giá và xóa mềm (Soft Delete).
+- **Quản lý Sản phẩm**: Danh sách phân trang, tìm kiếm, tạo mới, chỉnh sửa thông tin, cập nhật kho/giá, xóa mềm (Soft Delete); tải lên/xóa/đặt ảnh chính (JPG/PNG/WebP, tối đa 5MB) ngay trong form sửa.
 - **Quản lý Đơn hàng**: Danh sách đơn hàng toàn hệ thống, lọc theo trạng thái (`Pending`, `Confirmed`, `Delivering`, `Completed`, `Cancelled`), xem chi tiết từng dòng đơn và cập nhật trạng thái đơn kèm ghi nhận lịch sử (`OrderStatusHistory`).
 - **Quản lý Hàng ký gửi (2nd Hand)**: Danh sách yêu cầu ký gửi, xem ảnh chi tiết, chức năng **Định giá & Duyệt bán** (`Approve`), từ chối hoặc đánh dấu đã bán.
 - **Kiểm duyệt Blog cộng đồng**: Lọc bài viết theo nguồn (`Team` / `Community`), trạng thái (`Draft`, `Pending`, `Published`, `Rejected`), xem trước nội dung và thao tác Duyệt xuất bản / Từ chối.
@@ -224,6 +226,7 @@ dotnet test test/IchiEShop.Test --verbosity normal
   - `ConsignmentServiceTests` (6 tests): Kiểm tra quy trình định giá và duyệt bán (`ApproveAsync`), kiểm tra ràng buộc giá > 0, xử lý không tìm thấy, ngăn chặn chuyển `Selling` khi chưa có giá thẩm định, chuyển trạng thái `Rejected`, xử lý trạng thái không hợp lệ.
   - `CouponServiceTests` (13 tests): Kiểm thử kiểm tra hợp lệ coupon (chiết khấu phần trăm, chiết khấu cố định, mã không tồn tại, mã tạm dừng, mã hết hạn, mã vượt quá số lượt dùng, đơn hàng chưa đạt giá trị tối thiểu); kiểm thử tạo mới (tạo hợp lệ, trùng mã, phần trăm > 100%, loại giảm giá không hợp lệ); kiểm thử xóa (xóa thành công khi chưa dùng, ngăn chặn xóa khi đã có đơn hàng tham chiếu).
   - `ProductServiceTests` (13 tests): Lọc theo thương hiệu/series/trạng thái/grade/scale (không phân biệt hoa-thường)/khoảng giá (theo giá hiệu lực `SalePrice ?? Price`), kết hợp nhiều bộ lọc, sắp xếp theo đánh giá và theo giá hiệu lực, phân trang không lặp/không bỏ sót, loại sản phẩm đã xóa mềm, `GetFacetsAsync` trả Grade/Scale thật có trong toàn bộ danh mục.
+  - `ProductImageTests` (15 tests): Ảnh đầu tiên tự động là ảnh chính, xóa ảnh chính đôn ảnh còn lại theo `Position`, chặn loại file/kích thước không hợp lệ (không lưu file khi bị chặn), không cho xóa/đổi ảnh chính của sản phẩm khác, sắp xếp ảnh chính lên đầu.
   - `ShippingFeeTests` (16 tests): `ShippingMethods.CalculateFee` — tiêu chuẩn miễn phí đúng ngưỡng 500.000đ, hỏa tốc không bao giờ miễn phí, phương thức rỗng/lạ mặc định về tiêu chuẩn, không phân biệt hoa-thường; `OrderService.CreateAsync` đặt hàng thật với từng phương thức tính đúng `ShippingFee`/`GrandTotal`.
 - **Integration Tests** (End-to-End API via `WebApplicationFactory`):
   - Chạy trên cơ sở dữ liệu SQL Server độc lập `IchiEShopDb_IntegrationTest` (tự động xóa và tái tạo seed sạch mỗi lần chạy).
@@ -237,6 +240,7 @@ dotnet test test/IchiEShop.Test --verbosity normal
   - Kiểm tra xác thực Coupon `GUNDAM15` qua API trả về mức giảm giá hợp lệ.
   - Kiểm tra bảo vệ endpoint quản trị Coupon (401 khi chưa đăng nhập, 200 khi có Admin token).
   - Đối chiếu bộ lọc sản phẩm (thương hiệu/series/trạng thái/grade/khoảng giá/sắp theo đánh giá) trên HTTP thật với kết quả tính lại từ một lần gọi không lọc — không hardcode số lượng theo dữ liệu seed; kiểm tra phân trang trang 2 không trùng sản phẩm với trang 1; kiểm tra `api/products/facets` trả danh sách không lặp, đã sắp alphabet.
+  - Vòng đời ảnh sản phẩm qua HTTP thật (multipart upload) — tải lên, đặt ảnh chính, xóa ảnh có đôn ảnh còn lại; chặn file sai định dạng (400); chặn khách không có quyền Admin/Staff (401/403).
 
 ---
 

@@ -41,3 +41,6 @@ secrets.json
 
 # ---- Email giả lập (chứa liên kết đặt lại mật khẩu) ----
 mail-outbox/
+
+# ---- Ảnh người dùng tải lên (sản phẩm…) — Sprint B4, dữ liệu dev cục bộ ----
+src/IchiEShop.WebApi/wwwroot/uploads/
