@@ -2526,7 +2526,7 @@ body.is-search-open{overflow:hidden;}
 }
 /* #endregion */
 
-/* #region SHOP-HIGHLIGHTS — khối "Mua theo series" khi nằm ở trang Sản phẩm (trang chủ dùng .home-band, ở đây là thẻ trắng) */
+/* #region SHOP-HIGHLIGHTS — khối "Mua theo series" dạng thẻ trắng (component _ShopHighlights, cuối trang chủ) */
 .shop-series{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);padding:22px 22px 18px;}
 /* #endregion */
 
@@ -2536,14 +2536,14 @@ body.is-search-open{overflow:hidden;}
 @media (min-width:992px) and (max-height:790px){ .nav-rail .rail-section-title,.nav-rail .best-seller{display:none;} }
 /* #endregion */
 
-/* #region SHOP-BROWSE — trang Sản phẩm bố cục kiểu Shopee (cột bộ lọc trái + thanh sắp xếp + lưới), skin ichiE */
-.shop-browse{display:grid;grid-template-columns:250px minmax(0,1fr);gap:24px;align-items:start;}
-.shop-results{display:flex;flex-direction:column;gap:16px;min-width:0;}
-.shop-browse .products-grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px;}
+/* #region SHOP-BROWSE — trang Sản phẩm: thanh sắp xếp + lưới 3 cột bên trái, cột bộ lọc bên phải (ý tưởng Shopee, skin ichiE) */
+.shop-browse{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:24px;align-items:start;}
+.shop-results{grid-column:1;grid-row:1;display:flex;flex-direction:column;gap:16px;min-width:0;}
+.shop-browse .products-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;}
 .shop-browse .products-catalog{gap:28px;}
 
 /* Cột bộ lọc */
-.shop-filter{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);padding:18px 16px;position:sticky;top:132px;max-height:calc(100vh - 150px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(55,138,221,.36) transparent;}
+.shop-filter{grid-column:2;grid-row:1;background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);padding:18px 16px;position:sticky;top:132px;max-height:calc(100vh - 150px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(55,138,221,.36) transparent;}
 .shop-filter__head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;}
 .shop-filter__head h2{font-size:1.02rem;font-weight:900;color:var(--c-text);display:flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:.03em;}
 .shop-filter__head h2 i{color:var(--c-blue);}
@@ -2608,16 +2608,18 @@ body.is-search-open{overflow:hidden;}
 .shop-active__clear{font-weight:800;font-size:.85rem;color:var(--c-red-dark);padding:6px 8px;}
 .shop-active__clear:hover{text-decoration:underline;}
 
-/* Màn hình hẹp: cột lọc thành ngăn trượt từ trái */
+/* Màn hình hẹp: cột lọc thành ngăn trượt từ phải */
 @media (max-width:1199px){
   .shop-browse{grid-template-columns:1fr;}
   .shop-sortbar__filter-btn{display:inline-flex;}
-  .shop-filter{position:fixed;left:0;top:0;bottom:0;width:min(320px,88vw);max-height:none;border-radius:0;z-index:95;transform:translateX(-105%);transition:transform .3s ease;box-shadow:var(--shadow-lg);}
+  .shop-results{grid-column:auto;grid-row:auto;}
+  .shop-filter{grid-column:auto;grid-row:auto;position:fixed;right:0;top:0;bottom:0;width:min(320px,88vw);max-height:none;border-radius:0;z-index:95;transform:translateX(105%);transition:transform .3s ease;box-shadow:var(--shadow-lg);}
   .shop-filter__close{display:grid;place-items:center;}
   .shop-browse.is-filter-open .shop-filter{transform:translateX(0);}
   .shop-filter-backdrop{display:block;position:fixed;inset:0;background:rgba(15,30,60,.45);z-index:94;opacity:0;visibility:hidden;transition:var(--trans);}
   .shop-browse.is-filter-open .shop-filter-backdrop{opacity:1;visibility:visible;}
 }
+@media (max-width:767px){ .shop-browse .products-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;} }
 @media (max-width:575px){
   .shop-sortbar__label{display:none;}
   .shop-sort,.shop-sort-price{padding:0 12px;font-size:.85rem;}

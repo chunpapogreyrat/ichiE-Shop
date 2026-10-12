@@ -9,9 +9,6 @@
     var seriesList = ViewBag.SeriesList as List<IchiEShop.Application.DTOs.SeriesDto> ?? new();
     var facets = ViewBag.Facets as IchiEShop.Application.DTOs.ProductFacetsDto ?? new();
     var filter = ViewBag.Filter as IchiEShop.WebMvc.Models.ProductFilterVm ?? new();
-    // Khối cam kết / lối tắt / mua theo series (chuyển từ trang chủ sang) — chỉ series có icon mới hiện thành ô tròn.
-    IReadOnlyList<IchiEShop.Application.DTOs.SeriesDto> seriesWithIcon = seriesList.Where(x => !string.IsNullOrEmpty(x.Icon)).ToList();
-    ViewData["ActiveSeriesId"] = filter.SeriesId;
 
     // Giá trị đang lọc — server render sẵn trạng thái "đang chọn", JS đọc lại từ chính markup này lúc khởi tạo.
     var category = filter.Category ?? "";
@@ -70,11 +67,7 @@
 </section>
 <!-- #endregion -->
 
-<!-- #region PRODUCTS-HIGHLIGHTS (chuyển từ trang chủ sang) -->
-<partial name="_ShopHighlights" model="seriesWithIcon" />
-<!-- #endregion -->
-
-<!-- #region PRODUCTS-BROWSE — bố cục kiểu Shopee: cột "Bộ lọc tìm kiếm" bên trái, thanh sắp xếp + lưới sản phẩm bên phải -->
+<!-- #region PRODUCTS-BROWSE — thanh sắp xếp + lưới sản phẩm 3 cột bên trái, cột "Bộ lọc tìm kiếm" bên phải (thứ tự hiển thị do CSS grid quyết định) -->
 @* Dùng <div> chứ không phải <section>: main.js tự gắn hiệu ứng AOS (transform) cho mọi ".main > section", mà phần tử có transform
    sẽ thành khung chứa của position:fixed → ngăn lọc trượt trên màn hình hẹp bị lệch. *@
 <div class="shop-browse" id="shopBrowse">
