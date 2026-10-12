@@ -26,67 +26,7 @@
     </div>
 </section>
 
-<!-- 2. Trust bar: cam kết dịch vụ -->
-<section class="trust-bar" aria-label="Cam kết dịch vụ">
-    <div class="trust-bar__item">
-        <i class="fa-solid fa-certificate"></i>
-        <div><strong>Chính hãng 100%</strong><span>Bandai · Good Smile · Kotobukiya</span></div>
-    </div>
-    <div class="trust-bar__item">
-        <i class="fa-solid fa-truck-fast"></i>
-        <div><strong>Freeship đơn 500K+</strong><span>Giao nhanh toàn quốc</span></div>
-    </div>
-    <div class="trust-bar__item">
-        <i class="fa-solid fa-rotate-left"></i>
-        <div><strong>Đổi trả 7 ngày</strong><span>Lỗi đổi mới miễn phí</span></div>
-    </div>
-    <div class="trust-bar__item">
-        <i class="fa-solid fa-comment-dots"></i>
-        <div><strong>Đánh giá thật</strong><span>Từ cộng đồng modeler</span></div>
-    </div>
-</section>
-
-<!-- 3. Lối tắt mua sắm -->
-<section class="home-quick-grid" aria-label="Lối tắt mua sắm">
-    <a class="home-quick-card" href="/Products?category=gundam">
-        <span class="home-quick-card__icon"><img src="~/assets/images/icon/gundam-seed.webp" alt="Mô hình Gunpla" loading="lazy"></span>
-        <strong>Gunpla mới về</strong>
-        <small>HG, RG, MG và các mẫu Blockcross đang có sẵn.</small>
-    </a>
-    <a class="home-quick-card" href="/Products?category=tokusatsu&amp;tag=preorder">
-        <span class="home-quick-card__icon"><img src="~/assets/images/icon/kamen-rider.webp" alt="Đồ chơi Tokusatsu" loading="lazy"></span>
-        <strong>Pre-order Tokusatsu</strong>
-        <small>Đặt cọc DX belt, driver và henshin gear chính hãng.</small>
-    </a>
-    <a class="home-quick-card" href="/Products?category=accessory">
-        <span class="home-quick-card__icon"><img src="~/assets/images/icon/build-kit-tools.svg" alt="Dụng cụ và phụ kiện build kit" loading="lazy"></span>
-        <strong>Phụ kiện build kit</strong>
-        <small>Decal, weapon unit, display base và dụng cụ hỗ trợ.</small>
-    </a>
-</section>
-
-@if (Model.Series.Any())
-{
-    <section class="home-band home-band--white">
-        <div class="section__head">
-            <h2 class="section__title">Mua theo series</h2>
-            <a href="/Products" class="section__link">Xem tất cả</a>
-        </div>
-        <div class="series-row" id="seriesRow">
-            @for (var i = 0; i < Model.Series.Count; i++)
-            {
-                var s = Model.Series[i];
-                var icon = (s.Icon ?? "").TrimStart('/');
-                var seriesUrl = "/Products?search=" + Uri.EscapeDataString(s.Name);
-                <a class="series-item@(i == 0 ? " is-active" : "")" href="@seriesUrl">
-                    <span class="series-item__circle"><img src="~/@icon" alt="@s.Name" loading="lazy"></span>
-                    <span class="series-item__label">@s.Name</span>
-                </a>
-            }
-        </div>
-    </section>
-}
-
+@* 2. Sale trong ngày đặt ngay dưới banner; cam kết dịch vụ / lối tắt / mua theo series đã chuyển sang trang Sản phẩm (Views/Products/_ShopHighlights.cshtml) *@
 @if (Model.Deals.Any())
 {
     <section class="sale-box">
@@ -141,7 +81,7 @@
     </section>
 }
 
-<!-- 4. Hàng mới & Pre-order -->
+<!-- 3. Hàng mới & Pre-order -->
 <section class="home-band home-band--white">
     <div class="section__head">
         <h2 class="section__title">Hàng mới &amp; Pre-order</h2>
@@ -231,7 +171,7 @@
     }
 </section>
 
-<!-- 5. Partners -->
+<!-- 4. Partners -->
 <section class="partners-section home-band home-band--soft">
     <div class="section__head"><h2 class="section__title">Thương hiệu hợp tác</h2></div>
     <div class="partners">

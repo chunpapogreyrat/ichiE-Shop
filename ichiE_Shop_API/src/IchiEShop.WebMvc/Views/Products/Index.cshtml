@@ -8,6 +8,9 @@
     var seriesList = ViewBag.SeriesList as List<IchiEShop.Application.DTOs.SeriesDto> ?? new();
     var facets = ViewBag.Facets as IchiEShop.Application.DTOs.ProductFacetsDto ?? new();
     var filter = ViewBag.Filter as IchiEShop.WebMvc.Models.ProductFilterVm ?? new();
+    // Khối cam kết / lối tắt / mua theo series (chuyển từ trang chủ sang) — chỉ series có icon mới hiện thành ô tròn.
+    IReadOnlyList<IchiEShop.Application.DTOs.SeriesDto> seriesWithIcon = seriesList.Where(x => !string.IsNullOrEmpty(x.Icon)).ToList();
+    ViewData["ActiveSeriesId"] = filter.SeriesId;
 
     // Giá trị hiệu lực (dùng "all"/"newest" làm mặc định) — vừa để render lựa chọn đang chọn, vừa để JS đọc lại lúc khởi tạo.
     var category = string.IsNullOrWhiteSpace(filter.Category) ? "all" : filter.Category;
@@ -48,6 +51,10 @@
         <p>Khám phá thế giới Gunpla và figure chính hãng với đa dạng phân khúc và tỉ lệ.</p>
     </div>
 </section>
+<!-- #endregion -->
+
+<!-- #region PRODUCTS-HIGHLIGHTS (chuyển từ trang chủ sang) -->
+<partial name="_ShopHighlights" model="seriesWithIcon" />
 <!-- #endregion -->
 
 <!-- #region PRODUCTS-FILTER -->

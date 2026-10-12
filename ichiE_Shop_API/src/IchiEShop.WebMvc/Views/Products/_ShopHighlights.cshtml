@@ -1,0 +1,63 @@
+@* Cam kết dịch vụ + lối tắt mua sắm + mua theo series — chuyển từ trang chủ sang trang Sản phẩm
+   (trang chủ giờ chỉ còn banner → sale trong ngày → sản phẩm). Markup/class giữ nguyên như ở trang chủ.
+   Model = danh sách series có icon; ViewData["ActiveSeriesId"] = series đang lọc (nếu có). *@
+@model IReadOnlyList<IchiEShop.Application.DTOs.SeriesDto>
+@{
+    var activeSeriesId = ViewData["ActiveSeriesId"] as int?;
+}
+
+<section class="trust-bar" aria-label="Cam kết dịch vụ">
+    <div class="trust-bar__item">
+        <i class="fa-solid fa-certificate"></i>
+        <div><strong>Chính hãng 100%</strong><span>Bandai · Good Smile · Kotobukiya</span></div>
+    </div>
+    <div class="trust-bar__item">
+        <i class="fa-solid fa-truck-fast"></i>
+        <div><strong>Freeship đơn 500K+</strong><span>Giao nhanh toàn quốc</span></div>
+    </div>
+    <div class="trust-bar__item">
+        <i class="fa-solid fa-rotate-left"></i>
+        <div><strong>Đổi trả 7 ngày</strong><span>Lỗi đổi mới miễn phí</span></div>
+    </div>
+    <div class="trust-bar__item">
+        <i class="fa-solid fa-comment-dots"></i>
+        <div><strong>Đánh giá thật</strong><span>Từ cộng đồng modeler</span></div>
+    </div>
+</section>
+
+<section class="home-quick-grid" aria-label="Lối tắt mua sắm">
+    <a class="home-quick-card" href="/Products?category=gundam">
+        <span class="home-quick-card__icon"><img src="~/assets/images/icon/gundam-seed.webp" alt="Mô hình Gunpla" loading="lazy"></span>
+        <strong>Gunpla mới về</strong>
+        <small>HG, RG, MG và các mẫu Blockcross đang có sẵn.</small>
+    </a>
+    <a class="home-quick-card" href="/Products?category=tokusatsu&amp;status=PreOrder">
+        <span class="home-quick-card__icon"><img src="~/assets/images/icon/kamen-rider.webp" alt="Đồ chơi Tokusatsu" loading="lazy"></span>
+        <strong>Pre-order Tokusatsu</strong>
+        <small>Đặt cọc DX belt, driver và henshin gear chính hãng.</small>
+    </a>
+    <a class="home-quick-card" href="/Products?category=accessory">
+        <span class="home-quick-card__icon"><img src="~/assets/images/icon/build-kit-tools.svg" alt="Dụng cụ và phụ kiện build kit" loading="lazy"></span>
+        <strong>Phụ kiện build kit</strong>
+        <small>Decal, weapon unit, display base và dụng cụ hỗ trợ.</small>
+    </a>
+</section>
+
+@if (Model.Count > 0)
+{
+    <section class="shop-series" aria-label="Mua theo series">
+        <div class="section__head">
+            <h2 class="section__title">Mua theo series</h2>
+            <a href="/Products" class="section__link">Xem tất cả</a>
+        </div>
+        <div class="series-row" id="seriesRow">
+            @foreach (var s in Model)
+            {
+                <a class="series-item@(activeSeriesId == s.Id ? " is-active" : "")" href="/Products?seriesId=@s.Id">
+                    <span class="series-item__circle"><img src="@ImageUrl.Resolve(s.Icon)" alt="@s.Name" loading="lazy"></span>
+                    <span class="series-item__label">@s.Name</span>
+                </a>
+            }
+        </div>
+    </section>
+}

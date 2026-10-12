@@ -22,7 +22,7 @@ public class NavDataService
         _cache = cache;
     }
 
-    public async Task<List<ProductDto>> GetBestSellersAsync(int take = 5)
+    public async Task<List<ProductDto>> GetBestSellersAsync(int take = 3)   // 3 thôi để mục Tài khoản cuối thanh bên luôn nằm trong màn hình
     {
         if (_cache.TryGetValue(BestSellersCacheKey, out List<ProductDto>? cached) && cached is not null)
             return cached;

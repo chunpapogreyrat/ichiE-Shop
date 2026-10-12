@@ -2466,3 +2466,72 @@ button.order-cancel-btn:disabled{opacity:.6;cursor:not-allowed;}
   .post-title{font-size:1.6rem;}
 }
 /* #endregion */
+
+/* #region HEADER-REFRESH — logo nổi bật hơn + lớp phủ tìm kiếm trượt xuống (kiểu SKT shop, skin ichiE) */
+/* Logo: phóng to bằng transform (không đổi chiều cao thanh header nên các offset sticky bên dưới giữ nguyên),
+   lơ lửng nhẹ, vệt sáng quét qua định kỳ và nảy lên khi rê chuột. */
+.brand-bar .brand-bar__logo{position:relative;border-radius:16px;overflow:hidden;transform:scale(1.2);transform-origin:left center;transition:transform .4s cubic-bezier(.34,1.56,.64,1),filter .3s ease;animation:logoFloat 4.5s ease-in-out infinite;}
+.brand-bar .brand-bar__logo::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.75) 50%,transparent 65%);transform:translateX(-120%);animation:logoShine 5.5s ease-in-out infinite;pointer-events:none;}
+.brand-bar .brand-bar__logo:hover{transform:scale(1.3) rotate(-2deg);filter:drop-shadow(0 10px 18px rgba(55,138,221,.38));animation-play-state:paused;}
+.brand-bar .brand-bar__logo:hover::after{animation-duration:1.1s;}
+.brand-bar .brand-bar__logo:active{transform:scale(1.14);}
+@keyframes logoFloat{0%,100%{translate:0 0;}50%{translate:0 -3px;}}
+@keyframes logoShine{0%,72%{transform:translateX(-120%);}100%{transform:translateX(120%);}}
+@media (max-width:991px){ .brand-bar .brand-bar__logo{transform:scale(1.12);} .brand-bar .brand-bar__logo:hover{transform:scale(1.18);} }
+
+/* Ô tìm kiếm ở header giờ là nút mở lớp phủ */
+.search-bar--trigger{cursor:pointer;text-align:left;font:inherit;}
+.search-bar--trigger span{flex:1;min-width:0;color:var(--c-text-faint);font-size:.98rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.search-bar--trigger:hover i{transform:scale(1.18) rotate(-8deg);color:var(--c-blue-dark);}
+.brand-bar__search-btn{display:none;}
+@media (max-width:991px){ .brand-bar__search-btn{display:inline-grid;} }
+
+.search-overlay{position:fixed;inset:0;z-index:150;pointer-events:none;}
+.search-overlay__backdrop{position:absolute;inset:0;background:rgba(15,30,60,.45);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);opacity:0;transition:opacity .35s ease;}
+.search-overlay__panel{position:relative;z-index:1;background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(243,248,254,.98));backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-bottom:2px solid var(--c-blue);box-shadow:0 24px 60px rgba(20,40,80,.22);transform:translateY(-105%);transition:transform .45s cubic-bezier(.25,.8,.25,1);padding:28px 8% 34px;}
+.search-overlay.is-open{pointer-events:auto;}
+.search-overlay.is-open .search-overlay__backdrop{opacity:1;}
+.search-overlay.is-open .search-overlay__panel{transform:translateY(0);}
+.search-overlay__head{display:flex;align-items:center;gap:16px;padding-bottom:14px;}
+.search-overlay__icon{color:var(--c-blue);font-size:1.5rem;flex:none;filter:drop-shadow(0 0 10px rgba(55,138,221,.45));}
+.search-overlay.is-open .search-overlay__icon{animation:searchPulse 1.6s ease-in-out infinite;}
+.search-overlay__input{flex:1;min-width:0;background:none;border:none;outline:none;color:var(--c-text);font-family:inherit;font-size:clamp(1.2rem,2.2vw,2rem);font-weight:800;padding:8px 0;}
+.search-overlay__input::placeholder{color:var(--c-text-faint);font-weight:700;}
+.search-overlay__input::-webkit-search-cancel-button{display:none;}
+.search-overlay__close{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--c-surface-2);border:1px solid var(--c-border-strong);color:var(--c-text-muted);font-size:1.1rem;transition:var(--trans);}
+.search-overlay__close:hover{background:var(--c-blue);border-color:var(--c-blue);color:#fff;box-shadow:0 0 18px rgba(55,138,221,.45);transform:rotate(90deg);}
+.search-overlay__divider{height:2px;background:linear-gradient(90deg,transparent,var(--c-blue),transparent);margin-bottom:22px;transform:scaleX(0);transition:transform .6s cubic-bezier(.25,.8,.25,1) .2s;}
+.search-overlay.is-open .search-overlay__divider{transform:scaleX(1);}
+.search-overlay__body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 48px;}
+.search-overlay__label{margin:0 0 10px;font-size:.74rem;font-weight:900;color:var(--c-text-faint);text-transform:uppercase;letter-spacing:.14em;}
+.search-overlay__menu{list-style:none;margin:0;padding:0;}
+.search-overlay__menu li{opacity:0;transform:translateY(-8px);transition:opacity .3s ease,transform .3s ease;}
+.search-overlay.is-open .search-overlay__menu li{opacity:1;transform:translateY(0);}
+.search-overlay.is-open .search-overlay__menu li:nth-child(1){transition-delay:.22s;}
+.search-overlay.is-open .search-overlay__menu li:nth-child(2){transition-delay:.28s;}
+.search-overlay.is-open .search-overlay__menu li:nth-child(3){transition-delay:.34s;}
+.search-overlay.is-open .search-overlay__menu li:nth-child(4){transition-delay:.40s;}
+.search-overlay__menu a{display:inline-flex;align-items:center;gap:12px;padding:9px 0;font-size:1.06rem;font-weight:800;color:var(--c-text-muted);transition:var(--trans);}
+.search-overlay__menu a i{width:22px;text-align:center;color:var(--c-text-faint);font-size:.92rem;transition:var(--trans);}
+.search-overlay__menu a:hover{color:var(--c-blue-dark);padding-left:10px;}
+.search-overlay__menu a:hover i{color:var(--c-blue);transform:translateX(2px);}
+body.is-search-open{overflow:hidden;}
+@media (max-width:767px){
+  .search-overlay__panel{padding:20px 20px 26px;}
+  .search-overlay__body{grid-template-columns:1fr;}
+}
+@media (prefers-reduced-motion:reduce){
+  .brand-bar .brand-bar__logo,.brand-bar .brand-bar__logo::after,.search-overlay.is-open .search-overlay__icon{animation:none;}
+  .search-overlay__panel,.search-overlay__backdrop,.search-overlay__divider,.search-overlay__menu li{transition:none;}
+}
+/* #endregion */
+
+/* #region SHOP-HIGHLIGHTS — khối "Mua theo series" khi nằm ở trang Sản phẩm (trang chủ dùng .home-band, ở đây là thẻ trắng) */
+.shop-series{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);padding:22px 22px 18px;}
+/* #endregion */
+
+/* #region RAIL-PROFILE-VISIBLE — màn hình thấp thì bớt dần Best Seller để mục Tài khoản cuối thanh bên luôn nằm trong màn hình */
+@media (min-width:992px) and (max-height:930px){ .nav-rail .best-seller .bs-item:nth-child(n+3){display:none;} }
+@media (min-width:992px) and (max-height:860px){ .nav-rail .best-seller .bs-item:nth-child(n+2){display:none;} }
+@media (min-width:992px) and (max-height:790px){ .nav-rail .rail-section-title,.nav-rail .best-seller{display:none;} }
+/* #endregion */

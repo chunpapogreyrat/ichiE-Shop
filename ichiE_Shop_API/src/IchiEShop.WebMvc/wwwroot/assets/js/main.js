@@ -339,7 +339,7 @@
       postCart('/Cart/Add', { productId, quantity }, form).then((data) => {
         cartData = data; renderCart();
         showAddedState(btn);
-        flyToCart(btn, openCart);
+        flyToCart(btn);   // chỉ nảy icon + tăng số trên giỏ, KHÔNG tự mở ngăn giỏ hàng (đỡ làm phiền khách đang xem hàng)
       });
     });
 
@@ -728,10 +728,35 @@
   }
 
   /* ---------- Search suggestions ---------- */
+  // Lớp phủ tìm kiếm trượt từ trên xuống (kiểu SKT shop): mở bằng mọi nút [data-open-search], đóng bằng nút X / nền mờ / Esc
   function initSearch() {
-    const wrap = $('#searchWrap'), input = $('#searchInput'); if (!wrap || !input) return;
-    input.addEventListener('focus', () => wrap.classList.add('is-open'));
-    document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) wrap.classList.remove('is-open'); });
+    const overlay = $('#searchOverlay'), input = $('#searchInput'); if (!overlay) return;
+    let lastTrigger = null;
+    const open = (trigger) => {
+      lastTrigger = trigger || null;
+      overlay.classList.add('is-open');
+      overlay.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('is-search-open');
+      setTimeout(() => input?.focus(), prefersReducedMotion() ? 0 : 320);
+    };
+    const close = () => {
+      if (!overlay.classList.contains('is-open')) return;
+      overlay.classList.remove('is-open');
+      overlay.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('is-search-open');
+      lastTrigger?.focus();
+    };
+    document.addEventListener('click', (e) => {
+      const trigger = e.target.closest('[data-open-search]');
+      if (trigger) { e.preventDefault(); open(trigger); }
+    });
+    $('#closeSearchBtn')?.addEventListener('click', close);
+    $('#searchBackdrop')?.addEventListener('click', close);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') close();
+      // Phím tắt "/" mở tìm kiếm khi không đang gõ trong ô nhập nào
+      if (e.key === '/' && !overlay.classList.contains('is-open') && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) { e.preventDefault(); open(null); }
+    });
   }
 
   /* ---------- Back to top (chèn động, dùng chung mọi trang) ---------- */
