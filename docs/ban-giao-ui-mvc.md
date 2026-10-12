@@ -202,6 +202,19 @@ Ranh giới "đụng backend": đợt Account (Profile), Danh mục/NCC/Tài kho
 - **Sản phẩm mới tạo (chưa có Id) không thêm được ảnh** — modal hiện "Lưu sản phẩm trước", đúng UX chuẩn (ảnh cần gắn vào một `ProductId` đã tồn tại). Sau khi lưu, mở lại modal Sửa để thêm ảnh.
 - **Test tích hợp không ghi file thật:** `ApiTestFactory` thay `IFileStorage` bằng `FakeFileStorage` (cùng cách đã làm với `IMailSender`/`CapturingMailSender` ở B1) — test không đụng `wwwroot/uploads` thật trên máy chạy test.
 
+### 4.8 Chỉnh giao diện theo yêu cầu chủ shop (2026-10-12)
+
+Chủ dự án yêu cầu trực tiếp (ngoại lệ có chủ đích so với nguyên tắc "bê nguyên thiết kế" — đây là thay đổi do chủ shop quyết):
+- **Thêm vào giỏ không tự mở ngăn giỏ hàng** — chỉ sao bay + nảy icon + tăng số (`main.js`: `flyToCart(btn)` không còn truyền `openCart`).
+- **Tìm kiếm kiểu SKT shop:** ô tìm ở header thành nút mở lớp phủ `#searchOverlay` trượt từ trên xuống (nền mờ, ô nhập lớn, gợi ý + danh mục hiện lần lượt, nút X xoay; đóng bằng X / nền / Esc; phím `/` mở nhanh). Mọi phần tử có `data-open-search` đều mở được; mobile có thêm nút kính lúp ở header (trước đây mobile không có tìm kiếm). Bỏ `.search-suggest` cũ.
+- **Logo to hơn + hiệu ứng** (lơ lửng, vệt sáng quét, nảy khi rê chuột) — phóng bằng `transform: scale` nên **không đổi chiều cao header** (các offset sticky phía dưới giữ nguyên).
+- **Đã đăng nhập thì ẩn icon người ở header** (mục tài khoản nằm ở cuối thanh bên); chưa đăng nhập vẫn hiện để vào trang đăng nhập.
+- **Best Seller ở thanh bên còn 3 sản phẩm** (`NavDataService`), màn hình thấp tự bớt dần bằng media query `max-height` để mục Tài khoản luôn nằm trong màn hình.
+- **Trang chủ:** banner → Sale trong ngày → Hàng mới & Pre-order → thương hiệu. Khối cam kết dịch vụ + 3 lối tắt + "Mua theo series" **chuyển sang đầu trang Sản phẩm** (`Views/Products/_ShopHighlights.cshtml`); series giờ lọc thật bằng `?seriesId=` (trước là tìm theo tên), lối tắt Pre-order dùng `status=PreOrder`.
+- **Link CSS có `asp-append-version`** — trước đó trình duyệt giữ CSS cũ trong cache sau khi sửa.
+- Sửa test `ValidateCoupon_ActiveCoupon_ReturnsDiscount`: tự tạo mã riêng thay vì dùng mã seed `GUNDAM15` (hết hạn 30/09/2026 → test đỏ chỉ vì qua ngày). **Lưu ý dữ liệu seed:** `GUNDAM15`, `PREORDER5`, `FREESHIP` đã hết hạn; `ICHIE2024` hết hạn 31/12/2026 — demo mã giảm giá cần gia hạn trong admin.
+- **Đang dở (chưa commit):** B5 Banner — đã có API (`BannerService`, `BannersController`), `ApiClient.PostFileAsync/PutFileAsync` nhiều field, `Areas/Admin/Controllers/BannersController`, `BannerFormVm`; **còn thiếu** 2 view admin (`Banners/Index`, `_BannerForm`), link menu admin, trang chủ đọc banner từ API, test.
+
 ---
 
 ## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24) — trạng thái xử lý

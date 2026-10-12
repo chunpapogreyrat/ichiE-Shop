@@ -243,20 +243,31 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         Assert.Equal("Giao hàng hỏa tốc", orderData.GetProperty("shippingMethod").GetString());
     }
 
-    /// <summary>i) POST /api/coupons/validate with GUNDAM15 coupon → valid, discount > 0.</summary>
+    /// <summary>
+    /// i) POST /api/coupons/validate → mã hợp lệ thì valid + discount > 0.
+    /// Tự tạo mã riêng với hạn rất xa thay vì dùng mã seed (GUNDAM15 hết hạn 30/09/2026 → test từng đỏ chỉ vì qua ngày).
+    /// </summary>
     [Fact]
-    public async Task ValidateCoupon_Gundam15_ReturnsDiscount()
+    public async Task ValidateCoupon_ActiveCoupon_ReturnsDiscount()
     {
+        SetBearer(await LoginAsync("admin", "Admin@123"));
+        var code = "IT" + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
+        var created = await _client.PostAsJsonAsync("/api/coupons", new
+        {
+            code, description = "Integration test", discountType = "Percent", discountValue = 15m,
+            minOrderAmount = 300_000m, expiryDate = DateTime.UtcNow.AddYears(5), status = "Active"
+        });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+
         SetBearer(null);
-        var resp = await _client.PostAsJsonAsync("/api/coupons/validate",
-            new { code = "GUNDAM15", subtotal = 1_000_000m });
+        var resp = await _client.PostAsJsonAsync("/api/coupons/validate", new { code, subtotal = 1_000_000m });
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
 
         var doc = await JsonDocument.ParseAsync(await resp.Content.ReadAsStreamAsync());
         Assert.True(GetSuccess(doc));
         var data = GetData(doc);
-        Assert.True(data.GetProperty("valid").GetBoolean(), "GUNDAM15 should be valid");
-        Assert.True(data.GetProperty("discountAmount").GetDecimal() > 0);
+        Assert.True(data.GetProperty("valid").GetBoolean(), "Mã vừa tạo phải hợp lệ");
+        Assert.Equal(150_000m, data.GetProperty("discountAmount").GetDecimal());
     }
 
     /// <summary>j) GET /api/coupons: no token → 401; admin token → 200.</summary>

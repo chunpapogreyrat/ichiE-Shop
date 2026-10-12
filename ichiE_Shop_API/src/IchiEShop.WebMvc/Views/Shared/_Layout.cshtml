@@ -19,11 +19,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="~/assets/css/tokens.css" />
-    <link rel="stylesheet" href="~/assets/css/base.css" />
-    <link rel="stylesheet" href="~/assets/css/components.css" />
-    <link rel="stylesheet" href="~/assets/css/pages.css" />
-    <link rel="stylesheet" href="~/assets/css/page-polish.css" />
+    <link rel="stylesheet" href="~/assets/css/tokens.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/assets/css/base.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/assets/css/components.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/assets/css/pages.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/assets/css/page-polish.css" asp-append-version="true" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
           media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
@@ -48,26 +48,58 @@
                 <button class="icon-btn brand-bar__burger" id="railToggle" aria-label="Mở menu"><i class="fa-solid fa-bars"></i></button>
                 <a href="/" class="brand-bar__logo"><img src="~/assets/images/logo/ichie-logo.jpg" alt="ichiE Shop"></a>
             </div>
-            <div class="search-wrap" id="searchWrap">
-                <form class="search-bar" role="search" action="/Products" method="get">
+            @* Ô tìm kiếm ở header chỉ là nút mở lớp phủ tìm kiếm trượt từ trên xuống (kiểu SKT shop, skin ichiE) *@
+            <div class="search-wrap">
+                <button class="search-bar search-bar--trigger" type="button" data-open-search aria-label="Mở tìm kiếm">
                     <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                    <input type="search" name="search" id="searchInput" placeholder="Tìm Gundam, figure, Kamen Rider..." aria-label="Tìm kiếm">
-                </form>
-                <div class="search-suggest" id="searchSuggest">
-                    <div class="search-suggest__title">TÌM KIẾM PHỔ BIẾN</div>
-                    <a href="/Products?search=RG%20Nu%20Gundam"><i class="fa-solid fa-magnifying-glass"></i> RG Nu Gundam</a>
-                    <a href="/Products?search=Nendoroid"><i class="fa-solid fa-magnifying-glass"></i> Nendoroid</a>
-                    <a href="/Products?category=tokusatsu&amp;grade=dx"><i class="fa-solid fa-magnifying-glass"></i> Kamen Rider DX</a>
-                    <a href="/Products?search=Frame%20Arms%20Girl"><i class="fa-solid fa-magnifying-glass"></i> Frame Arms Girl</a>
-                </div>
+                    <span>Tìm Gundam, figure, Kamen Rider...</span>
+                </button>
             </div>
             <div class="brand-bar__actions">
-                <a href="@(isAuth ? "/Account/MyOrders" : "/Auth/Login")" class="icon-btn" aria-label="Tài khoản"><i class="fa-regular fa-user"></i></a>
+                <button class="icon-btn brand-bar__search-btn" type="button" data-open-search aria-label="Tìm kiếm"><i class="fa-solid fa-magnifying-glass"></i></button>
+                @* Đã đăng nhập thì mục tài khoản nằm ở thanh bên trái — không lặp lại icon người ở đây *@
+                @if (!isAuth)
+                {
+                    <a href="/Auth/Login" class="icon-btn" aria-label="Đăng nhập"><i class="fa-regular fa-user"></i></a>
+                }
                 <button class="icon-btn" id="openCart" aria-label="Giỏ hàng"><i class="fa-solid fa-cart-shopping"></i><span class="icon-btn__badge" id="cartBadge">@Cart.Count()</span></button>
             </div>
         </div>
     </header>
     <div class="rail-backdrop" id="railBackdrop"></div>
+
+    @* Lớp phủ tìm kiếm — trượt từ trên xuống, nền mờ phía sau *@
+    <div class="search-overlay" id="searchOverlay" aria-hidden="true">
+        <div class="search-overlay__panel">
+            <form class="search-overlay__head" role="search" action="/Products" method="get">
+                <i class="fa-solid fa-magnifying-glass search-overlay__icon" aria-hidden="true"></i>
+                <input type="search" name="search" id="searchInput" class="search-overlay__input" placeholder="Tìm Gundam, figure, Kamen Rider..." aria-label="Tìm kiếm" autocomplete="off">
+                <button type="button" class="search-overlay__close" id="closeSearchBtn" aria-label="Đóng tìm kiếm"><i class="fa-solid fa-xmark"></i></button>
+            </form>
+            <div class="search-overlay__divider"></div>
+            <div class="search-overlay__body">
+                <div>
+                    <p class="search-overlay__label">Tìm kiếm phổ biến</p>
+                    <ul class="search-overlay__menu">
+                        <li><a href="/Products?search=RG%20Nu%20Gundam"><i class="fa-solid fa-magnifying-glass"></i> RG Nu Gundam</a></li>
+                        <li><a href="/Products?search=Nendoroid"><i class="fa-solid fa-magnifying-glass"></i> Nendoroid</a></li>
+                        <li><a href="/Products?category=tokusatsu&amp;grade=dx"><i class="fa-solid fa-magnifying-glass"></i> Kamen Rider DX</a></li>
+                        <li><a href="/Products?search=Frame%20Arms%20Girl"><i class="fa-solid fa-magnifying-glass"></i> Frame Arms Girl</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <p class="search-overlay__label">Danh mục</p>
+                    <ul class="search-overlay__menu">
+                        <li><a href="/Products?category=gundam"><i class="fa-solid fa-robot"></i> Gundam</a></li>
+                        <li><a href="/Products?category=figure"><i class="fa-solid fa-user-astronaut"></i> Figure</a></li>
+                        <li><a href="/Products?category=tokusatsu"><i class="fa-solid fa-mask"></i> Tokusatsu</a></li>
+                        <li><a href="/Products?status=Sale"><i class="fa-solid fa-tag"></i> Đang giảm giá</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="search-overlay__backdrop" id="searchBackdrop"></div>
+    </div>
 
     <div class="layout container">
         <aside class="nav-rail" id="navRail">
