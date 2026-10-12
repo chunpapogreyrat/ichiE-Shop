@@ -206,6 +206,7 @@ Ranh giới "đụng backend": đợt Account (Profile), Danh mục/NCC/Tài kho
 
 Chủ dự án yêu cầu trực tiếp (ngoại lệ có chủ đích so với nguyên tắc "bê nguyên thiết kế" — đây là thay đổi do chủ shop quyết):
 - **Thêm vào giỏ không tự mở ngăn giỏ hàng** — chỉ sao bay + nảy icon + tăng số (`main.js`: `flyToCart(btn)` không còn truyền `openCart`).
+- **Thêm giỏ báo đúng kết quả (2026-10-13):** trước đây `enhance.js` bắn thông báo "Đã thêm vào giỏ hàng" ngay khi bấm, còn `postCart` nuốt lỗi → server tắt/token hỏng thì khách thấy báo "đã thêm" mà giỏ không đổi. Giờ `main.js` chỉ báo thành công khi server xác nhận, thất bại thì báo lỗi; gặp 400 (token CSRF trên trang đã cũ, vd đăng nhập ở tab khác) thì tự xin token mới qua `GET /Cart/Token` và thử lại 1 lần. **Bẫy khi vá JS bằng `String.replace`:** `$$` trong chuỗi thay thế bị hiểu là một dấu `$` — dùng hàm thay thế hoặc kiểm lại kết quả.
 - **Tìm kiếm kiểu SKT shop:** ô tìm ở header thành nút mở lớp phủ `#searchOverlay` trượt từ trên xuống (nền mờ, ô nhập lớn, gợi ý + danh mục hiện lần lượt, nút X xoay; đóng bằng X / nền / Esc; phím `/` mở nhanh). Mọi phần tử có `data-open-search` đều mở được; mobile có thêm nút kính lúp ở header (trước đây mobile không có tìm kiếm). Bỏ `.search-suggest` cũ.
 - **Logo to hơn + hiệu ứng** (lơ lửng, vệt sáng quét, nảy khi rê chuột) — phóng bằng `transform: scale` nên **không đổi chiều cao header** (các offset sticky phía dưới giữ nguyên).
 - **Đã đăng nhập thì ẩn icon người ở header** (mục tài khoản nằm ở cuối thanh bên); chưa đăng nhập vẫn hiện để vào trang đăng nhập.

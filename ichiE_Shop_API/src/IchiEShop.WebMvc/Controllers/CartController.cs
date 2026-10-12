@@ -105,6 +105,14 @@ public class CartController : Controller
         return Json(BuildSummaryPayload(await GetLinesAsync()));
     }
 
+    // Token CSRF mới cho AJAX giỏ hàng — dùng khi token in sẵn trên trang đã cũ (trang mở trước lúc đăng nhập/đăng xuất ở tab khác).
+    [HttpGet]
+    public IActionResult Token([FromServices] Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return Json(new { token = antiforgery.GetAndStoreTokens(HttpContext).RequestToken });
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Add(int productId, int quantity = 1)

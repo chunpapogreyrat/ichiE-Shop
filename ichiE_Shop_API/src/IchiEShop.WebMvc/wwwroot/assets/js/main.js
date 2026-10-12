@@ -259,15 +259,31 @@
 
   // Hàm gọi API giỏ hàng (Add/Update/Remove) qua AJAX, trả về JSON tóm tắt giỏ mới nhất
   function postCart(url, params, scopeEl) {
-    const token = getAntiForgeryToken(scopeEl);
-    const body = new URLSearchParams(params);
-    if (token) body.set('__RequestVerificationToken', token);
-    return fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
-      body: body.toString(),
-      credentials: 'same-origin'
+    const send = (token) => {
+      const body = new URLSearchParams(params);
+      if (token) body.set('__RequestVerificationToken', token);
+      return fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+        body: body.toString(),
+        credentials: 'same-origin'
+      });
+    };
+    return send(getAntiForgeryToken(scopeEl)).then((r) => {
+      // 400 = token CSRF trên trang đã cũ (vd đăng nhập/đăng xuất ở tab khác sau khi mở trang này): xin token mới rồi thử lại 1 lần.
+      if (r.status !== 400) return r;
+      return fetch('/Cart/Token', { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+        .then((t) => (t.ok ? t.json() : Promise.reject(r)))
+        .then((t) => {
+          $$('input[name="__RequestVerificationToken"]').forEach((el) => { el.value = t.token; });
+          return send(t.token);
+        });
     }).then((r) => (r.ok ? r.json() : Promise.reject(r)));
+  }
+
+  // Báo cho khách biết thao tác giỏ hàng không thành công (trước đây lỗi bị nuốt, nút bấm "không có gì xảy ra")
+  function cartError() {
+    if (window.ichiToast) window.ichiToast('Chưa thêm được vào giỏ hàng. Bạn kiểm tra kết nối rồi thử lại nhé.', 'error');
   }
 
   // Hàm nạp giỏ hàng thật từ session server (thay cho seedCart giả lập cũ)
@@ -336,11 +352,14 @@
       const quantity = form.querySelector('[name="quantity"]')?.value || 1;
       if (!productId) return;
       e.preventDefault();
+      if (btn.dataset.busy === '1') return;   // chặn bấm dồn trong lúc đang gửi
+      btn.dataset.busy = '1';
       postCart('/Cart/Add', { productId, quantity }, form).then((data) => {
         cartData = data; renderCart();
         showAddedState(btn);
         flyToCart(btn);   // chỉ nảy icon + tăng số trên giỏ, KHÔNG tự mở ngăn giỏ hàng (đỡ làm phiền khách đang xem hàng)
-      });
+        if (window.ichiToast) window.ichiToast('Đã thêm vào giỏ hàng', 'success');   // chỉ báo khi server xác nhận đã thêm
+      }).catch(cartError).finally(() => { delete btn.dataset.busy; });
     });
 
     // Mua ngay: thêm vào giỏ rồi chuyển thẳng sang Thanh toán (bám hành vi checkout.html gốc)
@@ -351,7 +370,7 @@
       const quantity = form.querySelector('[name="quantity"]')?.value || 1;
       if (!productId) return;
       e.preventDefault();
-      postCart('/Cart/Add', { productId, quantity }, form).then(() => { window.location.href = '/Checkout'; });
+      postCart('/Cart/Add', { productId, quantity }, form).then(() => { window.location.href = '/Checkout'; }).catch(cartError);
     });
 
     // Điều hướng khi bấm vào vùng trống của card sản phẩm

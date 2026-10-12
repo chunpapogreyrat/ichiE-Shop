@@ -46,7 +46,7 @@
   function initToastHooks() {
     doc.addEventListener('click', function (e) {
       var t = e.target;
-      if (t.closest('.js-add') || t.closest('.js-detail-add')) { ichiToast('Đã thêm vào giỏ hàng', 'success'); return; }
+      if (t.closest('.js-add')) return;   // main.js tự báo "Đã thêm"/lỗi theo kết quả thật từ server
       if (t.closest('.js-detail-buy')) { ichiToast('Đang chuyển đến thanh toán…', 'info'); return; }
       if (t.closest('.js-rm') || t.closest('.cart-page-item__remove')) { ichiToast('Đã xoá khỏi giỏ hàng', 'info'); return; }
       var clearBtn = t.closest('.cart-list__head button');
