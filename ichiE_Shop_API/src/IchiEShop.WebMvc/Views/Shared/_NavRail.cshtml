@@ -1,0 +1,80 @@
+@* Component: thanh điều hướng bên trái — menu chính, Best Seller, khối tài khoản. Dùng trong _Layout. *@
+@inject IchiEShop.WebMvc.Services.NavDataService NavData
+@{
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
+    // Mục đang chọn: so cả controller lẫn action khi cần. "Về chúng tôi" và "Liên hệ" đều thuộc HomeController
+    // nên nếu chỉ so controller thì "Trang chủ" sáng nhầm còn hai mục kia không bao giờ sáng.
+    string activeIf(string c, string? a = null) =>
+        string.Equals(ctrl, c, StringComparison.OrdinalIgnoreCase) && (a is null || string.Equals(action, a, StringComparison.OrdinalIgnoreCase))
+            ? " is-active" : "";
+
+    var isAuth = User.Identity?.IsAuthenticated == true;
+    var fullName = User.FindFirst("fullName")?.Value;
+    if (string.IsNullOrWhiteSpace(fullName)) fullName = isAuth ? (User.Identity?.Name ?? "Bạn") : "Khách";
+    var initial = string.IsNullOrWhiteSpace(fullName) ? "K" : fullName.Trim().Substring(0, 1).ToUpper();
+    var bestSellers = await NavData.GetBestSellersAsync();
+    string bsImg(string? u) => ImageUrl.Resolve(u);
+}
+<aside class="nav-rail" id="navRail">
+    <div class="nav-rail__brand">
+        <strong>ichiE Collector</strong>
+        <span>Hobby Portal VN</span>
+    </div>
+    <a href="/" class="rail-link@(activeIf("Home", "Index"))"><i class="fa-solid fa-house"></i> Trang chủ</a>
+    <a href="/Products" class="rail-link@(activeIf("Products"))"><i class="fa-solid fa-store"></i> Sản phẩm</a>
+    <a href="/Home/About" class="rail-link@(activeIf("Home", "About"))"><i class="fa-regular fa-circle-question"></i> Về chúng tôi</a>
+    <a href="/Home/Contact" class="rail-link@(activeIf("Home", "Contact"))"><i class="fa-regular fa-envelope"></i> Liên hệ</a>
+    <a href="/Community" class="rail-link@(activeIf("Community"))"><i class="fa-solid fa-users"></i> Cộng đồng</a>
+
+    @if (bestSellers.Count > 0)
+    {
+        <div class="rail-section-title">BEST SELLER</div>
+        <div class="best-seller" id="bestSeller">
+            @foreach (var bs in bestSellers)
+            {
+                var bsPrice = bs.SalePrice.HasValue && bs.SalePrice < bs.Price ? bs.SalePrice.Value : bs.Price;
+                <a class="bs-item" href="/Products/Detail?id=@bs.Id">
+                    <img class="bs-item__img" src="@bsImg(bs.PrimaryImageUrl)" alt="@bs.Name" onerror="this.src='/assets/images/placeholder.svg'">
+                    <div>
+                        <div class="bs-item__name">@bs.Name</div>
+                        <div class="bs-item__price">@bsPrice.ToString("N0")đ</div>
+                    </div>
+                </a>
+            }
+        </div>
+    }
+
+    <div class="rail-profile" id="railProfile">
+        <button class="rail-profile__btn" id="profileBtn" aria-haspopup="true" aria-expanded="false">
+            <span class="rail-profile__avatar">@initial</span>
+            <span class="rail-profile__meta">
+                <strong>@fullName</strong>
+                <small>@(isAuth ? "Tài khoản của bạn" : "Đăng nhập / Đăng ký")</small>
+            </span>
+            <i class="fa-solid fa-chevron-up rail-profile__caret" aria-hidden="true"></i>
+        </button>
+        <div class="rail-profile__menu" id="profileMenu" role="menu">
+            @if (isAuth)
+            {
+                @if (User.IsInRole("Admin") || User.IsInRole("Staff"))
+                {
+                    <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index"><i class="fa-solid fa-gauge-high"></i> Quản trị</a>
+                }
+                <a href="/Account/Profile"><i class="fa-regular fa-user"></i> Trang cá nhân</a>
+                <a href="/Account/MyOrders"><i class="fa-solid fa-box"></i> Đơn hàng của tôi</a>
+                <a href="/Home/Contact"><i class="fa-regular fa-envelope"></i> Liên hệ hỗ trợ</a>
+                <hr>
+                <form method="post" action="/Auth/Logout">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="rail-profile__logout"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</button>
+                </form>
+            }
+            else
+            {
+                <a href="/Auth/Login"><i class="fa-solid fa-right-to-bracket"></i> Đăng nhập</a>
+                <a href="/Auth/Register"><i class="fa-regular fa-user"></i> Đăng ký</a>
+            }
+        </div>
+    </div>
+</aside>

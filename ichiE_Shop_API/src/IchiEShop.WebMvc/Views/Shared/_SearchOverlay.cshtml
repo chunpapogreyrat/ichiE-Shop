@@ -1,0 +1,32 @@
+@* Component: lớp phủ tìm kiếm trượt từ trên xuống (mở bằng mọi phần tử [data-open-search] — xem initSearch trong main.js). Dùng trong _Layout. *@
+<div class="search-overlay" id="searchOverlay" aria-hidden="true">
+    <div class="search-overlay__panel">
+        <form class="search-overlay__head" role="search" action="/Products" method="get">
+            <i class="fa-solid fa-magnifying-glass search-overlay__icon" aria-hidden="true"></i>
+            <input type="search" name="search" id="searchInput" class="search-overlay__input" placeholder="Tìm Gundam, figure, Kamen Rider..." aria-label="Tìm kiếm" autocomplete="off">
+            <button type="button" class="search-overlay__close" id="closeSearchBtn" aria-label="Đóng tìm kiếm"><i class="fa-solid fa-xmark"></i></button>
+        </form>
+        <div class="search-overlay__divider"></div>
+        <div class="search-overlay__body">
+            <div>
+                <p class="search-overlay__label">Tìm kiếm phổ biến</p>
+                <ul class="search-overlay__menu">
+                    <li><a href="/Products?search=RG%20Nu%20Gundam"><i class="fa-solid fa-magnifying-glass"></i> RG Nu Gundam</a></li>
+                    <li><a href="/Products?search=Nendoroid"><i class="fa-solid fa-magnifying-glass"></i> Nendoroid</a></li>
+                    <li><a href="/Products?category=tokusatsu&amp;grade=dx"><i class="fa-solid fa-magnifying-glass"></i> Kamen Rider DX</a></li>
+                    <li><a href="/Products?search=Frame%20Arms%20Girl"><i class="fa-solid fa-magnifying-glass"></i> Frame Arms Girl</a></li>
+                </ul>
+            </div>
+            <div>
+                <p class="search-overlay__label">Danh mục</p>
+                <ul class="search-overlay__menu">
+                    <li><a href="/Products?category=gundam"><i class="fa-solid fa-robot"></i> Gundam</a></li>
+                    <li><a href="/Products?category=figure"><i class="fa-solid fa-user-astronaut"></i> Figure</a></li>
+                    <li><a href="/Products?category=tokusatsu"><i class="fa-solid fa-mask"></i> Tokusatsu</a></li>
+                    <li><a href="/Products?status=Sale"><i class="fa-solid fa-tag"></i> Đang giảm giá</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="search-overlay__backdrop" id="searchBackdrop"></div>
+</div>

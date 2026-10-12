@@ -1,0 +1,18 @@
+@* Component: khung modal dùng chung cho form thêm/sửa của mọi trang quản trị (nội dung nạp qua nút [data-modal-url] — xem admin-layout.js). Dùng trong _AdminLayout. *@
+<div class="admin-modal-backdrop" id="adminModal">
+    <section class="admin-modal">
+        <div class="admin-modal__head">
+            <h2 class="admin-modal__title" id="adminModalTitle">Thông tin</h2>
+            <button class="admin-icon-btn" data-close-modal type="button">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <div class="admin-modal__body" id="adminModalBody"></div>
+        <div class="admin-modal__foot">
+            <button class="admin-btn admin-btn--ghost" data-close-modal type="button">Hủy</button>
+            <button class="admin-btn admin-btn--primary" id="adminModalConfirm" type="button">
+                <i class="fa-solid fa-floppy-disk"></i> Lưu
+            </button>
+        </div>
+    </section>
+</div>

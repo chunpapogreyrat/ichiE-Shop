@@ -1,14 +1,5 @@
-@{
-    var currentCtrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
-    Func<string, string> isActive = ctrl =>
-        string.Equals(currentCtrl, ctrl, StringComparison.OrdinalIgnoreCase) ? " is-active" : "";
-
-    // chữ cái đầu của user hiện tại để hiển thị trong avatar
-    var fullName = User.FindFirst("fullName")?.Value;
-    var userName = !string.IsNullOrWhiteSpace(fullName) ? fullName : (User.Identity?.Name ?? "A");
-    var userRole = User.IsInRole("Admin") ? "Quản trị viên" : "Nhân viên";
-    var avatarLetter = userName.Length > 0 ? userName[0].ToString().ToUpperInvariant() : "A";
-}
+@* Khung chung của mọi trang quản trị (gán qua Areas/Admin/Views/_ViewStart.cshtml). Component: _AdminSidebar · _AdminTopbar · _AdminModal;
+   hành vi dùng chung nằm ở wwwroot/assets/js/admin/admin-layout.js. Trang con chỉ viết phần nội dung, đổ vào @RenderBody(). *@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -34,7 +25,7 @@
     @* Design tokens → base reset → admin skin *@
     <link rel="stylesheet" href="~/assets/css/tokens.css">
     <link rel="stylesheet" href="~/assets/css/base.css">
-    <link rel="stylesheet" href="~/assets/css/admin.css">
+    <link rel="stylesheet" href="~/assets/css/admin.css" asp-append-version="true">
 </head>
 <body class="admin-body">
 
@@ -42,78 +33,7 @@
     <div class="admin-layout">
 
         <!-- SIDEBAR -->
-        <aside class="admin-sidebar" id="adminSidebar">
-
-            <div class="admin-sidebar__brand">
-                <img src="~/assets/images/logo/ichie-logo.jpg" alt="ichiE Shop">
-                <div>
-                    <strong>ichiE Admin</strong>
-                    <span>Hobby Portal VN</span>
-                </div>
-            </div>
-
-            <nav class="admin-sidebar__nav" id="adminNav" aria-label="Admin navigation">
-                <a href="/Admin/Dashboard"
-                   class="admin-sidebar__link@(isActive("Dashboard"))">
-                    <i class="fa-solid fa-gauge-high"></i> Tổng quan
-                </a>
-                <a href="/Admin/Products"
-                   class="admin-sidebar__link@(isActive("Products"))">
-                    <i class="fa-solid fa-box-open"></i> Sản phẩm
-                </a>
-                <a href="/Admin/Orders"
-                   class="admin-sidebar__link@(isActive("Orders"))">
-                    <i class="fa-solid fa-receipt"></i> Đơn hàng
-                </a>
-                <a href="/Admin/Blog"
-                   class="admin-sidebar__link@(isActive("Blog"))">
-                    <i class="fa-solid fa-newspaper"></i> Blog cộng đồng
-                </a>
-                <a href="/Admin/Consignment"
-                   class="admin-sidebar__link@(isActive("Consignment"))">
-                    <i class="fa-solid fa-tags"></i> Hàng 2nd
-                </a>
-                <a href="/Admin/Contact"
-                   class="admin-sidebar__link@(isActive("Contact"))">
-                    <i class="fa-solid fa-envelope"></i> Liên hệ
-                </a>
-                <a href="/Admin/Coupons"
-                   class="admin-sidebar__link@(isActive("Coupons"))">
-                    <i class="fa-solid fa-ticket"></i> Coupon
-                </a>
-                <a href="/Admin/Categories"
-                   class="admin-sidebar__link@(isActive("Categories"))">
-                    <i class="fa-solid fa-layer-group"></i> Danh mục
-                </a>
-                <a href="/Admin/Suppliers"
-                   class="admin-sidebar__link@(isActive("Suppliers"))">
-                    <i class="fa-solid fa-building"></i> Nhà phân phối
-                </a>
-                @if (User.IsInRole("Admin"))
-                {
-                    <a href="/Admin/Revenue"
-                       class="admin-sidebar__link@(isActive("Revenue"))">
-                        <i class="fa-solid fa-chart-line"></i> Doanh thu
-                    </a>
-                    <a href="/Admin/Users"
-                       class="admin-sidebar__link@(isActive("Users"))">
-                        <i class="fa-solid fa-users"></i> Tài khoản
-                    </a>
-                }
-            </nav>
-
-            <div class="admin-sidebar__foot">
-                <a href="/" class="admin-sidebar__link admin-sidebar__back">
-                    <i class="fa-solid fa-arrow-left"></i> Về cửa hàng
-                </a>
-                <form method="post" action="/Auth/Logout">
-                    @Html.AntiForgeryToken()
-                    <button type="submit" class="admin-sidebar__link admin-sidebar__link--btn">
-                        <i class="fa-solid fa-right-from-bracket"></i> Đăng xuất
-                    </button>
-                </form>
-            </div>
-        </aside>
+        <partial name="_AdminSidebar" />
 
         <!-- BACKDROP (mobile) -->
         <div class="admin-backdrop" id="adminBackdrop"></div>
@@ -122,49 +42,7 @@
         <div class="admin-main">
 
             <!-- TOPBAR -->
-            <header class="admin-topbar">
-                <button class="admin-topbar__toggle" id="sidebarToggle" aria-label="Mở menu admin">
-                    <i class="fa-solid fa-bars"></i>
-                </button>
-                <div class="admin-topbar__search">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="search" placeholder="Tìm trong admin...">
-                </div>
-                <div class="admin-topbar__spacer"></div>
-                <div class="admin-topbar__notif" id="adminNotif">
-                    <button class="admin-topbar__icon" type="button" id="adminNotifBtn" aria-label="Thông báo" aria-haspopup="menu" aria-expanded="false">
-                        <i class="fa-regular fa-bell"></i>
-                        <span class="admin-topbar__dot" id="adminNotifDot" hidden></span>
-                    </button>
-                    <div class="admin-notif-menu" role="menu">
-                        <div class="admin-notif-menu__head">Việc cần xử lý</div>
-                        <a href="/Admin/Orders?status=Pending" role="menuitem" data-notif="pendingOrders"><i class="fa-solid fa-receipt"></i> Đơn hàng chờ xử lý <span class="admin-notif-menu__count">0</span></a>
-                        <a href="/Admin/Contact?status=New" role="menuitem" data-notif="newContacts"><i class="fa-solid fa-envelope"></i> Liên hệ mới <span class="admin-notif-menu__count">0</span></a>
-                        <a href="/Admin/Blog?status=Pending" role="menuitem" data-notif="pendingPosts"><i class="fa-solid fa-newspaper"></i> Bài viết chờ duyệt <span class="admin-notif-menu__count">0</span></a>
-                        <a href="/Admin/Consignment?status=PendingPricing" role="menuitem" data-notif="pendingConsignments"><i class="fa-solid fa-tags"></i> Hàng 2nd chờ định giá <span class="admin-notif-menu__count">0</span></a>
-                    </div>
-                </div>
-                <div class="admin-topbar__user" id="adminUserMenu" tabindex="0" role="button" aria-haspopup="menu" aria-expanded="false">
-                    <div class="admin-topbar__avatar">@avatarLetter</div>
-                    <div>
-                        <div class="admin-topbar__name">@userName</div>
-                        <div class="admin-topbar__role">@userRole</div>
-                    </div>
-                    <i class="fa-solid fa-chevron-down admin-topbar__chevron" aria-hidden="true"></i>
-                    <div class="admin-profile-menu" role="menu">
-                        <div class="admin-profile-menu__head">
-                            <div class="admin-topbar__avatar">@avatarLetter</div>
-                            <div><strong>@userName</strong><span>@userRole</span></div>
-                        </div>
-                        <a href="/Admin/Profile" role="menuitem"><i class="fa-regular fa-user"></i> Hồ sơ admin</a>
-                        <a href="/" role="menuitem"><i class="fa-solid fa-store"></i> Về cửa hàng</a>
-                        <form method="post" action="/Auth/Logout">
-                            @Html.AntiForgeryToken()
-                            <button type="submit" class="is-danger" role="menuitem"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</button>
-                        </form>
-                    </div>
-                </div>
-            </header>
+            <partial name="_AdminTopbar" />
 
             <!-- PAGE CONTENT -->
             <main class="admin-content" id="adminContent">
@@ -174,237 +52,14 @@
     </div>
 
     <!-- MODAL (dùng chung cho các trang Products/Coupons/...) -->
-    <div class="admin-modal-backdrop" id="adminModal">
-        <section class="admin-modal">
-            <div class="admin-modal__head">
-                <h2 class="admin-modal__title" id="adminModalTitle">Thông tin</h2>
-                <button class="admin-icon-btn" data-close-modal type="button">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-            <div class="admin-modal__body" id="adminModalBody"></div>
-            <div class="admin-modal__foot">
-                <button class="admin-btn admin-btn--ghost" data-close-modal type="button">Hủy</button>
-                <button class="admin-btn admin-btn--primary" id="adminModalConfirm" type="button">
-                    <i class="fa-solid fa-floppy-disk"></i> Lưu
-                </button>
-            </div>
-        </section>
-    </div>
+    <partial name="_AdminModal" />
     <!-- #endregion -->
 
     <!-- AOS -->
     <script src="~/assets/vendor/aos/aos.js"></script>
 
     <!-- JS tối thiểu: sidebar toggle + backdrop + modal helpers -->
-    <script>
-        (function () {
-            /* ── Sidebar mobile toggle ── */
-            var sidebar   = document.getElementById('adminSidebar');
-            var backdrop  = document.getElementById('adminBackdrop');
-            var toggleBtn = document.getElementById('sidebarToggle');
-
-            function openSidebar()  { sidebar.classList.add('is-open');  backdrop.classList.add('is-open');  }
-            function closeSidebar() { sidebar.classList.remove('is-open'); backdrop.classList.remove('is-open'); }
-
-            if (toggleBtn)  toggleBtn.addEventListener('click', function () {
-                sidebar.classList.contains('is-open') ? closeSidebar() : openSidebar();
-            });
-            if (backdrop)   backdrop.addEventListener('click', closeSidebar);
-
-            /* ── Modal helpers (openModal / closeModal) ── */
-            var modalBackdrop = document.getElementById('adminModal');
-
-            window.openModal = function (id) {
-                var target = id ? document.getElementById(id) : modalBackdrop;
-                if (target) target.classList.add('is-open');
-            };
-            window.closeModal = function (id) {
-                var target = id ? document.getElementById(id) : modalBackdrop;
-                if (target) target.classList.remove('is-open');
-            };
-
-            // đóng khi click ra ngoài modal hoặc nút [data-close-modal]
-            if (modalBackdrop) {
-                modalBackdrop.addEventListener('click', function (e) {
-                    if (e.target === modalBackdrop) closeModal();
-                });
-            }
-            document.addEventListener('click', function (e) {
-                if (e.target.closest('[data-close-modal]')) closeModal();
-            });
-
-            /* ── Modal CRUD dùng chung: nút [data-modal-url] nạp form (partial) qua fetch,
-                  submit form trong modal bằng AJAX; JSON success → reload, HTML → swap lại (giữ lỗi validate) ── */
-            var modalTitle = document.getElementById('adminModalTitle');
-            var modalBody  = document.getElementById('adminModalBody');
-            var modalFoot  = modalBackdrop ? modalBackdrop.querySelector('.admin-modal__foot') : null;
-
-            document.addEventListener('click', function (e) {
-                var btn = e.target.closest('[data-modal-url]');
-                if (!btn) return;
-                fetch(btn.dataset.modalUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
-                    .then(function (r) { return r.text(); })
-                    .then(function (html) {
-                        modalTitle.textContent = btn.dataset.modalTitle || 'Thông tin';
-                        modalBody.innerHTML = html;
-                        modalBody.dataset.currentUrl = btn.dataset.modalUrl;   // để làm mới lại đúng form sau khi sửa ảnh (bên dưới)
-                        if (modalFoot) modalFoot.style.display = 'none';
-                        openModal();
-                    });
-            });
-
-            if (modalBody) {
-                modalBody.addEventListener('submit', function (e) {
-                    var form = e.target.closest('form');
-                    if (!form) return;
-                    e.preventDefault();
-                    var submitBtn = form.querySelector('button[type="submit"]');
-                    if (submitBtn) submitBtn.disabled = true;
-
-                    fetch(form.action, {
-                        method: 'POST',
-                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                        body: new FormData(form),
-                        credentials: 'same-origin'
-                    }).then(function (r) {
-                        var ct = r.headers.get('content-type') || '';
-                        if (ct.indexOf('application/json') !== -1) return r.json().then(function (data) { return { json: data }; });
-                        return r.text().then(function (html) { return { html: html }; });
-                    }).then(function (result) {
-                        if (result.json && result.json.success) { window.location.reload(); return; }
-                        if (result.html) modalBody.innerHTML = result.html;
-                        if (submitBtn) submitBtn.disabled = false;
-                    }).catch(function () {
-                        if (submitBtn) submitBtn.disabled = false;
-                        alert('Không kết nối được máy chủ.');
-                    });
-                });
-            }
-
-            /* ── Ảnh sản phẩm trong form Sửa (Sprint B4): tải lên / xóa / đặt ảnh chính.
-                  KHÔNG phải submit của #productForm (dùng type="button" để không đụng nút Lưu chính) —
-                  gọi thẳng API qua ApiClient (Areas/Admin/Controllers/ProductsController.UploadImage/DeleteImage/SetPrimaryImage),
-                  xong thì nạp lại đúng form đang mở (modalBody.dataset.currentUrl) để lưới ảnh cập nhật. ── */
-            function refreshModalBody() {
-                if (!modalBody || !modalBody.dataset.currentUrl) return Promise.resolve();
-                return fetch(modalBody.dataset.currentUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
-                    .then(function (r) { return r.text(); })
-                    .then(function (html) { modalBody.innerHTML = html; });
-            }
-            function csrfToken() {
-                var el = modalBody && modalBody.querySelector('input[name="__RequestVerificationToken"]');
-                return el ? el.value : '';
-            }
-            function setImageStatus(text, isError) {
-                var status = document.getElementById('productImageStatus');
-                if (!status) return;
-                status.textContent = text || '';
-                status.classList.toggle('admin-upload__status--error', !!isError);
-            }
-
-            if (modalBody) {
-                modalBody.addEventListener('change', function (e) {
-                    var input = e.target.closest('#productImageFile');
-                    if (!input) return;
-                    var uploadBtn = document.getElementById('productImageUploadBtn');
-                    if (uploadBtn) uploadBtn.disabled = !(input.files && input.files.length);
-                    setImageStatus('');
-                });
-
-                modalBody.addEventListener('click', function (e) {
-                    var uploadBtn = e.target.closest('#productImageUploadBtn');
-                    var deleteBtn = e.target.closest('[data-delete-image]');
-                    var primaryBtn = e.target.closest('[data-set-primary]');
-                    if (!uploadBtn && !deleteBtn && !primaryBtn) return;
-
-                    var gallery = document.getElementById('productImageGallery');
-                    var productId = gallery ? gallery.dataset.productId : null;
-                    if (!productId) return;
-
-                    if (uploadBtn) {
-                        var input = document.getElementById('productImageFile');
-                        if (!input || !input.files || !input.files.length) return;
-                        var body = new FormData();
-                        body.append('file', input.files[0]);
-                        body.append('__RequestVerificationToken', csrfToken());
-                        uploadBtn.disabled = true;
-                        setImageStatus('Đang tải lên...');
-                        fetch('/Admin/Products/UploadImage?id=' + productId, { method: 'POST', body: body, credentials: 'same-origin' })
-                            .then(function (r) { return r.json(); })
-                            .then(function (data) {
-                                if (!data.success) { setImageStatus(data.message || 'Tải ảnh lên thất bại.', true); uploadBtn.disabled = false; return; }
-                                refreshModalBody();
-                            })
-                            .catch(function () { setImageStatus('Không kết nối được máy chủ.', true); uploadBtn.disabled = false; });
-                        return;
-                    }
-
-                    var imageId = (deleteBtn || primaryBtn).dataset.imageId;
-                    var action = deleteBtn ? 'DeleteImage' : 'SetPrimaryImage';
-                    if (deleteBtn && !confirm('Xóa ảnh này khỏi sản phẩm?')) return;
-
-                    var params = new URLSearchParams();
-                    params.set('id', productId);
-                    params.set('imageId', imageId);
-                    params.set('__RequestVerificationToken', csrfToken());
-                    fetch('/Admin/Products/' + action, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                        body: params.toString(),
-                        credentials: 'same-origin'
-                    })
-                        .then(function (r) { return r.json(); })
-                        .then(function (data) {
-                            if (!data.success) { alert(data.message || 'Thao tác thất bại.'); return; }
-                            refreshModalBody();
-                        })
-                        .catch(function () { alert('Không kết nối được máy chủ.'); });
-                });
-            }
-
-            /* ── Dropdown ở topbar (hồ sơ + chuông thông báo): chỉ mở một menu tại một thời điểm ── */
-            function bindDropdown(box, trigger) {
-                if (!box) return;
-                function setOpen(open) {
-                    box.classList.toggle('is-open', open);
-                    trigger.setAttribute('aria-expanded', String(open));
-                }
-                trigger.addEventListener('click', function (e) {
-                    var willOpen = !box.classList.contains('is-open');
-                    document.dispatchEvent(new Event('click'));      // đóng mọi menu đang mở
-                    setOpen(willOpen);
-                    e.stopPropagation();
-                });
-                box.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
-                document.addEventListener('click', function () { setOpen(false); });
-            }
-            var userMenu = document.getElementById('adminUserMenu');
-            bindDropdown(userMenu, userMenu);
-            var notif = document.getElementById('adminNotif');
-            bindDropdown(notif, document.getElementById('adminNotifBtn'));
-
-            /* ── Chuông thông báo: số việc đang chờ xử lý lấy từ API (Đơn Pending, Liên hệ mới, Bài chờ duyệt, Hàng 2nd chờ định giá) ── */
-            if (notif) {
-                fetch('/Admin/Notifications/Summary', { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
-                    .then(function (r) { return r.ok ? r.json() : null; })
-                    .then(function (data) {
-                        if (!data) return;
-                        notif.querySelectorAll('[data-notif]').forEach(function (row) {
-                            var n = Number(data[row.dataset.notif]) || 0;
-                            row.querySelector('.admin-notif-menu__count').textContent = n;
-                            row.classList.toggle('is-zero', n === 0);
-                        });
-                        document.getElementById('adminNotifDot').hidden = !(Number(data.total) > 0);
-                        document.getElementById('adminNotifBtn').title = data.total > 0 ? data.total + ' việc đang chờ xử lý' : 'Không có việc chờ xử lý';
-                    })
-                    .catch(function () { /* chuông chỉ là tiện ích: lỗi mạng thì giữ nguyên trạng thái ẩn */ });
-            }
-
-            /* ── AOS init ── */
-            if (typeof AOS !== 'undefined') AOS.init({ once: true, duration: 480 });
-        })();
-    </script>
+    <script src="~/assets/js/admin/admin-layout.js" asp-append-version="true"></script>
 
     @await RenderSectionAsync("Scripts", required: false)
 </body>

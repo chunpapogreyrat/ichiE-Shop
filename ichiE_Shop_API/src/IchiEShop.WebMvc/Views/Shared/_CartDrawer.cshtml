@@ -1,0 +1,24 @@
+@* Component: ngăn giỏ hàng trượt từ phải (dữ liệu do main.js nạp từ /Cart/Summary) + token CSRF cho AJAX giỏ hàng. Dùng trong _Layout. *@
+<div class="drawer-backdrop" id="cartBackdrop"></div>
+<aside class="cart-drawer" id="cartDrawer" aria-label="Giỏ hàng">
+    <div class="cart-drawer__head">
+        <h3>GIỎ HÀNG <span class="cart-drawer__count" id="cartCount">0</span></h3>
+        <button class="cart-drawer__close" id="cartClose" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="cart-drawer__ship">
+        <p id="cartShipMsg"><i class="fa-solid fa-truck-fast"></i> Mua thêm để được freeship</p>
+        <div class="cart-progress"><span id="cartProgress"></span></div>
+    </div>
+    <div class="cart-drawer__items" id="cartItems"></div>
+    <div class="cart-drawer__foot">
+        <div class="cart-drawer__total"><span>Tổng</span><strong id="cartTotal">0 đ</strong></div>
+        <p class="cart-drawer__note">Đã bao gồm thuế. Phí ship tính khi thanh toán.</p>
+        <div class="cart-drawer__actions">
+            <a href="/Cart" class="btn btn--outline btn--block">Xem giỏ hàng</a>
+            <a href="/Checkout" class="btn btn--primary btn--block"><i class="fa-solid fa-lock"></i> Thanh toán</a>
+        </div>
+    </div>
+</aside>
+
+@* Token CSRF dùng chung cho AJAX giỏ hàng (tăng/giảm/xoá trong drawer không nằm trong form nào) — infra ẩn, không thuộc thiết kế hiển thị *@
+<form id="cartAntiForgeryForm" hidden>@Html.AntiForgeryToken()</form>
