@@ -114,6 +114,8 @@ public class ProductService : DataServiceBase<Product>, IProductService
             q = q.Where(p => (p.SalePrice ?? p.Price) >= min);
         if (query.MaxPrice is decimal max)
             q = q.Where(p => (p.SalePrice ?? p.Price) <= max);
+        if (query.MinRating is decimal minRating)
+            q = q.Where(p => p.Rating >= minRating);
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
             var s = query.Search.Trim();
@@ -125,6 +127,7 @@ public class ProductService : DataServiceBase<Product>, IProductService
             "price_asc"  => q.OrderBy(p => p.SalePrice ?? p.Price),
             "price_desc" => q.OrderByDescending(p => p.SalePrice ?? p.Price),
             "rating"     => q.OrderByDescending(p => p.Rating).ThenByDescending(p => p.ReviewCount),
+            "bestseller" => q.OrderByDescending(p => p.SoldCount).ThenByDescending(p => p.Id),
             "newest"     => q.OrderByDescending(p => p.Id),
             _            => q.OrderBy(p => p.Id)
         };

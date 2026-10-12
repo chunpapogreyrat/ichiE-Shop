@@ -20,7 +20,7 @@
 
     var totalPages = Math.Max((int)Math.Ceiling(Model.TotalItems / (double)Math.Max(Model.PageSize, 1)), 1);
 }
-<div class="products-grid" id="catalogGrid" data-total="@Model.TotalItems">
+<div class="products-grid" id="catalogGrid" data-total="@Model.TotalItems" data-page="@Model.Page" data-total-pages="@totalPages">
     @if (!Model.Items.Any())
     {
         <div class="products-empty"><i class="fa-solid fa-box-open"></i>Chưa tìm thấy sản phẩm phù hợp với bộ lọc.</div>

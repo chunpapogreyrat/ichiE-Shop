@@ -9,8 +9,8 @@ namespace IchiEShop.WebMvc.Controllers;
 
 public class ProductsController : Controller
 {
-    // Số sản phẩm/trang — bám đúng products.html gốc (PRODUCT_PAGE_SIZE); lọc/sắp/phân trang giờ chạy ở API (Sprint B2, R10).
-    private const int PageSize = 6;
+    // Số sản phẩm/trang — 12 (bố cục kiểu Shopee có cột lọc cao bên trái nên lưới cần dài hơn 6 của thiết kế gốc); lọc/sắp/phân trang chạy ở API.
+    private const int PageSize = 12;
 
     private readonly ApiClient _api;
     public ProductsController(ApiClient api) => _api = api;
@@ -58,7 +58,9 @@ public class ProductsController : Controller
         if (q.SeriesId is int seriesId) qs["seriesId"] = seriesId.ToString();
         if (!string.IsNullOrWhiteSpace(q.Status) && q.Status != "all") qs["status"] = q.Status;
 
-        var (min, max) = PriceBucket(q.Price);
+        // Khoảng giá tự nhập (ô Từ–Đến) được ưu tiên; không có thì mới dùng 3 khoảng cố định của liên kết cũ (?price=under-500…).
+        var (min, max) = q.MinPrice.HasValue || q.MaxPrice.HasValue ? (q.MinPrice, q.MaxPrice) : PriceBucket(q.Price);
+        if (q.MinRating is decimal minRating) qs["minRating"] = minRating.ToString(CultureInfo.InvariantCulture);
         if (min is decimal mn) qs["minPrice"] = mn.ToString(CultureInfo.InvariantCulture);
         if (max is decimal mx) qs["maxPrice"] = mx.ToString(CultureInfo.InvariantCulture);
 
@@ -72,6 +74,7 @@ public class ProductsController : Controller
         "price-asc"  => "price_asc",
         "price-desc" => "price_desc",
         "rating"     => "rating",
+        "bestseller" => "bestseller",
         _            => "newest"
     };
 

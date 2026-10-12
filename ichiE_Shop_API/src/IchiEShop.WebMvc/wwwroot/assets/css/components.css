@@ -2535,3 +2535,93 @@ body.is-search-open{overflow:hidden;}
 @media (min-width:992px) and (max-height:860px){ .nav-rail .best-seller .bs-item:nth-child(n+2){display:none;} }
 @media (min-width:992px) and (max-height:790px){ .nav-rail .rail-section-title,.nav-rail .best-seller{display:none;} }
 /* #endregion */
+
+/* #region SHOP-BROWSE — trang Sản phẩm bố cục kiểu Shopee (cột bộ lọc trái + thanh sắp xếp + lưới), skin ichiE */
+.shop-browse{display:grid;grid-template-columns:250px minmax(0,1fr);gap:24px;align-items:start;}
+.shop-results{display:flex;flex-direction:column;gap:16px;min-width:0;}
+.shop-browse .products-grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px;}
+.shop-browse .products-catalog{gap:28px;}
+
+/* Cột bộ lọc */
+.shop-filter{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);padding:18px 16px;position:sticky;top:132px;max-height:calc(100vh - 150px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(55,138,221,.36) transparent;}
+.shop-filter__head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;}
+.shop-filter__head h2{font-size:1.02rem;font-weight:900;color:var(--c-text);display:flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:.03em;}
+.shop-filter__head h2 i{color:var(--c-blue);}
+.shop-filter__close{display:none;width:36px;height:36px;border-radius:50%;background:var(--c-surface-2);color:var(--c-text-muted);}
+.shop-filter__group{padding:14px 0;border-top:1px solid var(--c-border);}
+.shop-filter__group h3{font-size:.92rem;font-weight:900;color:var(--c-text);margin-bottom:10px;}
+.shop-filter__list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;}
+.shop-filter__list.is-collapsed li:nth-child(n+6){display:none;}
+.shop-filter__opt{width:100%;display:flex;align-items:center;gap:10px;padding:7px 6px;border-radius:10px;text-align:left;font-weight:700;font-size:.92rem;color:var(--c-text-muted);transition:var(--trans);}
+.shop-filter__opt:hover{background:var(--c-surface-2);color:var(--c-text);}
+.shop-filter__box{flex:none;width:18px;height:18px;border-radius:5px;border:1.5px solid var(--c-border-strong);background:#fff;display:grid;place-items:center;transition:var(--trans);}
+.shop-filter__opt.is-active{color:var(--c-blue-dark);font-weight:900;}
+.shop-filter__opt.is-active .shop-filter__box{background:var(--c-blue);border-color:var(--c-blue);}
+.shop-filter__opt.is-active .shop-filter__box::after{content:"";width:9px;height:5px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translate(1px,-1px);}
+.shop-filter__opt--stars{gap:8px;}
+.shop-filter__stars{display:inline-flex;gap:2px;color:var(--c-amber);font-size:.9rem;}
+.shop-filter__stars .fa-regular{color:var(--c-border-strong);}
+.shop-filter__opt--stars.is-active{background:var(--c-blue-pale);}
+.shop-filter__more{margin-top:6px;padding:4px 6px;font-size:.86rem;font-weight:800;color:var(--c-blue-dark);display:inline-flex;align-items:center;gap:6px;}
+.shop-filter__more:hover{text-decoration:underline;}
+.shop-filter__price{display:grid;grid-template-columns:1fr 14px 1fr;align-items:center;gap:6px;}
+.shop-filter__price span{height:1.5px;background:var(--c-border-strong);}
+.shop-filter__price input{width:100%;min-width:0;height:36px;border:1.5px solid var(--c-border-strong);border-radius:10px;padding:0 8px;font-size:.86rem;font-weight:700;color:var(--c-text);background:#fff;outline:none;transition:var(--trans);}
+.shop-filter__price input:focus{border-color:var(--c-blue);box-shadow:0 0 0 3px var(--c-blue-pale);}
+.shop-filter__price input::placeholder{color:var(--c-text-faint);font-size:.78rem;}
+.shop-filter__error{margin:8px 0 0;color:var(--c-red-dark);font-size:.8rem;font-weight:800;}
+.shop-filter__apply{margin-top:10px;min-height:38px;}
+.shop-filter__chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+.shop-filter__group h3+.shop-filter__chips{margin-top:0;}
+.shop-filter__chip{padding:6px 12px;border-radius:var(--radius-pill);background:var(--c-surface-2);border:1.5px solid transparent;color:var(--c-text-muted);font-weight:800;font-size:.82rem;transition:var(--trans);}
+.shop-filter__chip:hover{border-color:var(--c-blue);color:var(--c-blue-dark);}
+.shop-filter__chip.is-active{background:var(--c-blue-pale);border-color:var(--c-blue);color:var(--c-blue-dark);}
+.shop-filter__clear{margin-top:6px;min-height:40px;}
+.shop-filter-backdrop{display:none;}
+
+/* Thanh sắp xếp */
+.shop-sortbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--c-surface-2);border:1px solid var(--c-border);border-radius:var(--radius);padding:12px 16px;}
+.shop-sortbar__label{color:var(--c-text-muted);font-weight:800;font-size:.92rem;margin-right:4px;}
+.shop-sort,.shop-sort-price{height:38px;padding:0 16px;border-radius:10px;background:#fff;border:1.5px solid transparent;color:var(--c-text);font-weight:800;font-size:.9rem;box-shadow:var(--shadow-sm);transition:var(--trans);}
+.shop-sort:hover,.shop-sort-price:hover{border-color:var(--c-blue);color:var(--c-blue-dark);}
+.shop-sort.is-active{background:var(--c-blue);color:#fff;border-color:var(--c-blue);}
+.shop-sort-price{padding-right:10px;outline:none;cursor:pointer;min-width:170px;}
+.shop-sort-price.is-active{border-color:var(--c-blue);color:var(--c-blue-dark);}
+.shop-sortbar__spacer{flex:1;}
+.shop-sortbar__count{color:var(--c-text-muted);font-weight:800;font-size:.9rem;}
+.shop-sortbar__filter-btn{display:none;height:38px;padding:0 14px;border-radius:10px;background:var(--c-blue);color:#fff;font-weight:800;align-items:center;gap:8px;}
+.shop-minipager{display:flex;align-items:center;gap:6px;}
+.shop-minipager span{font-weight:800;color:var(--c-text-muted);font-size:.9rem;margin-right:4px;}
+.shop-minipager span b{color:var(--c-blue-dark);}
+.shop-minipager button{width:36px;height:36px;border-radius:10px;background:#fff;color:var(--c-text);box-shadow:var(--shadow-sm);transition:var(--trans);}
+.shop-minipager button:hover:not(:disabled){background:var(--c-blue);color:#fff;}
+.shop-minipager button:disabled{opacity:.4;cursor:not-allowed;}
+
+/* Thẻ "Đang lọc" */
+.shop-active{display:flex;align-items:center;flex-wrap:wrap;gap:8px;}
+.shop-active[hidden]{display:none;}
+.shop-active__label{font-weight:800;color:var(--c-text-muted);font-size:.9rem;}
+.shop-active__chip{display:inline-flex;align-items:center;gap:8px;padding:6px 10px 6px 14px;border-radius:var(--radius-pill);background:var(--c-blue-pale);color:var(--c-blue-dark);font-weight:800;font-size:.85rem;border:1px solid rgba(55,138,221,.35);transition:var(--trans);}
+.shop-active__chip i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:.7rem;background:rgba(55,138,221,.18);}
+.shop-active__chip:hover{background:var(--c-blue);color:#fff;}
+.shop-active__chip:hover i{background:rgba(255,255,255,.25);}
+.shop-active__clear{font-weight:800;font-size:.85rem;color:var(--c-red-dark);padding:6px 8px;}
+.shop-active__clear:hover{text-decoration:underline;}
+
+/* Màn hình hẹp: cột lọc thành ngăn trượt từ trái */
+@media (max-width:1199px){
+  .shop-browse{grid-template-columns:1fr;}
+  .shop-sortbar__filter-btn{display:inline-flex;}
+  .shop-filter{position:fixed;left:0;top:0;bottom:0;width:min(320px,88vw);max-height:none;border-radius:0;z-index:95;transform:translateX(-105%);transition:transform .3s ease;box-shadow:var(--shadow-lg);}
+  .shop-filter__close{display:grid;place-items:center;}
+  .shop-browse.is-filter-open .shop-filter{transform:translateX(0);}
+  .shop-filter-backdrop{display:block;position:fixed;inset:0;background:rgba(15,30,60,.45);z-index:94;opacity:0;visibility:hidden;transition:var(--trans);}
+  .shop-browse.is-filter-open .shop-filter-backdrop{opacity:1;visibility:visible;}
+}
+@media (max-width:575px){
+  .shop-sortbar__label{display:none;}
+  .shop-sort,.shop-sort-price{padding:0 12px;font-size:.85rem;}
+  .shop-sort-price{min-width:0;flex:1;}
+  .shop-browse .products-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+}
+/* #endregion */
