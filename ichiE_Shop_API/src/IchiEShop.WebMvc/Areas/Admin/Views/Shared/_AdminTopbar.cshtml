@@ -1,0 +1,51 @@
+@* Component: thanh trên cùng của khu quản trị (nút mở menu, chuông thông báo, hồ sơ). Dùng trong _AdminLayout. *@
+@{
+    // chữ cái đầu của user hiện tại để hiển thị trong avatar
+    var fullName = User.FindFirst("fullName")?.Value;
+    var userName = !string.IsNullOrWhiteSpace(fullName) ? fullName : (User.Identity?.Name ?? "A");
+    var userRole = User.IsInRole("Admin") ? "Quản trị viên" : "Nhân viên";
+    var avatarLetter = userName.Length > 0 ? userName[0].ToString().ToUpperInvariant() : "A";
+}
+<header class="admin-topbar">
+    <button class="admin-topbar__toggle" id="sidebarToggle" aria-label="Mở menu admin">
+        <i class="fa-solid fa-bars"></i>
+    </button>
+    <div class="admin-topbar__search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="search" placeholder="Tìm trong admin...">
+    </div>
+    <div class="admin-topbar__spacer"></div>
+    <div class="admin-topbar__notif" id="adminNotif">
+        <button class="admin-topbar__icon" type="button" id="adminNotifBtn" aria-label="Thông báo" aria-haspopup="menu" aria-expanded="false">
+            <i class="fa-regular fa-bell"></i>
+            <span class="admin-topbar__dot" id="adminNotifDot" hidden></span>
+        </button>
+        <div class="admin-notif-menu" role="menu">
+            <div class="admin-notif-menu__head">Việc cần xử lý</div>
+            <a href="/Admin/Orders?status=Pending" role="menuitem" data-notif="pendingOrders"><i class="fa-solid fa-receipt"></i> Đơn hàng chờ xử lý <span class="admin-notif-menu__count">0</span></a>
+            <a href="/Admin/Contact?status=New" role="menuitem" data-notif="newContacts"><i class="fa-solid fa-envelope"></i> Liên hệ mới <span class="admin-notif-menu__count">0</span></a>
+            <a href="/Admin/Blog?status=Pending" role="menuitem" data-notif="pendingPosts"><i class="fa-solid fa-newspaper"></i> Bài viết chờ duyệt <span class="admin-notif-menu__count">0</span></a>
+            <a href="/Admin/Consignment?status=PendingPricing" role="menuitem" data-notif="pendingConsignments"><i class="fa-solid fa-tags"></i> Hàng 2nd chờ định giá <span class="admin-notif-menu__count">0</span></a>
+        </div>
+    </div>
+    <div class="admin-topbar__user" id="adminUserMenu" tabindex="0" role="button" aria-haspopup="menu" aria-expanded="false">
+        <div class="admin-topbar__avatar">@avatarLetter</div>
+        <div>
+            <div class="admin-topbar__name">@userName</div>
+            <div class="admin-topbar__role">@userRole</div>
+        </div>
+        <i class="fa-solid fa-chevron-down admin-topbar__chevron" aria-hidden="true"></i>
+        <div class="admin-profile-menu" role="menu">
+            <div class="admin-profile-menu__head">
+                <div class="admin-topbar__avatar">@avatarLetter</div>
+                <div><strong>@userName</strong><span>@userRole</span></div>
+            </div>
+            <a href="/Admin/Profile" role="menuitem"><i class="fa-regular fa-user"></i> Hồ sơ admin</a>
+            <a href="/" role="menuitem"><i class="fa-solid fa-store"></i> Về cửa hàng</a>
+            <form method="post" action="/Auth/Logout">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="is-danger" role="menuitem"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</button>
+            </form>
+        </div>
+    </div>
+</header>

@@ -1,0 +1,78 @@
+@* Component: thanh menu bên trái của khu quản trị (mục đang chọn sáng theo controller hiện tại). Dùng trong _AdminLayout. *@
+@{
+    var currentCtrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    Func<string, string> isActive = ctrl =>
+        string.Equals(currentCtrl, ctrl, StringComparison.OrdinalIgnoreCase) ? " is-active" : "";
+}
+<aside class="admin-sidebar" id="adminSidebar">
+
+    <div class="admin-sidebar__brand">
+        <img src="~/assets/images/logo/ichie-logo.jpg" alt="ichiE Shop">
+        <div>
+            <strong>ichiE Admin</strong>
+            <span>Hobby Portal VN</span>
+        </div>
+    </div>
+
+    <nav class="admin-sidebar__nav" id="adminNav" aria-label="Admin navigation">
+        <a href="/Admin/Dashboard"
+           class="admin-sidebar__link@(isActive("Dashboard"))">
+            <i class="fa-solid fa-gauge-high"></i> Tổng quan
+        </a>
+        <a href="/Admin/Products"
+           class="admin-sidebar__link@(isActive("Products"))">
+            <i class="fa-solid fa-box-open"></i> Sản phẩm
+        </a>
+        <a href="/Admin/Orders"
+           class="admin-sidebar__link@(isActive("Orders"))">
+            <i class="fa-solid fa-receipt"></i> Đơn hàng
+        </a>
+        <a href="/Admin/Blog"
+           class="admin-sidebar__link@(isActive("Blog"))">
+            <i class="fa-solid fa-newspaper"></i> Blog cộng đồng
+        </a>
+        <a href="/Admin/Consignment"
+           class="admin-sidebar__link@(isActive("Consignment"))">
+            <i class="fa-solid fa-tags"></i> Hàng 2nd
+        </a>
+        <a href="/Admin/Contact"
+           class="admin-sidebar__link@(isActive("Contact"))">
+            <i class="fa-solid fa-envelope"></i> Liên hệ
+        </a>
+        <a href="/Admin/Coupons"
+           class="admin-sidebar__link@(isActive("Coupons"))">
+            <i class="fa-solid fa-ticket"></i> Coupon
+        </a>
+        <a href="/Admin/Categories"
+           class="admin-sidebar__link@(isActive("Categories"))">
+            <i class="fa-solid fa-layer-group"></i> Danh mục
+        </a>
+        <a href="/Admin/Suppliers"
+           class="admin-sidebar__link@(isActive("Suppliers"))">
+            <i class="fa-solid fa-building"></i> Nhà phân phối
+        </a>
+        @if (User.IsInRole("Admin"))
+        {
+            <a href="/Admin/Revenue"
+               class="admin-sidebar__link@(isActive("Revenue"))">
+                <i class="fa-solid fa-chart-line"></i> Doanh thu
+            </a>
+            <a href="/Admin/Users"
+               class="admin-sidebar__link@(isActive("Users"))">
+                <i class="fa-solid fa-users"></i> Tài khoản
+            </a>
+        }
+    </nav>
+
+    <div class="admin-sidebar__foot">
+        <a href="/" class="admin-sidebar__link admin-sidebar__back">
+            <i class="fa-solid fa-arrow-left"></i> Về cửa hàng
+        </a>
+        <form method="post" action="/Auth/Logout">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="admin-sidebar__link admin-sidebar__link--btn">
+                <i class="fa-solid fa-right-from-bracket"></i> Đăng xuất
+            </button>
+        </form>
+    </div>
+</aside>

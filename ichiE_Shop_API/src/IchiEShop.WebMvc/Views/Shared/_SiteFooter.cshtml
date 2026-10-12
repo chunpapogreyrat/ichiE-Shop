@@ -1,0 +1,38 @@
+@* Component: chân trang (giới thiệu, liên kết, đăng ký nhận tin). Dùng trong _Layout. *@
+<footer class="site-footer">
+    <div class="container">
+        <div class="site-footer__top">
+            <div>
+                <a href="/" class="brand-bar__logo"><img src="~/assets/images/logo/ichie-logo.jpg" alt="ichiE Shop" loading="lazy"></a>
+                <p class="site-footer__desc">Hệ thống bán lẻ mô hình &amp; đồ chơi sưu tầm hàng đầu Việt Nam. Chuyên Gunpla, Figure chính hãng.</p>
+                <div class="site-footer__socials">
+                    <a class="social-btn" href="/Home/Contact" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+                    <a class="social-btn" href="/Home/About" aria-label="Website"><i class="fa-solid fa-link"></i></a>
+                </div>
+            </div>
+            <div class="footer-col">
+                <h4>Về chúng tôi</h4>
+                <a href="/Home/About">Giới thiệu ichiE</a>
+                <a href="/Community">Cộng đồng</a>
+                <a href="/Home/Contact">Tuyển dụng</a>
+                <a href="/Home/Contact">Liên hệ</a>
+            </div>
+            <div class="footer-col">
+                <h4>Chính sách</h4>
+                <a href="/Checkout">Chính sách vận chuyển</a>
+                <a href="/Home/Contact">Chính sách đổi trả</a>
+                <a href="/Auth/Login">Bảo mật thông tin</a>
+                <a href="/Home/Contact">Điều khoản dịch vụ</a>
+            </div>
+            <div class="footer-col">
+                <h4>Đăng ký nhận tin</h4>
+                <p class="site-footer__desc">Nhận thông báo sớm nhất về các sản phẩm Pre-order hot.</p>
+                <form class="newsletter" onsubmit="return false;">
+                    <input type="email" placeholder="Email của bạn" aria-label="Email">
+                    <button class="btn btn--primary" type="submit">Gửi</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="site-footer__bottom">© 2026 ichiE Shop - Hobby &amp; Collectibles Vietnam. All rights reserved.</div>
+</footer>

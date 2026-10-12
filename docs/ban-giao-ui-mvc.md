@@ -215,6 +215,15 @@ Chủ dự án yêu cầu trực tiếp (ngoại lệ có chủ đích so với 
 - Sửa test `ValidateCoupon_ActiveCoupon_ReturnsDiscount`: tự tạo mã riêng thay vì dùng mã seed `GUNDAM15` (hết hạn 30/09/2026 → test đỏ chỉ vì qua ngày). **Lưu ý dữ liệu seed:** `GUNDAM15`, `PREORDER5`, `FREESHIP` đã hết hạn; `ICHIE2024` hết hạn 31/12/2026 — demo mã giảm giá cần gia hạn trong admin.
 - **Đang dở (chưa commit):** B5 Banner — đã có API (`BannerService`, `BannersController`), `ApiClient.PostFileAsync/PutFileAsync` nhiều field, `Areas/Admin/Controllers/BannersController`, `BannerFormVm`; **còn thiếu** 2 view admin (`Banners/Index`, `_BannerForm`), link menu admin, trang chủ đọc banner từ API, test.
 
+### 4.9 Layout & component (2026-10-12)
+
+- **Kế thừa layout:** `Views/_ViewStart.cshtml` gán `_Layout` cho mọi trang khách, `Areas/Admin/Views/_ViewStart.cshtml` gán `_AdminLayout` cho mọi trang quản trị. Chỉ 2 trang cố ý `Layout = null` vì thiết kế có khung riêng: `Auth/Login` và `Admin/Login`.
+- **`_Layout` đã tách component** (trước là 1 file 244 dòng, giờ 47 dòng chỉ còn khung): `_SiteHeader` (thanh thông báo + brand bar), `_NavRail` (menu trái, Best Seller, khối tài khoản), `_SiteFooter`, `_CartDrawer` (kèm token CSRF cho AJAX giỏ hàng), `_SearchOverlay` — đều ở `Views/Shared`. Mỗi partial tự `@inject` service và tự tính biến của mình (không truyền qua layout).
+- **`_AdminLayout` đã tách component** (411 → 66 dòng): `_AdminSidebar`, `_AdminTopbar`, `_AdminModal`; script nội tuyến ~200 dòng chuyển thành file tĩnh `wwwroot/assets/js/admin/admin-layout.js` (có `asp-append-version`).
+- **Sửa lỗi menu trái:** "Về chúng tôi" và "Liên hệ" không bao giờ sáng, còn "Trang chủ" sáng nhầm — vì cả ba đều thuộc `HomeController` mà code chỉ so controller. `_NavRail` giờ so cả controller lẫn action (`activeIf("Home", "About")`).
+- **Ràng buộc thứ tự trong `_Layout`:** `.rail-backdrop` phải nằm ngay sau header và ngay trước `.layout` — CSS dùng bộ chọn anh em kề nhau (`.brand-bar.is-scrolled + .rail-backdrop + .layout > .nav-rail`). Lớp phủ tìm kiếm từng bị chèn vào giữa (PR #12) làm bộ chọn này mất tác dụng; đã chuyển `_SearchOverlay` xuống cuối trang.
+- **Chưa tách:** thẻ sản phẩm (product card) còn lặp ở `Home/Index` (2 kiểu), `Products/_ProductGrid`, `Cart/Index` — các bản hơi khác nhau về dòng mô tả/giá nên gộp lại sẽ đổi nhẹ giao diện, cần chủ dự án đồng ý trước.
+
 ---
 
 ## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24) — trạng thái xử lý
