@@ -12,6 +12,7 @@ public class ProductQueryParams
     public string? Scale { get; set; }    // so khớp không phân biệt hoa/thường
     public decimal? MinPrice { get; set; } // so với giá hiệu lực (SalePrice nếu có, không thì Price)
     public decimal? MaxPrice { get; set; }
+    public decimal? MinRating { get; set; } // "từ N sao trở lên"
     public string? Search { get; set; }
-    public string? Sort { get; set; } // price_asc | price_desc | rating | newest
+    public string? Sort { get; set; } // price_asc | price_desc | rating | bestseller | newest
 }

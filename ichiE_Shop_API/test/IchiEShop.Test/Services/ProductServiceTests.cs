@@ -17,7 +17,7 @@ public class ProductServiceTests
     private static Product Seed(TestDbContext ctx, string name, int categoryId, decimal price,
         int? brandId = null, int? seriesId = null, string? status = "Available",
         string? grade = null, string? scale = null, decimal? salePrice = null,
-        decimal rating = 0m, int reviewCount = 0, bool deleted = false)
+        decimal rating = 0m, int reviewCount = 0, bool deleted = false, int soldCount = 0)
     {
         var uid = Guid.NewGuid().ToString("N")[..8];
         var p = new Product
@@ -25,7 +25,7 @@ public class ProductServiceTests
             Name = name, Slug = "p-" + uid, SKU = "SKU-" + uid, CategoryId = categoryId,
             BrandId = brandId, SeriesId = seriesId, Price = price, SalePrice = salePrice,
             ProductStatus = status ?? "Available", Grade = grade, Scale = scale,
-            Rating = rating, ReviewCount = reviewCount, StockQuantity = 10,
+            Rating = rating, ReviewCount = reviewCount, SoldCount = soldCount, StockQuantity = 10,
             IsDeleted = deleted, CreatedAt = DateTime.UtcNow, RowVersion = new byte[8]
         };
         ctx.Set<Product>().Add(p);
@@ -207,6 +207,37 @@ public class ProductServiceTests
         Assert.Equal(6, page1.Items.Count);
         Assert.Equal(2, page2.Items.Count);
         Assert.Empty(page1.Items.Select(i => i.Name).Intersect(page2.Items.Select(i => i.Name)));   // hai trang không trùng sản phẩm
+    }
+
+    // ───────────────────────── Bộ lọc kiểu Shopee: "từ N sao trở lên" + sắp theo bán chạy ─────────────────────────
+
+    [Fact]
+    public async Task GetPagedAsync_FiltersByMinRating_Inclusive()
+    {
+        var (ctx, uow) = TestUnitOfWork.Create();
+        Seed(ctx, "Three", 1, 100m, rating: 3.0m);
+        Seed(ctx, "Four", 1, 100m, rating: 4.0m);
+        Seed(ctx, "FourEight", 1, 100m, rating: 4.8m);
+        var svc = Svc(uow);
+
+        var result = await svc.GetPagedAsync(new ProductQueryParams { MinRating = 4m });
+
+        Assert.Equal(2, result.TotalItems);   // đúng 4.0 cũng tính ("từ 4 sao trở lên")
+        Assert.All(result.Items, i => Assert.Contains(i.Name, new[] { "Four", "FourEight" }));
+    }
+
+    [Fact]
+    public async Task GetPagedAsync_SortsByBestseller_SoldCountDescending()
+    {
+        var (ctx, uow) = TestUnitOfWork.Create();
+        Seed(ctx, "Slow", 1, 100m, soldCount: 2);
+        Seed(ctx, "Hot", 1, 100m, soldCount: 90);
+        Seed(ctx, "Mid", 1, 100m, soldCount: 30);
+        var svc = Svc(uow);
+
+        var result = await svc.GetPagedAsync(new ProductQueryParams { Sort = "bestseller", PageSize = 10 });
+
+        Assert.Equal(new[] { "Hot", "Mid", "Slow" }, result.Items.Select(i => i.Name));
     }
 
     // ───────────────────────── GetFacetsAsync ─────────────────────────

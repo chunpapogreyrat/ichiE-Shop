@@ -224,6 +224,17 @@ Chủ dự án yêu cầu trực tiếp (ngoại lệ có chủ đích so với 
 - **Ràng buộc thứ tự trong `_Layout`:** `.rail-backdrop` phải nằm ngay sau header và ngay trước `.layout` — CSS dùng bộ chọn anh em kề nhau (`.brand-bar.is-scrolled + .rail-backdrop + .layout > .nav-rail`). Lớp phủ tìm kiếm từng bị chèn vào giữa (PR #12) làm bộ chọn này mất tác dụng; đã chuyển `_SearchOverlay` xuống cuối trang.
 - **Chưa tách:** thẻ sản phẩm (product card) còn lặp ở `Home/Index` (2 kiểu), `Products/_ProductGrid`, `Cart/Index` — các bản hơi khác nhau về dòng mô tả/giá nên gộp lại sẽ đổi nhẹ giao diện, cần chủ dự án đồng ý trước.
 
+### 4.10 Bộ lọc trang Sản phẩm kiểu Shopee (2026-10-12, theo yêu cầu chủ shop)
+
+- **Bố cục:** cột "Bộ lọc tìm kiếm" bên trái (`.shop-filter`, dính khi cuộn) + thanh "Sắp xếp theo" (`.shop-sortbar`) + thẻ "Đang lọc" (`#activeFilters`, bấm × để bỏ từng điều kiện) + lưới sản phẩm. Thay hẳn thẻ lọc ngang cũ (`.product-filter-card` — CSS còn đó nhưng không dùng nữa).
+- **Nhóm lọc:** danh mục, thương hiệu, series (danh sách > 5 mục thu gọn, có nút "Thêm"), khoảng giá (ô Từ–Đến + "Áp dụng" + 3 khoảng gợi ý; Từ > Đến thì báo lỗi), đánh giá ("từ N sao trở lên"), tình trạng, grade, tỉ lệ, "Xóa tất cả". Mỗi nhóm chọn **một** giá trị (API nhận một giá trị/nhóm); bấm lại ô đang chọn để bỏ.
+- **Sắp xếp:** Mới nhất · Bán chạy · Đánh giá cao · Giá (thấp→cao / cao→thấp); bên phải có số kết quả và chuyển trang nhanh `1/4 ‹ ›`.
+- **API mới:** `ProductQueryParams.MinRating` (lọc `Rating >= N`) và `sort=bestseller` (theo `SoldCount` giảm dần). MVC: `ProductFilterVm.MinPrice/MaxPrice/MinRating`; liên kết cũ `?price=under-500…` vẫn chạy (quy về ô Từ–Đến).
+- **12 sản phẩm/trang** (trước là 6) vì cột lọc cao; lưới tự chia cột theo bề rộng (`auto-fill`).
+- **Màn hình < 1200px:** cột lọc thành ngăn trượt từ trái, mở bằng nút "Bộ lọc" ở thanh sắp xếp.
+- **Bẫy:** khối bọc `#shopBrowse` phải là `<div>`, không phải `<section>` — `main.js` tự gắn AOS (có `transform`) cho mọi `.main > section`, mà phần tử có transform trở thành khung chứa của `position:fixed` → ngăn lọc trượt bị lệch và không ẩn được.
+- **Kiểm thử trên trình duyệt ẩn:** transition CSS không chạy khi pane không hiển thị (đo `getBoundingClientRect` ra vị trí cũ) — tắt transition tạm thời rồi mới đo.
+
 ---
 
 ## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24) — trạng thái xử lý

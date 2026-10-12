@@ -1,4 +1,5 @@
 @model IchiEShop.Application.DTOs.Common.PagedResult<IchiEShop.Application.DTOs.ProductDto>
+@using System.Globalization
 @{
     ViewData["Title"] = "Sản phẩm";
     ViewData["MainClass"] = "products-page";
@@ -12,13 +13,26 @@
     IReadOnlyList<IchiEShop.Application.DTOs.SeriesDto> seriesWithIcon = seriesList.Where(x => !string.IsNullOrEmpty(x.Icon)).ToList();
     ViewData["ActiveSeriesId"] = filter.SeriesId;
 
-    // Giá trị hiệu lực (dùng "all"/"newest" làm mặc định) — vừa để render lựa chọn đang chọn, vừa để JS đọc lại lúc khởi tạo.
-    var category = string.IsNullOrWhiteSpace(filter.Category) ? "all" : filter.Category;
-    var grade = string.IsNullOrWhiteSpace(filter.Grade) ? "all" : filter.Grade;
-    var scale = string.IsNullOrWhiteSpace(filter.Scale) ? "all" : filter.Scale;
-    var price = string.IsNullOrWhiteSpace(filter.Price) ? "all" : filter.Price;
+    // Giá trị đang lọc — server render sẵn trạng thái "đang chọn", JS đọc lại từ chính markup này lúc khởi tạo.
+    var category = filter.Category ?? "";
+    var grade = filter.Grade ?? "";
+    var scale = filter.Scale ?? "";
+    var status = filter.Status ?? "";
     var sort = string.IsNullOrWhiteSpace(filter.Sort) ? "newest" : filter.Sort;
-    var status = string.IsNullOrWhiteSpace(filter.Status) ? "all" : filter.Status;
+
+    // Liên kết cũ dùng 3 khoảng giá cố định (?price=under-500…) → quy về ô Từ–Đến.
+    decimal? minPrice = filter.MinPrice, maxPrice = filter.MaxPrice;
+    if (!minPrice.HasValue && !maxPrice.HasValue)
+    {
+        (minPrice, maxPrice) = filter.Price switch
+        {
+            "under-500" => ((decimal?)null, (decimal?)499_999m),
+            "500-1500" => ((decimal?)500_000m, (decimal?)1_500_000m),
+            "over-1500" => ((decimal?)1_500_001m, (decimal?)null),
+            _ => ((decimal?)null, (decimal?)null)
+        };
+    }
+    string num(decimal? d) => d.HasValue ? d.Value.ToString("0", CultureInfo.InvariantCulture) : "";
 
     string labelOf(string slug) => slug switch
     {
@@ -29,14 +43,17 @@
         "accessory" => "Phụ kiện",
         _ => "Sưu tầm"
     };
-    string statusLabel(string s) => s switch
+    var statusOptions = new (string Value, string Label)[]
     {
-        "Available" => "Có sẵn",
-        "Sale" => "Giảm giá",
-        "New" => "Mới về",
-        "PreOrder" => "Đặt trước",
-        _ => s
+        ("Available", "Có sẵn"), ("Sale", "Đang giảm giá"), ("New", "Mới về"), ("PreOrder", "Đặt trước")
     };
+    var priceQuick = new (string Min, string Max, string Label)[]
+    {
+        ("", "499999", "Dưới 500K"), ("500000", "1500000", "500K – 1,5 triệu"), ("1500001", "", "Trên 1,5 triệu")
+    };
+    bool same(string? a, string? b) => !string.IsNullOrEmpty(a) && string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+    string on(bool active) => active ? " is-active" : "";
+    const int Collapse = 5;   // danh sách dài hơn 5 mục thì thu gọn, bấm "Thêm" để xem hết
 }
 
 <!-- #region PRODUCTS-HEADER -->
@@ -57,175 +74,350 @@
 <partial name="_ShopHighlights" model="seriesWithIcon" />
 <!-- #endregion -->
 
-<!-- #region PRODUCTS-FILTER -->
-<section class="product-filter-card" aria-label="Bộ lọc sản phẩm">
-    <div class="filter-chip-row" id="productCategoryTabs">
-        <span>Danh mục:</span>
-        <button type="button" class="filter-chip @(category == "all" ? "is-active" : "")" data-category="all">Tất cả</button>
-        @foreach (var c in cats)
-        {
-            <button type="button" class="filter-chip @(string.Equals(category, c.Slug, StringComparison.OrdinalIgnoreCase) ? "is-active" : "")" data-category="@c.Slug">@labelOf(c.Slug)</button>
-        }
-    </div>
-    <div class="filter-toolbar">
-        <select class="filter-select" id="productGrade" aria-label="Lọc theo grade">
-            <option value="all">Grade</option>
-            @foreach (var g in facets.Grades)
-            {
-                <option value="@g" selected="@(string.Equals(grade, g, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@g</option>
-            }
-        </select>
-        <select class="filter-select" id="productScale" aria-label="Lọc theo tỉ lệ">
-            <option value="all">Tỉ lệ</option>
-            @foreach (var s in facets.Scales)
-            {
-                <option value="@s" selected="@(string.Equals(scale, s, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@s</option>
-            }
-        </select>
-        <select class="filter-select" id="productPrice" aria-label="Lọc theo khoảng giá">
-            <option value="all">Khoảng giá</option>
-            <option value="under-500" selected="@(price == "under-500" ? "selected" : null)">Dưới 500.000đ</option>
-            <option value="500-1500" selected="@(price == "500-1500" ? "selected" : null)">500.000đ - 1.500.000đ</option>
-            <option value="over-1500" selected="@(price == "over-1500" ? "selected" : null)">Trên 1.500.000đ</option>
-        </select>
-        <select class="filter-select" id="productBrand" aria-label="Lọc theo thương hiệu">
-            <option value="">Thương hiệu</option>
-            @foreach (var b in brands)
-            {
-                <option value="@b.Id" selected="@(filter.BrandId == b.Id ? "selected" : null)">@b.Name</option>
-            }
-        </select>
-        <select class="filter-select" id="productSeries" aria-label="Lọc theo series">
-            <option value="">Series</option>
-            @foreach (var s in seriesList)
-            {
-                <option value="@s.Id" selected="@(filter.SeriesId == s.Id ? "selected" : null)">@s.Name</option>
-            }
-        </select>
-        <select class="filter-select" id="productStatusFilter" aria-label="Lọc theo trạng thái">
-            <option value="all">Trạng thái</option>
-            <option value="Available" selected="@(status == "Available" ? "selected" : null)">@statusLabel("Available")</option>
-            <option value="Sale" selected="@(status == "Sale" ? "selected" : null)">@statusLabel("Sale")</option>
-            <option value="New" selected="@(status == "New" ? "selected" : null)">@statusLabel("New")</option>
-            <option value="PreOrder" selected="@(status == "PreOrder" ? "selected" : null)">@statusLabel("PreOrder")</option>
-        </select>
-        <div class="filter-toolbar__spacer"></div>
-        <span id="productResultCount">Hiển thị @Model.TotalItems sản phẩm</span>
-        <label class="filter-sort">
-            <span>Sắp xếp:</span>
-            <select id="productSort" aria-label="Sắp xếp sản phẩm">
-                <option value="newest" selected="@(sort == "newest" ? "selected" : null)">Mới nhất</option>
-                <option value="price-asc" selected="@(sort == "price-asc" ? "selected" : null)">Giá tăng dần</option>
-                <option value="price-desc" selected="@(sort == "price-desc" ? "selected" : null)">Giá giảm dần</option>
-                <option value="rating" selected="@(sort == "rating" ? "selected" : null)">Đánh giá cao</option>
-            </select>
-        </label>
-    </div>
-</section>
-<!-- #endregion -->
+<!-- #region PRODUCTS-BROWSE — bố cục kiểu Shopee: cột "Bộ lọc tìm kiếm" bên trái, thanh sắp xếp + lưới sản phẩm bên phải -->
+@* Dùng <div> chứ không phải <section>: main.js tự gắn hiệu ứng AOS (transform) cho mọi ".main > section", mà phần tử có transform
+   sẽ thành khung chứa của position:fixed → ngăn lọc trượt trên màn hình hẹp bị lệch. *@
+<div class="shop-browse" id="shopBrowse">
+    <aside class="shop-filter" id="shopFilter" aria-label="Bộ lọc tìm kiếm">
+        <div class="shop-filter__head">
+            <h2><i class="fa-solid fa-filter"></i> Bộ lọc tìm kiếm</h2>
+            <button type="button" class="shop-filter__close" data-filter-toggle aria-label="Đóng bộ lọc"><i class="fa-solid fa-xmark"></i></button>
+        </div>
 
-<!-- #region PRODUCTS-LIST -->
-<section class="products-catalog" id="productsCatalogSection" aria-label="Danh sách sản phẩm" data-init-search="@filter.Search">
-    <partial name="_ProductGrid" model="Model" />
-</section>
+        <div class="shop-filter__group">
+            <h3>Theo danh mục</h3>
+            <ul class="shop-filter__list">
+                @foreach (var c in cats)
+                {
+                    <li><button type="button" class="shop-filter__opt@(on(same(category, c.Slug)))" data-filter="category" data-value="@c.Slug" data-label="@labelOf(c.Slug)"><span class="shop-filter__box"></span>@labelOf(c.Slug)</button></li>
+                }
+            </ul>
+        </div>
+
+        @if (brands.Count > 0)
+        {
+            <div class="shop-filter__group">
+                <h3>Thương hiệu</h3>
+                <ul class="shop-filter__list@(brands.Count > Collapse ? " is-collapsed" : "")">
+                    @foreach (var b in brands)
+                    {
+                        <li><button type="button" class="shop-filter__opt@(on(filter.BrandId == b.Id))" data-filter="brandId" data-value="@b.Id" data-label="@b.Name"><span class="shop-filter__box"></span>@b.Name</button></li>
+                    }
+                </ul>
+                @if (brands.Count > Collapse)
+                {
+                    <button type="button" class="shop-filter__more" data-filter-more>Thêm <i class="fa-solid fa-chevron-down"></i></button>
+                }
+            </div>
+        }
+
+        @if (seriesList.Count > 0)
+        {
+            <div class="shop-filter__group">
+                <h3>Series</h3>
+                <ul class="shop-filter__list@(seriesList.Count > Collapse ? " is-collapsed" : "")">
+                    @foreach (var s in seriesList)
+                    {
+                        <li><button type="button" class="shop-filter__opt@(on(filter.SeriesId == s.Id))" data-filter="seriesId" data-value="@s.Id" data-label="@s.Name"><span class="shop-filter__box"></span>@s.Name</button></li>
+                    }
+                </ul>
+                @if (seriesList.Count > Collapse)
+                {
+                    <button type="button" class="shop-filter__more" data-filter-more>Thêm <i class="fa-solid fa-chevron-down"></i></button>
+                }
+            </div>
+        }
+
+        <div class="shop-filter__group">
+            <h3>Khoảng giá</h3>
+            <div class="shop-filter__price">
+                <input type="text" inputmode="numeric" id="priceMin" placeholder="₫ TỪ" aria-label="Giá từ" value="@num(minPrice)" autocomplete="off">
+                <span aria-hidden="true"></span>
+                <input type="text" inputmode="numeric" id="priceMax" placeholder="₫ ĐẾN" aria-label="Giá đến" value="@num(maxPrice)" autocomplete="off">
+            </div>
+            <p class="shop-filter__error" id="priceError" hidden>Vui lòng điền khoảng giá phù hợp</p>
+            <button type="button" class="btn btn--primary btn--block shop-filter__apply" id="priceApply">Áp dụng</button>
+            <div class="shop-filter__chips">
+                @foreach (var q in priceQuick)
+                {
+                    <button type="button" class="shop-filter__chip@(on(num(minPrice) == q.Min && num(maxPrice) == q.Max))" data-price-min="@q.Min" data-price-max="@q.Max">@q.Label</button>
+                }
+            </div>
+        </div>
+
+        <div class="shop-filter__group">
+            <h3>Đánh giá</h3>
+            <ul class="shop-filter__list">
+                @foreach (var stars in new[] { 5, 4, 3 })
+                {
+                    <li>
+                        <button type="button" class="shop-filter__opt shop-filter__opt--stars@(on(filter.MinRating == stars))" data-filter="minRating" data-value="@stars" data-label="@(stars == 5 ? "5 sao" : $"Từ {stars} sao")">
+                            <span class="shop-filter__stars" aria-hidden="true">
+                                @for (var i = 1; i <= 5; i++)
+                                {
+                                    <i class="@(i <= stars ? "fa-solid" : "fa-regular") fa-star"></i>
+                                }
+                            </span>
+                            <span>@(stars == 5 ? "" : "trở lên")</span>
+                        </button>
+                    </li>
+                }
+            </ul>
+        </div>
+
+        <div class="shop-filter__group">
+            <h3>Tình trạng</h3>
+            <ul class="shop-filter__list">
+                @foreach (var st in statusOptions)
+                {
+                    <li><button type="button" class="shop-filter__opt@(on(same(status, st.Value)))" data-filter="status" data-value="@st.Value" data-label="@st.Label"><span class="shop-filter__box"></span>@st.Label</button></li>
+                }
+            </ul>
+        </div>
+
+        @if (facets.Grades.Count > 0)
+        {
+            <div class="shop-filter__group">
+                <h3>Grade</h3>
+                <div class="shop-filter__chips">
+                    @foreach (var g in facets.Grades)
+                    {
+                        <button type="button" class="shop-filter__chip@(on(same(grade, g)))" data-filter="grade" data-value="@g" data-label="Grade @g">@g</button>
+                    }
+                </div>
+            </div>
+        }
+
+        @if (facets.Scales.Count > 0)
+        {
+            <div class="shop-filter__group">
+                <h3>Tỉ lệ</h3>
+                <div class="shop-filter__chips">
+                    @foreach (var sc in facets.Scales)
+                    {
+                        <button type="button" class="shop-filter__chip@(on(same(scale, sc)))" data-filter="scale" data-value="@sc" data-label="Tỉ lệ @sc">@sc</button>
+                    }
+                </div>
+            </div>
+        }
+
+        <button type="button" class="btn btn--outline btn--block shop-filter__clear" id="filterClear">Xóa tất cả</button>
+    </aside>
+    <div class="shop-filter-backdrop" data-filter-toggle></div>
+
+    <div class="shop-results">
+        <div class="shop-sortbar" id="shopSortbar">
+            <button type="button" class="shop-sortbar__filter-btn" data-filter-toggle><i class="fa-solid fa-filter"></i> Bộ lọc</button>
+            <span class="shop-sortbar__label">Sắp xếp theo</span>
+            <button type="button" class="shop-sort@(on(sort == "newest"))" data-sort="newest">Mới nhất</button>
+            <button type="button" class="shop-sort@(on(sort == "bestseller"))" data-sort="bestseller">Bán chạy</button>
+            <button type="button" class="shop-sort@(on(sort == "rating"))" data-sort="rating">Đánh giá cao</button>
+            <select class="shop-sort-price@(on(sort.StartsWith("price-")))" id="sortPrice" aria-label="Sắp xếp theo giá">
+                <option value="">Giá</option>
+                <option value="price-asc" selected="@(sort == "price-asc" ? "selected" : null)">Giá: Thấp đến Cao</option>
+                <option value="price-desc" selected="@(sort == "price-desc" ? "selected" : null)">Giá: Cao đến Thấp</option>
+            </select>
+            <div class="shop-sortbar__spacer"></div>
+            <span class="shop-sortbar__count" id="productResultCount">@Model.TotalItems sản phẩm</span>
+            <div class="shop-minipager" aria-label="Chuyển trang nhanh">
+                <span id="miniPage"><b>@Model.Page</b>/@Math.Max(Model.TotalPages, 1)</span>
+                <button type="button" id="miniPrev" aria-label="Trang trước"><i class="fa-solid fa-chevron-left"></i></button>
+                <button type="button" id="miniNext" aria-label="Trang sau"><i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+        </div>
+
+        <div class="shop-active" id="activeFilters" hidden></div>
+
+        <div class="products-catalog" id="productsCatalogSection" aria-label="Danh sách sản phẩm" data-init-search="@filter.Search">
+            <partial name="_ProductGrid" model="Model" />
+        </div>
+    </div>
+</div>
 <!-- #endregion -->
 
 @section Scripts {
     <script>
         (function () {
             var section = document.getElementById('productsCatalogSection');
-            if (!section) return;
+            var panel = document.getElementById('shopFilter');
+            var browse = document.getElementById('shopBrowse');
+            if (!section || !panel) return;
 
-            // Đọc trạng thái ban đầu thẳng từ markup do server render (đã đúng theo query string lúc vào trang) —
-            // tránh lặp lại logic tính toán ở cả C# lẫn JS.
-            function readState() {
-                var activeChip = document.querySelector('#productCategoryTabs .filter-chip.is-active');
-                return {
-                    category: (activeChip && activeChip.dataset.category) || 'all',
-                    grade: document.getElementById('productGrade').value,
-                    scale: document.getElementById('productScale').value,
-                    price: document.getElementById('productPrice').value,
-                    sort: document.getElementById('productSort').value,
-                    brandId: document.getElementById('productBrand').value,
-                    seriesId: document.getElementById('productSeries').value,
-                    status: document.getElementById('productStatusFilter').value,
-                    search: section.dataset.initSearch || '',
-                    page: 1
-                };
-            }
-            var state = readState();
+            var SINGLE = ['category', 'brandId', 'seriesId', 'status', 'minRating', 'grade', 'scale'];
+            var priceMin = document.getElementById('priceMin'), priceMax = document.getElementById('priceMax');
+            var priceError = document.getElementById('priceError');
+            var sortPrice = document.getElementById('sortPrice');
+            var digits = function (v) { return (v || '').replace(/\D/g, ''); };
+            var money = function (v) { return Number(v).toLocaleString('vi-VN') + 'đ'; };
+
+            // Trạng thái ban đầu đọc thẳng từ markup do server render (đã đúng theo query string lúc vào trang).
+            var state = { search: section.dataset.initSearch || '', page: 1, minPrice: digits(priceMin.value), maxPrice: digits(priceMax.value) };
+            SINGLE.forEach(function (key) {
+                var active = panel.querySelector('[data-filter="' + key + '"].is-active');
+                state[key] = active ? active.dataset.value : '';
+            });
+            var activeSort = document.querySelector('.shop-sort.is-active');
+            state.sort = sortPrice.value || (activeSort ? activeSort.dataset.sort : 'newest');
 
             function buildQuery(page) {
                 var p = new URLSearchParams();
-                if (state.category && state.category !== 'all') p.set('category', state.category);
-                if (state.grade && state.grade !== 'all') p.set('grade', state.grade);
-                if (state.scale && state.scale !== 'all') p.set('scale', state.scale);
-                if (state.price && state.price !== 'all') p.set('price', state.price);
-                if (state.sort) p.set('sort', state.sort);
-                if (state.brandId) p.set('brandId', state.brandId);
-                if (state.seriesId) p.set('seriesId', state.seriesId);
-                if (state.status && state.status !== 'all') p.set('status', state.status);
+                SINGLE.forEach(function (key) { if (state[key]) p.set(key, state[key]); });
+                if (state.minPrice) p.set('minPrice', state.minPrice);
+                if (state.maxPrice) p.set('maxPrice', state.maxPrice);
                 if (state.search) p.set('search', state.search);
-                p.set('page', page || state.page);
+                if (state.sort && state.sort !== 'newest') p.set('sort', state.sort);
+                if (page > 1) p.set('page', page);
                 return p.toString();
+            }
+
+            // Đồng bộ giao diện theo state: ô đang chọn, nút sắp xếp, ô giá, thẻ "đang lọc".
+            function paint() {
+                panel.querySelectorAll('[data-filter]').forEach(function (el) {
+                    el.classList.toggle('is-active', state[el.dataset.filter] === el.dataset.value);
+                });
+                panel.querySelectorAll('[data-price-min]').forEach(function (el) {
+                    el.classList.toggle('is-active', (state.minPrice || state.maxPrice) && el.dataset.priceMin === state.minPrice && el.dataset.priceMax === state.maxPrice);
+                });
+                priceMin.value = state.minPrice; priceMax.value = state.maxPrice;
+                document.querySelectorAll('.shop-sort').forEach(function (b) { b.classList.toggle('is-active', b.dataset.sort === state.sort); });
+                var byPrice = state.sort.indexOf('price-') === 0;
+                sortPrice.value = byPrice ? state.sort : '';
+                sortPrice.classList.toggle('is-active', byPrice);
+
+                var chips = [];
+                var chip = function (key, text) { chips.push('<button type="button" class="shop-active__chip" data-remove="' + key + '">' + text + ' <i class="fa-solid fa-xmark"></i></button>'); };
+                var esc = function (t) { var d = document.createElement('span'); d.textContent = t; return d.innerHTML; };
+                if (state.search) chip('search', 'Từ khóa: “' + esc(state.search) + '”');
+                SINGLE.forEach(function (key) {
+                    if (!state[key]) return;
+                    var el = panel.querySelector('[data-filter="' + key + '"][data-value="' + CSS.escape(state[key]) + '"]');
+                    chip(key, esc(el ? el.dataset.label : state[key]));
+                });
+                if (state.minPrice || state.maxPrice) {
+                    // Trùng một khoảng giá gợi ý thì dùng luôn nhãn của nó ("Dưới 500K"), còn lại hiện số tự nhập.
+                    var quickOn = panel.querySelector('[data-price-min].is-active');
+                    chip('price', quickOn ? esc(quickOn.textContent.trim())
+                        : state.minPrice && state.maxPrice ? money(state.minPrice) + ' – ' + money(state.maxPrice)
+                        : state.minPrice ? 'Từ ' + money(state.minPrice) : 'Đến ' + money(state.maxPrice));
+                }
+                var box = document.getElementById('activeFilters');
+                box.hidden = chips.length === 0;
+                box.innerHTML = chips.length ? '<span class="shop-active__label">Đang lọc:</span>' + chips.join('') + '<button type="button" class="shop-active__clear" data-remove="all">Xóa tất cả</button>' : '';
+            }
+
+            function syncPager() {
+                var grid = document.getElementById('catalogGrid');
+                var page = parseInt(grid.dataset.page, 10) || 1, pages = parseInt(grid.dataset.totalPages, 10) || 1;
+                document.getElementById('productResultCount').textContent = (grid.dataset.total || '0') + ' sản phẩm';
+                document.getElementById('miniPage').innerHTML = '<b>' + page + '</b>/' + pages;
+                document.getElementById('miniPrev').disabled = page <= 1;
+                document.getElementById('miniNext').disabled = page >= pages;
+                state.page = page;
             }
 
             var pending = 0;
             function load(page) {
-                state.page = page || 1;
-                var qs = buildQuery(state.page);
+                var qs = buildQuery(page || 1);
                 var seq = ++pending;
+                paint();
                 section.classList.add('is-loading');
-                fetch('/Products/Grid?' + qs, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+                fetch('/Products/Grid' + (qs ? '?' + qs : ''), { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
                     .then(function (r) { return r.text(); })
                     .then(function (html) {
                         if (seq !== pending) return; // phản hồi cũ tới muộn (đổi lọc liên tiếp) — bỏ qua
                         var tmp = document.createElement('div');
                         tmp.innerHTML = html;
-                        var newGrid = tmp.querySelector('#catalogGrid');
-                        var newPag = tmp.querySelector('#productPagination');
-                        var oldGrid = document.getElementById('catalogGrid');
-                        var oldPag = document.getElementById('productPagination');
+                        var newGrid = tmp.querySelector('#catalogGrid'), newPag = tmp.querySelector('#productPagination');
+                        var oldGrid = document.getElementById('catalogGrid'), oldPag = document.getElementById('productPagination');
                         if (newGrid && oldGrid) oldGrid.replaceWith(newGrid);
                         if (newPag && oldPag) oldPag.replaceWith(newPag);
-                        var count = document.getElementById('productResultCount');
-                        if (count && newGrid) count.textContent = 'Hiển thị ' + (newGrid.dataset.total || '0') + ' sản phẩm';
+                        syncPager();
                         if (window.ichiSyncWishlistHearts && newGrid) window.ichiSyncWishlistHearts(newGrid);
-                        try { history.replaceState(null, '', '/Products?' + qs); } catch (e) { /* file://, trình duyệt cũ… bỏ qua */ }
+                        try { history.replaceState(null, '', '/Products' + (qs ? '?' + qs : '')); } catch (e) { /* bỏ qua */ }
                     })
-                    .catch(function () { /* lỗi mạng: giữ nguyên lưới đang hiện, không phá trang */ })
-                    .finally(function () { section.classList.remove('is-loading'); });
+                    .catch(function () { /* lỗi mạng: giữ nguyên lưới đang hiện */ })
+                    .finally(function () { if (seq === pending) section.classList.remove('is-loading'); });
             }
 
-            var tabs = document.getElementById('productCategoryTabs');
-            tabs.addEventListener('click', function (e) {
-                var btn = e.target.closest('button[data-category]'); if (!btn) return;
-                tabs.querySelectorAll('button[data-category]').forEach(function (b) { b.classList.remove('is-active'); });
-                btn.classList.add('is-active');
-                state.category = btn.dataset.category || 'all';
+            function applyPrice(min, max) {
+                min = digits(min); max = digits(max);
+                if (min && max && Number(min) > Number(max)) { priceError.hidden = false; return; }
+                priceError.hidden = true;
+                state.minPrice = min; state.maxPrice = max;
+                load(1);
+            }
+
+            // ── Cột bộ lọc: ô chọn (bấm lại để bỏ chọn), khoảng giá, "Thêm", "Xóa tất cả" ──
+            panel.addEventListener('click', function (e) {
+                var opt = e.target.closest('[data-filter]');
+                if (opt) {
+                    var key = opt.dataset.filter;
+                    state[key] = state[key] === opt.dataset.value ? '' : opt.dataset.value;
+                    load(1);
+                    return;
+                }
+                var quick = e.target.closest('[data-price-min]');
+                if (quick) {
+                    var isOn = quick.classList.contains('is-active');
+                    applyPrice(isOn ? '' : quick.dataset.priceMin, isOn ? '' : quick.dataset.priceMax);
+                    return;
+                }
+                var more = e.target.closest('[data-filter-more]');
+                if (more) {
+                    var list = more.previousElementSibling;
+                    var collapsed = list.classList.toggle('is-collapsed');
+                    more.innerHTML = collapsed ? 'Thêm <i class="fa-solid fa-chevron-down"></i>' : 'Thu gọn <i class="fa-solid fa-chevron-up"></i>';
+                }
+            });
+            document.getElementById('priceApply').addEventListener('click', function () { applyPrice(priceMin.value, priceMax.value); });
+            [priceMin, priceMax].forEach(function (input) {
+                input.addEventListener('input', function () { input.value = digits(input.value); priceError.hidden = true; });
+                input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); applyPrice(priceMin.value, priceMax.value); } });
+            });
+
+            function clearAll() {
+                SINGLE.forEach(function (key) { state[key] = ''; });
+                state.minPrice = state.maxPrice = state.search = '';
+                priceError.hidden = true;
+                load(1);
+            }
+            document.getElementById('filterClear').addEventListener('click', clearAll);
+
+            // ── Thẻ "Đang lọc": bấm × để bỏ từng điều kiện ──
+            document.getElementById('activeFilters').addEventListener('click', function (e) {
+                var btn = e.target.closest('[data-remove]'); if (!btn) return;
+                var key = btn.dataset.remove;
+                if (key === 'all') { clearAll(); return; }
+                if (key === 'price') { state.minPrice = state.maxPrice = ''; }
+                else state[key] = '';
                 load(1);
             });
 
-            function bindSelect(id, key) {
-                var el = document.getElementById(id);
-                el.addEventListener('change', function (e) { state[key] = e.target.value; load(1); });
-            }
-            bindSelect('productGrade', 'grade');
-            bindSelect('productScale', 'scale');
-            bindSelect('productPrice', 'price');
-            bindSelect('productSort', 'sort');
-            bindSelect('productBrand', 'brandId');
-            bindSelect('productSeries', 'seriesId');
-            bindSelect('productStatusFilter', 'status');
+            // ── Thanh sắp xếp + chuyển trang nhanh ──
+            document.getElementById('shopSortbar').addEventListener('click', function (e) {
+                var btn = e.target.closest('[data-sort]'); if (!btn) return;
+                state.sort = btn.dataset.sort;
+                load(1);
+            });
+            sortPrice.addEventListener('change', function () { state.sort = sortPrice.value || 'newest'; load(1); });
+            document.getElementById('miniPrev').addEventListener('click', function () { if (state.page > 1) load(state.page - 1); });
+            document.getElementById('miniNext').addEventListener('click', function () { load(state.page + 1); });
 
-            // #productPagination bị thay nguyên khối mỗi lần load() → gắn sự kiện lên section (không bao giờ bị thay)
-            // để nút phân trang của lưới mới vẫn hoạt động (event delegation).
+            // #productPagination bị thay nguyên khối mỗi lần load() → nghe ở section (không bao giờ bị thay).
             section.addEventListener('click', function (e) {
                 var btn = e.target.closest('#productPagination button[data-page]');
                 if (!btn || btn.disabled) return;
                 load(parseInt(btn.dataset.page, 10) || 1);
-                section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                document.getElementById('shopSortbar').scrollIntoView({ behavior: 'smooth', block: 'start' });
             });
+
+            // ── Màn hình nhỏ: cột lọc thành ngăn trượt, mở bằng nút "Bộ lọc" ──
+            browse.addEventListener('click', function (e) {
+                if (e.target.closest('[data-filter-toggle]')) browse.classList.toggle('is-filter-open');
+            });
+
+            paint();
+            syncPager();
         })();
     </script>
 }

@@ -10,7 +10,10 @@ public class ProductFilterVm
     public string? Grade { get; set; }
     public string? Scale { get; set; }
     public string? Price { get; set; }   // "all" | "under-500" | "500-1500" | "over-1500"
-    public string? Sort { get; set; }    // "newest" | "price-asc" | "price-desc" | "rating"
+    public decimal? MinPrice { get; set; }   // khoảng giá tự nhập (kiểu Shopee) — ưu tiên hơn Price nếu có
+    public decimal? MaxPrice { get; set; }
+    public decimal? MinRating { get; set; }  // từ N sao trở lên
+    public string? Sort { get; set; }    // "newest" | "bestseller" | "rating" | "price-asc" | "price-desc"
     public int? BrandId { get; set; }
     public int? SeriesId { get; set; }
     public string? Status { get; set; }  // "all" | Available | Sale | New | PreOrder
