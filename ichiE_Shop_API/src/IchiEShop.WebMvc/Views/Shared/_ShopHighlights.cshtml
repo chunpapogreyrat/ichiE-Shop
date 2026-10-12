@@ -1,6 +1,5 @@
-@* Cam kết dịch vụ + lối tắt mua sắm + mua theo series — chuyển từ trang chủ sang trang Sản phẩm
-   (trang chủ giờ chỉ còn banner → sale trong ngày → sản phẩm). Markup/class giữ nguyên như ở trang chủ.
-   Model = danh sách series có icon; ViewData["ActiveSeriesId"] = series đang lọc (nếu có). *@
+@* Component: cam kết dịch vụ + lối tắt mua sắm + mua theo series. Đặt ở CUỐI trang chủ, ngay trên footer
+   (trang chủ: banner → sale trong ngày → sản phẩm → thương hiệu → khối này). Model = danh sách series có icon. *@
 @model IReadOnlyList<IchiEShop.Application.DTOs.SeriesDto>
 @{
     var activeSeriesId = ViewData["ActiveSeriesId"] as int?;

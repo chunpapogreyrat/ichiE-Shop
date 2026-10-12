@@ -234,6 +234,7 @@ Chủ dự án yêu cầu trực tiếp (ngoại lệ có chủ đích so với 
 - **Màn hình < 1200px:** cột lọc thành ngăn trượt từ trái, mở bằng nút "Bộ lọc" ở thanh sắp xếp.
 - **Bẫy:** khối bọc `#shopBrowse` phải là `<div>`, không phải `<section>` — `main.js` tự gắn AOS (có `transform`) cho mọi `.main > section`, mà phần tử có transform trở thành khung chứa của `position:fixed` → ngăn lọc trượt bị lệch và không ẩn được.
 - **Kiểm thử trên trình duyệt ẩn:** transition CSS không chạy khi pane không hiển thị (đo `getBoundingClientRect` ra vị trí cũ) — tắt transition tạm thời rồi mới đo.
+- **Chỉnh lại cùng ngày (chủ shop):** cột lọc chuyển sang **bên phải** (thứ tự hiển thị do CSS grid quyết định, DOM vẫn để cột lọc trước), lưới sản phẩm cố định **3 cột** (màn hình < 768px còn 2 cột), ngăn lọc trên màn hình hẹp trượt từ phải. Khối cam kết / lối tắt / "Mua theo series" rời trang Sản phẩm, về **cuối trang chủ ngay trên footer** — partial chuyển thành `Views/Shared/_ShopHighlights.cshtml`. Trang chủ giờ: banner → Sale trong ngày → Hàng mới & Pre-order → thương hiệu → khối này.
 
 ---
 

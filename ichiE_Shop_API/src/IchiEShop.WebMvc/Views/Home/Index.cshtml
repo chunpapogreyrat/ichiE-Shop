@@ -184,3 +184,6 @@
         <a class="partner-chip" href="/Products?brand=max-factory"><img src="~/assets/images/brands/max-factory.svg" alt="Max Factory" loading="lazy"><span>Max Factory</span></a>
     </div>
 </section>
+
+<!-- 5. Cam kết dịch vụ + lối tắt + mua theo series — cuối trang, ngay trên footer -->
+<partial name="_ShopHighlights" model="@(Model?.Series ?? new List<IchiEShop.Application.DTOs.SeriesDto>())" />
