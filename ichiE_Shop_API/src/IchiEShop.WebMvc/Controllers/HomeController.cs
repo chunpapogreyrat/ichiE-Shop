@@ -31,9 +31,12 @@ public class HomeController : Controller
         var all = paged?.Items ?? new List<ProductDto>();
         var series = await _api.GetAsync<List<SeriesDto>>("api/series") ?? new List<SeriesDto>();
 
+        var latest = all.Take(8).ToList();
         var vm = new HomeIndexVm
         {
-            NewArrivals = all.Take(8).ToList(),
+            NewArrivals = latest,
+            StatusPicks = all.Where(p => (p.ProductStatus == "New" || p.ProductStatus == "PreOrder")
+                                      && latest.All(l => l.Id != p.Id)).Take(12).ToList(),
             Deals = all.Where(p => p.ProductStatus == "Sale"
                                 || (p.SalePrice.HasValue && p.SalePrice < p.Price)).Take(12).ToList(),
             Series = series.Where(s => !string.IsNullOrEmpty(s.Icon)).ToList()
@@ -128,5 +131,19 @@ public class HomeController : Controller
         return Json(new { success = true, name = vm.ItemName });
     }
 
-    public IActionResult Error() => View();
+    // Trang lỗi 500 (UseExceptionHandler). Trước đây trả View() không model → chính trang lỗi ném NullReferenceException.
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public IActionResult Error() =>
+        View(new ErrorViewModel { RequestId = System.Diagnostics.Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+
+    // Trang theo mã trạng thái (UseStatusCodePagesWithReExecute("/Home/StatusCodePage/{0}")): chỉ vẽ trang 404 của
+    // thiết kế cho request trang thường. Mã khác, request AJAX/fetch (cần nguyên phản hồi để JS xử lý) và file tĩnh thiếu
+    // (ảnh lỗi đã có onerror thay placeholder) thì trả rỗng — giữ nguyên hành vi cũ, vẫn đúng mã trạng thái gốc.
+    public IActionResult StatusCodePage(int id)
+    {
+        var originalPath = HttpContext.Features.Get<Microsoft.AspNetCore.Diagnostics.IStatusCodeReExecuteFeature>()?.OriginalPath ?? "";
+        if (id != StatusCodes.Status404NotFound || IsAjax() || System.IO.Path.HasExtension(originalPath))
+            return new EmptyResult();
+        return View("NotFound");
+    }
 }

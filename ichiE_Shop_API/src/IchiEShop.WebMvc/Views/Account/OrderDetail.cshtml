@@ -76,9 +76,9 @@
                     <div>
                         <a href="/Products/Detail?id=@it.ProductId"><h3>@it.ProductName</h3></a>
                         <p>@(it.SKU ?? "")</p>
-                        <span>@it.UnitPrice.ToString("N0")đ x @it.Quantity</span>
+                        <span>@it.UnitPrice.ToString("N0", Money.Vi)đ x @it.Quantity</span>
                     </div>
-                    <strong>@it.LineTotal.ToString("N0")đ</strong>
+                    <strong>@it.LineTotal.ToString("N0", Money.Vi)đ</strong>
                 </article>
             }
         </section>
@@ -112,11 +112,11 @@
     <aside class="order-detail-side">
         <section class="account-card payment-summary">
             <h2>Tóm tắt thanh toán</h2>
-            <div><span>Tạm tính</span><strong>@Model.Subtotal.ToString("N0")đ</strong></div>
-            <div><span>Phí vận chuyển</span><strong>@Model.ShippingFee.ToString("N0")đ</strong></div>
-            <div><span>Giảm giá</span><strong>-@Model.DiscountAmount.ToString("N0")đ</strong></div>
+            <div><span>Tạm tính</span><strong>@Model.Subtotal.ToString("N0", Money.Vi)đ</strong></div>
+            <div><span>Phí vận chuyển</span><strong>@Model.ShippingFee.ToString("N0", Money.Vi)đ</strong></div>
+            <div><span>Giảm giá</span><strong>-@Model.DiscountAmount.ToString("N0", Money.Vi)đ</strong></div>
             <hr>
-            <div class="payment-summary__total"><span>Tổng cộng</span><strong>@Model.GrandTotal.ToString("N0")đ</strong></div>
+            <div class="payment-summary__total"><span>Tổng cộng</span><strong>@Model.GrandTotal.ToString("N0", Money.Vi)đ</strong></div>
         </section>
         <section class="account-card payment-method">
             <span><i class="fa-regular fa-credit-card"></i> Phương thức</span>

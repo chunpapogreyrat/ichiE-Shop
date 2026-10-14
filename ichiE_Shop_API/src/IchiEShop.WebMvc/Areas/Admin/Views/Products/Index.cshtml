@@ -89,11 +89,11 @@
                             <td class="admin-accent">
                                 @if (item.SalePrice.HasValue && item.SalePrice < item.Price)
                                 {
-                                    @item.SalePrice.Value.ToString("N0")<text> đ</text>
+                                    @item.SalePrice.Value.ToString("N0", Money.Vi)<text> đ</text>
                                 }
                                 else
                                 {
-                                    @item.Price.ToString("N0")<text> đ</text>
+                                    @item.Price.ToString("N0", Money.Vi)<text> đ</text>
                                 }
                             </td>
                             <td>@item.StockQuantity</td>

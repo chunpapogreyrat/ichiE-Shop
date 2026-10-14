@@ -33,7 +33,7 @@
     <article class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="0">
         <div class="admin-stat-card__meta">
             <div class="admin-stat-card__label">Tổng doanh thu</div>
-            <div class="admin-stat-card__value">@Model.TotalRevenue.ToString("N0") đ</div>
+            <div class="admin-stat-card__value">@Model.TotalRevenue.ToString("N0", Money.Vi) đ</div>
             <div class="admin-stat-card__trend"><i class="fa-solid fa-circle-check"></i> Đơn hoàn tất</div>
         </div>
         <div class="admin-stat-card__icon"><i class="fa-solid fa-chart-line"></i></div>
@@ -49,7 +49,7 @@
     <article class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="120">
         <div class="admin-stat-card__meta">
             <div class="admin-stat-card__label">Giá trị đơn trung bình</div>
-            <div class="admin-stat-card__value">@Model.AverageOrderValue.ToString("N0") đ</div>
+            <div class="admin-stat-card__value">@Model.AverageOrderValue.ToString("N0", Money.Vi) đ</div>
             <div class="admin-stat-card__trend"><i class="fa-solid fa-scale-balanced"></i> Trên đơn hoàn tất</div>
         </div>
         <div class="admin-stat-card__icon"><i class="fa-solid fa-coins"></i></div>
@@ -57,7 +57,7 @@
     <article class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="180">
         <div class="admin-stat-card__meta">
             <div class="admin-stat-card__label">Doanh thu dự kiến</div>
-            <div class="admin-stat-card__value">@Model.PipelineRevenue.ToString("N0") đ</div>
+            <div class="admin-stat-card__value">@Model.PipelineRevenue.ToString("N0", Money.Vi) đ</div>
             <div class="admin-stat-card__trend"><i class="fa-solid fa-hourglass-half"></i> @Model.PipelineOrders đơn chưa hoàn tất</div>
         </div>
         <div class="admin-stat-card__icon"><i class="fa-solid fa-truck-fast"></i></div>
@@ -87,7 +87,7 @@
                     {
                         <tr>
                             <td>Tháng @row.Month.ToString("00")/@row.Year</td>
-                            <td class="admin-accent">@row.Revenue.ToString("N0") đ</td>
+                            <td class="admin-accent">@row.Revenue.ToString("N0", Money.Vi) đ</td>
                             <td>@row.CompletedOrders</td>
                             <td>@row.TotalOrders</td>
                             <td>

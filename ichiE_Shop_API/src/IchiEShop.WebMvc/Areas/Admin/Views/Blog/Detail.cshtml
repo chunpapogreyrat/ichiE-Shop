@@ -64,7 +64,7 @@
                 <div class="admin-field"><span class="admin-field__label">Liên hệ</span><strong>@(string.IsNullOrEmpty(Model.SubmitterContact) ? "—" : Model.SubmitterContact)</strong></div>
                 <div class="admin-field"><span class="admin-field__label">Tác giả</span><strong>@(string.IsNullOrEmpty(Model.AuthorName) ? "—" : Model.AuthorName)</strong></div>
                 <div class="admin-field"><span class="admin-field__label">Thời gian đọc</span><strong>@Model.ReadMinutes phút</strong></div>
-                <div class="admin-field"><span class="admin-field__label">Lượt xem</span><strong>@Model.ViewCount.ToString("N0")</strong></div>
+                <div class="admin-field"><span class="admin-field__label">Lượt xem</span><strong>@Model.ViewCount.ToString("N0", Money.Vi)</strong></div>
                 <div class="admin-field"><span class="admin-field__label">Ngày gửi</span><strong>@Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</strong></div>
                 <div class="admin-field admin-field--wide"><span class="admin-field__label">Ngày đăng</span><strong>@(Model.PublishedAt.HasValue ? Model.PublishedAt.Value.ToString("dd/MM/yyyy HH:mm") : "Chưa đăng")</strong></div>
             </div>

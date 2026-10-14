@@ -32,7 +32,7 @@
             {
                 var p = slides[i];
                 <article class="chs__slide@(i == 0 ? " is-active" : "")">
-                    <div class="chs__bg" data-bg="@Url.Content("~/" + img(p.Thumbnail))"></div>
+                    <div class="chs__bg" data-bg="@img(p.Thumbnail)"></div>
                     <div class="chs__overlay"></div>
                     <div class="chs__content">
                         <span class="blog-tag blog-tag--@catSlug(p.BlogCategoryId)">@catLabel(p.BlogCategoryId)</span>
@@ -145,9 +145,9 @@
                             <div class="product-card__price">
                                 @if (it.OriginalPrice.HasValue)
                                 {
-                                    <span class="product-card__old">@it.OriginalPrice.Value.ToString("N0")đ</span>
+                                    <span class="product-card__old">@it.OriginalPrice.Value.ToString("N0", Money.Vi)đ</span>
                                 }
-                                <span class="product-card__price-current">@(it.UsedPrice?.ToString("N0") ?? "Đang định giá")@(it.UsedPrice.HasValue ? "đ" : "")</span>
+                                <span class="product-card__price-current">@(it.UsedPrice?.ToString("N0", Money.Vi) ?? "Đang định giá")@(it.UsedPrice.HasValue ? "đ" : "")</span>
                             </div>
                             <a class="btn btn--primary btn--sm" href="@detailHref">Xem</a>
                         </div>

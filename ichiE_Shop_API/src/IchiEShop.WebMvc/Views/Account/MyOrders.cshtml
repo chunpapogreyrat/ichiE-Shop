@@ -67,7 +67,7 @@ else
                     <strong>@o.ItemCount sản phẩm</strong>
                 </div>
                 <aside>
-                    <strong>@o.GrandTotal.ToString("N0")đ</strong>
+                    <strong>@o.GrandTotal.ToString("N0", Money.Vi)đ</strong>
                     <a class="btn btn--outline btn--sm" href="/Account/OrderDetail?code=@o.OrderCode">Xem chi tiết</a>
                 </aside>
             </article>

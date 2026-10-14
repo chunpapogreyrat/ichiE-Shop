@@ -68,22 +68,22 @@
                                         </div>
                                     </div>
                                 </td>
-                                <td>@item.UnitPrice.ToString("N0") đ</td>
+                                <td>@item.UnitPrice.ToString("N0", Money.Vi) đ</td>
                                 <td>@item.Quantity</td>
-                                <td class="admin-accent">@item.LineTotal.ToString("N0") đ</td>
+                                <td class="admin-accent">@item.LineTotal.ToString("N0", Money.Vi) đ</td>
                             </tr>
                         }
                     </tbody>
                 </table>
             </div>
             <div class="admin-panel__body admin-kpi-list">
-                <div class="admin-kpi"><span>Tạm tính</span><strong>@Model.Subtotal.ToString("N0") đ</strong></div>
-                <div class="admin-kpi"><span>Phí vận chuyển</span><strong>@(Model.ShippingFee == 0 ? "Miễn phí" : Model.ShippingFee.ToString("N0") + " đ")</strong></div>
+                <div class="admin-kpi"><span>Tạm tính</span><strong>@Model.Subtotal.ToString("N0", Money.Vi) đ</strong></div>
+                <div class="admin-kpi"><span>Phí vận chuyển</span><strong>@(Model.ShippingFee == 0 ? "Miễn phí" : Model.ShippingFee.ToString("N0", Money.Vi) + " đ")</strong></div>
                 @if (Model.DiscountAmount > 0)
                 {
-                    <div class="admin-kpi"><span>Giảm giá</span><strong>-@Model.DiscountAmount.ToString("N0") đ</strong></div>
+                    <div class="admin-kpi"><span>Giảm giá</span><strong>-@Model.DiscountAmount.ToString("N0", Money.Vi) đ</strong></div>
                 }
-                <div class="admin-kpi"><span>TỔNG CỘNG</span><strong class="admin-accent">@Model.GrandTotal.ToString("N0") đ</strong></div>
+                <div class="admin-kpi"><span>TỔNG CỘNG</span><strong class="admin-accent">@Model.GrandTotal.ToString("N0", Money.Vi) đ</strong></div>
             </div>
         </section>
     </div>

@@ -74,9 +74,9 @@
                     <div class="product-card__price">
                         @if (oldPrice.HasValue)
                         {
-                            <span class="product-card__old">@oldPrice.Value.ToString("N0")đ</span>
+                            <span class="product-card__old">@oldPrice.Value.ToString("N0", Money.Vi)đ</span>
                         }
-                        <span class="product-card__price-current">@eff.ToString("N0")đ</span>
+                        <span class="product-card__price-current">@eff.ToString("N0", Money.Vi)đ</span>
                     </div>
                     <form asp-controller="Cart" asp-action="Add" method="post" class="d-none-inline">
                         @Html.AntiForgeryToken()

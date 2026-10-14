@@ -1,5 +1,7 @@
+using IchiEShop.Application.Common;
 using IchiEShop.Application.DTOs;
 using IchiEShop.Application.DTOs.Common;
+using IchiEShop.WebMvc.Helpers;
 using IchiEShop.WebMvc.Models;
 using IchiEShop.WebMvc.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -8,9 +10,6 @@ namespace IchiEShop.WebMvc.Controllers;
 
 public class CartController : Controller
 {
-    // Bám đúng ngưỡng FREESHIP trong assets/js/main.js gốc (không đổi để badge/thanh tiến trình client khớp)
-    private const decimal FreeshipThreshold = 1_000_000m;
-
     private readonly CartService _cart;
     private readonly ApiClient _api;
 
@@ -67,7 +66,7 @@ public class CartController : Controller
             {
                 productId = l.ProductId,
                 name = l.Name,
-                image = string.IsNullOrEmpty(l.Image) ? "assets/images/placeholder.svg" : l.Image!.TrimStart('/'),
+                image = ImageUrl.Resolve(l.Image),   // ảnh tải lên (B4) là URL tuyệt đối của API — không được cắt/ghép "/" (R17)
                 variant = "Standard",
                 price = l.Price,
                 quantity = l.Quantity,
@@ -75,7 +74,8 @@ public class CartController : Controller
                 href = $"/Products/Detail?id={l.ProductId}"
             }),
             subtotal,
-            count
+            count,
+            freeship = ShippingMethods.FreeShipThreshold   // ngưỡng miễn ship THẬT của server, ngăn giỏ dùng thay hằng JS (R16)
         };
     }
 

@@ -93,11 +93,11 @@
                                 </div>
                             </td>
                             <td>@conditionText(item)</td>
-                            <td class="admin-table__muted">@(item.OriginalPrice.HasValue ? item.OriginalPrice.Value.ToString("N0") + " đ" : "—")</td>
+                            <td class="admin-table__muted">@(item.OriginalPrice.HasValue ? item.OriginalPrice.Value.ToString("N0", Money.Vi) + " đ" : "—")</td>
                             <td class="admin-accent">
                                 @if (item.UsedPrice.HasValue)
                                 {
-                                    @(item.UsedPrice.Value.ToString("N0") + " đ")
+                                    @(item.UsedPrice.Value.ToString("N0", Money.Vi) + " đ")
                                 }
                                 else
                                 {

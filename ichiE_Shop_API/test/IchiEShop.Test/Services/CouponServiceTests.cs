@@ -128,6 +128,7 @@ public class CouponServiceTests
 
         Assert.False(result.Valid);
         Assert.Contains("tối thiểu", result.Message);
+        Assert.Contains("500.000đ", result.Message);   // luôn dấu chấm như giao diện, kể cả máy chủ đặt vùng en-US (R14)
     }
 
     // ───────────────────────── CreateAsync ─────────────────────

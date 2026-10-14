@@ -3,7 +3,8 @@
     ViewData["Title"] = "Giỏ hàng của bạn";
     ViewData["MainClass"] = "cart-page";
 
-    const decimal Freeship = 1_000_000m; // bám đúng ngưỡng dùng chung với cart-drawer (assets/js/main.js)
+    // Ngưỡng miễn ship THẬT của server (giao tiêu chuẩn) — cùng nguồn với OrderService/Checkout và ngăn giỏ (/Cart/Summary), R16
+    const decimal Freeship = IchiEShop.Application.Common.ShippingMethods.FreeShipThreshold;
     var shipLeft = Math.Max(Freeship - Model.Subtotal, 0);
     var shipPercent = Freeship > 0 ? Math.Min((int)Math.Round(Model.Subtotal / Freeship * 100), 100) : 0;
     var suggestions = ViewBag.Suggestions as List<IchiEShop.Application.DTOs.ProductDto> ?? new();
@@ -28,7 +29,7 @@
     <div class="cart-page__left">
         <div class="ship-progress">
             <div class="ship-progress__top">
-                <span><i class="fa-solid fa-truck-fast"></i> Mua thêm <strong id="cartPageShipMore">@(shipLeft > 0 ? shipLeft.ToString("N0") + "đ" : "0đ")</strong> để được miễn phí vận chuyển</span>
+                <span><i class="fa-solid fa-truck-fast"></i> Mua thêm <strong id="cartPageShipMore">@(shipLeft > 0 ? shipLeft.ToString("N0", Money.Vi) + "đ" : "0đ")</strong> để được miễn phí vận chuyển</span>
                 <strong id="cartPageShipPercent">@(shipPercent)%</strong>
             </div>
             <div class="ship-progress__bar"><span id="cartPageShipBar"></span></div>
@@ -78,9 +79,9 @@
                             <div class="cart-page-item__price">
                                 @if (l.OldPrice.HasValue && l.OldPrice > l.Price)
                                 {
-                                    <del>@((l.OldPrice.Value * l.Quantity).ToString("N0"))đ</del>
+                                    <del>@((l.OldPrice.Value * l.Quantity).ToString("N0", Money.Vi))đ</del>
                                 }
-                                <strong>@l.LineTotal.ToString("N0")đ</strong>
+                                <strong>@l.LineTotal.ToString("N0", Money.Vi)đ</strong>
                             </div>
                             <button class="cart-page-item__remove" type="button" aria-label="Xóa sản phẩm"><i class="fa-regular fa-trash-can"></i></button>
                         </article>
@@ -105,7 +106,7 @@
                             <span class="product-card__brand">@(string.IsNullOrEmpty(s.Grade) ? "ichiE" : s.Grade)</span>
                             <h3 class="product-card__title">@s.Name</h3>
                             <div>
-                                <strong class="product-card__price-current">@price.ToString("N0")đ</strong>
+                                <strong class="product-card__price-current">@price.ToString("N0", Money.Vi)đ</strong>
                                 <form asp-controller="Cart" asp-action="Add" method="post" class="d-none-inline">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="productId" value="@s.Id" />
@@ -133,12 +134,12 @@
 
         <section class="summary-card">
             <h2>Tạm tính</h2>
-            <div class="summary-line"><span>Giá trị sản phẩm</span><strong id="cartPageSubtotal">@Model.Subtotal.ToString("N0")đ</strong></div>
+            <div class="summary-line"><span>Giá trị sản phẩm</span><strong id="cartPageSubtotal">@Model.Subtotal.ToString("N0", Money.Vi)đ</strong></div>
             <div class="summary-line summary-line--discount" id="cartPageDiscountRow">
-                <span>Giảm giá mã quà tặng</span><strong id="cartPageDiscount">-@Model.DiscountAmount.ToString("N0")đ</strong>
+                <span>Giảm giá mã quà tặng</span><strong id="cartPageDiscount">-@Model.DiscountAmount.ToString("N0", Money.Vi)đ</strong>
             </div>
             <div class="summary-line"><span>Phí vận chuyển</span><strong id="cartPageShipping">@(Model.Subtotal >= Freeship ? "Miễn phí" : "Tính khi đặt hàng")</strong></div>
-            <div class="summary-total"><span>Tổng cộng</span><strong id="cartPageTotal">@Model.Total.ToString("N0")đ</strong></div>
+            <div class="summary-total"><span>Tổng cộng</span><strong id="cartPageTotal">@Model.Total.ToString("N0", Money.Vi)đ</strong></div>
             <label class="summary-note">
                 <span>Ghi chú cho đơn hàng</span>
                 <textarea placeholder="Lưu ý về thời gian giao hàng hoặc quà tặng..."></textarea>
@@ -169,22 +170,13 @@
             var initialDiscountRow = document.getElementById('cartPageDiscountRow');
             if (initialDiscountRow) initialDiscountRow.style.display = @Html.Raw(Model.DiscountAmount > 0 ? "''" : "'none'");
 
-            // Lấy CSRF token trong form gần nhất, hoặc token ẩn dùng chung (đã có sẵn trong _Layout)
-            function tokenOf(scopeEl) {
-                var el = (scopeEl && scopeEl.querySelector('input[name="__RequestVerificationToken"]'))
-                    || document.querySelector('input[name="__RequestVerificationToken"]');
-                return el ? el.value : '';
-            }
+            // Gửi AJAX qua hàm dùng chung của main.js (window.ichiPostCart): lấy token CSRF gần nhất và tự xin token mới
+            // rồi thử lại 1 lần khi token trên trang đã cũ (400) — trước đây trang này tự gửi, lỗi thì im lặng (R21)
             function postForm(url, params, scopeEl) {
-                var body = new URLSearchParams(params);
-                var t = tokenOf(scopeEl);
-                if (t) body.set('__RequestVerificationToken', t);
-                return fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
-                    body: body.toString(),
-                    credentials: 'same-origin'
-                }).then(function (r) { return r.ok ? r.json() : Promise.reject(r); });
+                return window.ichiPostCart(url, params, scopeEl);
+            }
+            function failed() {
+                if (window.ichiCartUpdateError) window.ichiCartUpdateError();
             }
 
             // ----- Tăng/giảm/xoá từng dòng: gọi thẳng /Cart/Update, /Cart/Remove rồi tải lại trang -----
@@ -200,11 +192,11 @@
                     var next = (parseInt(qtySpan.textContent, 10) || 1) + step;
                     var url = next <= 0 ? '/Cart/Remove' : '/Cart/Update';
                     var params = next <= 0 ? { productId: productId } : { productId: productId, quantity: next };
-                    postForm(url, params, row).then(function () { window.location.reload(); });
+                    postForm(url, params, row).then(function () { window.location.reload(); }).catch(failed);
                     return;
                 }
                 if (e.target.closest('.cart-page-item__remove')) {
-                    postForm('/Cart/Remove', { productId: productId }, row).then(function () { window.location.reload(); });
+                    postForm('/Cart/Remove', { productId: productId }, row).then(function () { window.location.reload(); }).catch(failed);
                 }
             });
 
@@ -214,7 +206,8 @@
                     var rows = Array.prototype.slice.call(box.querySelectorAll('.cart-page-item'));
                     if (!rows.length) return;
                     Promise.all(rows.map(function (row) { return postForm('/Cart/Remove', { productId: row.dataset.productId }, row); }))
-                        .then(function () { window.location.reload(); });
+                        .then(function () { window.location.reload(); })
+                        .catch(function () { failed(); setTimeout(function () { window.location.reload(); }, 1500); });   // một phần có thể đã xóa → để khách đọc báo lỗi rồi tải lại cho khớp server
                 });
             }
 
@@ -239,6 +232,9 @@
                         }
                         var total = document.getElementById('cartPageTotal');
                         if (total) total.textContent = data.total.toLocaleString('vi-VN') + 'đ';
+                    }).catch(function () {
+                        couponMsg.textContent = 'Chưa áp được mã. Bạn kiểm tra kết nối rồi thử lại nhé.';
+                        couponMsg.style.color = 'var(--c-red-dark, #c0392b)';
                     });
                 });
             }

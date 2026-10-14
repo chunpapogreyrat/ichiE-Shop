@@ -26,7 +26,7 @@
     </div>
 </section>
 
-@* 2. Sale trong ngày đặt ngay dưới banner; cam kết dịch vụ / lối tắt / mua theo series đã chuyển sang trang Sản phẩm (Views/Products/_ShopHighlights.cshtml) *@
+@* 2. Sale trong ngày đặt ngay dưới banner; cam kết dịch vụ / lối tắt / mua theo series nằm ở cuối trang (Views/Shared/_ShopHighlights.cshtml) *@
 @if (Model.Deals.Any())
 {
     <section class="sale-box">
@@ -63,9 +63,9 @@
                             <div class="product-card__price">
                                 @if (oldPrice.HasValue)
                                 {
-                                    <span class="product-card__old">@oldPrice.Value.ToString("N0")đ</span>
+                                    <span class="product-card__old">@oldPrice.Value.ToString("N0", Money.Vi)đ</span>
                                 }
-                                <span class="product-card__price-current">@p.Price.ToString("N0")đ</span>
+                                <span class="product-card__price-current">@p.Price.ToString("N0", Money.Vi)đ</span>
                             </div>
                             <form asp-controller="Cart" asp-action="Add" method="post" class="d-none-inline">
                                 @Html.AntiForgeryToken()
@@ -101,8 +101,10 @@
     }
     else
     {
-        <div class="products-grid">
-            @foreach (var p in Model.NewArrivals)
+        @* Tab "Tất cả" = 8 sản phẩm mới nhất (data-latest); "Hàng mới"/"Pre-order" lọc theo data-status — StatusPicks là hàng
+           New/PreOrder ngoài 8 sản phẩm đó, render sẵn nhưng ẩn (main.js initTabs bật/tắt thuộc tính hidden). *@
+        <div class="products-grid" id="homeNewGrid">
+            @foreach (var (p, isLatest) in Model.NewArrivals.Select(x => (x, true)).Concat(Model.StatusPicks.Select(x => (x, false))))
             {
                 var stateClass = "";
                 if (p.ProductStatus == "Sale" || (p.SalePrice.HasValue && p.SalePrice < p.Price))
@@ -118,7 +120,7 @@
                     stateClass = " product-card--preorder";
                 }
 
-                <article class="product-card catalog-card@(stateClass)" data-detail-href="/Products/Detail?id=@p.Id">
+                <article class="product-card catalog-card@(stateClass)" data-detail-href="/Products/Detail?id=@p.Id" data-status="@p.ProductStatus" data-latest="@(isLatest ? "1" : null)" hidden="@(isLatest ? null : "hidden")">
                     <div class="product-card__media">
                         <a class="catalog-card__link product-card__media-link" href="/Products/Detail?id=@p.Id" aria-label="Xem chi tiết @p.Name">
                             @if (p.ProductStatus == "Sale" || (p.SalePrice.HasValue && p.SalePrice < p.Price))
@@ -149,12 +151,12 @@
                             <div class="product-card__price">
                                 @if (p.SalePrice.HasValue && p.SalePrice < p.Price)
                                 {
-                                    <span class="product-card__price-current">@p.SalePrice.Value.ToString("N0")đ</span>
-                                    <span class="product-card__price-old product-card__old">@p.Price.ToString("N0")đ</span>
+                                    <span class="product-card__price-current">@p.SalePrice.Value.ToString("N0", Money.Vi)đ</span>
+                                    <span class="product-card__price-old product-card__old">@p.Price.ToString("N0", Money.Vi)đ</span>
                                 }
                                 else
                                 {
-                                    <span class="product-card__price-current">@p.Price.ToString("N0")đ</span>
+                                    <span class="product-card__price-current">@p.Price.ToString("N0", Money.Vi)đ</span>
                                 }
                             </div>
                             <form asp-controller="Cart" asp-action="Add" method="post" class="d-none-inline">
