@@ -788,6 +788,18 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         Assert.True(byId[secondId]);
         Assert.False(byId[firstId]);
 
+        // Đặt NGƯỢC lại về ảnh có Id nhỏ hơn — trước đây lỗi 500 vì index lọc duy nhất "1 ảnh chính/sản phẩm" bị
+        // vi phạm khi bật ảnh mới trước khi tắt ảnh cũ (InMemory không kiểm index lọc nên test unit không bắt được).
+        var setBack = await _client.PutAsync($"/api/products/{productId}/images/{firstId}/primary", null);
+        Assert.Equal(HttpStatusCode.OK, setBack.StatusCode);
+        var listBack = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync($"/api/products/{productId}/images")).Content.ReadAsStreamAsync()));
+        var backById = listBack.EnumerateArray().ToDictionary(i => i.GetProperty("id").GetInt32(), i => i.GetProperty("isPrimary").GetBoolean());
+        Assert.True(backById[firstId]);
+        Assert.False(backById[secondId]);
+
+        // Đặt lại ảnh thứ hai làm ảnh chính để bước xóa bên dưới kiểm việc đôn ảnh còn lại lên.
+        Assert.Equal(HttpStatusCode.OK, (await _client.PutAsync($"/api/products/{productId}/images/{secondId}/primary", null)).StatusCode);
+
         // Xóa ảnh chính hiện tại (secondId) → ảnh còn lại (firstId) phải được đôn lên làm ảnh chính.
         var del = await _client.DeleteAsync($"/api/products/{productId}/images/{secondId}");
         Assert.Equal(HttpStatusCode.OK, del.StatusCode);

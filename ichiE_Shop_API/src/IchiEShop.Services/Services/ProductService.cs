@@ -284,15 +284,30 @@ public class ProductService : DataServiceBase<Product>, IProductService
     public async Task SetPrimaryImageAsync(int productId, int imageId)
     {
         var images = await ImageRepo.Entities.Where(i => i.ProductId == productId).ToListAsync();
-        if (images.All(i => i.Id != imageId))
-            throw new BusinessException("Ảnh không tồn tại.");
+        var target = images.FirstOrDefault(i => i.Id == imageId)
+            ?? throw new BusinessException("Ảnh không tồn tại.");
+        if (target.IsPrimary) return;
 
-        foreach (var image in images)
+        // Index lọc duy nhất "mỗi sản phẩm 1 ảnh chính" (IX_ProductImages_ProductId, [IsPrimary] = 1) được SQL Server kiểm
+        // theo TỪNG câu lệnh → phải tắt ảnh chính cũ (lưu xong) rồi mới bật ảnh mới, gói trong giao dịch để lỗi giữa chừng
+        // không làm sản phẩm mất ảnh chính. Trước đây cập nhật theo thứ tự đọc ra: chuyển sang ảnh có Id nhỏ hơn ảnh chính
+        // hiện tại (vd quay lại ảnh seed sau khi đã đặt ảnh tải lên làm chính) → bật trước, tắt sau → lỗi 500.
+        try
         {
-            var shouldBePrimary = image.Id == imageId;
-            if (image.IsPrimary == shouldBePrimary) continue;
-            image.IsPrimary = shouldBePrimary;
-            await ImageRepo.UpdateAsync(image);
+            await UnitOfWork.BeginTransactionAsync();
+            foreach (var old in images.Where(i => i.IsPrimary))
+            {
+                old.IsPrimary = false;
+                await ImageRepo.UpdateAsync(old);
+            }
+            target.IsPrimary = true;
+            await ImageRepo.UpdateAsync(target);
+            await UnitOfWork.CommitTransactionAsync();
+        }
+        catch
+        {
+            await UnitOfWork.RollbackTransactionAsync();
+            throw;
         }
         _cache.Remove(CacheKey(productId));
     }
