@@ -31,9 +31,12 @@ public class HomeController : Controller
         var all = paged?.Items ?? new List<ProductDto>();
         var series = await _api.GetAsync<List<SeriesDto>>("api/series") ?? new List<SeriesDto>();
 
+        var latest = all.Take(8).ToList();
         var vm = new HomeIndexVm
         {
-            NewArrivals = all.Take(8).ToList(),
+            NewArrivals = latest,
+            StatusPicks = all.Where(p => (p.ProductStatus == "New" || p.ProductStatus == "PreOrder")
+                                      && latest.All(l => l.Id != p.Id)).Take(12).ToList(),
             Deals = all.Where(p => p.ProductStatus == "Sale"
                                 || (p.SalePrice.HasValue && p.SalePrice < p.Price)).Take(12).ToList(),
             Series = series.Where(s => !string.IsNullOrEmpty(s.Icon)).ToList()

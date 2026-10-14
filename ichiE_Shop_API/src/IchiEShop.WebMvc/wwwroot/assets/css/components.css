@@ -746,6 +746,8 @@ html{overflow-x:clip;}
 .home-page .home-band{margin-inline:-22px;padding:30px 22px;border-block:1px solid transparent;}
 .home-page .home-band--white{background:#fff;border-color:#edf1f6;}
 .home-page .home-band--soft{background:#f3f8fe;border-color:#e4edf7;}
+/* Tab Tất cả / Hàng mới / Pre-order: thẻ không thuộc tab đang chọn mang thuộc tính hidden (.product-card có display:flex nên phải ép lại) */
+.home-page .products-grid > .product-card[hidden]{display:none;}
 .home-page .section__title{position:relative;padding-left:48px;}
 .home-page .section__title::before{content:"";position:absolute;left:0;top:50%;width:34px;height:3px;border-radius:99px;background:var(--c-blue);transform:translateY(-50%);}
 

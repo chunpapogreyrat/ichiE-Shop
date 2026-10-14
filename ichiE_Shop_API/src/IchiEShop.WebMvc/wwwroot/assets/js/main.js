@@ -479,11 +479,32 @@
   }
 
   /* ---------- Tabs ---------- */
+  // Tab "Tất cả / Hàng mới / Pre-order" ở trang chủ: lọc thẻ server đã render sẵn trong #homeNewGrid
+  // (Tất cả = 8 sản phẩm mới nhất có data-latest; 2 tab còn lại theo data-status). Trước đây gọi renderNew() dựng từ
+  // dữ liệu giả window.ICHIE — trên MVC không có dữ liệu đó nên bấm tab chỉ đổi màu nút, lưới không đổi.
   function initTabs() {
+    const grid = $('#homeNewGrid');
+    const statusOf = { new: 'New', preorder: 'PreOrder' };
+    let empty = null;
     $$('.js-tab').forEach((t) => t.addEventListener('click', () => {
       $$('.js-tab').forEach((x) => x.classList.remove('is-active'));
       t.classList.add('is-active');
-      renderNew(t.dataset.filter);
+      if (!grid) return;
+      const status = statusOf[t.dataset.filter];
+      let shown = 0;
+      $$('.product-card', grid).forEach((card) => {
+        const show = status ? card.dataset.status === status : card.dataset.latest === '1';
+        card.hidden = !show;
+        if (show) shown++;
+      });
+      if (!empty) {
+        empty = document.createElement('div');
+        empty.className = 'products-empty';
+        empty.innerHTML = '<i class="fa-solid fa-box-open"></i><p>Chưa có sản phẩm nào trong mục này. Bạn quay lại sau nhé!</p>';
+        grid.after(empty);
+      }
+      empty.style.display = shown ? 'none' : '';
+      if (window.AOS) window.AOS.refresh();   // thẻ vừa hiện chưa từng có vị trí → để AOS tính lại, tránh kẹt ở trạng thái ẩn
     }));
   }
 
