@@ -3,7 +3,8 @@
     ViewData["Title"] = "Giỏ hàng của bạn";
     ViewData["MainClass"] = "cart-page";
 
-    const decimal Freeship = 1_000_000m; // bám đúng ngưỡng dùng chung với cart-drawer (assets/js/main.js)
+    // Ngưỡng miễn ship THẬT của server (giao tiêu chuẩn) — cùng nguồn với OrderService/Checkout và ngăn giỏ (/Cart/Summary), R16
+    const decimal Freeship = IchiEShop.Application.Common.ShippingMethods.FreeShipThreshold;
     var shipLeft = Math.Max(Freeship - Model.Subtotal, 0);
     var shipPercent = Freeship > 0 ? Math.Min((int)Math.Round(Model.Subtotal / Freeship * 100), 100) : 0;
     var suggestions = ViewBag.Suggestions as List<IchiEShop.Application.DTOs.ProductDto> ?? new();

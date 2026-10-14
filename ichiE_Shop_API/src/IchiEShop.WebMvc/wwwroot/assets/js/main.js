@@ -247,8 +247,8 @@
   }
 
   /* ========================================================= CART (đồng bộ giỏ hàng thật từ server) ========= */
-  const FREESHIP = 1000000;
-  let cartData = { items: [], subtotal: 0, count: 0 };
+  // Ngưỡng miễn ship lấy từ server (/Cart/Summary → freeship = ShippingMethods.FreeShipThreshold), không viết cứng ở JS (R16)
+  let cartData = { items: [], subtotal: 0, count: 0, freeship: 0 };
 
   // Hàm lấy CSRF token gần nút vừa bấm nhất (form của card/detail), nếu không có thì lấy token ẩn dùng chung
   function getAntiForgeryToken(scopeEl) {
@@ -300,14 +300,15 @@
     if (!items.length) {
       wrap.innerHTML = '<div class="cart-empty"><i class="fa-solid fa-cart-shopping"></i>Giỏ hàng đang trống</div>';
     } else {
+      // image đã được server chuẩn hóa (ImageUrl.Resolve: "/assets/..." hoặc URL tuyệt đối của API) → dùng nguyên, không ghép "/" (R17)
       wrap.innerHTML = items.map((it) => `
         <div class="cart-line" data-product-id="${it.productId}">
-          <a class="cart-line__media" href="${it.href}" aria-label="Xem chi tiết ${it.name}">
-            <img class="cart-line__img" src="/${it.image}" alt="${it.name}">
+          <a class="cart-line__media" href="${escapeHtml(it.href)}" aria-label="Xem chi tiết ${escapeHtml(it.name)}">
+            <img class="cart-line__img" src="${escapeHtml(it.image)}" alt="${escapeHtml(it.name)}">
           </a>
           <div class="cart-line__info">
-            <a class="cart-line__name" href="${it.href}">${it.name}</a>
-            <div class="cart-line__variant">${it.variant}</div>
+            <a class="cart-line__name" href="${escapeHtml(it.href)}">${escapeHtml(it.name)}</a>
+            <div class="cart-line__variant">${escapeHtml(it.variant)}</div>
             <div class="cart-line__price">${vnd(it.price)}</div>
             <div class="cart-line__qty">
               <button class="js-dec" aria-label="Giảm">−</button>
@@ -323,13 +324,14 @@
     const cnt = $('#cartCount'); if (cnt) cnt.textContent = count;
     const tot = $('#cartTotal'); if (tot) tot.textContent = vnd(total);
     const msg = $('#cartShipMsg'), bar = $('#cartProgress');
-    if (msg && bar) {
-      if (total >= FREESHIP) {
+    const freeship = cartData.freeship || 0;
+    if (msg && bar && freeship > 0) {
+      if (total >= freeship) {
         msg.innerHTML = '<i class="fa-solid fa-truck-fast"></i> Bạn được giao hàng miễn phí!';
         bar.style.width = '100%';
       } else {
-        msg.innerHTML = `<i class="fa-solid fa-truck-fast"></i> Mua thêm ${vnd(FREESHIP - total)} để được freeship`;
-        bar.style.width = Math.round((total / FREESHIP) * 100) + '%';
+        msg.innerHTML = `<i class="fa-solid fa-truck-fast"></i> Mua thêm ${vnd(freeship - total)} để được freeship`;
+        bar.style.width = Math.round((total / freeship) * 100) + '%';
       }
     }
   }
