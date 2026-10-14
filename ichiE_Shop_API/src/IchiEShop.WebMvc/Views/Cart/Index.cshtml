@@ -170,22 +170,13 @@
             var initialDiscountRow = document.getElementById('cartPageDiscountRow');
             if (initialDiscountRow) initialDiscountRow.style.display = @Html.Raw(Model.DiscountAmount > 0 ? "''" : "'none'");
 
-            // Lấy CSRF token trong form gần nhất, hoặc token ẩn dùng chung (đã có sẵn trong _Layout)
-            function tokenOf(scopeEl) {
-                var el = (scopeEl && scopeEl.querySelector('input[name="__RequestVerificationToken"]'))
-                    || document.querySelector('input[name="__RequestVerificationToken"]');
-                return el ? el.value : '';
-            }
+            // Gửi AJAX qua hàm dùng chung của main.js (window.ichiPostCart): lấy token CSRF gần nhất và tự xin token mới
+            // rồi thử lại 1 lần khi token trên trang đã cũ (400) — trước đây trang này tự gửi, lỗi thì im lặng (R21)
             function postForm(url, params, scopeEl) {
-                var body = new URLSearchParams(params);
-                var t = tokenOf(scopeEl);
-                if (t) body.set('__RequestVerificationToken', t);
-                return fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
-                    body: body.toString(),
-                    credentials: 'same-origin'
-                }).then(function (r) { return r.ok ? r.json() : Promise.reject(r); });
+                return window.ichiPostCart(url, params, scopeEl);
+            }
+            function failed() {
+                if (window.ichiCartUpdateError) window.ichiCartUpdateError();
             }
 
             // ----- Tăng/giảm/xoá từng dòng: gọi thẳng /Cart/Update, /Cart/Remove rồi tải lại trang -----
@@ -201,11 +192,11 @@
                     var next = (parseInt(qtySpan.textContent, 10) || 1) + step;
                     var url = next <= 0 ? '/Cart/Remove' : '/Cart/Update';
                     var params = next <= 0 ? { productId: productId } : { productId: productId, quantity: next };
-                    postForm(url, params, row).then(function () { window.location.reload(); });
+                    postForm(url, params, row).then(function () { window.location.reload(); }).catch(failed);
                     return;
                 }
                 if (e.target.closest('.cart-page-item__remove')) {
-                    postForm('/Cart/Remove', { productId: productId }, row).then(function () { window.location.reload(); });
+                    postForm('/Cart/Remove', { productId: productId }, row).then(function () { window.location.reload(); }).catch(failed);
                 }
             });
 
@@ -215,7 +206,8 @@
                     var rows = Array.prototype.slice.call(box.querySelectorAll('.cart-page-item'));
                     if (!rows.length) return;
                     Promise.all(rows.map(function (row) { return postForm('/Cart/Remove', { productId: row.dataset.productId }, row); }))
-                        .then(function () { window.location.reload(); });
+                        .then(function () { window.location.reload(); })
+                        .catch(function () { failed(); setTimeout(function () { window.location.reload(); }, 1500); });   // một phần có thể đã xóa → để khách đọc báo lỗi rồi tải lại cho khớp server
                 });
             }
 
@@ -240,6 +232,9 @@
                         }
                         var total = document.getElementById('cartPageTotal');
                         if (total) total.textContent = data.total.toLocaleString('vi-VN') + 'đ';
+                    }).catch(function () {
+                        couponMsg.textContent = 'Chưa áp được mã. Bạn kiểm tra kết nối rồi thử lại nhé.';
+                        couponMsg.style.color = 'var(--c-red-dark, #c0392b)';
                     });
                 });
             }

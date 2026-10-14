@@ -285,6 +285,12 @@
   function cartError() {
     if (window.ichiToast) window.ichiToast('Chưa thêm được vào giỏ hàng. Bạn kiểm tra kết nối rồi thử lại nhé.', 'error');
   }
+  function cartUpdateError() {
+    if (window.ichiToast) window.ichiToast('Chưa cập nhật được giỏ hàng. Bạn kiểm tra kết nối rồi thử lại nhé.', 'error');
+  }
+  // Trang /Cart (script riêng trong Views/Cart/Index.cshtml) dùng chung hàm này để có luôn cơ chế xin lại token CSRF khi bị 400
+  window.ichiPostCart = postCart;
+  window.ichiCartUpdateError = cartUpdateError;
 
   // Hàm nạp giỏ hàng thật từ session server (thay cho seedCart giả lập cũ)
   function loadCart() {
@@ -391,14 +397,14 @@
       const current = (cartData.items || []).find((it) => String(it.productId) === String(productId));
       if (!current) return;
       if (e.target.closest('.js-inc')) {
-        postCart('/Cart/Update', { productId, quantity: current.quantity + 1 }).then((data) => { cartData = data; renderCart(); });
+        postCart('/Cart/Update', { productId, quantity: current.quantity + 1 }).then((data) => { cartData = data; renderCart(); }).catch(cartUpdateError);
       } else if (e.target.closest('.js-dec')) {
         const next = current.quantity - 1;
         const url = next <= 0 ? '/Cart/Remove' : '/Cart/Update';
         const params = next <= 0 ? { productId } : { productId, quantity: next };
-        postCart(url, params).then((data) => { cartData = data; renderCart(); });
+        postCart(url, params).then((data) => { cartData = data; renderCart(); }).catch(cartUpdateError);
       } else if (e.target.closest('.js-rm')) {
-        postCart('/Cart/Remove', { productId }).then((data) => { cartData = data; renderCart(); });
+        postCart('/Cart/Remove', { productId }).then((data) => { cartData = data; renderCart(); }).catch(cartUpdateError);
       }
     });
   }
