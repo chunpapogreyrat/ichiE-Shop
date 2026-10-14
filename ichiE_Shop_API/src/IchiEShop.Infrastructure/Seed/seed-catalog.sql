@@ -284,10 +284,10 @@ SET IDENTITY_INSERT [ConsignmentItems] OFF;
 GO
 
 /* --- Mã giảm giá (4) --- */
-INSERT INTO [Coupons]([Code],[Description],[DiscountType],[DiscountValue],[MinOrderAmount],[UsageLimit],[UsedCount],[ExpiryDate],[Status]) VALUES ('ICHIE2024',N'Giảm 100.000đ','Amount',100000,500000,500,186,'2026-12-31','Active');
-INSERT INTO [Coupons]([Code],[Description],[DiscountType],[DiscountValue],[MinOrderAmount],[UsageLimit],[UsedCount],[ExpiryDate],[Status]) VALUES ('GUNDAM15',N'Giảm 15% Gunpla','Percent',15,300000,300,74,'2026-09-30','Active');
+INSERT INTO [Coupons]([Code],[Description],[DiscountType],[DiscountValue],[MinOrderAmount],[UsageLimit],[UsedCount],[ExpiryDate],[Status]) VALUES ('ICHIE2024',N'Giảm 100.000đ','Amount',100000,500000,500,186,'2027-12-31','Active');
+INSERT INTO [Coupons]([Code],[Description],[DiscountType],[DiscountValue],[MinOrderAmount],[UsageLimit],[UsedCount],[ExpiryDate],[Status]) VALUES ('GUNDAM15',N'Giảm 15% Gunpla','Percent',15,300000,300,74,'2027-12-31','Active');
 INSERT INTO [Coupons]([Code],[Description],[DiscountType],[DiscountValue],[MinOrderAmount],[UsageLimit],[UsedCount],[ExpiryDate],[Status]) VALUES ('FREESHIP',N'Miễn phí vận chuyển','Amount',30000,0,800,221,'2026-06-30','Paused');
-INSERT INTO [Coupons]([Code],[Description],[DiscountType],[DiscountValue],[MinOrderAmount],[UsageLimit],[UsedCount],[ExpiryDate],[Status]) VALUES ('PREORDER5',N'Ưu đãi Pre-order','Percent',5,700000,200,42,'2026-08-15','Active');
+INSERT INTO [Coupons]([Code],[Description],[DiscountType],[DiscountValue],[MinOrderAmount],[UsageLimit],[UsedCount],[ExpiryDate],[Status]) VALUES ('PREORDER5',N'Ưu đãi Pre-order','Percent',5,700000,200,42,'2027-12-31','Active');
 GO
 
 /* --- Hộp thư liên hệ (4) --- */
