@@ -379,7 +379,7 @@
         <div class="sale-carousel related-carousel" id="relatedGrid">
             @foreach (var rp in Model.Related)
             {
-                var rimg = string.IsNullOrEmpty(rp.PrimaryImageUrl) ? "assets/images/placeholder.svg" : rp.PrimaryImageUrl.TrimStart('/');
+                var rimg = ImageUrl.Resolve(rp.PrimaryImageUrl);
                 <article class="product-card catalog-card" data-detail-href="/Products/Detail?id=@rp.Id">
                     <div class="product-card__media">
                         <a class="catalog-card__link product-card__media-link" href="/Products/Detail?id=@rp.Id" aria-label="Xem chi tiết @rp.Name">
@@ -396,7 +396,7 @@
                             {
                                 <span class="product-card__badge badge badge--preorder">Pre-order</span>
                             }
-                            <img class="product-card__image" src="~/@rimg" alt="@rp.Name" onerror="this.src='/assets/images/placeholder.svg'" loading="lazy">
+                            <img class="product-card__image" src="@rimg" alt="@rp.Name" onerror="this.src='/assets/images/placeholder.svg'" loading="lazy">
                         </a>
                         <partial name="_CardQuick" model="(rp.Id, rp.Name)" />
                     </div>

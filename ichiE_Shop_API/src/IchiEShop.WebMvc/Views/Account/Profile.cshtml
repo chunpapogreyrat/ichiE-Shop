@@ -35,7 +35,7 @@
 <section class="account-hero account-hero--dashboard" data-aos="fade-up">
     <div class="account-hero__user">
         <div class="account-hero__avatar">
-            <img src="~/@(string.IsNullOrEmpty(me.Avatar) ? "assets/images/placeholder.svg" : me.Avatar!.TrimStart('/'))" alt="Ảnh đại diện @(me.FullName ?? me.UserName)" loading="lazy">
+            <img src="@ImageUrl.Resolve(me.Avatar)" alt="Ảnh đại diện @(me.FullName ?? me.UserName)" loading="lazy">
             <button type="button" aria-label="Đổi ảnh đại diện" title="Tính năng đổi ảnh đang phát triển"><i class="fa-solid fa-camera"></i></button>
         </div>
         <div class="account-hero__info">

@@ -32,7 +32,7 @@
             {
                 var p = slides[i];
                 <article class="chs__slide@(i == 0 ? " is-active" : "")">
-                    <div class="chs__bg" data-bg="@Url.Content("~/" + img(p.Thumbnail))"></div>
+                    <div class="chs__bg" data-bg="@img(p.Thumbnail)"></div>
                     <div class="chs__overlay"></div>
                     <div class="chs__content">
                         <span class="blog-tag blog-tag--@catSlug(p.BlogCategoryId)">@catLabel(p.BlogCategoryId)</span>
