@@ -146,7 +146,7 @@ public class CouponService : ICouponService
         if (coupon.UsageLimit is int limit && coupon.UsedCount >= limit)
         { result.Message = "Mã giảm giá đã hết lượt sử dụng."; return result; }
         if (subtotal < coupon.MinOrderAmount)
-        { result.Message = $"Đơn tối thiểu {coupon.MinOrderAmount:N0}đ để dùng mã này."; return result; }
+        { result.Message = $"Đơn tối thiểu {coupon.MinOrderAmount.ToString("N0", Money.Vi)}đ để dùng mã này."; return result; }
 
         decimal discount = coupon.DiscountType == "Percent"
             ? Math.Round(subtotal * coupon.DiscountValue / 100m, 0)
