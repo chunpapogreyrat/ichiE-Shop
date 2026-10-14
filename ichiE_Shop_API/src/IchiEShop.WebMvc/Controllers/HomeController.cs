@@ -131,5 +131,19 @@ public class HomeController : Controller
         return Json(new { success = true, name = vm.ItemName });
     }
 
-    public IActionResult Error() => View();
+    // Trang lỗi 500 (UseExceptionHandler). Trước đây trả View() không model → chính trang lỗi ném NullReferenceException.
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public IActionResult Error() =>
+        View(new ErrorViewModel { RequestId = System.Diagnostics.Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+
+    // Trang theo mã trạng thái (UseStatusCodePagesWithReExecute("/Home/StatusCodePage/{0}")): chỉ vẽ trang 404 của
+    // thiết kế cho request trang thường. Mã khác, request AJAX/fetch (cần nguyên phản hồi để JS xử lý) và file tĩnh thiếu
+    // (ảnh lỗi đã có onerror thay placeholder) thì trả rỗng — giữ nguyên hành vi cũ, vẫn đúng mã trạng thái gốc.
+    public IActionResult StatusCodePage(int id)
+    {
+        var originalPath = HttpContext.Features.Get<Microsoft.AspNetCore.Diagnostics.IStatusCodeReExecuteFeature>()?.OriginalPath ?? "";
+        if (id != StatusCodes.Status404NotFound || IsAjax() || System.IO.Path.HasExtension(originalPath))
+            return new EmptyResult();
+        return View("NotFound");
+    }
 }

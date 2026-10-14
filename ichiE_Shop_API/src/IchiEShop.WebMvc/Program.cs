@@ -50,6 +50,8 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
+// 404 (đường dẫn sai hoặc action trả NotFound()) → trang 404 của thiết kế; xem HomeController.StatusCodePage
+app.UseStatusCodePagesWithReExecute("/Home/StatusCodePage/{0}");
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();

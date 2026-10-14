@@ -1,0 +1,31 @@
+@model (string Code, string Title, string Description)
+@* Component: nội dung trang báo lỗi — bê nguyên markup 404.html của thiết kế (class .error-*, hiệu ứng do main.js
+   initErrorPageEffects lo). Dùng cho NotFound (404) và Error (500); trang gọi phải đặt ViewData["MainClass"] = "error-page". *@
+<script>document.body.classList.add('error-body');</script>
+<span class="error-page__scanline" aria-hidden="true"></span>
+<section class="error-content" aria-label="Trang báo lỗi">
+    <div class="error-copy">
+        <p class="error-code error-page__code error-glitch" data-text="@Model.Code">@Model.Code</p>
+        <div class="error-page__divider" aria-hidden="true"></div>
+        <h1 class="error-page__title">@Model.Title</h1>
+        <p class="error-page__desc">@Model.Description</p>
+        <div class="error-actions">
+            <a class="btn btn--primary error-btn error-btn--primary" href="/"><i class="fa-solid fa-house"></i> Về trang chủ</a>
+            <button class="btn btn--outline error-btn error-btn--ghost" type="button" data-history-back><i class="fa-solid fa-arrow-left"></i> Quay lại</button>
+        </div>
+        <div class="error-links" aria-label="Gợi ý điều hướng">
+            <a href="/Products"><span><i class="fa-solid fa-car-side"></i></span>Mô hình</a>
+            <a href="/Home/About"><span><i class="fa-regular fa-image"></i></span>Trưng bày</a>
+            <a href="/Home/Contact"><span><i class="fa-solid fa-headphones"></i></span>Hỗ trợ</a>
+        </div>
+    </div>
+
+    <div class="error-art" aria-label="Minh họa trang lỗi">
+        <div class="error-art__frame">
+            <span class="error-art__scan" aria-hidden="true"></span>
+            <span class="error-art__badge">Target Lost!</span>
+            <img src="/assets/images/products/gundam/blockcross-bcg-009-wing-gundam-zero/1.jpg" alt="Mô hình Gundam trang trí cho trang báo lỗi @Model.Code" loading="lazy">
+            <div class="error-art__toast"><i class="fa-solid fa-triangle-exclamation"></i> Sector @Model.Code Found</div>
+        </div>
+    </div>
+</section>

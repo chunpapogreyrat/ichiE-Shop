@@ -792,6 +792,8 @@
   function initErrorPageEffects() {
     const page = $('.error-page');
     if (!page) return;
+    // Nút "Quay lại" (thiết kế gốc dùng onclick nội tuyến — bản MVC gắn ở đây)
+    $('[data-history-back]', page)?.addEventListener('click', () => history.back());
     const code = $('.error-page__code', page);
     const divider = $('.error-page__divider', page);
     const title = $('.error-page__title', page);

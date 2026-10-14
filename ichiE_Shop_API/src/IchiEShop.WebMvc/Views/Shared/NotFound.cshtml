@@ -1,0 +1,6 @@
+@{
+    ViewData["Title"] = "Không tìm thấy trang";
+    ViewData["MainClass"] = "error-page";
+}
+@* 404.html của thiết kế — HomeController.StatusCodePage hiển thị trang này cho mọi 404 (đường dẫn sai, NotFound() từ action). *@
+<partial name="_ErrorPage" model="@(("404", "Lạc mất trang này rồi!", "Quay lại và tiếp tục săn mô hình nào, đồng chí otaku! Hình như có kẻ nào đó đã đánh cắp đường dẫn này đi rồi."))" />
