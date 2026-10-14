@@ -161,7 +161,7 @@
                                         <td>#@o.OrderCode</td>
                                         <td>@o.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</td>
                                         <td><span class="status-pill status-pill--@statusPill(o.OrderStatus)">@statusLabel(o.OrderStatus)</span></td>
-                                        <td>@o.GrandTotal.ToString("N0") đ</td>
+                                        <td>@o.GrandTotal.ToString("N0", Money.Vi) đ</td>
                                         <td><a href="/Account/OrderDetail?code=@o.OrderCode">Chi tiết</a></td>
                                     </tr>
                                 }
@@ -259,7 +259,7 @@
                                     <h3>#@o.OrderCode <span class="status-pill status-pill--@statusPill(o.OrderStatus)">@statusLabel(o.OrderStatus)</span></h3>
                                     <p>@o.ItemCount sản phẩm • Ngày đặt @o.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</p>
                                 </div>
-                                <strong>@o.GrandTotal.ToString("N0") đ</strong>
+                                <strong>@o.GrandTotal.ToString("N0", Money.Vi) đ</strong>
                                 <a class="btn btn--outline btn--sm" href="/Account/OrderDetail?code=@o.OrderCode">Xem chi tiết</a>
                             </article>
                         }
@@ -364,7 +364,7 @@
                                 <a href="/Products/Detail?id=@w.Id"><img src="@productImg(w.PrimaryImageUrl)" alt="@w.Name" onerror="this.src='/assets/images/placeholder.svg'" loading="lazy"></a>
                                 <span>@(string.IsNullOrEmpty(w.Grade) ? "ichiE" : w.Grade)</span>
                                 <h3>@w.Name</h3>
-                                <strong>@price.ToString("N0") đ</strong>
+                                <strong>@price.ToString("N0", Money.Vi) đ</strong>
                                 @if (w.StockQuantity > 0)
                                 {
                                     <form asp-controller="Cart" asp-action="Add" method="post">

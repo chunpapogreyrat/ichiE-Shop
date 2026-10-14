@@ -63,9 +63,9 @@
                             <div class="product-card__price">
                                 @if (oldPrice.HasValue)
                                 {
-                                    <span class="product-card__old">@oldPrice.Value.ToString("N0")đ</span>
+                                    <span class="product-card__old">@oldPrice.Value.ToString("N0", Money.Vi)đ</span>
                                 }
-                                <span class="product-card__price-current">@p.Price.ToString("N0")đ</span>
+                                <span class="product-card__price-current">@p.Price.ToString("N0", Money.Vi)đ</span>
                             </div>
                             <form asp-controller="Cart" asp-action="Add" method="post" class="d-none-inline">
                                 @Html.AntiForgeryToken()
@@ -149,12 +149,12 @@
                             <div class="product-card__price">
                                 @if (p.SalePrice.HasValue && p.SalePrice < p.Price)
                                 {
-                                    <span class="product-card__price-current">@p.SalePrice.Value.ToString("N0")đ</span>
-                                    <span class="product-card__price-old product-card__old">@p.Price.ToString("N0")đ</span>
+                                    <span class="product-card__price-current">@p.SalePrice.Value.ToString("N0", Money.Vi)đ</span>
+                                    <span class="product-card__price-old product-card__old">@p.Price.ToString("N0", Money.Vi)đ</span>
                                 }
                                 else
                                 {
-                                    <span class="product-card__price-current">@p.Price.ToString("N0")đ</span>
+                                    <span class="product-card__price-current">@p.Price.ToString("N0", Money.Vi)đ</span>
                                 }
                             </div>
                             <form asp-controller="Cart" asp-action="Add" method="post" class="d-none-inline">

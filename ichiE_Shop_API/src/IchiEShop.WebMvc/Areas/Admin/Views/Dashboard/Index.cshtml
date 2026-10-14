@@ -9,7 +9,7 @@
     string shortVnd(decimal v) =>
         v >= 1_000_000_000m ? (v / 1_000_000_000m).ToString("0.#", vi) + " tỷ"
         : v >= 1_000_000m ? (v / 1_000_000m).ToString("0.#", vi) + "tr"
-        : v.ToString("N0") + " đ";
+        : v.ToString("N0", Money.Vi) + " đ";
 
     string statusLabel(string s) => s switch
     {
@@ -46,7 +46,7 @@
     <a href="/Admin/Orders?status=Pending" class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="@(delay += 60)">
         <div class="admin-stat-card__meta">
             <div class="admin-stat-card__label">Đơn hàng mới</div>
-            <div class="admin-stat-card__value">@Model.PendingOrders.ToString("N0")</div>
+            <div class="admin-stat-card__value">@Model.PendingOrders.ToString("N0", Money.Vi)</div>
             <div class="admin-stat-card__trend"><i class="fa-solid fa-arrow-trend-up"></i> @Model.OrdersToday đơn tạo hôm nay</div>
         </div>
         <div class="admin-stat-card__icon"><i class="fa-solid fa-receipt"></i></div>
@@ -54,7 +54,7 @@
     <a href="/Admin/Products" class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="@(delay += 60)">
         <div class="admin-stat-card__meta">
             <div class="admin-stat-card__label">Sản phẩm còn bán</div>
-            <div class="admin-stat-card__value">@Model.ProductsInStock.ToString("N0")</div>
+            <div class="admin-stat-card__value">@Model.ProductsInStock.ToString("N0", Money.Vi)</div>
             <div class="admin-stat-card__trend">
                 <i class="fa-solid @(Model.LowStockProducts > 0 ? "fa-triangle-exclamation" : "fa-circle-check")"></i>
                 @(Model.LowStockProducts > 0 ? $"{Model.LowStockProducts} mẫu sắp hết (tồn ≤ {Model.LowStockThreshold})" : "Tồn kho ổn định")
@@ -65,7 +65,7 @@
     <a href="/Admin/Users?role=Customer" class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="@(delay += 60)">
         <div class="admin-stat-card__meta">
             <div class="admin-stat-card__label">Khách hàng</div>
-            <div class="admin-stat-card__value">@Model.Customers.ToString("N0")</div>
+            <div class="admin-stat-card__value">@Model.Customers.ToString("N0", Money.Vi)</div>
             <div class="admin-stat-card__trend"><i class="fa-solid fa-arrow-trend-up"></i> +@Model.NewCustomers30Days trong 30 ngày</div>
         </div>
         <div class="admin-stat-card__icon"><i class="fa-solid fa-users"></i></div>
@@ -125,7 +125,7 @@
                                     <div class="admin-table__name">@o.RecipientName</div>
                                     <div class="admin-table__muted">@o.ItemCount món</div>
                                 </td>
-                                <td>@o.GrandTotal.ToString("N0") đ</td>
+                                <td>@o.GrandTotal.ToString("N0", Money.Vi) đ</td>
                                 <td><span class="admin-badge admin-badge--@statusTone(o.OrderStatus)">@statusLabel(o.OrderStatus)</span></td>
                                 <td class="admin-muted">@o.CreatedAt.ToString("dd/MM/yyyy")</td>
                                 <td>

@@ -38,7 +38,7 @@
                     <img class="bs-item__img" src="@bsImg(bs.PrimaryImageUrl)" alt="@bs.Name" onerror="this.src='/assets/images/placeholder.svg'">
                     <div>
                         <div class="bs-item__name">@bs.Name</div>
-                        <div class="bs-item__price">@bsPrice.ToString("N0")đ</div>
+                        <div class="bs-item__price">@bsPrice.ToString("N0", Money.Vi)đ</div>
                     </div>
                 </a>
             }

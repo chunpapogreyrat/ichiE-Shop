@@ -43,7 +43,7 @@
             <div class="admin-panel__body admin-modal__grid">
                 <div class="admin-field"><span class="admin-field__label">Tình trạng</span><strong>@conditionText</strong></div>
                 <div class="admin-field"><span class="admin-field__label">Danh mục</span><strong>@(string.IsNullOrEmpty(Model.CategoryCode) ? "—" : Model.CategoryCode)</strong></div>
-                <div class="admin-field"><span class="admin-field__label">Giá gốc</span><strong>@(Model.OriginalPrice.HasValue ? Model.OriginalPrice.Value.ToString("N0") + " đ" : "—")</strong></div>
+                <div class="admin-field"><span class="admin-field__label">Giá gốc</span><strong>@(Model.OriginalPrice.HasValue ? Model.OriginalPrice.Value.ToString("N0", Money.Vi) + " đ" : "—")</strong></div>
                 <div class="admin-field"><span class="admin-field__label">Sản phẩm gốc</span><strong>@(string.IsNullOrEmpty(Model.BaseProductSlug) ? "—" : Model.BaseProductSlug)</strong></div>
                 <div class="admin-field"><span class="admin-field__label">Người ký gửi</span><strong>@(string.IsNullOrEmpty(Model.SellerName) ? "—" : Model.SellerName)</strong></div>
                 <div class="admin-field"><span class="admin-field__label">Liên hệ</span><strong>@(string.IsNullOrEmpty(Model.SellerContact) ? "—" : Model.SellerContact)</strong></div>
@@ -64,7 +64,7 @@
             <div class="admin-panel__body admin-kpi-list">
                 @if (Model.UsedPrice.HasValue)
                 {
-                    <div class="admin-kpi"><span>Giá 2nd hiện tại</span><strong class="admin-accent">@Model.UsedPrice.Value.ToString("N0") đ</strong></div>
+                    <div class="admin-kpi"><span>Giá 2nd hiện tại</span><strong class="admin-accent">@Model.UsedPrice.Value.ToString("N0", Money.Vi) đ</strong></div>
                 }
                 else
                 {

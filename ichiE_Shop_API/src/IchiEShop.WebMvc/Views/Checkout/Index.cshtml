@@ -169,7 +169,7 @@
                                 <span>@l.Quantity</span>
                             </div>
                             <a href="/Products/Detail?id=@l.ProductId"><p>@l.Name</p></a>
-                            <strong>@l.LineTotal.ToString("N0")đ</strong>
+                            <strong>@l.LineTotal.ToString("N0", Money.Vi)đ</strong>
                         </article>
                     }
                 </div>
@@ -178,12 +178,12 @@
                     <button id="checkoutCouponApplyBtn" type="button">Áp dụng</button>
                 </div>
                 <p class="checkout-coupon__message" id="checkoutCouponMsgReal">@(string.IsNullOrEmpty(Model.CouponCode) ? "Bạn có thể nhập mã giảm giá nếu có." : $"Mã {Model.CouponCode} đang được áp dụng.")</p>
-                <div class="checkout-summary__line"><span>Tạm tính</span><strong id="checkoutSubtotalReal">@cart.Subtotal.ToString("N0")đ</strong></div>
-                <div class="checkout-summary__line"><span>Phí vận chuyển</span><strong id="checkoutShippingReal">@(shippingFee <= 0 ? "Miễn phí" : shippingFee.ToString("N0") + "đ")</strong></div>
-                <div class="checkout-summary__line checkout-summary__line--discount"><span>Giảm giá voucher</span><strong id="checkoutDiscountReal">-@discount.ToString("N0")đ</strong></div>
+                <div class="checkout-summary__line"><span>Tạm tính</span><strong id="checkoutSubtotalReal">@cart.Subtotal.ToString("N0", Money.Vi)đ</strong></div>
+                <div class="checkout-summary__line"><span>Phí vận chuyển</span><strong id="checkoutShippingReal">@(shippingFee <= 0 ? "Miễn phí" : shippingFee.ToString("N0", Money.Vi) + "đ")</strong></div>
+                <div class="checkout-summary__line checkout-summary__line--discount"><span>Giảm giá voucher</span><strong id="checkoutDiscountReal">-@discount.ToString("N0", Money.Vi)đ</strong></div>
                 <div class="checkout-summary__total">
                     <span>Tổng cộng</span>
-                    <strong id="checkoutTotalReal">@total.ToString("N0")đ</strong>
+                    <strong id="checkoutTotalReal">@total.ToString("N0", Money.Vi)đ</strong>
                     <small>Đã bao gồm VAT</small>
                 </div>
                 <button class="btn btn--primary btn--block checkout-submit" id="checkoutSubmitReal" type="submit">Đặt hàng ngay <i class="fa-solid fa-arrow-right"></i></button>

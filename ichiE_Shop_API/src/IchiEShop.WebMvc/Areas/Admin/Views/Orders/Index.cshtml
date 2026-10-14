@@ -73,7 +73,7 @@
                                 <div class="admin-table__muted">@item.RecipientPhone</div>
                             </td>
                             <td>@item.ItemCount</td>
-                            <td class="admin-accent">@item.GrandTotal.ToString("N0") đ</td>
+                            <td class="admin-accent">@item.GrandTotal.ToString("N0", Money.Vi) đ</td>
                             <td><span class="admin-badge admin-badge--@(item.PaymentStatus == "Paid" ? "green" : "gray")">@(item.PaymentStatus == "Paid" ? "Đã thanh toán" : "Chưa thanh toán")</span></td>
                             <td><span class="admin-badge admin-badge--@badgeTone(item.OrderStatus)">@statusLabel</span></td>
                             <td class="admin-muted">@item.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>

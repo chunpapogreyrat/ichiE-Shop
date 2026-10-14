@@ -29,7 +29,7 @@
     <div class="cart-page__left">
         <div class="ship-progress">
             <div class="ship-progress__top">
-                <span><i class="fa-solid fa-truck-fast"></i> Mua thêm <strong id="cartPageShipMore">@(shipLeft > 0 ? shipLeft.ToString("N0") + "đ" : "0đ")</strong> để được miễn phí vận chuyển</span>
+                <span><i class="fa-solid fa-truck-fast"></i> Mua thêm <strong id="cartPageShipMore">@(shipLeft > 0 ? shipLeft.ToString("N0", Money.Vi) + "đ" : "0đ")</strong> để được miễn phí vận chuyển</span>
                 <strong id="cartPageShipPercent">@(shipPercent)%</strong>
             </div>
             <div class="ship-progress__bar"><span id="cartPageShipBar"></span></div>
@@ -79,9 +79,9 @@
                             <div class="cart-page-item__price">
                                 @if (l.OldPrice.HasValue && l.OldPrice > l.Price)
                                 {
-                                    <del>@((l.OldPrice.Value * l.Quantity).ToString("N0"))đ</del>
+                                    <del>@((l.OldPrice.Value * l.Quantity).ToString("N0", Money.Vi))đ</del>
                                 }
-                                <strong>@l.LineTotal.ToString("N0")đ</strong>
+                                <strong>@l.LineTotal.ToString("N0", Money.Vi)đ</strong>
                             </div>
                             <button class="cart-page-item__remove" type="button" aria-label="Xóa sản phẩm"><i class="fa-regular fa-trash-can"></i></button>
                         </article>
@@ -106,7 +106,7 @@
                             <span class="product-card__brand">@(string.IsNullOrEmpty(s.Grade) ? "ichiE" : s.Grade)</span>
                             <h3 class="product-card__title">@s.Name</h3>
                             <div>
-                                <strong class="product-card__price-current">@price.ToString("N0")đ</strong>
+                                <strong class="product-card__price-current">@price.ToString("N0", Money.Vi)đ</strong>
                                 <form asp-controller="Cart" asp-action="Add" method="post" class="d-none-inline">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="productId" value="@s.Id" />
@@ -134,12 +134,12 @@
 
         <section class="summary-card">
             <h2>Tạm tính</h2>
-            <div class="summary-line"><span>Giá trị sản phẩm</span><strong id="cartPageSubtotal">@Model.Subtotal.ToString("N0")đ</strong></div>
+            <div class="summary-line"><span>Giá trị sản phẩm</span><strong id="cartPageSubtotal">@Model.Subtotal.ToString("N0", Money.Vi)đ</strong></div>
             <div class="summary-line summary-line--discount" id="cartPageDiscountRow">
-                <span>Giảm giá mã quà tặng</span><strong id="cartPageDiscount">-@Model.DiscountAmount.ToString("N0")đ</strong>
+                <span>Giảm giá mã quà tặng</span><strong id="cartPageDiscount">-@Model.DiscountAmount.ToString("N0", Money.Vi)đ</strong>
             </div>
             <div class="summary-line"><span>Phí vận chuyển</span><strong id="cartPageShipping">@(Model.Subtotal >= Freeship ? "Miễn phí" : "Tính khi đặt hàng")</strong></div>
-            <div class="summary-total"><span>Tổng cộng</span><strong id="cartPageTotal">@Model.Total.ToString("N0")đ</strong></div>
+            <div class="summary-total"><span>Tổng cộng</span><strong id="cartPageTotal">@Model.Total.ToString("N0", Money.Vi)đ</strong></div>
             <label class="summary-note">
                 <span>Ghi chú cho đơn hàng</span>
                 <textarea placeholder="Lưu ý về thời gian giao hàng hoặc quà tặng..."></textarea>
