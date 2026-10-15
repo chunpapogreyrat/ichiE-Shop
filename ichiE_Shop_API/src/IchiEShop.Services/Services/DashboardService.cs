@@ -10,7 +10,7 @@ namespace IchiEShop.Services.Services;
 public class DashboardService : IDashboardService
 {
     /// <summary>Tồn kho ≤ ngưỡng này (và &gt; 0) được tính là "sắp hết hàng".</summary>
-    public const int LowStockThreshold = 5;
+    public const int LowStockThreshold = IchiEShop.Application.Common.InventoryRules.LowStockThreshold;
 
     private const int RecentOrderCount = 5;
     private const string CustomerRole = "Customer";

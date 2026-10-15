@@ -17,6 +17,34 @@ public class RevenueReportDto
     public int PipelineOrders { get; set; }
 
     public List<RevenueMonthDto> Months { get; set; } = new();
+
+    /// <summary>Sản phẩm bán chạy trong cùng cửa sổ thời gian — cộng dòng hàng của đơn <c>Completed</c> (Sprint B7).</summary>
+    public List<TopProductDto> TopProducts { get; set; } = new();
+
+    /// <summary>Sản phẩm còn bán có tồn kho ≤ <see cref="LowStockThreshold"/>, ít nhất lên đầu (Sprint B7).</summary>
+    public List<LowStockProductDto> LowStock { get; set; } = new();
+    public int LowStockThreshold { get; set; }
+}
+
+public class TopProductDto
+{
+    public int? ProductId { get; set; }
+    public string ProductName { get; set; } = null!;
+    public string? SKU { get; set; }
+    public string? ImageUrl { get; set; }
+    public int QuantitySold { get; set; }
+    /// <summary>Tổng tiền hàng (số lượng × đơn giá lúc bán), trước giảm giá/phí ship của cả đơn.</summary>
+    public decimal Revenue { get; set; }
+}
+
+public class LowStockProductDto
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = null!;
+    public string? SKU { get; set; }
+    public string? ImageUrl { get; set; }
+    public int StockQuantity { get; set; }
+    public int SoldCount { get; set; }
 }
 
 public class RevenueMonthDto
