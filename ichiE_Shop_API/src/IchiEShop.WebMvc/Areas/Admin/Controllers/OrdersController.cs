@@ -59,6 +59,16 @@ public class OrdersController : AdminBaseController
         return RedirectToAction(nameof(Detail), new { code });
     }
 
+    // Xác nhận đã nhận tiền (Sprint B6, R8) — người xác nhận được API lấy từ token và ghi vào lịch sử đơn.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ConfirmPayment(string code, string? note)
+    {
+        var (ok, _, error) = await _api.PutAsync<OrderDto>($"api/orders/{code}/payment", new { note });
+        TempData[ok ? "Success" : "Error"] = ok ? "Đã xác nhận thanh toán." : (error ?? "Không xác nhận được thanh toán.");
+        return RedirectToAction(nameof(Detail), new { code });
+    }
+
 
     [HttpGet]
     public async Task<IActionResult> Export(string? status = null, string? search = null)

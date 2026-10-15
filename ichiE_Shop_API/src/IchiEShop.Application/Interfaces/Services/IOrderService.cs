@@ -10,7 +10,14 @@ public interface IOrderService
     Task<OrderDto?> GetByCodeAsync(string orderCode, OrderViewer viewer);
     Task<IReadOnlyList<OrderSummaryDto>> GetByUserAsync(string userId);
     Task<PagedResult<OrderAdminListDto>> GetPagedAsync(OrderQueryParams query);
-    Task<OrderDto?> UpdateStatusAsync(string orderCode, string newStatus, string? note);
+    /// <param name="changedBy">Người thao tác ghi vào lịch sử đơn (vd "Admin ichiE (Admin)") — R7.</param>
+    Task<OrderDto?> UpdateStatusAsync(string orderCode, string newStatus, string? note, string? changedBy = null);
+
+    /// <summary>
+    /// Admin/Staff xác nhận đã nhận tiền (chuyển khoản/ví/COD đã thu) → PaymentStatus = Paid, ghi lịch sử (R8).
+    /// Null nếu không có đơn; BusinessException nếu đơn đã hủy hoặc đã thanh toán.
+    /// </summary>
+    Task<OrderDto?> ConfirmPaymentAsync(string orderCode, string? note, string? changedBy);
 
     /// <summary>
     /// Khách tự hủy đơn của chính mình khi còn <c>Pending</c>. Trả null nếu không có đơn nào khớp mã + chủ sở hữu

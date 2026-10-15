@@ -113,6 +113,33 @@
             </div>
         </section>
 
+        @* Xác nhận thanh toán (Sprint B6, R8) — ghép từ cùng component form/nút; đơn COD tự chuyển "đã thanh toán" khi Hoàn thành. *@
+        <section class="admin-panel" data-aos="fade-left" data-aos-delay="30">
+            <div class="admin-panel__head"><div><h2 class="admin-panel__title"><i class="fa-solid fa-money-check-dollar"></i> Thanh toán</h2></div></div>
+            <div class="admin-panel__body">
+                @if (Model.PaymentStatus == "Paid")
+                {
+                    <p class="admin-muted"><span class="admin-badge admin-badge--green">Đã thanh toán</span> — xem người xác nhận ở lịch sử đơn bên dưới.</p>
+                }
+                else if (Model.OrderStatus == "Cancelled")
+                {
+                    <p class="admin-muted">Đơn đã hủy — không cần xác nhận thanh toán.</p>
+                }
+                else
+                {
+                    <form asp-action="ConfirmPayment" method="post" class="admin-entity-form" onsubmit="return confirm('Xác nhận đã nhận đủ @Model.GrandTotal.ToString("N0", Money.Vi) đ cho đơn @Model.OrderCode?')">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="code" value="@Model.OrderCode" />
+                        <div class="admin-field">
+                            <label class="admin-field__label">Ghi chú (vd mã giao dịch chuyển khoản)</label>
+                            <input type="text" name="note" maxlength="300" placeholder="Tùy chọn" class="admin-input" />
+                        </div>
+                        <button type="submit" class="admin-btn admin-btn--primary"><i class="fa-solid fa-circle-check"></i> Xác nhận đã nhận @Model.GrandTotal.ToString("N0", Money.Vi) đ</button>
+                    </form>
+                }
+            </div>
+        </section>
+
         <section class="admin-panel" data-aos="fade-left" data-aos-delay="60">
             <div class="admin-panel__head"><div><h2 class="admin-panel__title"><i class="fa-solid fa-clock-rotate-left"></i> Lịch sử đơn hàng</h2></div></div>
             <div class="admin-panel__body">
@@ -133,6 +160,10 @@
                                     @if (!string.IsNullOrWhiteSpace(h.Note) && h.Note != h.Status)
                                     {
                                         <text> — @h.Note</text>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(h.ChangedBy))
+                                    {
+                                        <text> · <i class="fa-regular fa-user"></i> @h.ChangedBy</text>
                                     }
                                 </small>
                             </div>

@@ -76,7 +76,28 @@ public class OrdersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<OrderDto>> UpdateStatus(string orderCode, [FromBody] UpdateOrderStatusDto dto)
     {
-        var updated = await _service.UpdateStatusAsync(orderCode, dto.Status, dto.Note);
+        var updated = await _service.UpdateStatusAsync(orderCode, dto.Status, dto.Note, ActorName());
         return updated is null ? NotFound() : Ok(updated);
+    }
+
+    /// <summary>Xác nhận đã nhận tiền của đơn (R8) — ghi lịch sử kèm người xác nhận.</summary>
+    [Authorize(Roles = "Admin,Staff")]
+    [HttpPut("{orderCode}/payment")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(OrderDto))]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<OrderDto>> ConfirmPayment(string orderCode, [FromBody] ConfirmPaymentDto? dto)
+    {
+        var updated = await _service.ConfirmPaymentAsync(orderCode, dto?.Note, ActorName());
+        return updated is null ? NotFound() : Ok(updated);
+    }
+
+    // Tên người thao tác ghi vào lịch sử đơn (R7): họ tên (hoặc tên đăng nhập) + vai trò, lấy từ token — không tin client.
+    private string ActorName()
+    {
+        var name = User.FindFirstValue("fullName");
+        if (string.IsNullOrWhiteSpace(name)) name = User.Identity?.Name;
+        var role = User.IsInRole("Admin") ? "Admin" : User.IsInRole("Staff") ? "Staff" : null;
+        return role is null ? (name ?? "Không rõ") : $"{name} ({role})";
     }
 }

@@ -398,6 +398,42 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         SetBearer(null);
     }
 
+    /// <summary>Sprint B6 (R7, R8): chỉ Admin/Staff xác nhận thanh toán; lịch sử ghi đúng người thao tác lấy từ token.</summary>
+    [Fact]
+    public async Task Orders_ConfirmPayment_AdminOnly_RecordsActorFromToken()
+    {
+        SetBearer(await LoginAsync("khach", "Khach@123"));
+        var placed = await _client.PostAsJsonAsync("/api/orders", new
+        {
+            recipientName = "Khach IT pay",
+            recipientPhone = "0909123456",
+            shippingAddress = "1 Test Street",
+            paymentMethod = "BANK",
+            items = new[] { new { productId = 3, quantity = 1 } }
+        });
+        Assert.Equal(HttpStatusCode.Created, placed.StatusCode);
+        var created = GetData(await JsonDocument.ParseAsync(await placed.Content.ReadAsStreamAsync()));
+        var code = created.GetProperty("orderCode").GetString()!;
+        Assert.Equal("Khách hàng", created.GetProperty("histories")[0].GetProperty("changedBy").GetString());
+
+        // Khách không tự xác nhận thanh toán được.
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.PutAsJsonAsync($"/api/orders/{code}/payment", new { })).StatusCode);
+
+        SetBearer(await LoginAsync("admin", "Admin@123"));
+        var ok = await _client.PutAsJsonAsync($"/api/orders/{code}/payment", new { note = "GD IT-001" });
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        var paid = GetData(await JsonDocument.ParseAsync(await ok.Content.ReadAsStreamAsync()));
+        Assert.Equal("Paid", paid.GetProperty("paymentStatus").GetString());
+        var last = paid.GetProperty("histories").EnumerateArray().Last();
+        Assert.Equal("GD IT-001", last.GetProperty("note").GetString());
+        Assert.EndsWith("(Admin)", last.GetProperty("changedBy").GetString());
+
+        // Xác nhận lần 2 → 400; dọn: hủy đơn để hoàn kho.
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsJsonAsync($"/api/orders/{code}/payment", new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _client.PutAsJsonAsync($"/api/orders/{code}/status", new { status = "Cancelled" })).StatusCode);
+        SetBearer(null);
+    }
+
     /// <summary>o) Khách tự hủy đơn của mình: 401 khi chưa đăng nhập, 404 với đơn người khác, 200 rồi 400 khi hủy lại.</summary>
     [Fact]
     public async Task Orders_CustomerCancel_OwnPendingOnly()

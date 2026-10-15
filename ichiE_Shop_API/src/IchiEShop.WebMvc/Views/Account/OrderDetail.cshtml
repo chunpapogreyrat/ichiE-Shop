@@ -120,7 +120,7 @@
         </section>
         <section class="account-card payment-method">
             <span><i class="fa-regular fa-credit-card"></i> Phương thức</span>
-            <strong>@paymentLabel(Model.PaymentMethod)</strong>
+            <strong>@paymentLabel(Model.PaymentMethod) · @(Model.PaymentStatus == "Paid" ? "Đã thanh toán" : "Chưa thanh toán")</strong>
         </section>
         @if (Model.OrderStatus == "Pending")
         {
