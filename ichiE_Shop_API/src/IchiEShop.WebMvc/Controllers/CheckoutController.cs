@@ -88,8 +88,8 @@ public class CheckoutController : Controller
                 vm.RecipientName = def.RecipientName;
                 vm.RecipientPhone = def.Phone ?? "";
                 vm.Province = def.Province;
-                vm.District = def.District;
-                vm.ShippingAddress = string.Join(", ", new[] { def.AddressLine, def.Ward }.Where(x => !string.IsNullOrWhiteSpace(x)));
+                vm.Ward = def.Ward;
+                vm.ShippingAddress = def.AddressLine;
             }
         }
         ViewBag.Addresses = addresses;
@@ -113,7 +113,7 @@ public class CheckoutController : Controller
             recipientEmail = vm.RecipientEmail,
             shippingAddress = vm.ShippingAddress,
             province = vm.Province,
-            district = vm.District,
+            ward = vm.Ward,
             note = vm.Note,
             paymentMethod = vm.PaymentMethod,
             shippingMethod = vm.ShippingMethod,

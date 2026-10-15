@@ -13,7 +13,10 @@ public class CheckoutVm
     public string? RecipientEmail { get; set; }
 
     public string? Province { get; set; }
-    public string? District { get; set; }
+    public string? District { get; set; }   // chỉ còn cho đơn/địa chỉ cũ — từ 01/07/2025 không còn cấp quận/huyện
+
+    [StringLength(100, ErrorMessage = "Phường/Xã không quá 100 ký tự.")]
+    public string? Ward { get; set; }
 
     [Required(ErrorMessage = "Nhập địa chỉ chi tiết.")]
     public string ShippingAddress { get; set; } = "";
