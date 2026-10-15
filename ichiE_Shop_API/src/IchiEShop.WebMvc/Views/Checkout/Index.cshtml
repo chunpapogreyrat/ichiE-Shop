@@ -79,7 +79,7 @@
                     </label>
                     <label>
                         <span>Phường/Xã</span>
-                        <input type="text" asp-for="Ward" placeholder="Nhập phường/xã" autocomplete="address-level3">
+                        <select name="Ward" data-ward-select data-value="@Model.Ward" aria-label="Chọn phường xã"><option value="">Chọn phường/xã</option></select>
                     </label>
                     <label class="checkout-form__wide">
                         <span>Địa chỉ chi tiết</span>
@@ -222,7 +222,7 @@
                     form.querySelector('[name="RecipientName"]').value = opt.dataset.name || '';
                     form.querySelector('[name="RecipientPhone"]').value = opt.dataset.phone || '';
                     setSelectValue(form.querySelector('[name="Province"]'), opt.dataset.province);
-                    form.querySelector('[name="Ward"]').value = opt.dataset.ward || '';
+                    if (window.ichiFillWards) window.ichiFillWards(form.querySelector('[name="Ward"]'), opt.dataset.province, opt.dataset.ward);
                     form.querySelector('[name="ShippingAddress"]').value = opt.dataset.line || '';
                 });
             }

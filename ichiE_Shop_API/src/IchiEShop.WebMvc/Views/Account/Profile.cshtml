@@ -287,7 +287,7 @@
                         </select>
                     </label>
                     @* Từ 01/07/2025 không còn cấp quận/huyện: địa chỉ = tỉnh/thành → phường/xã → số nhà, đường *@
-                    <label><span>Phường/Xã</span><input type="text" name="Ward" maxlength="100" aria-label="Phường/Xã"></label>
+                    <label><span>Phường/Xã</span><select name="Ward" data-ward-select aria-label="Phường/Xã"><option value="">Chọn tỉnh/thành trước</option></select></label>
                     <label><span>Địa chỉ cụ thể *</span><input type="text" name="AddressLine" maxlength="255" placeholder="Số nhà, tên đường..." aria-label="Địa chỉ cụ thể"></label>
                     <label class="account-address-form__check"><input type="checkbox" name="IsDefault" value="true"><span>Đặt làm địa chỉ mặc định</span></label>
                     <p class="account-address-form__msg" id="addressFormMsg" role="alert"></p>
@@ -523,7 +523,7 @@
                 form.querySelector('[name="RecipientName"]').value = data.name || '';
                 form.querySelector('[name="Phone"]').value = data.phone || '';
                 setSelect(form.querySelector('[name="Province"]'), data.province);
-                form.querySelector('[name="Ward"]').value = data.ward || '';
+                if (window.ichiFillWards) window.ichiFillWards(form.querySelector('[name="Ward"]'), data.province || '', data.ward || '');
                 form.querySelector('[name="AddressLine"]').value = data.line || '';
                 form.querySelector('[name="IsDefault"]').checked = data.default === '1';
                 msg.textContent = '';
