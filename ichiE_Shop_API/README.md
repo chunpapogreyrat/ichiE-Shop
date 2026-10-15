@@ -17,6 +17,7 @@
 9. [Giải pháp an toàn & Bảo mật](#9-giải-pháp-an-toàn--bảo-mật)
 10. [Kiểm thử tự động (Unit & Integration Tests)](#10-kiểm-thử-tự-động-unit--integration-tests)
 11. [Cấu trúc thư mục dự án](#11-cấu-trúc-thư-mục-dự-án)
+12. [Triển khai, sao lưu & tài liệu khác](#12-triển-khai-sao-lưu--tài-liệu-khác)
 
 ---
 
@@ -78,7 +79,7 @@ Dự án áp dụng chặt chẽ mô hình **Clean Architecture** (Onion Archite
 - **ORM**: Entity Framework Core 10 (Code-First Migrations, SQL Server Provider)
 - **Cơ sở dữ liệu**: Microsoft SQL Server (hỗ trợ Collation `Vietnamese_CI_AS` tìm kiếm tiếng Việt không phân biệt hoa thường và dấu)
 - **Bảo mật & Danh tính**: ASP.NET Core Identity, JWT (JSON Web Token), Cookie Authentication (MVC Client)
-- **Giao diện Client**: ASP.NET Core MVC (Razor Views), Bootstrap 5, FontAwesome, JavaScript
+- **Giao diện Client**: ASP.NET Core MVC (Razor Views + partial view làm component), CSS thuần theo design token (port từ bản thiết kế tĩnh, không dùng Bootstrap), FontAwesome, AOS, JavaScript thuần
 - **Logging**: Serilog (`Serilog.AspNetCore`, `Serilog.Sinks.Console`, `Serilog.Sinks.File` rolling hàng ngày)
 - **Tài liệu API**: Swashbuckle Swagger UI (OpenAPI v3) tích hợp nút Authorize Bearer JWT
 - **Bộ nhớ đệm**: Microsoft Extensions Caching Memory (In-Memory Cache)
@@ -112,7 +113,8 @@ Chuỗi kết nối mặc định được cấu hình trong `src/IchiEShop.WebA
 > 1. Tự động áp dụng tất cả các bản Migration EF Core chưa chạy (`db.Database.MigrateAsync()`).
 > 2. Khởi tạo sẵn các vai trò: `Admin`, `Staff`, `Warehouse`, `Customer`.
 > 3. Tạo tài khoản mẫu quản trị (`admin`) và khách hàng (`khach`).
-> 4. Nạp dữ liệu danh mục ban đầu gồm **40 sản phẩm chuẩn**, 5 danh mục, 7 thương hiệu, coupon ưu đãi (`GUNDAM15`, `ICHIE2024`, `FREESHIP`, `PREORDER5`) từ tệp kịch bản `seed-catalog.sql`.
+> 4. Nạp dữ liệu danh mục ban đầu gồm **40 sản phẩm chuẩn**, 5 danh mục, 7 thương hiệu, banner trang chủ, coupon ưu đãi (`GUNDAM15`, `ICHIE2024`, `PREORDER5` hạn 31/12/2027; `FREESHIP` để mẫu "tạm dừng") từ tệp kịch bản `seed-catalog.sql`.
+> 5. Tài khoản mẫu chỉ được tạo khi **chưa tồn tại** — đổi mật khẩu thì giữ nguyên, nhưng xóa tài khoản thì lần khởi động sau sẽ tạo lại với mật khẩu mặc định (khi triển khai thật: đổi mật khẩu / khóa, đừng xóa — xem `docs/trien-khai.md` §6).
 > Bạn **không cần** phải chạy kịch bản SQL thủ công bằng tay.
 
 ---
@@ -163,36 +165,48 @@ dotnet run --urls http://localhost:5200
 
 | Tên đăng nhập | Mật khẩu | Vai trò (Role) | Phạm vi truy cập |
 |---|---|---|---|
-| **admin** | `Admin@123` | **Admin** | Toàn quyền quản trị: Dashboard, Sản phẩm, Đơn hàng, Ký gửi, Blog, Liên hệ, Coupon |
-| **khach** | `Khach@123` | **Customer** | Mua hàng, xem lịch sử đơn của bản thân, gửi bài viết blog, yêu cầu ký gửi |
+| **admin** | `Admin@123` | **Admin** | Toàn quyền quản trị, gồm cả Doanh thu và Tài khoản (phân quyền nhân viên) |
+| **khach** | `Khach@123` | **Customer** | Mua hàng, xem/hủy đơn của bản thân, sổ địa chỉ, yêu thích, đánh giá sản phẩm đã mua |
+
+Vai trò `Staff` dùng được mọi trang Admin **trừ** Doanh thu và Tài khoản (chỉ `Admin`). Admin tạo tài khoản nhân viên ở **Admin → Tài khoản**.
+
+> Sau khi đổi mật khẩu, khóa tài khoản hoặc đổi vai trò, mọi phiên đăng nhập cũ của người đó hết hiệu lực ngay (security stamp trong JWT) — người dùng phải đăng nhập lại.
 
 ---
 
 ## 8. Danh sách tính năng
 
+> Đối chiếu từng mục với mã yêu cầu của đề cương: `docs/doi-chieu-de-cuong.md`.
+
 ### A. Phân hệ Khách hàng (Public & Customer)
-- **Trang chủ**: Banner quảng cáo, sản phẩm mới về, sản phẩm bán chạy, sản phẩm giảm giá, tin tức nổi bật.
-- **Danh mục & Bộ lọc sản phẩm**: Lọc theo danh mục, thương hiệu, series, trạng thái, grade, tỉ lệ, khoảng giá; tìm kiếm từ khóa (tên/SKU); sắp xếp (giá tăng/giảm, đánh giá cao, mới nhất) và phân trang — toàn bộ tính trên server (`api/products`), không tải hết sản phẩm về lọc bằng JavaScript.
-- **Chi tiết sản phẩm**: Gallery ảnh, bảng thông số kỹ thuật, tình trạng kho, mô tả chi tiết và danh sách đánh giá từ người mua.
-- **Đánh giá sản phẩm**: Xem nhận xét, gửi đánh giá kèm điểm sao (1 - 5 sao).
-- **Giỏ hàng trực tuyến**: Thêm, bớt, cập nhật số lượng, lưu trữ giỏ hàng an toàn qua Session.
-- **Thanh toán & Đặt hàng**: Snapshot giá tại thời điểm mua, chọn phương thức vận chuyển (tiêu chuẩn 30.000đ — miễn phí cho đơn ≥ 500.000đ; hỏa tốc 55.000đ — luôn tính phí), trừ kho tự động khi tạo đơn.
-- **Áp dụng Mã giảm giá (Coupon)**: Kiểm tra điều kiện đơn hàng tối thiểu, thời hạn, giới hạn số lượt sử dụng và khấu trừ chiết khấu (theo % hoặc số tiền cố định).
-- **Tra cứu đơn hàng**: Xem hành trình và trạng thái đơn qua Mã đơn (`OrderCode`) — chỉ chủ đơn (đang đăng nhập) hoặc người nhập đúng số điện thoại nhận hàng mới xem được; khách vãng lai xem đơn vừa đặt ngay ở trang thành công.
-- **Chợ đồ 2nd Hand (Ký gửi)**: Xem danh sách hàng 2nd đã qua thẩm định, gửi yêu cầu ký gửi kèm ảnh chụp và mô tả tình trạng.
-- **Blog cộng đồng**: Đọc bài viết hướng dẫn lắp ráp/sơn mô hình, gửi bài viết đóng góp từ cộng đồng.
-- **Liên hệ hỗ trợ**: Gửi biểu mẫu yêu cầu tư vấn, giải đáp thắc mắc.
-- **Tài khoản cá nhân**: Đăng ký, đăng nhập JWT, xem hồ sơ cá nhân và theo dõi lịch sử các đơn hàng đã đặt của chính mình.
-- **Quên / đặt lại mật khẩu**: Nhập email đã đăng ký để nhận liên kết đặt lại (dùng một lần, hết hạn sau 60 phút); đặt xong tự gỡ khóa "đăng nhập sai nhiều lần". Thông báo lỗi mật khẩu bằng tiếng Việt.
+- **Trang chủ**: slider banner do admin quản lý, Sale trong ngày (đồng hồ đếm ngược), Hàng mới & Pre-order (tab lọc), mua theo series, thương hiệu, tin cộng đồng.
+- **Danh sách & bộ lọc sản phẩm**: lọc theo danh mục, thương hiệu, series, trạng thái, grade, tỉ lệ, khoảng giá; tìm theo tên/SKU; sắp xếp; phân trang — toàn bộ tính trên server (`api/products`).
+- **Chi tiết sản phẩm**: gallery ảnh, thông số, mô tả, tồn kho, đánh giá; **chọn biến thể** (Màu × Phiên bản Standard/Limited — giá, tồn kho, ảnh theo biến thể) và **Tình trạng Mới / Cũ** (hàng cũ = món ký gửi đã định giá cùng mẫu).
+- **Giỏ hàng**: thêm/bớt/xóa theo từng dòng sản phẩm + biến thể + món 2nd, ngăn giỏ trượt, không bắt buộc đăng nhập (Session), ngưỡng freeship lấy từ server.
+- **Thanh toán & đặt hàng**: địa chỉ theo **34 tỉnh/thành mới** + phường/xã chọn theo tỉnh, chọn nhanh từ sổ địa chỉ; vận chuyển tiêu chuẩn 30.000đ (miễn phí đơn ≥ 500.000đ) hoặc hỏa tốc 55.000đ (luôn tính phí) — tính server-side; voucher; COD / chuyển khoản / ví (mô phỏng). Đơn tạo trong transaction: giữ giá, trừ kho theo biến thể, khóa món 2nd.
+- **Mã giảm giá**: kiểm hạn, lượt dùng, đơn tối thiểu; giảm theo % hoặc số tiền; gợi ý mã đang dùng được.
+- **Đơn hàng của tôi**: lịch sử, chi tiết, dòng thời gian trạng thái; **hủy đơn** khi còn chờ xử lý (tự hoàn kho). Tra đơn theo mã chỉ cho chủ đơn hoặc người nhập đúng SĐT nhận hàng.
+- **Tài khoản**: đăng ký, đăng nhập, quên/đặt lại mật khẩu (email mô phỏng ghi file), hồ sơ, đổi mật khẩu, **sổ nhiều địa chỉ + mặc định**, **danh sách yêu thích**.
+- **Đánh giá**: chỉ khách đã có đơn hoàn thành chứa sản phẩm, 1 đánh giá/sản phẩm.
+- **Cộng đồng**: đọc bài viết, Chợ 2nd; **gửi bài viết / ký gửi đồ cũ kèm tối đa 6 ảnh** (JPG/PNG/WebP ≤ 5MB) — chờ admin duyệt/định giá.
+- **Liên hệ**: gửi yêu cầu hỗ trợ (sinh mã `LH-xxxxxx`).
+- **Trang lỗi**: 404/500 theo thiết kế.
 
 ### B. Phân hệ Quản trị (Admin / Staff)
-- **Bảng điều khiển (Dashboard)**: Thống kê nhanh — số sản phẩm, số đơn hàng, số bài viết blog chờ duyệt, số sản phẩm ký gửi chờ định giá, số liên hệ mới.
-- **Quản lý Sản phẩm**: Danh sách phân trang, tìm kiếm, tạo mới, chỉnh sửa thông tin, cập nhật kho/giá, xóa mềm (Soft Delete); tải lên/xóa/đặt ảnh chính (JPG/PNG/WebP, tối đa 5MB) ngay trong form sửa.
-- **Quản lý Đơn hàng**: Danh sách đơn hàng toàn hệ thống, lọc theo trạng thái (`Pending`, `Confirmed`, `Delivering`, `Completed`, `Cancelled`), xem chi tiết từng dòng đơn và cập nhật trạng thái đơn kèm ghi nhận lịch sử (`OrderStatusHistory`).
-- **Quản lý Hàng ký gửi (2nd Hand)**: Danh sách yêu cầu ký gửi, xem ảnh chi tiết, chức năng **Định giá & Duyệt bán** (`Approve`), từ chối hoặc đánh dấu đã bán.
-- **Kiểm duyệt Blog cộng đồng**: Lọc bài viết theo nguồn (`Team` / `Community`), trạng thái (`Draft`, `Pending`, `Published`, `Rejected`), xem trước nội dung và thao tác Duyệt xuất bản / Từ chối.
-- **Quản lý Yêu cầu Liên hệ**: Lọc liên hệ theo trạng thái (`New`, `Processing`, `Resolved`), ghi nhận thời điểm xử lý hoàn tất (`ResolvedAt`).
-- **Quản lý Mã giảm giá (Coupon)**: CRUD toàn diện mã coupon, thiết lập loại giảm giá (`Percent` / `Amount`), hạn mức đơn tối thiểu, số lượt dùng tối đa, thời hạn hiệu lực và trạng thái kích hoạt.
+- **Dashboard**: số liệu nhanh, doanh thu tháng, cảnh báo sắp hết hàng, chuông thông báo (đơn mới, bài/ký gửi chờ, liên hệ mới).
+- **Sản phẩm**: danh sách, tìm kiếm, modal thêm/sửa, xóa mềm; **ảnh** (tải lên, xóa, đặt ảnh chính); **biến thể** (màu, phiên bản, SKU, giá riêng, tồn kho riêng — tồn sản phẩm = tổng biến thể).
+- **Danh mục, Thương hiệu, Series, Nhà phân phối**: CRUD (chặn xóa khi còn sản phẩm tham chiếu).
+- **Kho hàng**: phiếu nhập (nhà phân phối, giá nhập), điều chỉnh theo kiểm kê (bắt buộc lý do), lịch sử biến động kho — bán hàng/hủy đơn tự trừ/hoàn.
+- **Đơn hàng**: lọc, xuất CSV, chi tiết; đổi trạng thái `Pending → Confirmed → Delivering → Completed / Cancelled` có lịch sử **ghi người thao tác**; **xác nhận đã thanh toán**.
+- **Banner**: thêm/sửa/xóa, bật/tắt, thứ tự, ảnh, liên kết (chọn trang hoặc nhập đường dẫn) — trang chủ chỉ hiện banner đang bật.
+- **Mã giảm giá**: CRUD, chặn xóa mã đã dùng.
+- **Cộng đồng**: duyệt/từ chối bài viết (xem ảnh khách gửi); hàng ký gửi — xem ảnh, định giá, gắn với sản phẩm gốc để hiện ở mục "Hàng cũ", đánh dấu đã bán/từ chối.
+- **Đánh giá**: lọc theo trạng thái/số sao/từ khóa, ẩn/hiện — điểm trung bình sản phẩm tự cập nhật.
+- **Liên hệ**: `New → Processing → Resolved`, ghi thời điểm xử lý.
+- **Doanh thu** *(chỉ Admin)*: theo tháng, tăng trưởng, **top sản phẩm bán chạy**, **danh sách tồn thấp** (≤ 5).
+- **Tài khoản** *(chỉ Admin)*: tạo/sửa, đổi vai trò Admin/Staff/Customer, khóa tài khoản.
+- **Hồ sơ admin**: đổi thông tin, đổi mật khẩu.
+- Mọi bảng có xuất CSV (giờ theo giờ Việt Nam).
 
 ---
 
@@ -203,6 +217,9 @@ dotnet run --urls http://localhost:5200
 - **Bảo mật cấp đối tượng (Object-Level Authorization)**: Khách hàng chỉ được phép truy vấn và xem lịch sử đơn hàng do chính tài khoản của mình tạo lập (`GET /api/orders/mine`).
 - **Quên mật khẩu an toàn**: Phản hồi luôn giống nhau dù email có tồn tại hay không (chống dò tài khoản), tài khoản bị khóa không nhận thư, giới hạn gửi lại 60 giây/tài khoản, token Identity dùng một lần, liên kết dựng từ cấu hình `App:PublicUrl` chứ không tin dữ liệu do client gửi.
 - **Phòng chống tấn công dò mật khẩu (Account Lockout)**: Tự động khóa tài khoản tạm thời nếu nhập sai mật khẩu liên tiếp vượt ngưỡng cho phép.
+- **Thu hồi phiên ngay lập tức**: JWT mang security stamp (`sstamp`); mỗi request API so với DB — khóa tài khoản, đổi mật khẩu, đổi vai trò làm token cũ hết hiệu lực ngay. Cookie MVC hết hạn cùng token; gặp 401 thì tự đăng xuất về trang đăng nhập.
+- **Khóa ký JWT không nằm trong mã nguồn**: đọc từ user-secrets / biến môi trường `Jwt__Key`; API từ chối khởi động nếu thiếu, ngắn hơn 32 ký tự hoặc trùng khóa từng lộ.
+- **Tải ảnh an toàn**: chỉ JPG/PNG/WebP ≤ 5MB, tên file do server sinh (GUID), kiểm toàn bộ ảnh trước khi lưu; nội dung người dùng gửi luôn được encode (không `Html.Raw`) để chống stored XSS.
 - **Kiểm soát nguồn gốc chia sẻ tài nguyên (CORS)**: Cấu hình giới hạn chỉ các domain được phê duyệt mới được phép gọi API.
 - **Phòng chống tấn công CSRF**: Mọi form gửi dữ liệu POST trong ứng dụng WebMvc đều được xác thực với `[ValidateAntiForgeryToken]` và ASP.NET Antiforgery Token.
 - **Xử lý ngoại lệ tập trung**: `GlobalExceptionMiddleware` bắt toàn bộ lỗi phát sinh, chuyển hóa thành phản hồi chuẩn hóa `ApiResponse<T>`, che giấu stack trace nhạy cảm ở môi trường Production.
@@ -218,7 +235,7 @@ Hệ thống được trang bị bộ kiểm thử tự động toàn diện, th
 dotnet test test/IchiEShop.Test --verbosity normal
 ```
 
-> Số lượng test đổi theo từng sprint; con số **đang đúng nhất** nằm ở `docs/ban-giao-ui-mvc.md` (mục "Test" trong bảng tiến độ §2). Bên dưới là ví dụ minh họa các nhóm test tiêu biểu, không phải danh sách đầy đủ.
+> Hiện có **272 test, 100% đạt** (15/10/2026). Số lượng đổi theo từng sprint; con số mới nhất ghi ở `docs/ban-giao-ui-mvc.md` §2. Integration test cần SQL Server tại `localhost` (tự tạo DB `IchiEShopDb_IntegrationTest`). Bên dưới là ví dụ các nhóm test tiêu biểu, không phải danh sách đầy đủ.
 
 ### Ví dụ các nhóm test tiêu biểu:
 - **Unit Tests** (Tầng Service):
@@ -227,6 +244,10 @@ dotnet test test/IchiEShop.Test --verbosity normal
   - `CouponServiceTests` (13 tests): Kiểm thử kiểm tra hợp lệ coupon (chiết khấu phần trăm, chiết khấu cố định, mã không tồn tại, mã tạm dừng, mã hết hạn, mã vượt quá số lượt dùng, đơn hàng chưa đạt giá trị tối thiểu); kiểm thử tạo mới (tạo hợp lệ, trùng mã, phần trăm > 100%, loại giảm giá không hợp lệ); kiểm thử xóa (xóa thành công khi chưa dùng, ngăn chặn xóa khi đã có đơn hàng tham chiếu).
   - `ProductServiceTests` (13 tests): Lọc theo thương hiệu/series/trạng thái/grade/scale (không phân biệt hoa-thường)/khoảng giá (theo giá hiệu lực `SalePrice ?? Price`), kết hợp nhiều bộ lọc, sắp xếp theo đánh giá và theo giá hiệu lực, phân trang không lặp/không bỏ sót, loại sản phẩm đã xóa mềm, `GetFacetsAsync` trả Grade/Scale thật có trong toàn bộ danh mục.
   - `ProductImageTests` (15 tests): Ảnh đầu tiên tự động là ảnh chính, xóa ảnh chính đôn ảnh còn lại theo `Position`, chặn loại file/kích thước không hợp lệ (không lưu file khi bị chặn), không cho xóa/đổi ảnh chính của sản phẩm khác, sắp xếp ảnh chính lên đầu.
+  - `ProductVariantTests` (17 tests): giá/tồn theo biến thể, tồn sản phẩm = tổng biến thể, đặt/hủy đơn trừ/hoàn đúng biến thể và món 2nd.
+  - `InventoryServiceTests`: nhập kho, điều chỉnh có lý do, sản phẩm có biến thể bắt buộc chọn biến thể, lịch sử lọc theo loại/sản phẩm.
+  - `ReviewModerationTests`: ẩn/hiện đánh giá cập nhật điểm trung bình, không đếm trùng.
+  - `SubmissionImageTests`: ảnh kèm bài viết/ký gửi — lưu đúng thứ tự, chặn sai định dạng/quá 6 ảnh trước khi lưu, lỗi ghi file giữa chừng thì dọn sạch.
   - `ShippingFeeTests` (16 tests): `ShippingMethods.CalculateFee` — tiêu chuẩn miễn phí đúng ngưỡng 500.000đ, hỏa tốc không bao giờ miễn phí, phương thức rỗng/lạ mặc định về tiêu chuẩn, không phân biệt hoa-thường; `OrderService.CreateAsync` đặt hàng thật với từng phương thức tính đúng `ShippingFee`/`GrandTotal`.
 - **Integration Tests** (End-to-End API via `WebApplicationFactory`):
   - Chạy trên cơ sở dữ liệu SQL Server độc lập `IchiEShopDb_IntegrationTest` (tự động xóa và tái tạo seed sạch mỗi lần chạy).
@@ -248,8 +269,12 @@ dotnet test test/IchiEShop.Test --verbosity normal
 
 ```
 ichiE_Shop_API/
-├── docs/                                  # Tài liệu dự án & bảng đối chiếu đề cương
-│   └── doi-chieu-de-cuong.md
+├── docs/                                  # Tài liệu kỹ thuật (xem mục 12)
+│   ├── doi-chieu-de-cuong.md
+│   ├── trien-khai.md
+│   ├── so-do.md
+│   └── kiem-thu-thu-cong.md
+├── scripts/                               # backup-db.ps1, restore-db.ps1
 ├── src/
 │   ├── IchiEShop.Entity/                  # Domain Models, AuditableEntity
 │   ├── IchiEShop.Application/             # Interfaces, DTOs, BusinessException, ApiResponse
@@ -265,3 +290,16 @@ ichiE_Shop_API/
 │       └── TestSupport/                   # TestDbContext, TestUnitOfWork, InMemory Helpers
 └── README.md                              # Tài liệu hướng dẫn tổng quan dự án
 ```
+
+---
+
+## 12. Triển khai, sao lưu & tài liệu khác
+
+| Tài liệu | Nội dung |
+|---|---|
+| [`docs/doi-chieu-de-cuong.md`](docs/doi-chieu-de-cuong.md) | Từng mã FR/NFR của đề cương ĐATN và báo cáo CNPM ↔ route/màn hình đã làm |
+| [`docs/trien-khai.md`](docs/trien-khai.md) | Đưa lên Windows Server + IIS + SQL Server: cấu hình bằng biến môi trường, quyền thư mục/SQL, việc phải làm sau lần chạy đầu, cập nhật phiên bản |
+| [`scripts/backup-db.ps1`](scripts/backup-db.ps1), [`scripts/restore-db.ps1`](scripts/restore-db.ps1) | Sao lưu CSDL + ảnh tải lên (kiểm `VERIFYONLY`), khôi phục sang tên mới để thử hoặc đè khi có sự cố |
+| [`docs/so-do.md`](docs/so-do.md) | Sơ đồ use case, activity (đặt hàng, xử lý đơn), sequence (đặt hàng), ERD — dạng Mermaid, khớp code hiện tại |
+| [`docs/kiem-thu-thu-cong.md`](docs/kiem-thu-thu-cong.md) | Kịch bản kiểm thử thủ công theo FR + kết quả chạy |
+| `../docs/ban-giao-ui-mvc.md` | Văn bản bàn giao: nhật ký từng PR, rủi ro đã xử lý, bẫy kỹ thuật đã gặp |

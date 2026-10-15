@@ -239,10 +239,12 @@
             if (shippingOptions && shippingMethodInput && summary) {
                 var fmtMoney = function (n) { return n.toLocaleString('vi-VN') + 'đ'; };
                 var fmtFee = function (n) { return n <= 0 ? 'Miễn phí' : fmtMoney(n); };
-                shippingOptions.addEventListener('click', function (e) {
-                    var opt = e.target.closest('.shipping-option'); if (!opt) return;
-                    shippingMethodInput.value = opt.dataset.label || '';
-
+                // Tính lại phí ship + giảm giá + tổng theo phương thức đang chọn — dùng chung cho đổi vận chuyển và áp mã.
+                window.ichiCheckoutRecalc = function () {
+                    var opt = shippingOptions.querySelector('.shipping-option.is-active')
+                        || shippingOptions.querySelector('[data-label="' + shippingMethodInput.value + '"]')
+                        || shippingOptions.querySelector('.shipping-option');
+                    if (!opt) return;
                     var subtotal = parseFloat(summary.dataset.subtotal) || 0;
                     var discount = parseFloat(summary.dataset.discount) || 0;
                     var baseFee = parseFloat(opt.dataset.fee) || 0;
@@ -251,9 +253,17 @@
                     var total = Math.max(subtotal + fee - discount, 0);
 
                     var feeEl = document.getElementById('checkoutShippingReal');
+                    var discountEl = document.getElementById('checkoutDiscountReal');
                     var totalEl = document.getElementById('checkoutTotalReal');
                     if (feeEl) feeEl.textContent = fmtFee(fee);
+                    if (discountEl) discountEl.textContent = '-' + fmtMoney(discount);
                     if (totalEl) totalEl.textContent = fmtMoney(total);
+                };
+                shippingOptions.addEventListener('click', function (e) {
+                    var opt = e.target.closest('.shipping-option'); if (!opt) return;
+                    shippingMethodInput.value = opt.dataset.label || '';
+                    // main.js đổi is-active trong cùng sự kiện click — chờ một nhịp để đọc đúng lựa chọn mới
+                    setTimeout(window.ichiCheckoutRecalc, 0);
                 });
             }
 
@@ -270,15 +280,31 @@
             // Lưu ý: input hiển thị chỉ để gõ/áp mã — giá trị THẬT gửi khi đặt hàng luôn lấy từ
             // hidden CouponCode do server render (đã qua /Cart/ApplyCoupon xác thực + session),
             // không lấy trực tiếp text đang gõ dở để tránh gửi mã chưa được áp dụng.
+            // Không tải lại trang (trước đây reload làm mất phương thức vận chuyển, tỉnh/phường khách vừa chọn):
+            // cập nhật giảm giá + hidden CouponCode tại chỗ theo kết quả server trả về.
             var couponInput = document.getElementById('checkoutCouponInput');
             var couponApply = document.getElementById('checkoutCouponApplyBtn');
             var couponMsg = document.getElementById('checkoutCouponMsgReal');
-            if (couponApply && couponInput && couponMsg) {
-                couponApply.addEventListener('click', function () {
+            var couponHidden = document.getElementById('checkoutCouponHidden');
+            if (couponApply && couponInput && couponMsg && couponHidden && summary) {
+                var applyCoupon = function () {
                     var code = couponInput.value.trim();
-                    postForm('/Cart/ApplyCoupon', { code: code }).then(function () {
-                        window.location.reload(); // tải lại để tổng tiền + mã áp đồng bộ đúng (giống Cart/Index)
-                    });
+                    couponApply.disabled = true;
+                    postForm('/Cart/ApplyCoupon', { code: code }).then(function (res) {
+                        var ok = res && res.valid;
+                        couponHidden.value = ok && code ? code : '';
+                        summary.dataset.discount = ok ? String(res.discountAmount || 0) : '0';
+                        couponMsg.textContent = (res && res.message) || (ok ? 'Đã áp dụng mã.' : 'Mã không hợp lệ.');
+                        couponMsg.classList.toggle('is-error', !ok);
+                        if (window.ichiCheckoutRecalc) window.ichiCheckoutRecalc();
+                    }).catch(function () {
+                        couponMsg.textContent = 'Chưa kiểm tra được mã. Bạn kiểm tra kết nối rồi thử lại nhé.';
+                        couponMsg.classList.add('is-error');
+                    }).then(function () { couponApply.disabled = false; });
+                };
+                couponApply.addEventListener('click', applyCoupon);
+                couponInput.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter') { e.preventDefault(); applyCoupon(); }   // Enter không được gửi luôn form đặt hàng
                 });
             }
         })();
