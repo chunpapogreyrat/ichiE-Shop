@@ -97,7 +97,7 @@
                             <td>@(string.IsNullOrEmpty(item.Phone) ? "—" : item.Phone)</td>
                             <td><span class="admin-badge admin-badge--@roleTone(item.Role)">@roleLabel(item.Role)</span></td>
                             <td><span class="admin-badge admin-badge--@statusTone(item.Status)">@statusLabel(item.Status)</span></td>
-                            <td>@item.CreatedAt.ToString("dd/MM/yyyy")</td>
+                            <td>@VnTime.Format(item.CreatedAt, "dd/MM/yyyy")</td>
                             <td>
                                 <div class="admin-table__actions">
                                     <button class="admin-icon-btn" type="button" data-modal-url="/Admin/Users/Edit/@item.Id" data-modal-title="Sửa tài khoản" title="Sửa"><i class="fa-solid fa-pen"></i></button>

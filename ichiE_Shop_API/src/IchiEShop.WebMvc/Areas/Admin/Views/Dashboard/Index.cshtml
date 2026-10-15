@@ -127,7 +127,7 @@
                                 </td>
                                 <td>@o.GrandTotal.ToString("N0", Money.Vi) đ</td>
                                 <td><span class="admin-badge admin-badge--@statusTone(o.OrderStatus)">@statusLabel(o.OrderStatus)</span></td>
-                                <td class="admin-muted">@o.CreatedAt.ToString("dd/MM/yyyy")</td>
+                                <td class="admin-muted">@VnTime.Format(o.CreatedAt, "dd/MM/yyyy")</td>
                                 <td>
                                     <div class="admin-table__actions">
                                         <a asp-controller="Orders" asp-action="Detail" asp-route-code="@o.OrderCode" class="admin-icon-btn admin-icon-btn--view" title="Xem chi tiết"><i class="fa-regular fa-eye"></i></a>

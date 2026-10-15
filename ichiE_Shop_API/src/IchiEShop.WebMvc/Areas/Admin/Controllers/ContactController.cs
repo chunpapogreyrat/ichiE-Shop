@@ -65,7 +65,7 @@ public class ContactController : AdminBaseController
             new[] { "Mã", "Người gửi", "Email", "Số điện thoại", "Chủ đề", "Nội dung", "Ngày gửi", "Trạng thái", "Ngày xử lý" },
             items.Select(c => new object?[]
             {
-                c.Code, c.FullName, c.Email, c.Phone, c.Subject, c.Message, c.CreatedAt, statusLabel(c.Status), c.ResolvedAt
+                c.Code, c.FullName, c.Email, c.Phone, c.Subject, c.Message, IchiEShop.WebMvc.Helpers.VnTime.ToVn(c.CreatedAt), statusLabel(c.Status), c.ResolvedAt.HasValue ? IchiEShop.WebMvc.Helpers.VnTime.ToVn(c.ResolvedAt.Value) : null
             }));
     }
 }

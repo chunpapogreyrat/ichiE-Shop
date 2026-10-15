@@ -32,7 +32,7 @@
 <div class="admin-page-head" data-aos="fade-down">
     <div>
         <h1>@Model.Name <span class="admin-badge admin-badge--@statusTone">@statusLabel(Model.Status)</span></h1>
-        <p>Gửi ngày @Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</p>
+        <p>Gửi ngày @VnTime.Format(Model.CreatedAt, "dd/MM/yyyy HH:mm")</p>
     </div>
 </div>
 
@@ -52,6 +52,21 @@
                     <div class="admin-field admin-field--wide">
                         <span class="admin-field__label">Ghi chú tình trạng</span>
                         <div class="admin-message-box">@Model.Description</div>
+                    </div>
+                }
+                @if (Model.Images.Count > 0)
+                {
+                    <div class="admin-field admin-field--wide">
+                        <span class="admin-field__label">Ảnh khách gửi (@Model.Images.Count)</span>
+                        @if (Model.Images.Count > 0)
+                        {
+                            <div class="admin-photo-grid">
+                                @foreach (var url in Model.Images)
+                                {
+                                    <a href="@ImageUrl.Resolve(url)" target="_blank" rel="noopener"><img src="@ImageUrl.Resolve(url)" alt="Ảnh khách gửi" loading="lazy" onerror="this.src='/assets/images/placeholder.svg';" /></a>
+                                }
+                            </div>
+                        }
                     </div>
                 }
             </div>

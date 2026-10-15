@@ -93,7 +93,7 @@
                         <div class="sell-field sell-field--wide">
                             <span>Ảnh minh họa</span>
                             <button type="button" class="sell-upload" id="articleUploadBox">
-                                <input type="file" id="articlePhotos" accept="image/*" multiple hidden>
+                                <input type="file" id="articlePhotos" accept="image/jpeg,image/png,image/webp" multiple hidden>
                                 <i class="fa-solid fa-cloud-arrow-up"></i>
                                 <span id="articleUploadText">Bấm để chọn ảnh (tối đa 6)</span>
                             </button>
@@ -147,7 +147,7 @@
                             <div class="sell-field sell-field--wide">
                                 <span>Ảnh sản phẩm</span>
                                 <button type="button" class="sell-upload" id="sellUploadBox">
-                                    <input type="file" id="sellPhotos" accept="image/*" multiple hidden>
+                                    <input type="file" id="sellPhotos" accept="image/jpeg,image/png,image/webp" multiple hidden>
                                     <i class="fa-solid fa-cloud-arrow-up"></i>
                                     <span id="sellUploadText">Bấm để chọn ảnh (tối đa 6)</span>
                                 </button>
@@ -245,13 +245,20 @@
                 });
             }
 
-            // ----- Chọn ảnh (mock hiển thị, backend chưa hỗ trợ upload file) -----
+            // ----- Chọn ảnh: gửi kèm form thật (R15) — tối đa 6 ảnh, JPG/PNG/WebP ≤ 5MB mỗi ảnh (server kiểm lại) -----
             function wireUploadBox(boxId, inputId, textId) {
                 var box = document.getElementById(boxId), input = document.getElementById(inputId), text = document.getElementById(textId);
                 if (!box || !input) return;
                 box.addEventListener('click', function () { input.click(); });
                 input.addEventListener('change', function () {
                     var n = input.files.length;
+                    var tooMany = n > 6;
+                    var bad = Array.prototype.some.call(input.files, function (f) { return !/^image\/(jpeg|png|webp)$/.test(f.type) || f.size > 5 * 1024 * 1024; });
+                    if (tooMany || bad) {
+                        alert(tooMany ? 'Chỉ chọn tối đa 6 ảnh.' : 'Chỉ nhận ảnh JPG, PNG hoặc WebP, mỗi ảnh tối đa 5MB.');
+                        input.value = '';
+                        n = 0;
+                    }
                     if (text) text.textContent = n ? ('Đã chọn ' + n + ' ảnh') : 'Bấm để chọn ảnh (tối đa 6)';
                     box.classList.toggle('has-files', n > 0);
                 });
@@ -285,18 +292,19 @@
                 wireRequiredForm(articleForm, function () {
                     var titleVal = articleForm.querySelector('[name="title"]').value.trim();
                     var token = articleForm.querySelector('[name="__RequestVerificationToken"]').value;
-                    var body = new URLSearchParams();
+                    var body = new FormData();
                     body.set('__RequestVerificationToken', token);
                     body.set('Title', titleVal);
                     body.set('CategoryId', articleForm.querySelector('[name="category"]').value);
                     body.set('AuthorName', articleForm.querySelector('[name="authorName"]').value.trim());
                     body.set('Content', articleForm.querySelector('[name="content"]').value.trim());
                     body.set('Contact', articleForm.querySelector('[name="contact"]').value.trim());
+                    Array.prototype.forEach.call(document.getElementById('articlePhotos').files, function (f) { body.append('photos', f); });
 
                     fetch('/Home/SubmitArticle', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
-                        body: body.toString(),
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        body: body,
                         credentials: 'same-origin'
                     }).then(function (r) { return r.json(); })
                         .then(function (data) {
@@ -323,7 +331,7 @@
                 wireRequiredForm(sellForm, function () {
                     var itemName = sellForm.querySelector('[name="itemName"]').value.trim();
                     var token = sellForm.querySelector('[name="__RequestVerificationToken"]').value;
-                    var body = new URLSearchParams();
+                    var body = new FormData();
                     body.set('__RequestVerificationToken', token);
                     body.set('ItemName', itemName);
                     body.set('CategoryCode', sellForm.querySelector('[name="category"]').value);
@@ -332,11 +340,12 @@
                     body.set('Desc', sellForm.querySelector('[name="desc"]').value.trim());
                     body.set('ContactName', sellForm.querySelector('[name="contactName"]').value.trim());
                     body.set('Contact', sellForm.querySelector('[name="contact"]').value.trim());
+                    Array.prototype.forEach.call(document.getElementById('sellPhotos').files, function (f) { body.append('photos', f); });
 
                     fetch('/Home/SubmitConsignment', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
-                        body: body.toString(),
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        body: body,
                         credentials: 'same-origin'
                     }).then(function (r) { return r.json(); })
                         .then(function (data) {

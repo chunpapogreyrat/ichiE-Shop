@@ -27,7 +27,7 @@
 <div class="admin-page-head" data-aos="fade-down">
     <div>
         <h1>Đơn hàng #@Model.OrderCode <span class="admin-badge admin-badge--@badgeTone(Model.OrderStatus)">@currentStatusLabel</span></h1>
-        <p>Ngày tạo: @Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</p>
+        <p>Ngày tạo: @VnTime.Format(Model.CreatedAt, "dd/MM/yyyy HH:mm")</p>
     </div>
 </div>
 
@@ -160,7 +160,7 @@
                                 <span></span>
                                 <p>@h.Status@(h.IsEstimated ? " (dự kiến)" : "")</p>
                                 <small>
-                                    @(h.ChangedAt?.ToString("dd/MM/yyyy HH:mm"))
+                                    @(VnTime.Format(h.ChangedAt, "dd/MM/yyyy HH:mm"))
                                     @if (!string.IsNullOrWhiteSpace(h.Note) && h.Note != h.Status)
                                     {
                                         <text> — @h.Note</text>

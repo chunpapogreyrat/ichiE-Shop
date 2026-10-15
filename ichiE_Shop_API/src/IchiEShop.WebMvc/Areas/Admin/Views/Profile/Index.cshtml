@@ -42,7 +42,7 @@
         <article class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="60">
             <div class="admin-stat-card__meta">
                 <div class="admin-stat-card__label">Tài khoản tạo ngày</div>
-                <div class="admin-stat-card__value">@Model.CreatedAt.ToString("dd/MM/yyyy")</div>
+                <div class="admin-stat-card__value">@VnTime.Format(Model.CreatedAt, "dd/MM/yyyy")</div>
                 <div class="admin-stat-card__trend"><i class="fa-solid fa-calendar-check"></i> Ngày tạo tài khoản</div>
             </div>
             <div class="admin-stat-card__icon"><i class="fa-solid fa-calendar-days"></i></div>

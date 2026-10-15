@@ -15,4 +15,6 @@ public class ConsignmentAdminDto
     public string? BaseProductSlug { get; set; }
     public string Status { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
+    /// <summary>Ảnh khách gửi kèm khi ký gửi, theo thứ tự Position (R15).</summary>
+    public List<string> Images { get; set; } = new();
 }

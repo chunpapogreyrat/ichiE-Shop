@@ -87,18 +87,19 @@ public class HomeController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SubmitArticle(ArticleSubmitVm vm)
+    public async Task<IActionResult> SubmitArticle(ArticleSubmitVm vm, List<IFormFile>? photos)
     {
         if (!ModelState.IsValid)
             return Json(new { success = false, message = FirstModelError() ?? "Vui lòng điền đủ thông tin bắt buộc." });
 
-        var (ok, _, error) = await _api.PostAsync<BlogPostDto>("api/blog/submit", new
+        // Gửi kèm ảnh (R15): chuyển tiếp multipart cho API, MVC không tự lưu file.
+        var (ok, _, error) = await _api.PostFilesAsync<BlogPostDto>("api/blog/submit-form", photos ?? new(), new Dictionary<string, string?>
         {
-            blogCategoryId = vm.CategoryId,
-            title = vm.Title,
-            content = vm.Content,
-            submitterName = vm.AuthorName,
-            submitterContact = vm.Contact
+            ["blogCategoryId"] = vm.CategoryId.ToString(),
+            ["title"] = vm.Title,
+            ["content"] = vm.Content,
+            ["submitterName"] = vm.AuthorName,
+            ["submitterContact"] = vm.Contact
         });
         if (!ok) return Json(new { success = false, message = error ?? "Gửi bài viết thất bại." });
         return Json(new { success = true, title = vm.Title });
@@ -106,7 +107,7 @@ public class HomeController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SubmitConsignment(ConsignmentSubmitVm vm)
+    public async Task<IActionResult> SubmitConsignment(ConsignmentSubmitVm vm, List<IFormFile>? photos)
     {
         if (!ModelState.IsValid)
             return Json(new { success = false, message = FirstModelError() ?? "Vui lòng điền đủ thông tin bắt buộc." });
@@ -118,16 +119,16 @@ public class HomeController : Controller
             if (digits.Length > 0 && decimal.TryParse(digits, out var p)) price = p;
         }
 
-        var (ok, _, error) = await _api.PostAsync<ConsignmentItemDto>("api/consignment/submit", new
+        var (ok, _, error) = await _api.PostFilesAsync<ConsignmentItemDto>("api/consignment/submit-form", photos ?? new(), new Dictionary<string, string?>
         {
-            name = vm.ItemName,
-            categoryCode = vm.CategoryCode,
-            condition = vm.Condition,
-            conditionLabel = ConditionLabels.GetValueOrDefault(vm.Condition, vm.Condition),
-            originalPrice = price,
-            sellerName = vm.ContactName,
-            sellerContact = vm.Contact,
-            description = vm.Desc
+            ["name"] = vm.ItemName,
+            ["categoryCode"] = vm.CategoryCode,
+            ["condition"] = vm.Condition,
+            ["conditionLabel"] = ConditionLabels.GetValueOrDefault(vm.Condition, vm.Condition),
+            ["originalPrice"] = price?.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["sellerName"] = vm.ContactName,
+            ["sellerContact"] = vm.Contact,
+            ["description"] = vm.Desc
         });
         if (!ok) return Json(new { success = false, message = error ?? "Gửi thông tin ký gửi thất bại." });
         return Json(new { success = true, name = vm.ItemName });

@@ -78,7 +78,7 @@ public class BlogController : AdminBaseController
             items.Select(p => new object?[]
             {
                 p.Title, p.Slug, p.CategoryTitle, sourceLabel(p.Source),
-                string.IsNullOrEmpty(p.SubmitterName) ? p.AuthorName : p.SubmitterName, p.CreatedAt, p.ViewCount, statusLabel(p.Status)
+                string.IsNullOrEmpty(p.SubmitterName) ? p.AuthorName : p.SubmitterName, IchiEShop.WebMvc.Helpers.VnTime.ToVn(p.CreatedAt), p.ViewCount, statusLabel(p.Status)
             }));
     }
 }

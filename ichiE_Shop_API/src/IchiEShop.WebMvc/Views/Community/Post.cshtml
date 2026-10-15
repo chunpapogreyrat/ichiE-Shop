@@ -7,7 +7,7 @@
     string catSlug(int id) => Model.CategoryLookup.TryGetValue(id, out var c) ? c.Slug : "news";
     string catLabel(int id) => Model.CategoryLookup.TryGetValue(id, out var c) ? c.Title : "Cộng đồng";
     string img(string? u) => ImageUrl.Resolve(u);
-    string fmtDate(DateTime? d) => d.HasValue ? d.Value.ToString("dd/MM/yyyy") : "";
+    string fmtDate(DateTime? d) => d.HasValue ? VnTime.Format(d.Value, "dd/MM/yyyy") : "";   // ngày đăng lưu UTC
     var shareUrl = Uri.EscapeDataString($"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.Path}");
 
     // Nội dung bài "Team" (nội bộ viết, tin cậy) mới render HTML thật (có <h3> cho mục lục);

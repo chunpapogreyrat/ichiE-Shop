@@ -55,6 +55,6 @@ public class ReviewsController : AdminBaseController
         }
         return AdminExport.Csv(this, "danh-gia",
             new[] { "Sản phẩm", "Người đánh giá", "Số sao", "Nội dung", "Trạng thái", "Ngày" },
-            all.Select(r => new object?[] { r.ProductName, r.AuthorName, r.Rating, r.Content, r.Status == "Hidden" ? "Đã ẩn" : "Đang hiện", r.CreatedAt.ToString("dd/MM/yyyy HH:mm") }));
+            all.Select(r => new object?[] { r.ProductName, r.AuthorName, r.Rating, r.Content, r.Status == "Hidden" ? "Đã ẩn" : "Đang hiện", IchiEShop.WebMvc.Helpers.VnTime.Format(r.CreatedAt) }));
     }
 }

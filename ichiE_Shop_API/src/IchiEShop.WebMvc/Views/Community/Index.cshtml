@@ -10,7 +10,7 @@
     string catSlug(int id) => categories.TryGetValue(id, out var c) ? c.Slug : "news";
     string catLabel(int id) => categories.TryGetValue(id, out var c) ? c.Title : "Cộng đồng";
     string img(string? u) => ImageUrl.Resolve(u);
-    string fmtDate(DateTime? d) => d.HasValue ? d.Value.ToString("dd/MM/yyyy") : "";
+    string fmtDate(DateTime? d) => d.HasValue ? VnTime.Format(d.Value, "dd/MM/yyyy") : "";   // ngày đăng lưu UTC
 
     // Hero slider: bám đúng logic initCommunityHero gốc — ưu tiên bài Featured, bù bằng bài mới nhất, tối đa 4
     var featured = Model.Where(p => p.IsFeatured).ToList();

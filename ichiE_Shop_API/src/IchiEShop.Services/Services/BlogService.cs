@@ -14,7 +14,13 @@ public class BlogService : IBlogService
     private static readonly string[] AllowedStatuses = { "Draft", "Pending", "Published", "Rejected" };
 
     private readonly IUnitOfWork _uow;
-    public BlogService(IUnitOfWork uow) => _uow = uow;
+    private readonly IFileStorage? _storage;
+
+    public BlogService(IUnitOfWork uow, IFileStorage? storage = null)
+    {
+        _uow = uow;
+        _storage = storage;
+    }
 
     public async Task<IReadOnlyList<BlogCategoryDto>> GetCategoriesAsync()
     {
@@ -47,8 +53,9 @@ public class BlogService : IBlogService
         return post.ToDetailDto();
     }
 
-    public async Task<BlogPostDto> SubmitAsync(SubmitBlogPostDto dto)
+    public async Task<BlogPostDto> SubmitAsync(SubmitBlogPostDto dto, IReadOnlyCollection<UploadedImage>? images = null)
     {
+        SubmissionImages.ValidateAll(images);
         var catExists = await _uow.Repository<BlogCategory>().Entities.AnyAsync(c => c.Id == dto.BlogCategoryId);
         if (!catExists) throw new BusinessException("Chủ đề blog không hợp lệ.");
 
@@ -69,6 +76,32 @@ public class BlogService : IBlogService
             CreatedAt = DateTime.UtcNow
         };
         await _uow.Repository<BlogPost>().InsertAsync(post);
+
+        // Ảnh khách gửi kèm (R15): lưu vào uploads/blog/{id}/, ảnh đầu tiên làm ảnh bìa nếu khách chưa có ảnh bìa.
+        if (images is { Count: > 0 } && _storage is not null)
+        {
+            var saved = new List<string>();
+            try
+            {
+                var position = 0;
+                foreach (var img in images)
+                {
+                    var url = await _storage.SaveImageAsync(img.Content, img.ContentType, "blog", post.Id);
+                    saved.Add(url);
+                    post.Images.Add(new BlogPostImage { BlogPostId = post.Id, ImageUrl = url, Position = position++ });
+                }
+                post.Thumbnail ??= post.Images.First().ImageUrl;
+                await _uow.SaveChangesAsync();
+            }
+            catch
+            {
+                // Lỗi ghi file giữa chừng: dọn file đã lưu và bài vừa tạo, khách gửi lại từ đầu.
+                foreach (var url in saved) _storage.Delete(url);
+                post.Images.Clear();
+                await _uow.Repository<BlogPost>().DeleteAsync(post);
+                throw;
+            }
+        }
         return post.ToCardDto();
     }
 
@@ -103,6 +136,7 @@ public class BlogService : IBlogService
     {
         var post = await _uow.Repository<BlogPost>().Entities.AsNoTracking()
             .Include(p => p.Category)
+            .Include(p => p.Images)
             .FirstOrDefaultAsync(p => p.Id == id);
         return post?.ToAdminDetailDto(); // KHÔNG tăng ViewCount
     }
@@ -115,6 +149,7 @@ public class BlogService : IBlogService
 
         var post = await _uow.Repository<BlogPost>().Entities
             .Include(p => p.Category)
+            .Include(p => p.Images)
             .FirstOrDefaultAsync(p => p.Id == id); // tracked
         if (post is null) return null;
 

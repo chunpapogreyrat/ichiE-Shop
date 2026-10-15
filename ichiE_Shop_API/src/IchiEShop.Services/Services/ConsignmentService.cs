@@ -14,7 +14,13 @@ public class ConsignmentService : IConsignmentService
     private static readonly string[] AllowedConditions = { "like-new", "good", "painted", "missing" };
     private static readonly string[] AllowedStatuses = { "PendingPricing", "Selling", "Sold", "Rejected" };
     private readonly IUnitOfWork _uow;
-    public ConsignmentService(IUnitOfWork uow) => _uow = uow;
+    private readonly IFileStorage? _storage;
+
+    public ConsignmentService(IUnitOfWork uow, IFileStorage? storage = null)
+    {
+        _uow = uow;
+        _storage = storage;
+    }
 
     public async Task<IReadOnlyList<ConsignmentItemDto>> GetSellingAsync()
     {
@@ -23,8 +29,9 @@ public class ConsignmentService : IConsignmentService
         return list.Select(c => c.ToDto()).ToList();
     }
 
-    public async Task<ConsignmentItemDto> SubmitAsync(SubmitConsignmentDto dto)
+    public async Task<ConsignmentItemDto> SubmitAsync(SubmitConsignmentDto dto, IReadOnlyCollection<UploadedImage>? images = null)
     {
+        SubmissionImages.ValidateAll(images);
         var condition = AllowedConditions.Contains(dto.Condition) ? dto.Condition : "good";
         var item = new ConsignmentItem
         {
@@ -42,6 +49,31 @@ public class ConsignmentService : IConsignmentService
             CreatedAt = DateTime.UtcNow
         };
         await _uow.Repository<ConsignmentItem>().InsertAsync(item);
+
+        // Ảnh món đồ khách gửi kèm (R15): lưu vào uploads/consignments/{id}/ — admin xem khi định giá, ảnh đầu tiên hiện ở Chợ 2nd.
+        if (images is { Count: > 0 } && _storage is not null)
+        {
+            var saved = new List<string>();
+            try
+            {
+                var position = 0;
+                foreach (var img in images)
+                {
+                    var url = await _storage.SaveImageAsync(img.Content, img.ContentType, "consignments", item.Id);
+                    saved.Add(url);
+                    item.Images.Add(new ConsignmentImage { ConsignmentItemId = item.Id, ImageUrl = url, Position = position++ });
+                }
+                await _uow.SaveChangesAsync();
+            }
+            catch
+            {
+                // Lỗi ghi file giữa chừng: dọn file đã lưu và món vừa tạo, khách gửi lại từ đầu.
+                foreach (var url in saved) _storage.Delete(url);
+                item.Images.Clear();
+                await _uow.Repository<ConsignmentItem>().DeleteAsync(item);
+                throw;
+            }
+        }
         return item.ToDto();
     }
 
@@ -72,6 +104,7 @@ public class ConsignmentService : IConsignmentService
     public async Task<ConsignmentAdminDto?> GetAdminByIdAsync(int id)
     {
         var item = await _uow.Repository<ConsignmentItem>().Entities.AsNoTracking()
+            .Include(c => c.Images)
             .FirstOrDefaultAsync(c => c.Id == id);
         return item?.ToAdminDto();
     }
@@ -82,6 +115,7 @@ public class ConsignmentService : IConsignmentService
             throw new BusinessException("Giá bán phải lớn hơn 0.");
 
         var item = await _uow.Repository<ConsignmentItem>().Entities
+            .Include(c => c.Images)
             .FirstOrDefaultAsync(c => c.Id == id);
         if (item is null) return null;
 
@@ -108,6 +142,7 @@ public class ConsignmentService : IConsignmentService
             throw new BusinessException("Trạng thái không hợp lệ.");
 
         var item = await _uow.Repository<ConsignmentItem>().Entities
+            .Include(c => c.Images)
             .FirstOrDefaultAsync(c => c.Id == id);
         if (item is null) return null;
 

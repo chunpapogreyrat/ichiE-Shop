@@ -18,4 +18,6 @@ public class BlogAdminDetailDto
     public int ViewCount { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? PublishedAt { get; set; }
+    /// <summary>Ảnh khách gửi kèm bài viết, theo thứ tự Position (R15).</summary>
+    public List<string> Images { get; set; } = new();
 }

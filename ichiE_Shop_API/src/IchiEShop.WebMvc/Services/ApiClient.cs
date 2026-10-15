@@ -101,16 +101,24 @@ public class ApiClient
     public Task<(bool ok, T? data, string? error)> PutFileAsync<T>(string url, IFormFile? file, IDictionary<string, string?>? fields = null, string fieldName = "file")
         => SendFileAsync<T>(HttpMethod.Put, url, file, fields, fieldName);
 
-    private async Task<(bool ok, T? data, string? error)> SendFileAsync<T>(HttpMethod method, string url, IFormFile? file, IDictionary<string, string?>? fields, string fieldName)
+    /// <summary>Gửi nhiều file cùng các trường của form (ảnh kèm bài viết/ký gửi — R15).</summary>
+    public Task<(bool ok, T? data, string? error)> PostFilesAsync<T>(string url, IEnumerable<IFormFile> files, IDictionary<string, string?>? fields = null, string fieldName = "files")
+        => SendFilesAsync<T>(HttpMethod.Post, url, files, fields, fieldName);
+
+    private Task<(bool ok, T? data, string? error)> SendFileAsync<T>(HttpMethod method, string url, IFormFile? file, IDictionary<string, string?>? fields, string fieldName)
+        => SendFilesAsync<T>(method, url, file is null ? Array.Empty<IFormFile>() : new[] { file }, fields, fieldName);
+
+    private async Task<(bool ok, T? data, string? error)> SendFilesAsync<T>(HttpMethod method, string url, IEnumerable<IFormFile> files, IDictionary<string, string?>? fields, string fieldName)
     {
         AttachToken();
-        Stream? stream = null;
+        var streams = new List<Stream>();
         try
         {
             using var content = new MultipartFormDataContent();
-            if (file is not null && file.Length > 0)
+            foreach (var file in files.Where(f => f.Length > 0))
             {
-                stream = file.OpenReadStream();
+                var stream = file.OpenReadStream();
+                streams.Add(stream);
                 var streamContent = new StreamContent(stream);
                 if (!string.IsNullOrEmpty(file.ContentType))
                     streamContent.Headers.ContentType = new MediaTypeHeaderValue(file.ContentType);
@@ -134,7 +142,7 @@ public class ApiClient
         }
         finally
         {
-            if (stream is not null) await stream.DisposeAsync();
+            foreach (var st in streams) await st.DisposeAsync();
         }
     }
 
