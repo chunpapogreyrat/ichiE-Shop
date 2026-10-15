@@ -8,4 +8,7 @@ public class BrandDto
     public string? Logo { get; set; }
     public int Position { get; set; }
     public bool IsActive { get; set; }
+
+    /// <summary>Số sản phẩm (chưa xóa) thuộc thương hiệu — chỉ có ở danh sách.</summary>
+    public int ProductCount { get; set; }
 }

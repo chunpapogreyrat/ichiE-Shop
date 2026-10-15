@@ -1,0 +1,38 @@
+@model IchiEShop.WebMvc.Models.SeriesFormVm
+
+<form id="seriesForm" method="post" asp-action="@(Model.Id.HasValue ? "Edit" : "Create")" asp-route-id="@Model.Id" class="admin-entity-form admin-modal__grid">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="admin-form-error admin-field--wide"></div>
+    <input type="hidden" asp-for="Id" />
+
+    <div class="admin-field">
+        <label asp-for="Name" class="admin-field__label">Tên series *</label>
+        <input asp-for="Name" class="admin-input" placeholder="Gundam / Kamen Rider" />
+        <span asp-validation-for="Name" class="field-validation-error"></span>
+    </div>
+    <div class="admin-field">
+        <label asp-for="Slug" class="admin-field__label">Slug *</label>
+        <input asp-for="Slug" class="admin-input" placeholder="gundam" />
+        <span asp-validation-for="Slug" class="field-validation-error"></span>
+    </div>
+
+    <div class="admin-field admin-field--wide">
+        <label asp-for="Icon" class="admin-field__label">Icon (URL ảnh tròn ở trang chủ)</label>
+        <input asp-for="Icon" class="admin-input" placeholder="assets/images/... hoặc https://..." />
+        <span asp-validation-for="Icon" class="field-validation-error"></span>
+    </div>
+
+    <div class="admin-field">
+        <span class="admin-field__label">Trạng thái</span>
+        <div class="admin-permission-grid">
+            <label><input type="checkbox" asp-for="IsActive" /> Hiện ở bộ lọc ngoài cửa hàng</label>
+        </div>
+    </div>
+
+    <div class="admin-field--wide admin-form-actions">
+        <a asp-action="Index" class="admin-btn admin-btn--ghost" data-close-modal>Hủy</a>
+        <button type="submit" class="admin-btn admin-btn--primary">
+            <i class="fa-solid fa-floppy-disk"></i> @(Model.Id.HasValue ? "Lưu thay đổi" : "Tạo series")
+        </button>
+    </div>
+</form>
