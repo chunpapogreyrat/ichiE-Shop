@@ -398,6 +398,52 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         SetBearer(null);
     }
 
+    /// <summary>Sprint C3 (R6, R13): khóa tài khoản / đổi mật khẩu / đổi vai trò làm token đang dùng hết hiệu lực ngay.</summary>
+    [Fact]
+    public async Task Sessions_LockedOrPasswordChangedOrRoleChanged_OldTokenRejected()
+    {
+        var uid = Guid.NewGuid().ToString("N")[..8];
+        var userName = "c3" + uid;
+        SetBearer(null);
+        var reg = await _client.PostAsJsonAsync("/api/auth/register", new
+        {
+            fullName = "C3 Test", userName, email = $"{userName}@test.local", password = "Test@1234"
+        });
+        Assert.True(reg.IsSuccessStatusCode, await reg.Content.ReadAsStringAsync());
+        var token = await LoginAsync(userName, "Test@1234");
+
+        SetBearer(token);
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/api/orders/mine")).StatusCode);
+
+        // Admin khóa → token cũ bị từ chối ngay; mở khóa → dùng lại được (stamp không đổi).
+        SetBearer(await LoginAsync("admin", "Admin@123"));
+        var list = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync($"/api/users?search={userName}")).Content.ReadAsStreamAsync()));
+        var id = list.GetProperty("items").EnumerateArray().First().GetProperty("id").GetString()!;
+        Assert.Equal(HttpStatusCode.OK, (await _client.PutAsJsonAsync($"/api/users/{id}", new { fullName = "C3 Test", role = "Customer", status = "Locked" })).StatusCode);
+        SetBearer(token);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/orders/mine")).StatusCode);
+
+        SetBearer(await LoginAsync("admin", "Admin@123"));
+        Assert.Equal(HttpStatusCode.OK, (await _client.PutAsJsonAsync($"/api/users/{id}", new { fullName = "C3 Test", role = "Customer", status = "Active" })).StatusCode);
+        SetBearer(token);
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/api/orders/mine")).StatusCode);
+
+        // Đổi mật khẩu → token cũ hết hiệu lực, token mới trả về dùng được.
+        var changed = await _client.PostAsJsonAsync("/api/auth/change-password", new { currentPassword = "Test@1234", newPassword = "Test@5678" });
+        Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
+        var newToken = GetData(await JsonDocument.ParseAsync(await changed.Content.ReadAsStreamAsync())).GetProperty("token").GetString()!;
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/orders/mine")).StatusCode);
+        SetBearer(newToken);
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/api/orders/mine")).StatusCode);
+
+        // Đổi vai trò (lên Staff) → token mang vai trò cũ bị từ chối, buộc đăng nhập lại để nhận vai trò mới.
+        SetBearer(await LoginAsync("admin", "Admin@123"));
+        Assert.Equal(HttpStatusCode.OK, (await _client.PutAsJsonAsync($"/api/users/{id}", new { fullName = "C3 Test", role = "Staff", status = "Active" })).StatusCode);
+        SetBearer(newToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/orders/mine")).StatusCode);
+        SetBearer(null);
+    }
+
     /// <summary>Sprint B6 (R7, R8): chỉ Admin/Staff xác nhận thanh toán; lịch sử ghi đúng người thao tác lấy từ token.</summary>
     [Fact]
     public async Task Orders_ConfirmPayment_AdminOnly_RecordsActorFromToken()

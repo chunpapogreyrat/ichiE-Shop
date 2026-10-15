@@ -150,6 +150,8 @@ public class UsersController : ControllerBase
         {
             if (currentRoles.Count > 0) await _userManager.RemoveFromRolesAsync(user, currentRoles);
             await _userManager.AddToRoleAsync(user, role);
+            // Token cũ còn mang vai trò cũ trong claim → đổi security stamp để buộc đăng nhập lại (C3: hạ quyền có hiệu lực ngay).
+            await _userManager.UpdateSecurityStampAsync(user);
         }
 
         return Ok(await ToDtoAsync(user));

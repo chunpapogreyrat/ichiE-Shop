@@ -74,11 +74,11 @@ public class ProfileController : AdminBaseController
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Password(ChangePasswordVm vm)
+    public async Task<IActionResult> Password(ChangePasswordVm vm, [FromServices] CookieSignInService signIn)
     {
         if (!ModelState.IsValid) return PartialView("_PasswordForm", new ChangePasswordVm());
 
-        var (ok, _, error) = await _api.PostAsync<object>("api/auth/change-password", new
+        var (ok, auth, error) = await _api.PostAsync<AuthResponseDto>("api/auth/change-password", new
         {
             currentPassword = vm.CurrentPassword,
             newPassword = vm.NewPassword
@@ -89,6 +89,7 @@ public class ProfileController : AdminBaseController
             return PartialView("_PasswordForm", new ChangePasswordVm());
         }
 
+        if (auth?.Token is not null) await signIn.SignInAsync(auth);   // token cũ đã bị vô hiệu (đổi security stamp) → nạp token mới
         TempData["Success"] = "Đã đổi mật khẩu.";
         return Json(new { success = true });
     }

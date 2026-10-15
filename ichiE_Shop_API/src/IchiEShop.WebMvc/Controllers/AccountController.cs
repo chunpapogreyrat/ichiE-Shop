@@ -113,17 +113,18 @@ public class AccountController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ChangePassword(ChangePasswordVm vm)
+    public async Task<IActionResult> ChangePassword(ChangePasswordVm vm, [FromServices] CookieSignInService signIn)
     {
         if (!ModelState.IsValid)
             return Json(new { success = false, message = FirstModelError() ?? "Vui lòng kiểm tra lại thông tin." });
 
-        var (ok, _, error) = await _api.PostAsync<object>("api/auth/change-password", new
+        var (ok, auth, error) = await _api.PostAsync<AuthResponseDto>("api/auth/change-password", new
         {
             currentPassword = vm.CurrentPassword,
             newPassword = vm.NewPassword
         });
         if (!ok) return Json(new { success = false, message = error ?? "Đổi mật khẩu thất bại." });
+        if (auth?.Token is not null) await signIn.SignInAsync(auth);   // token cũ đã bị vô hiệu (đổi security stamp) → nạp token mới
         return Json(new { success = true });
     }
 
