@@ -1,0 +1,20 @@
+@model IchiEShop.WebMvc.Models.BannerFormVm
+@{
+    ViewData["Title"] = "Sửa banner";
+}
+
+<div class="admin-page-head">
+    <div>
+        <h1>Sửa banner</h1>
+        <p>Đổi ảnh, liên kết, thứ tự hoặc ẩn/hiện banner.</p>
+    </div>
+    <div class="admin-actions">
+        <a asp-action="Index" class="admin-btn admin-btn--ghost"><i class="fa-solid fa-arrow-left"></i> Quay lại danh sách</a>
+    </div>
+</div>
+
+<section class="admin-panel">
+    <div class="admin-panel__body">
+        <partial name="_BannerForm" model="Model" />
+    </div>
+</section>

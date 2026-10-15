@@ -1,0 +1,81 @@
+@using IchiEShop.Application.DTOs
+@model List<BannerDto>
+@{
+    ViewData["Title"] = "Quản lý banner";
+    var activeCount = Model.Count(b => b.IsActive);
+}
+@* Trang quản trị banner (Sprint B5) — thiết kế tĩnh chưa có trang này nên ghép từ component sẵn có của trang Danh mục
+   (.admin-page-head, .admin-panel, .admin-table, modal CRUD qua data-modal-url). *@
+
+@if (TempData["Success"] != null)
+{
+    <div class="admin-alert admin-alert--success"><i class="fa-solid fa-circle-check"></i> @TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="admin-alert admin-alert--error"><i class="fa-solid fa-circle-exclamation"></i> @TempData["Error"]</div>
+}
+
+<div class="admin-page-head" data-aos="fade-down">
+    <div>
+        <h1>Quản lý banner</h1>
+        <p>@Model.Count banner — @activeCount đang hiện trên slider trang chủ (theo thứ tự tăng dần)</p>
+    </div>
+    <div class="admin-actions">
+        <a href="/" target="_blank" rel="noopener" class="admin-btn admin-btn--ghost"><i class="fa-solid fa-eye"></i> Xem trang chủ</a>
+        <button class="admin-btn admin-btn--primary" type="button" data-modal-url="/Admin/Banners/Create" data-modal-title="Thêm banner">
+            <i class="fa-solid fa-plus"></i> Thêm banner
+        </button>
+    </div>
+</div>
+
+<section class="admin-panel" data-aos="fade-up" data-aos-delay="80">
+    <div class="admin-panel__head">
+        <div>
+            <h2 class="admin-panel__title">Danh sách banner</h2>
+            <p class="admin-panel__sub">Ảnh ngang (khuyến nghị tỉ lệ 16:6), PNG/JPG/WebP tối đa 5MB</p>
+        </div>
+    </div>
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr><th>Banner</th><th>Liên kết</th><th>Thứ tự</th><th>Trạng thái</th><th></th></tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="5"><div class="admin-empty"><i class="fa-solid fa-images"></i><br>Chưa có banner nào — trang chủ sẽ ẩn slider.</div></td></tr>
+                }
+                else
+                {
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="admin-table__product">
+                                    <img class="admin-table__thumb admin-table__thumb--wide" src="@ImageUrl.Resolve(item.ImageUrl)" alt="@(item.Alt ?? "Banner")" onerror="this.src='/assets/images/placeholder.svg';">
+                                    <div>
+                                        <div class="admin-table__name">@(string.IsNullOrEmpty(item.Alt) ? $"Banner #{item.Id}" : item.Alt)</div>
+                                        <div class="admin-table__muted">#@item.Id</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="admin-table__muted">@(BannerLinks.Normalize(item.LinkUrl) ?? "— (không bấm được)")</td>
+                            <td>@item.Position</td>
+                            <td><span class="admin-badge admin-badge--@(item.IsActive ? "green" : "gray")">@(item.IsActive ? "Đang hiện" : "Tạm ẩn")</span></td>
+                            <td>
+                                <div class="admin-table__actions">
+                                    <button class="admin-icon-btn" type="button" data-modal-url="/Admin/Banners/Edit/@item.Id" data-modal-title="Sửa banner" title="Sửa"><i class="fa-solid fa-pen"></i></button>
+                                    <form asp-action="Delete" asp-route-id="@item.Id" method="post" onsubmit="return confirm('Xóa banner này? Ảnh của banner cũng bị xóa, không thể hoàn tác.')">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="admin-icon-btn admin-icon-btn--danger" title="Xóa"><i class="fa-solid fa-trash-can"></i></button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

@@ -105,6 +105,19 @@
         status.classList.toggle('admin-upload__status--error', !!isError);
     }
 
+    // Ô chọn ảnh gửi kèm form (banner, Sprint B5): xem trước ảnh + tên file ngay khi chọn. Ủy quyền trên document nên
+    // chạy cả trong modal (nội dung nạp qua innerHTML, script trong partial không tự chạy) lẫn trang Create/Edit riêng.
+    document.addEventListener('change', function (e) {
+        var input = e.target.closest('[data-upload-input]');
+        if (!input) return;
+        var box = input.closest('.admin-upload');
+        var file = input.files && input.files[0];
+        var img = box && box.querySelector('[data-upload-preview]');
+        var name = box && box.querySelector('[data-upload-name]');
+        if (img && file) img.src = URL.createObjectURL(file);
+        if (name) name.textContent = file ? file.name + ' (' + Math.round(file.size / 1024) + ' KB)' : '';
+    });
+
     if (modalBody) {
         modalBody.addEventListener('change', function (e) {
             var input = e.target.closest('#productImageFile');

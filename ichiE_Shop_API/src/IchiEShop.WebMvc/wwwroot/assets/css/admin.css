@@ -157,6 +157,7 @@ html{overflow-x:clip;}
 .admin-table tr:hover td{background:#FBFDFF;}
 .admin-table__product{display:flex;align-items:center;gap:12px;min-width:240px;}
 .admin-table__thumb{width:58px;height:58px;border-radius:12px;object-fit:cover;background:var(--c-surface-2);border:1px solid var(--c-border);}
+.admin-table__thumb--wide{width:132px;height:50px;border-radius:10px;} /* ảnh banner (Sprint B5) — tỉ lệ ngang như slider */
 .admin-table__name{font-weight:900;color:var(--c-text);line-height:1.25;}
 .admin-table__muted{font-size:.84rem;color:var(--c-text-muted);font-weight:800;margin-top:3px;}
 .admin-table__actions{display:flex;align-items:center;gap:8px;}

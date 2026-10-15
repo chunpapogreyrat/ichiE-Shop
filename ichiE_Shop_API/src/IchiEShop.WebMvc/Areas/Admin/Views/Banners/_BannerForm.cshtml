@@ -1,0 +1,60 @@
+@model IchiEShop.WebMvc.Models.BannerFormVm
+@{
+    var isEdit = Model.Id.HasValue;
+    var preview = string.IsNullOrEmpty(Model.CurrentImageUrl) ? "/assets/images/placeholder.svg" : ImageUrl.Resolve(Model.CurrentImageUrl);
+}
+@* Form banner dùng trong modal CRUD (admin-layout.js gửi bằng FormData nên file đi kèm được) và cả khi mở trang riêng
+   (enctype multipart). Ảnh bắt buộc khi tạo, tùy chọn khi sửa (bỏ trống = giữ ảnh cũ). *@
+<form id="bannerForm" method="post" enctype="multipart/form-data" asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.Id" class="admin-entity-form admin-modal__grid">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="admin-form-error admin-field--wide"></div>
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="CurrentImageUrl" />
+
+    <div class="admin-field admin-field--wide">
+        <span class="admin-field__label">Ảnh banner @(isEdit ? "" : "*")</span>
+        <div class="admin-upload">
+            <div class="admin-upload__preview"><img src="@preview" alt="Xem trước banner" data-upload-preview></div>
+            <div class="admin-upload__content">
+                <strong>@(isEdit ? "Đổi ảnh (không bắt buộc)" : "Chọn ảnh banner")</strong>
+                <span>PNG, JPG hoặc WebP, tối đa 5MB. Nên dùng ảnh ngang tỉ lệ khoảng 16:6.</span>
+                <div class="admin-upload__actions">
+                    <label class="admin-btn admin-btn--ghost" for="bannerFile"><i class="fa-solid fa-image"></i> Chọn ảnh</label>
+                </div>
+                <input id="bannerFile" asp-for="File" class="admin-upload__input" type="file" accept="image/jpeg,image/png,image/webp" data-upload-input>
+                <span class="admin-upload__status" data-upload-name></span>
+                <span asp-validation-for="File" class="field-validation-error"></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="admin-field admin-field--wide">
+        <label asp-for="Alt" class="admin-field__label">Mô tả ảnh (Alt)</label>
+        <input asp-for="Alt" class="admin-input" placeholder="Sale Gunpla tháng 10" />
+        <span asp-validation-for="Alt" class="field-validation-error"></span>
+    </div>
+    <div class="admin-field admin-field--wide">
+        <label asp-for="LinkUrl" class="admin-field__label">Liên kết khi bấm banner</label>
+        <input asp-for="LinkUrl" class="admin-input" placeholder="/Products?category=gundam" />
+        <span asp-validation-for="LinkUrl" class="field-validation-error"></span>
+    </div>
+
+    <div class="admin-field">
+        <label asp-for="Position" class="admin-field__label">Thứ tự hiển thị</label>
+        <input asp-for="Position" type="number" min="0" class="admin-input" />
+        <span asp-validation-for="Position" class="field-validation-error"></span>
+    </div>
+    <div class="admin-field">
+        <span class="admin-field__label">Trạng thái</span>
+        <div class="admin-permission-grid">
+            <label><input type="checkbox" asp-for="IsActive" /> Hiện trên slider trang chủ</label>
+        </div>
+    </div>
+
+    <div class="admin-field--wide admin-form-actions">
+        <a asp-action="Index" class="admin-btn admin-btn--ghost" data-close-modal>Hủy</a>
+        <button type="submit" class="admin-btn admin-btn--primary">
+            <i class="fa-solid fa-floppy-disk"></i> @(isEdit ? "Lưu thay đổi" : "Tạo banner")
+        </button>
+    </div>
+</form>

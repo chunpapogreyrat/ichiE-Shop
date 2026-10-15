@@ -1,0 +1,20 @@
+@model IchiEShop.WebMvc.Models.BannerFormVm
+@{
+    ViewData["Title"] = "Thêm banner";
+}
+
+<div class="admin-page-head">
+    <div>
+        <h1>Thêm banner</h1>
+        <p>Tải ảnh và đặt liên kết cho slider trang chủ.</p>
+    </div>
+    <div class="admin-actions">
+        <a asp-action="Index" class="admin-btn admin-btn--ghost"><i class="fa-solid fa-arrow-left"></i> Quay lại danh sách</a>
+    </div>
+</div>
+
+<section class="admin-panel">
+    <div class="admin-panel__body">
+        <partial name="_BannerForm" model="Model" />
+    </div>
+</section>

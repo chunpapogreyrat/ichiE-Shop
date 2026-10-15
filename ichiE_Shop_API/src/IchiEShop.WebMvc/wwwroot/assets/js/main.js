@@ -483,6 +483,7 @@
     track.addEventListener('click', (event) => {
       const preview = event.target.closest('.hero-slider__slide');
       if (!preview || preview === track.firstElementChild) return;
+      event.preventDefault();   // banner có liên kết là thẻ <a>: bấm thẻ phía sau chỉ đưa nó lên đầu, chưa chuyển trang
       goTo(Number(preview.dataset.bannerIndex)); reset();
     });
     root.addEventListener('mouseenter', stop);
