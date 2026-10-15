@@ -107,3 +107,88 @@
         </table>
     </div>
 </section>
+
+@* Sprint B7 (ĐATN FR-07 "báo cáo", CNPM FR-13): sản phẩm bán chạy + tồn thấp — ghép từ .admin-panel/.admin-table sẵn có. *@
+<section class="admin-grid admin-grid--2">
+    <section class="admin-panel" data-aos="fade-up" data-aos-delay="40" id="top-products">
+        <div class="admin-panel__head">
+            <div>
+                <h2 class="admin-panel__title"><i class="fa-solid fa-fire"></i> Sản phẩm bán chạy</h2>
+                <p class="admin-panel__sub">Top @Model.TopProducts.Count theo số lượng bán trong đơn <strong>Hoàn tất</strong> — @currentMonths tháng gần nhất</p>
+            </div>
+        </div>
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead><tr><th>#</th><th>Sản phẩm</th><th>Đã bán</th><th>Tiền hàng</th></tr></thead>
+                <tbody>
+                    @if (Model.TopProducts.Count == 0)
+                    {
+                        <tr><td colspan="4"><div class="admin-empty"><i class="fa-solid fa-fire"></i><br>Chưa có đơn hoàn tất trong khoảng này.</div></td></tr>
+                    }
+                    else
+                    {
+                        var rank = 0;
+                        @foreach (var p in Model.TopProducts)
+                        {
+                            rank++;
+                            <tr>
+                                <td><strong>@rank</strong></td>
+                                <td>
+                                    <div class="admin-table__product">
+                                        <img class="admin-table__thumb" src="@ImageUrl.Resolve(p.ImageUrl)" alt="@p.ProductName" onerror="this.src='/assets/images/placeholder.svg';">
+                                        <div>
+                                            <div class="admin-table__name">@p.ProductName</div>
+                                            <div class="admin-table__muted">@(p.SKU ?? "—")</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>@p.QuantitySold</td>
+                                <td class="admin-accent">@p.Revenue.ToString("N0", Money.Vi) đ</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="admin-panel" data-aos="fade-up" data-aos-delay="80" id="low-stock">
+        <div class="admin-panel__head">
+            <div>
+                <h2 class="admin-panel__title"><i class="fa-solid fa-boxes-stacked"></i> Tồn kho thấp</h2>
+                <p class="admin-panel__sub">Sản phẩm còn ≤ @Model.LowStockThreshold chiếc (cùng ngưỡng "sắp hết" ở Dashboard), ít nhất lên đầu</p>
+            </div>
+        </div>
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead><tr><th>Sản phẩm</th><th>Tồn kho</th><th>Đã bán</th><th></th></tr></thead>
+                <tbody>
+                    @if (Model.LowStock.Count == 0)
+                    {
+                        <tr><td colspan="4"><div class="admin-empty"><i class="fa-solid fa-boxes-stacked"></i><br>Không có sản phẩm nào sắp hết hàng.</div></td></tr>
+                    }
+                    else
+                    {
+                        @foreach (var p in Model.LowStock)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="admin-table__product">
+                                        <img class="admin-table__thumb" src="@ImageUrl.Resolve(p.ImageUrl)" alt="@p.Name" onerror="this.src='/assets/images/placeholder.svg';">
+                                        <div>
+                                            <div class="admin-table__name">@p.Name</div>
+                                            <div class="admin-table__muted">@(p.SKU ?? "—")</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span class="admin-badge admin-badge--@(p.StockQuantity == 0 ? "red" : "amber")">@(p.StockQuantity == 0 ? "Hết hàng" : $"Còn {p.StockQuantity}")</span></td>
+                                <td>@p.SoldCount</td>
+                                <td><button class="admin-icon-btn" type="button" data-modal-url="/Admin/Products/Edit/@p.Id" data-modal-title="Sửa sản phẩm" title="Nhập thêm hàng"><i class="fa-solid fa-pen"></i></button></td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>

@@ -1,3 +1,4 @@
+using IchiEShop.Application.Common;
 using IchiEShop.Application.DTOs;
 using IchiEShop.Application.Interfaces.Repositories;
 using IchiEShop.Application.Interfaces.Services;
@@ -9,6 +10,8 @@ namespace IchiEShop.Services.Services;
 public class RevenueService : IRevenueService
 {
     private static readonly string[] PipelineStatuses = { "Pending", "Confirmed", "Delivering" };
+    public const int TopProductCount = 10;
+    public const int LowStockCount = 20;
 
     private readonly IUnitOfWork _uow;
     public RevenueService(IUnitOfWork uow) => _uow = uow;
@@ -76,6 +79,44 @@ public class RevenueService : IRevenueService
             .FirstOrDefaultAsync();
         report.PipelineRevenue = pipeline?.Sum ?? 0m;
         report.PipelineOrders = pipeline?.Count ?? 0;
+
+        // Top bán chạy: cùng cửa sổ thời gian + chỉ đơn Completed, giống cách tính doanh thu ở trên. Gom theo ProductId
+        // (sản phẩm đã xóa vẫn có tên chụp lại trong OrderItem nên vẫn hiện); dòng không còn ProductId gom theo tên.
+        var items = await _uow.Repository<OrderItem>().Entities.AsNoTracking()
+            .Where(i => i.Order.OrderStatus == "Completed" && i.Order.CreatedAt >= firstMonth && i.Order.CreatedAt < to)
+            .Select(i => new { i.ProductId, i.ProductName, i.SKU, i.ImageUrl, i.Quantity, Line = i.Quantity * i.UnitPrice })
+            .ToListAsync();
+        report.TopProducts = items
+            .GroupBy(i => i.ProductId.HasValue ? "id:" + i.ProductId : "name:" + i.ProductName)
+            .Select(g => new TopProductDto
+            {
+                ProductId = g.First().ProductId,
+                ProductName = g.First().ProductName,
+                SKU = g.First().SKU,
+                ImageUrl = g.First().ImageUrl,
+                QuantitySold = g.Sum(i => i.Quantity),
+                Revenue = g.Sum(i => i.Line)
+            })
+            .OrderByDescending(p => p.QuantitySold).ThenByDescending(p => p.Revenue).ThenBy(p => p.ProductName)
+            .Take(TopProductCount)
+            .ToList();
+
+        // Tồn thấp: sản phẩm chưa xóa (query filter) có tồn ≤ ngưỡng, kể cả 0 (hết hàng) — dùng chung ngưỡng với Dashboard.
+        report.LowStockThreshold = InventoryRules.LowStockThreshold;
+        report.LowStock = await _uow.Repository<Product>().Entities.AsNoTracking()
+            .Where(p => p.StockQuantity <= InventoryRules.LowStockThreshold)
+            .OrderBy(p => p.StockQuantity).ThenByDescending(p => p.SoldCount).ThenBy(p => p.Name)
+            .Take(LowStockCount)
+            .Select(p => new LowStockProductDto
+            {
+                Id = p.Id,
+                Name = p.Name,
+                SKU = p.SKU,
+                ImageUrl = p.Images.Where(x => x.IsPrimary).Select(x => x.ImageUrl).FirstOrDefault(),
+                StockQuantity = p.StockQuantity,
+                SoldCount = p.SoldCount
+            })
+            .ToListAsync();
 
         return report;
     }
