@@ -702,6 +702,40 @@
   /* Trang Chi tiết sản phẩm, Giỏ hàng, Sản phẩm, Cộng đồng, Bài viết đều render ở server + script riêng trong view;
      các hàm demo dựng từ dữ liệu giả window.ICHIE của bản tĩnh đã được gỡ (R19, 2026-10-14). */
 
+  /* #region VN-ADDRESS — ô Phường/Xã chọn theo Tỉnh/Thành (34 tỉnh, 3.321 phường/xã từ 01/07/2025) */
+  // Dữ liệu: /assets/data/vn-wards.json { "Tên tỉnh": ["Phường/Xã", ...] } — tải 1 lần, dùng chung cho mọi form.
+  let wardData = null;
+  const loadWards = () => wardData || (wardData = fetch('/assets/data/vn-wards.json', { credentials: 'same-origin' })
+    .then((r) => (r.ok ? r.json() : {})).catch(() => ({})));
+
+  // Đổ danh sách phường/xã của tỉnh vào <select data-ward-select>, chọn sẵn value (giá trị cũ không có trong danh mục vẫn giữ làm 1 lựa chọn)
+  function fillWards(select, province, value) {
+    if (!select) return Promise.resolve();
+    return loadWards().then((data) => {
+      const wards = (province && data[province]) || [];
+      select.innerHTML = '';
+      const first = document.createElement('option');
+      first.value = '';
+      first.textContent = province ? 'Chọn phường/xã' : 'Chọn tỉnh/thành trước';
+      select.appendChild(first);
+      wards.forEach((w) => { const o = document.createElement('option'); o.textContent = w; select.appendChild(o); });
+      if (value && !wards.includes(value)) { const o = document.createElement('option'); o.textContent = value; select.appendChild(o); }
+      select.value = value || '';
+      select.disabled = !province && !value;
+    });
+  }
+  window.ichiFillWards = fillWards;
+
+  function initWardSelects() {
+    $$('select[data-ward-select]').forEach((ward) => {
+      const province = ward.form && ward.form.querySelector('[name="Province"]');
+      if (!province) return;
+      fillWards(ward, province.value, ward.dataset.value || ward.value);
+      province.addEventListener('change', () => fillWards(ward, province.value, ''));
+    });
+  }
+  /* #endregion */
+
   /* #region CHECKOUT-PAGE */
   // Hàm khởi tạo lựa chọn vận chuyển
   // Công dụng: Đổi trạng thái chọn (is-active + icon) giữa tiêu chuẩn/hỏa tốc. Phí ship + tổng tiền xem trước do script
@@ -1075,6 +1109,7 @@
     initSearch();
     initBackToTop();
     initCheckoutPage();
+    initWardSelects();
     initProfileAccount();
     initOrderHistoryTabs();
     initErrorPageEffects();
