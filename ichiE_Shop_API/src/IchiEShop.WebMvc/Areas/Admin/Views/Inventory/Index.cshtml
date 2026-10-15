@@ -1,0 +1,125 @@
+@using IchiEShop.Application.DTOs
+@using IchiEShop.Application.DTOs.Common
+@model PagedResult<StockMovementDto>
+@{
+    ViewData["Title"] = "Kho hàng";
+    var targets = ViewBag.Targets as List<IchiEShop.WebMvc.Areas.Admin.Controllers.InventoryController.StockTarget> ?? new();
+    var suppliers = ViewBag.Suppliers as List<SupplierDto> ?? new();
+    string? currentType = ViewBag.Type as string;
+    int lowStock = ViewBag.LowStockThreshold is int t ? t : 5;
+}
+@* Sprint C4 (CNPM FR-10) — thiết kế chưa có trang Kho nên ghép từ .admin-panel/.admin-entity-form/.admin-table sẵn có. *@
+
+@if (TempData["Success"] != null)
+{
+    <div class="admin-alert admin-alert--success"><i class="fa-solid fa-circle-check"></i> @TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="admin-alert admin-alert--error"><i class="fa-solid fa-circle-exclamation"></i> @TempData["Error"]</div>
+}
+
+<div class="admin-page-head" data-aos="fade-down">
+    <div>
+        <h1>Kho hàng</h1>
+        <p>Nhập kho từ nhà phân phối, điều chỉnh theo kiểm kê — mọi thay đổi đều được ghi lịch sử. Bán hàng/hủy đơn tự trừ/hoàn kho (xem ở đơn hàng).</p>
+    </div>
+</div>
+
+<section class="admin-grid admin-grid--2">
+    <section class="admin-panel" data-aos="fade-up">
+        <div class="admin-panel__head"><div><h2 class="admin-panel__title"><i class="fa-solid fa-truck-ramp-box"></i> Phiếu nhập kho</h2></div></div>
+        <div class="admin-panel__body">
+            <form asp-action="Import" method="post" class="admin-entity-form">
+                @Html.AntiForgeryToken()
+                <div class="admin-field">
+                    <label class="admin-field__label">Sản phẩm / biến thể *</label>
+                    <select name="target" class="admin-select" required>
+                        <option value="">-- Chọn --</option>
+                        @foreach (var x in targets)
+                        {
+                            <option value="@x.Value">@x.Label (tồn @x.Stock)</option>
+                        }
+                    </select>
+                </div>
+                <div class="admin-field"><label class="admin-field__label">Số lượng nhập *</label><input type="number" name="quantity" min="1" max="100000" required class="admin-input" /></div>
+                <div class="admin-field">
+                    <label class="admin-field__label">Nhà phân phối</label>
+                    <select name="supplierId" class="admin-select">
+                        <option value="">-- Không ghi --</option>
+                        @foreach (var s in suppliers)
+                        {
+                            <option value="@s.Id">@s.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="admin-field"><label class="admin-field__label">Giá nhập / chiếc (đ)</label><input type="number" name="unitCost" min="0" step="1000" class="admin-input" /></div>
+                <div class="admin-field"><label class="admin-field__label">Ghi chú</label><input type="text" name="note" maxlength="300" class="admin-input" placeholder="Số hóa đơn, lô hàng..." /></div>
+                <button type="submit" class="admin-btn admin-btn--primary"><i class="fa-solid fa-plus"></i> Nhập kho</button>
+            </form>
+        </div>
+    </section>
+
+    <section class="admin-panel" data-aos="fade-up" data-aos-delay="60">
+        <div class="admin-panel__head"><div><h2 class="admin-panel__title"><i class="fa-solid fa-clipboard-check"></i> Phiếu điều chỉnh (kiểm kê)</h2></div></div>
+        <div class="admin-panel__body">
+            <form asp-action="Adjust" method="post" class="admin-entity-form" onsubmit="return confirm('Đặt tồn kho về số thực tế vừa nhập?')">
+                @Html.AntiForgeryToken()
+                <div class="admin-field">
+                    <label class="admin-field__label">Sản phẩm / biến thể *</label>
+                    <select name="target" class="admin-select" required>
+                        <option value="">-- Chọn --</option>
+                        @foreach (var x in targets)
+                        {
+                            <option value="@x.Value">@x.Label (tồn @x.Stock)@(x.Stock <= lowStock ? " ⚠" : "")</option>
+                        }
+                    </select>
+                </div>
+                <div class="admin-field"><label class="admin-field__label">Tồn kho thực tế *</label><input type="number" name="newQuantity" min="0" max="100000" required class="admin-input" /></div>
+                <div class="admin-field"><label class="admin-field__label">Lý do *</label><input type="text" name="reason" maxlength="300" required class="admin-input" placeholder="Kiểm kê cuối tháng / hộp móp / thất lạc..." /></div>
+                <button type="submit" class="admin-btn admin-btn--ghost"><i class="fa-solid fa-scale-balanced"></i> Điều chỉnh</button>
+            </form>
+        </div>
+    </section>
+</section>
+
+<form method="get" asp-action="Index" class="admin-toolbar" data-aos="fade-up">
+    <select name="type" class="admin-select" onchange="this.form.submit()">
+        <option value="">-- Mọi loại phiếu --</option>
+        <option value="Import" selected="@(currentType == "Import" ? "selected" : null)">Nhập kho</option>
+        <option value="Adjust" selected="@(currentType == "Adjust" ? "selected" : null)">Điều chỉnh</option>
+    </select>
+    <div class="admin-toolbar__spacer"></div>
+</form>
+
+<section class="admin-panel" data-aos="fade-up" data-aos-delay="80">
+    <div class="admin-panel__head"><div><h2 class="admin-panel__title">Lịch sử thay đổi tồn kho</h2><p class="admin-panel__sub">Mới nhất lên đầu</p></div></div>
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead><tr><th>Thời gian</th><th>Loại</th><th>Sản phẩm</th><th>Thay đổi</th><th>Tồn</th><th>Nhà phân phối / giá nhập</th><th>Ghi chú</th><th>Người thực hiện</th></tr></thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr><td colspan="8"><div class="admin-empty"><i class="fa-solid fa-boxes-stacked"></i><br>Chưa có phiếu kho nào.</div></td></tr>
+                }
+                else
+                {
+                    @foreach (var m in Model.Items)
+                    {
+                        <tr>
+                            <td>@VnTime.Format(m.CreatedAt)</td>
+                            <td><span class="admin-badge admin-badge--@(m.Type == "Import" ? "green" : "amber")">@(m.Type == "Import" ? "Nhập kho" : "Điều chỉnh")</span></td>
+                            <td><div class="admin-table__name">@m.ProductName</div>@if (m.VariantName is not null) { <div class="admin-table__muted">@m.VariantName</div> }</td>
+                            <td class="@(m.Quantity >= 0 ? "admin-accent" : "")">@(m.Quantity >= 0 ? "+" : "")@m.Quantity</td>
+                            <td>@m.StockBefore → <strong>@m.StockAfter</strong></td>
+                            <td>@(m.SupplierName ?? "—")@if (m.UnitCost.HasValue) { <div class="admin-table__muted">@m.UnitCost.Value.ToString("N0", Money.Vi) đ/chiếc</div> }</td>
+                            <td class="admin-table__muted">@(m.Note ?? "—")</td>
+                            <td>@m.CreatedBy</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    @await Html.PartialAsync("_AdminPagination", (Model.Page, Model.TotalPages, Model.TotalItems), new ViewDataDictionary(ViewData) { { "Unit", "phiếu" } })
+</section>
