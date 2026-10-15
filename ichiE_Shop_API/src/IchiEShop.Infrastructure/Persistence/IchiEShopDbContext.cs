@@ -18,6 +18,7 @@ public class IchiEShopDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Supplier> Suppliers => Set<Supplier>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductImage> ProductImages => Set<ProductImage>();
+    public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
     public DbSet<Wishlist> Wishlists => Set<Wishlist>();
     public DbSet<Coupon> Coupons => Set<Coupon>();
     public DbSet<Order> Orders => Set<Order>();
@@ -153,6 +154,20 @@ public class IchiEShopDbContext : IdentityDbContext<ApplicationUser>
             e.HasIndex(x => x.ProductId).IsUnique().HasFilter("[IsPrimary] = 1");
         });
 
+        builder.Entity<ProductVariant>(e =>
+        {
+            e.Property(x => x.Edition).HasMaxLength(60);
+            e.Property(x => x.Color).HasMaxLength(60);
+            e.Property(x => x.SKU).HasMaxLength(60).IsUnicode(false);
+            e.Property(x => x.Price).HasPrecision(18, 2);
+            e.Property(x => x.SalePrice).HasPrecision(18, 2);
+            e.Property(x => x.ImageUrl).HasMaxLength(255);
+            e.HasOne(x => x.Product).WithMany(p => p.Variants)
+                .HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.ProductId, x.Position });
+            e.ToTable(t => t.HasCheckConstraint("CK_ProductVariants_Stock", "[StockQuantity] >= 0"));
+        });
+
         builder.Entity<Wishlist>(e =>
         {
             e.HasKey(x => new { x.UserId, x.ProductId });
@@ -216,6 +231,9 @@ public class IchiEShopDbContext : IdentityDbContext<ApplicationUser>
                 .HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.Product).WithMany()
                 .HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(x => x.VariantName).HasMaxLength(150);
+            // Không đặt FK cho VariantId/ConsignmentItemId: biến thể có thể bị xóa sau khi bán, đơn vẫn giữ tên chụp lại.
+            e.HasIndex(x => x.ConsignmentItemId);
         });
 
         builder.Entity<OrderStatusHistory>(e =>

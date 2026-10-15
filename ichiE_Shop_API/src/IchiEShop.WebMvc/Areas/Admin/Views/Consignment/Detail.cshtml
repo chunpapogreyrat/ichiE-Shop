@@ -85,6 +85,17 @@
                                value="@(Model.UsedPrice.HasValue ? Model.UsedPrice.Value.ToString("0") : "")"
                                placeholder="Nhập giá bán để mở bán..." />
                     </div>
+                    @{ var productOptions = ViewBag.Products as List<IchiEShop.Application.DTOs.ProductDto> ?? new(); }
+                    <div class="admin-field">
+                        <label class="admin-field__label">Sản phẩm gốc (hiện thành "Hàng cũ" trên trang sản phẩm)</label>
+                        <select name="baseProductSlug" class="admin-select">
+                            <option value="">— Không gắn (chỉ hiện ở Chợ 2nd) —</option>
+                            @foreach (var prod in productOptions)
+                            {
+                                <option value="@prod.Slug" selected="@(prod.Slug == Model.BaseProductSlug ? "selected" : null)">@prod.Name</option>
+                            }
+                        </select>
+                    </div>
                     <button type="submit" class="admin-btn admin-btn--ok admin-btn--block"><i class="fa-solid fa-check"></i> Định giá &amp; mở bán</button>
                 </form>
 

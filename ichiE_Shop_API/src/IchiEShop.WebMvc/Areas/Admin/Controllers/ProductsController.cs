@@ -102,6 +102,7 @@ public class ProductsController : AdminBaseController
         if (p is null) return NotFound();
 
         ViewBag.Images = await _api.GetAsync<List<ProductImageDto>>($"api/products/{id}/images") ?? new();
+        ViewBag.Variants = await _api.GetAsync<List<ProductVariantDto>>($"api/products/{id}/variants?all=true") ?? new();
 
         var vm = new ProductFormVm
         {
@@ -221,6 +222,29 @@ public class ProductsController : AdminBaseController
     {
         var (ok, _, error) = await _api.PutAsync<object>($"api/products/{id}/images/{imageId}/primary", new { });
         return Json(new { success = ok, message = ok ? null : (error ?? "Không đặt được ảnh chính.") });
+    }
+
+
+    // ---- Biến thể hàng mới (Phiên bản × Màu) — gọi từ khu "Biến thể" trong modal Sửa sản phẩm ----
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveVariant(int id, int? variantId, string? edition, string? color, string? sku,
+        decimal? price, decimal? salePrice, int stockQuantity, bool isActive, int position)
+    {
+        var body = new { edition, color, sku, price, salePrice, stockQuantity, isActive, position };
+        var (ok, _, error) = variantId.HasValue
+            ? await _api.PutAsync<ProductVariantDto>($"api/products/{id}/variants/{variantId}", body)
+            : await _api.PostAsync<ProductVariantDto>($"api/products/{id}/variants", body);
+        return Json(new { success = ok, message = ok ? null : (error ?? "Không lưu được biến thể.") });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteVariant(int id, int variantId)
+    {
+        var (ok, error) = await _api.DeleteAsync($"api/products/{id}/variants/{variantId}");
+        return Json(new { success = ok, message = ok ? null : (error ?? "Không xóa được biến thể.") });
     }
 
 

@@ -109,4 +109,42 @@ public class ProductsController : ControllerBase
         await _productService.SetPrimaryImageAsync(id, imageId);
         return Ok();
     }
+
+    // ---- Biến thể hàng mới (Phiên bản × Màu) ----
+
+    /// <summary>Biến thể của sản phẩm. Khách chỉ thấy biến thể đang bật; Admin/Staff thêm ?all=true để thấy cả biến thể tắt.</summary>
+    [HttpGet("{id:int}/variants")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(IReadOnlyList<ProductVariantDto>))]
+    public async Task<ActionResult<IReadOnlyList<ProductVariantDto>>> GetVariants(int id, [FromQuery] bool all = false)
+    {
+        var includeInactive = all && (User.IsInRole("Admin") || User.IsInRole("Staff"));
+        return Ok(await _productService.GetVariantsAsync(id, includeInactive));
+    }
+
+    [Authorize(Roles = "Admin,Staff")]
+    [HttpPost("{id:int}/variants")]
+    [ProducesResponseType(StatusCodes.Status201Created, Type = typeof(ProductVariantDto))]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<ProductVariantDto>> AddVariant(int id, [FromBody] UpsertProductVariantDto dto)
+    {
+        var v = await _productService.AddVariantAsync(id, dto);
+        return CreatedAtAction(nameof(GetVariants), new { id }, v);
+    }
+
+    [Authorize(Roles = "Admin,Staff")]
+    [HttpPut("{id:int}/variants/{variantId:int}")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ProductVariantDto))]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ProductVariantDto>> UpdateVariant(int id, int variantId, [FromBody] UpsertProductVariantDto dto)
+    {
+        var v = await _productService.UpdateVariantAsync(id, variantId, dto);
+        return v is null ? NotFound() : Ok(v);
+    }
+
+    [Authorize(Roles = "Admin,Staff")]
+    [HttpDelete("{id:int}/variants/{variantId:int}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteVariant(int id, int variantId)
+        => await _productService.DeleteVariantAsync(id, variantId) ? Ok() : NotFound();
 }

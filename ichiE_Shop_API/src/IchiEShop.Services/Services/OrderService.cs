@@ -45,27 +45,76 @@ public class OrderService : IOrderService
                 if (line.Quantity < 1)
                     throw new BusinessException("Số lượng sản phẩm không hợp lệ.");
 
-                var product = await productRepo.Entities.FirstOrDefaultAsync(p => p.Id == line.ProductId);
+                var product = await productRepo.Entities
+                    .Include(p => p.Variants)
+                    .Include(p => p.Images)
+                    .FirstOrDefaultAsync(p => p.Id == line.ProductId);
                 if (product is null)
                     throw new BusinessException($"Sản phẩm #{line.ProductId} không tồn tại.");
-                if (product.StockQuantity < line.Quantity)
-                    throw new BusinessException($"Sản phẩm '{product.Name}' không đủ tồn kho.");
 
-                var unitPrice = product.SalePrice ?? product.Price;
+                var image = product.Images.Where(i => i.IsPrimary).Select(i => i.ImageUrl).FirstOrDefault()
+                            ?? product.Images.OrderBy(i => i.Position).Select(i => i.ImageUrl).FirstOrDefault();
+                decimal unitPrice;
+                string? sku = product.SKU, variantName = null;
+
+                if (line.ConsignmentItemId.HasValue)
+                {
+                    // Hàng cũ = 1 món Chợ 2nd đang bán gắn với đúng sản phẩm này; đặt xong chuyển "Sold" để không ai mua trùng.
+                    if (line.Quantity != 1)
+                        throw new BusinessException("Hàng 2nd chỉ có 1 chiếc cho mỗi món.");
+                    var used = await _uow.Repository<ConsignmentItem>().Entities.Include(c => c.Images)
+                        .FirstOrDefaultAsync(c => c.Id == line.ConsignmentItemId.Value);
+                    if (used is null || used.Status != "Selling" || used.UsedPrice is null || used.BaseProductSlug != product.Slug)
+                        throw new BusinessException($"Món 2nd của '{product.Name}' không còn bán (có thể vừa có người mua).");
+                    unitPrice = used.UsedPrice.Value;
+                    variantName = "Hàng 2nd · " + (string.IsNullOrWhiteSpace(used.ConditionLabel) ? used.Condition : used.ConditionLabel);
+                    sku = null;
+                    image = used.Images.OrderBy(i => i.Position).Select(i => i.ImageUrl).FirstOrDefault() ?? image;
+                    used.Status = "Sold";
+                    used.UpdatedAt = DateTime.UtcNow;
+                    product.SoldCount += 1;   // món ký gửi không trừ tồn kho hàng mới
+                }
+                else
+                {
+                    var activeVariants = product.Variants.Where(v => v.IsActive).ToList();
+                    if (line.VariantId.HasValue)
+                    {
+                        var variant = activeVariants.FirstOrDefault(v => v.Id == line.VariantId.Value)
+                            ?? throw new BusinessException($"Phiên bản đã chọn của '{product.Name}' không còn bán.");
+                        variantName = VariantPricing.Label(variant.Edition, variant.Color);
+                        if (variant.StockQuantity < line.Quantity)
+                            throw new BusinessException($"'{product.Name} — {variantName}' không đủ tồn kho.");
+                        unitPrice = VariantPricing.Effective(variant.Price, variant.SalePrice, product.Price, product.SalePrice);
+                        sku = variant.SKU ?? product.SKU;
+                        image = variant.ImageUrl ?? image;
+                        variant.StockQuantity -= line.Quantity;
+                    }
+                    else
+                    {
+                        if (activeVariants.Count > 0)
+                            throw new BusinessException($"Vui lòng chọn phiên bản cho '{product.Name}'.");
+                        if (product.StockQuantity < line.Quantity)
+                            throw new BusinessException($"Sản phẩm '{product.Name}' không đủ tồn kho.");
+                        unitPrice = product.SalePrice ?? product.Price;
+                    }
+                    product.StockQuantity -= line.Quantity;
+                    product.SoldCount += line.Quantity;
+                }
+
                 subtotal += unitPrice * line.Quantity;
-
                 orderItems.Add(new OrderItem
                 {
                     ProductId = product.Id,
                     ProductName = product.Name,
-                    SKU = product.SKU,
-                    ImageUrl = null,
+                    VariantId = line.ConsignmentItemId.HasValue ? null : line.VariantId,
+                    ConsignmentItemId = line.ConsignmentItemId,
+                    VariantName = variantName,
+                    SKU = sku,
+                    ImageUrl = image,
                     Quantity = line.Quantity,
                     UnitPrice = unitPrice
                 });
 
-                product.StockQuantity -= line.Quantity;
-                product.SoldCount += line.Quantity;
                 await productRepo.UpdateAsync(product, saveChanges: false);
             }
 
@@ -349,13 +398,31 @@ public class OrderService : IOrderService
         {
             // IgnoreQueryFilters: sản phẩm đã xóa mềm vẫn được hoàn số lượng.
             var products = await _uow.Repository<Product>().Entities.IgnoreQueryFilters()
+                .Include(p => p.Variants)
                 .Where(p => productIds.Contains(p.Id)).ToListAsync();
             foreach (var item in order.Items.Where(i => i.ProductId.HasValue))
             {
                 var product = products.FirstOrDefault(p => p.Id == item.ProductId);
                 if (product is null) continue;
-                product.StockQuantity += item.Quantity;
                 product.SoldCount = Math.Max(0, product.SoldCount - item.Quantity);
+                if (item.ConsignmentItemId.HasValue) continue;   // hàng 2nd: không đụng tồn kho hàng mới (trả món ở dưới)
+
+                product.StockQuantity += item.Quantity;
+                // Biến thể đã bị xóa sau khi bán thì chỉ hoàn vào tồn của sản phẩm.
+                var variant = item.VariantId.HasValue ? product.Variants.FirstOrDefault(v => v.Id == item.VariantId.Value) : null;
+                if (variant is not null) variant.StockQuantity += item.Quantity;
+            }
+        }
+
+        // Món Chợ 2nd của đơn bị hủy quay lại trạng thái đang bán.
+        var usedIds = order.Items.Where(i => i.ConsignmentItemId.HasValue).Select(i => i.ConsignmentItemId!.Value).ToList();
+        if (usedIds.Count > 0)
+        {
+            var usedItems = await _uow.Repository<ConsignmentItem>().Entities.Where(c => usedIds.Contains(c.Id)).ToListAsync();
+            foreach (var used in usedItems.Where(c => c.Status == "Sold"))
+            {
+                used.Status = "Selling";
+                used.UpdatedAt = DateTime.UtcNow;
             }
         }
 
@@ -399,6 +466,9 @@ public class OrderService : IOrderService
         {
             ProductId = i.ProductId ?? 0,
             ProductName = i.ProductName,
+            VariantId = i.VariantId,
+            ConsignmentItemId = i.ConsignmentItemId,
+            VariantName = i.VariantName,
             SKU = i.SKU,
             ImageUrl = i.ImageUrl,
             Quantity = i.Quantity,

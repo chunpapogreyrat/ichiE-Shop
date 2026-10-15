@@ -18,23 +18,29 @@ public class CartService
     }
     private void Save(List<CartItem> items) => Session.SetString(Key, JsonSerializer.Serialize(items));
 
-    public void Add(int productId, int qty)
+    /// <summary>Thêm vào giỏ. Hàng 2nd (consignmentItemId) là 1 chiếc duy nhất nên luôn giữ số lượng 1.</summary>
+    public void Add(int productId, int qty, int? variantId = null, int? consignmentItemId = null)
     {
         var items = GetItems();
-        var it = items.FirstOrDefault(x => x.ProductId == productId);
-        if (it is null) items.Add(new CartItem { ProductId = productId, Quantity = Math.Max(1, qty) });
+        var key = CartItem.MakeKey(productId, variantId, consignmentItemId);
+        var it = items.FirstOrDefault(x => x.Key == key);
+        if (consignmentItemId.HasValue)
+        {
+            if (it is null) items.Add(new CartItem { ProductId = productId, ConsignmentItemId = consignmentItemId, Quantity = 1 });
+        }
+        else if (it is null) items.Add(new CartItem { ProductId = productId, VariantId = variantId, Quantity = Math.Max(1, qty) });
         else it.Quantity += Math.Max(1, qty);
         Save(items);
     }
-    public void Update(int productId, int qty)
+    public void Update(string key, int qty)
     {
         var items = GetItems();
-        var it = items.FirstOrDefault(x => x.ProductId == productId);
+        var it = items.FirstOrDefault(x => x.Key == key);
         if (it is null) return;
-        if (qty <= 0) items.Remove(it); else it.Quantity = qty;
+        if (qty <= 0) items.Remove(it); else it.Quantity = it.ConsignmentItemId.HasValue ? 1 : qty;
         Save(items);
     }
-    public void Remove(int productId) { var items = GetItems(); items.RemoveAll(x => x.ProductId == productId); Save(items); }
+    public void Remove(string key) { var items = GetItems(); items.RemoveAll(x => x.Key == key); Save(items); }
     public void Clear() { Session.Remove(Key); Session.Remove(CouponKey); }
     public int Count() => GetItems().Sum(x => x.Quantity);
 

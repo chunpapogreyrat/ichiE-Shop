@@ -6,6 +6,8 @@
     var seriesList = ViewBag.SeriesList as List<SeriesDto> ?? new();
     var suppliers = ViewBag.Suppliers as List<SupplierDto> ?? new();
     var images = ViewBag.Images as List<ProductImageDto> ?? new();
+    var variants = ViewBag.Variants as List<ProductVariantDto> ?? new();
+    string inv(decimal? d) => d.HasValue ? d.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "";
     string img(string? u) => ImageUrl.Resolve(u);
 }
 
@@ -63,6 +65,60 @@
             </div>
         }
     </div>
+
+    @* Biến thể hàng mới (Phiên bản × Màu). Các ô dưới đây KHÔNG có name nên không đi theo submit của #productForm —
+       admin-layout.js đọc data-v-field rồi gọi /Admin/Products/SaveVariant, xong nạp lại modal (giống khu ảnh). *@
+    @if (Model.Id.HasValue)
+    {
+        <div class="admin-field admin-field--wide" id="productVariants" data-product-id="@Model.Id">
+            <span class="admin-field__label">Biến thể (phiên bản / màu) — @variants.Count biến thể</span>
+            @if (variants.Count > 0)
+            {
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead><tr><th>Biến thể</th><th>Giá bán</th><th>Tồn</th><th>Trạng thái</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var v in variants)
+                            {
+                                <tr>
+                                    <td><div class="admin-table__name">@v.Label</div><div class="admin-table__muted">@(v.SKU ?? "—")</div></td>
+                                    <td>@v.EffectivePrice.ToString("N0", Money.Vi) đ @if (v.Price is null) { <span class="admin-table__muted">(theo giá SP)</span> }</td>
+                                    <td>@v.StockQuantity</td>
+                                    <td><span class="admin-badge admin-badge--@(v.IsActive ? "green" : "gray")">@(v.IsActive ? "Đang bán" : "Tạm ẩn")</span></td>
+                                    <td>
+                                        <div class="admin-table__actions">
+                                            <button class="admin-icon-btn" type="button" title="Sửa" data-edit-variant
+                                                    data-id="@v.Id" data-edition="@v.Edition" data-color="@v.Color" data-sku="@v.SKU"
+                                                    data-price="@inv(v.Price)" data-sale="@inv(v.SalePrice)" data-stock="@v.StockQuantity"
+                                                    data-active="@(v.IsActive ? "1" : "0")" data-position="@v.Position"><i class="fa-solid fa-pen"></i></button>
+                                            <button class="admin-icon-btn admin-icon-btn--danger" type="button" title="Xóa" data-delete-variant="@v.Id"><i class="fa-solid fa-trash-can"></i></button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            <div class="admin-modal__grid admin-variant-editor" id="variantEditor">
+                <input type="hidden" data-v-field="variantId" value="" />
+                <div class="admin-field"><span class="admin-field__label">Phiên bản</span><input class="admin-input" data-v-field="edition" maxlength="60" placeholder="Limited / Standard / Ver.Ka" /></div>
+                <div class="admin-field"><span class="admin-field__label">Màu</span><input class="admin-input" data-v-field="color" maxlength="60" placeholder="Đỏ / Trắng / Clear" /></div>
+                <div class="admin-field"><span class="admin-field__label">Giá riêng (trống = giá SP)</span><input class="admin-input" data-v-field="price" type="number" min="0" step="1000" /></div>
+                <div class="admin-field"><span class="admin-field__label">Giá khuyến mãi</span><input class="admin-input" data-v-field="salePrice" type="number" min="0" step="1000" /></div>
+                <div class="admin-field"><span class="admin-field__label">Tồn kho *</span><input class="admin-input" data-v-field="stockQuantity" type="number" min="0" value="0" /></div>
+                <div class="admin-field"><span class="admin-field__label">SKU</span><input class="admin-input" data-v-field="sku" maxlength="60" /></div>
+                <div class="admin-field"><span class="admin-field__label">Thứ tự</span><input class="admin-input" data-v-field="position" type="number" min="0" value="0" /></div>
+                <div class="admin-field"><span class="admin-field__label">Trạng thái</span><div class="admin-permission-grid"><label><input type="checkbox" data-v-field="isActive" checked /> Đang bán</label></div></div>
+                <div class="admin-field--wide admin-form-actions">
+                    <span class="admin-upload__status" id="variantStatus"></span>
+                    <button type="button" class="admin-btn admin-btn--ghost" id="variantResetBtn">Làm mới</button>
+                    <button type="button" class="admin-btn admin-btn--primary" id="variantSaveBtn"><i class="fa-solid fa-plus"></i> <span>Thêm biến thể</span></button>
+                </div>
+            </div>
+            <span class="admin-table__muted">Có biến thể thì tồn kho của sản phẩm = tổng tồn các biến thể đang bán; khách phải chọn biến thể khi mua. Hàng cũ (2nd) quản lý ở trang Hàng 2nd — món ký gửi có "sản phẩm gốc" trùng slug sẽ hiện thành lựa chọn "Hàng cũ".</span>
+        </div>
+    }
 
     <div class="admin-field admin-field--wide">
         <label asp-for="Name" class="admin-field__label">Tên sản phẩm *</label>
@@ -149,7 +205,7 @@
     </div>
     <div class="admin-field">
         <label asp-for="StockQuantity" class="admin-field__label">Số lượng tồn kho *</label>
-        <input asp-for="StockQuantity" type="number" min="0" class="admin-input" placeholder="0" />
+        <input asp-for="StockQuantity" type="number" min="0" class="admin-input" placeholder="0" readonly="@(variants.Count > 0 ? "readonly" : null)" title="@(variants.Count > 0 ? "Tự tính = tổng tồn các biến thể đang bán" : null)" />
     </div>
 
     <div class="admin-field">

@@ -3,6 +3,12 @@ namespace IchiEShop.WebMvc.Models;
 public class CartLine
 {
     public int ProductId { get; set; }
+    public int? VariantId { get; set; }
+    public int? ConsignmentItemId { get; set; }
+    /// <summary>"Limited · Đỏ" hoặc "Hàng 2nd · Như mới" — null khi sản phẩm không có biến thể.</summary>
+    public string? VariantName { get; set; }
+    public string Key => CartItem.MakeKey(ProductId, VariantId, ConsignmentItemId);
+    public bool IsUsed => ConsignmentItemId.HasValue;
     public string Name { get; set; } = "";
     public string? Image { get; set; }
     public decimal Price { get; set; }
