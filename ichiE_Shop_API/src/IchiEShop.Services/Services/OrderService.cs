@@ -122,7 +122,8 @@ public class OrderService : IOrderService
                         Status = "Đã đặt hàng",
                         Note = "Đơn hàng được tạo",
                         IsEstimated = false,
-                        ChangedAt = DateTime.UtcNow
+                        ChangedAt = DateTime.UtcNow,
+                        ChangedBy = string.IsNullOrWhiteSpace(dto.UserId) ? "Khách vãng lai" : "Khách hàng"
                     }
                 }
             };
@@ -220,7 +221,7 @@ public class OrderService : IOrderService
         };
     }
 
-    public async Task<OrderDto?> UpdateStatusAsync(string orderCode, string newStatus, string? note)
+    public async Task<OrderDto?> UpdateStatusAsync(string orderCode, string newStatus, string? note, string? changedBy = null)
     {
         if (!AllowedStatuses.ContainsKey(newStatus))
             throw new BusinessException("Trạng thái không hợp lệ.");
@@ -250,7 +251,56 @@ public class OrderService : IOrderService
             Status = AllowedStatuses[newStatus],
             Note = string.IsNullOrWhiteSpace(note) ? AllowedStatuses[newStatus] : note.Trim(),
             IsEstimated = false,
-            ChangedAt = DateTime.UtcNow
+            ChangedAt = DateTime.UtcNow,
+            ChangedBy = Actor(changedBy)
+        });
+
+        // Đơn COD giao thành công nghĩa là shipper đã thu tiền → tự đánh dấu đã thanh toán (R8).
+        if (newStatus == "Completed" && order.PaymentStatus != PaymentPaid
+            && string.Equals(order.PaymentMethod, "COD", StringComparison.OrdinalIgnoreCase))
+        {
+            order.PaymentStatus = PaymentPaid;
+            order.Histories.Add(new OrderStatusHistory
+            {
+                Status = PaymentConfirmedLabel,
+                Note = "Đã thu tiền COD khi giao hàng",
+                IsEstimated = false,
+                ChangedAt = DateTime.UtcNow,
+                ChangedBy = Actor(changedBy)
+            });
+        }
+
+        await _uow.SaveChangesAsync();
+        return MapToDto(order);
+    }
+
+    private const string PaymentPaid = "Paid";
+    private const string PaymentConfirmedLabel = "Đã xác nhận thanh toán";
+
+    private static string Actor(string? changedBy) => string.IsNullOrWhiteSpace(changedBy) ? "Hệ thống" : changedBy.Trim();
+
+    public async Task<OrderDto?> ConfirmPaymentAsync(string orderCode, string? note, string? changedBy)
+    {
+        var order = await _uow.Repository<Order>().Entities
+            .Include(o => o.Items)
+            .Include(o => o.Histories)
+            .FirstOrDefaultAsync(o => o.OrderCode == orderCode);
+        if (order is null) return null;
+
+        if (order.OrderStatus == "Cancelled")
+            throw new BusinessException("Đơn đã hủy, không xác nhận thanh toán được.");
+        if (order.PaymentStatus == PaymentPaid)
+            throw new BusinessException("Đơn này đã được xác nhận thanh toán trước đó.");
+
+        order.PaymentStatus = PaymentPaid;
+        order.UpdatedAt = DateTime.UtcNow;
+        order.Histories.Add(new OrderStatusHistory
+        {
+            Status = PaymentConfirmedLabel,
+            Note = string.IsNullOrWhiteSpace(note) ? $"Đã nhận thanh toán ({order.PaymentMethod})" : note.Trim(),
+            IsEstimated = false,
+            ChangedAt = DateTime.UtcNow,
+            ChangedBy = Actor(changedBy)
         });
 
         await _uow.SaveChangesAsync();
@@ -280,7 +330,8 @@ public class OrderService : IOrderService
             Status = AllowedStatuses["Cancelled"],
             Note = trimmed is null ? "Khách hàng hủy đơn" : "Khách hàng hủy đơn: " + trimmed,
             IsEstimated = false,
-            ChangedAt = DateTime.UtcNow
+            ChangedAt = DateTime.UtcNow,
+            ChangedBy = "Khách hàng"
         });
 
         await _uow.SaveChangesAsync();
@@ -359,7 +410,8 @@ public class OrderService : IOrderService
             Status = h.Status,
             Note = h.Note,
             IsEstimated = h.IsEstimated,
-            ChangedAt = h.ChangedAt
+            ChangedAt = h.ChangedAt,
+            ChangedBy = h.ChangedBy
         }).ToList()
     };
 }
