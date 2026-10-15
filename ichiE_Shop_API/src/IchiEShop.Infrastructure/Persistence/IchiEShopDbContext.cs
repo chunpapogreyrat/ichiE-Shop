@@ -19,6 +19,7 @@ public class IchiEShopDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductImage> ProductImages => Set<ProductImage>();
     public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
+    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
     public DbSet<Wishlist> Wishlists => Set<Wishlist>();
     public DbSet<Coupon> Coupons => Set<Coupon>();
     public DbSet<Order> Orders => Set<Order>();
@@ -166,6 +167,19 @@ public class IchiEShopDbContext : IdentityDbContext<ApplicationUser>
                 .HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(x => new { x.ProductId, x.Position });
             e.ToTable(t => t.HasCheckConstraint("CK_ProductVariants_Stock", "[StockQuantity] >= 0"));
+        });
+
+        builder.Entity<StockMovement>(e =>
+        {
+            e.Property(x => x.Type).HasMaxLength(20).IsUnicode(false);
+            e.Property(x => x.UnitCost).HasPrecision(18, 2);
+            e.Property(x => x.Note).HasMaxLength(300);
+            e.Property(x => x.CreatedBy).HasMaxLength(150);
+            e.HasOne(x => x.Product).WithMany()
+                .HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Supplier).WithMany()
+                .HasForeignKey(x => x.SupplierId).OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(x => new { x.ProductId, x.CreatedAt });
         });
 
         builder.Entity<Wishlist>(e =>
