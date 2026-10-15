@@ -1,47 +1,50 @@
 # BÀN GIAO — ichiE Shop (Web API .NET 10 + MVC)
 
-> Cập nhật: 2026-10-14 · `main` = sau khi merge **PR #18** (đã merge PR #1–#18: port giao diện, Sprint A, Sprint B1–B4, 5 PR chỉnh giao diện theo yêu cầu chủ shop, PR #17 tổng hợp bàn giao, PR #18 sửa toàn bộ lỗi phát hiện khi rà) · **Đang dở:** Sprint B5 Banner — phần API + controller admin nằm **chưa commit** trên cây làm việc của `main` (xem §4.12) · Test: **197/197** · Build: 0 lỗi, 0 cảnh báo · Người bàn giao: 01 (Claude)
+> Cập nhật: **2026-10-15** · `main` = sau khi merge **PR #32** (đã merge PR #1–#32) · **Không còn việc dở** — Sprint A, B, C, D (D1–D6) và biến thể sản phẩm đều đã merge · Test: **272/272** · Build: 0 lỗi, 0 cảnh báo · Người bàn giao: 01 (Claude)
 > Đọc kèm: `docs/hien-phap-code.md` (Mục 6/7/8/9) · Đề cương ĐATN `docs/de-cuong/De_Cuong_Do_An_Tot_Nghiep_ichiE_Shop.docx` · Báo cáo ĐA CNPM `docs/de-cuong/DoAnMonHoc_ichiE_Shop.docx` · `ichiE_Shop_API/README.md` · `ichiE_Shop_API/docs/doi-chieu-de-cuong.md`
 
 ---
 
 ## 0. Tóm tắt cho người nhận (đọc trước)
 
-- **Đã xong:** toàn bộ 15 trang khách + 13 trang admin (+ `admin/index.html` chỉ là trang chuyển hướng) của thiết kế tĩnh đã chạy trên MVC với dữ liệu thật; Web API 17 controller (~75 endpoint); **197/197 test pass** (164 unit + 33 integration); build 0 lỗi, 0 cảnh báo, không còn gói có lỗ hổng đã công bố (R20 đã vá ở PR #18). 18 PR đã merge vào `main` (bảng §3.1, nhật ký chi tiết từng PR §3.5). Chi tiết §3–§4.
-- **Chưa khớp đề cương:** 0/7 FR của đề cương ĐATN (tất cả 7 FR bắt buộc đã đủ) và 4/13 FR của báo cáo ĐA CNPM mới đạt **một phần** — thiếu banner (B5 đang làm), xác nhận thanh toán (B6), báo cáo bán chạy/tồn kho (B7). (Quên mật khẩu ở B1, lọc thương hiệu/series/trạng thái ở B2, phí vận chuyển theo phương thức ở B3, upload/quản lý ảnh sản phẩm ở B4 đã xong.) Chi tiết §6.
-- **Sprint A (vá rủi ro bảo mật) đã xong và đã merge (PR #7):** tra đơn theo mã không còn lộ thông tin khách, đánh giá cần đăng nhập + đã mua, khóa JWT ra khỏi repo (**phải tự cấu hình `Jwt:Key`, xem README**), phiên MVC hết hạn cùng token và tự đưa về đăng nhập. Chi tiết §5. Còn mở: R6–R8 (Sprint B6/C3), R13, R15. R14 và R16–R25 đã sửa ở PR #18 (§4.13).
-- **Chỉnh giao diện theo yêu cầu chủ shop (PR #12–#16, 2026-10-12/13):** thêm giỏ không tự mở ngăn giỏ, tìm kiếm dạng lớp phủ kiểu SKT, logo to + hiệu ứng, ẩn icon người khi đã đăng nhập, Best Seller còn 3, trang chủ ưu tiên Sale ngay dưới banner, tách `_Layout`/`_AdminLayout` thành component + sửa menu trái sáng sai mục, bộ lọc trang Sản phẩm kiểu Shopee (cột lọc bên phải, lưới 3 cột), thêm giỏ báo đúng kết quả + tự lấy lại token CSRF. Đây là **ngoại lệ có chủ đích** so với nguyên tắc "bê nguyên thiết kế" (chủ shop quyết). Chi tiết §4.8–§4.11.
-- **Sửa lỗi đã phát hiện (PR #18, 2026-10-14):** 11 lỗi — ngưỡng freeship ở giỏ lệch server (R16), ảnh/tên trong ngăn giỏ (R17), trang Giỏ im lặng khi lỗi (R21), tiền in dấu phẩy trên máy en-US (R14), coupon seed hết hạn (R18), tab Hàng mới/Pre-order trang chủ không lọc (R22), ảnh nền carousel Cộng đồng + 2 chỗ ghép URL ảnh sai (R23), **trang 404 của thiết kế chưa từng được port** (R24), đổi ảnh chính bị lỗi 500 (R25), gói `Pkcs` có lỗ hổng (R20), và dọn ~1.600 dòng JS + 2 file JS + CSS thừa của bản tĩnh (R19). Chi tiết từng lỗi (nguyên nhân gốc · cách sửa · cách đã kiểm) ở §4.13.
-- **Đang dở — B5 Banner:** đã có API `api/banners` + service + controller admin + view-model nhưng **chưa có 2 view admin, chưa có link menu, trang chủ chưa đọc banner từ DB, chưa có test, chưa commit**. Danh sách việc còn lại từng bước ở §4.12.
-- **Sprint B — B1–B4 đã xong (PR #8–#11):** B1 quên/đặt lại mật khẩu chạy thật (email **giả lập** ghi ra file `src/IchiEShop.WebApi/mail-outbox/`, liên kết dùng 1 lần, hết hạn 60 phút) và lỗi Identity đã Việt hóa. Chi tiết §4.4. B2 xong: lọc thương hiệu/series/trạng thái + toàn bộ lọc/sort/phân trang trang Sản phẩm chuyển hẳn sang server, sửa xong R10 (trước đây tải 100 SP rồi lọc bằng JS phía client). Chi tiết §4.5. B3 xong: phí vận chuyển tính theo phương thức đã chọn (tiêu chuẩn 30k, miễn phí ≥500k; hỏa tốc 55k, không bao giờ miễn phí) — sửa xong R5 (trước đây chọn hỏa tốc vẫn bị tính như tiêu chuẩn). Chi tiết §4.6. B4 xong: admin tải/xóa/đặt ảnh chính cho sản phẩm thật (trước đây form chỉ hiện ảnh seed, không sửa được) — hoàn tất FR-07 phần sản phẩm. Chi tiết §4.7. Còn lại B5–B7 (form cộng đồng dùng chung hạ tầng upload này CHƯA làm — xem R15).
-- **Việc kế tiếp:** hoàn tất B5 (§4.12) → B6 → B7 → hỏi chủ dự án khi xong Sprint B → Sprint C → D ở §7 (A = vá rủi ro, B = đóng khoảng trống đề cương ĐATN, C = khớp báo cáo CNPM, D = minh chứng bảo vệ). Mọi lỗi phát hiện khi rà ngày 2026-10-14 đã sửa ở PR #18.
-- **Cần chủ dự án quyết:** 6 điểm ở §8 (47 file web tĩnh, phạm vi FR báo cáo CNPM, cách gửi mail, vai trò, nhánh lạ, 4 đề xuất giao diện đang chờ chọn).
+- **Trạng thái 15/10/2026: giai đoạn 2 (hoàn thiện theo đề cương) đã xong.** 32 PR đã merge vào `main` (bảng §3.1b, nhật ký từng PR §3.5). Web API 20 controller (104 endpoint), Web MVC 15 trang khách + 18 trang admin, **272/272 test** (unit + integration trên SQL Server thật), build 0 lỗi 0 cảnh báo, không còn gói có lỗ hổng đã công bố.
+- **Đề cương:** ĐATN **7/7 FR** đủ. Báo cáo CNPM **12/13 FR** đủ + FR-12 một phần (thiếu *trang tĩnh do admin soạn* và *góc trưng bày* — đề xuất đưa vào "hướng phát triển"); **8/8 NFR** đủ (responsive đã rà có hệ thống — PR #30; sao lưu/khôi phục có script đã chạy thử — PR #31). Bảng đối chiếu từng mã: `ichiE_Shop_API/docs/doi-chieu-de-cuong.md`; tóm tắt §6.
+- **Đợt 15/10/2026 (PR #19–#32)** — theo yêu cầu "làm hết những việc còn lại":
+  - **Địa chỉ mới của Việt Nam** (PR #19–#21): 34 tỉnh/thành, bỏ cấp quận/huyện, ô Phường/Xã chọn theo tỉnh (3.321 phường/xã, file JSON trong dự án). §4.14.
+  - **Sprint B5–B7** (PR #22–#24): quản trị Banner + slider trang chủ đọc DB; xác nhận thanh toán + ghi người thao tác trong lịch sử đơn (R7, R8); báo cáo bán chạy + tồn thấp. §4.12, §4.15, §4.16.
+  - **Biến thể sản phẩm** (PR #25, chủ shop quyết): hàng mới chọn Màu × Phiên bản (Standard/Limited) với giá/tồn/ảnh riêng; **hàng cũ = món Chợ 2nd** gắn với sản phẩm gốc. Giỏ, đơn, kho, hủy đơn đều theo biến thể. Migration `AddProductVariants`. §4.17.
+  - **Sprint C1–C4** (PR #26–#28): CRUD Thương hiệu/Series; kiểm duyệt đánh giá; **khóa tài khoản / đổi mật khẩu / đổi vai trò làm token cũ hết hiệu lực ngay** (R6, R13 — security stamp); Kho hàng (nhập, điều chỉnh có lịch sử, migration `AddStockMovements`). §4.18–§4.20.
+  - **Hoàn thiện** (PR #29–#32): giờ Việt Nam ở mọi trang + CSV; **R15** ảnh kèm form Gửi bài/Ký gửi; **D3** responsive 375/768/1280 (sửa 5 chỗ vỡ); **D4** hướng dẫn triển khai IIS + script sao lưu/khôi phục; **D1** README + đối chiếu đề cương viết lại; **D5** sơ đồ use case/activity/sequence/ERD; **D2** biên bản 52 ca kiểm thử thủ công; sửa lỗi áp mã ở Thanh toán làm mất lựa chọn (R27). §4.21–§4.24.
+- **Lưu ý vận hành sau đợt này:** (1) sau khi triển khai bản có C3, **mọi người phải đăng nhập lại một lần** (token cũ không có dấu bảo mật — R29); (2) DB đã có 2 migration mới (`AddProductVariants`, `AddStockMovements`) — API tự áp khi khởi động; (3) triển khai thật đọc `ichiE_Shop_API/docs/trien-khai.md` (đổi mật khẩu admin, khóa `khach`, đặt lịch sao lưu).
+- **Còn mở (không chặn nghiệm thu):** R28 giỏ hàng nằm trong Session (khởi động lại MVC là mất giỏ), R30 chưa có rate limit cho quên mật khẩu/tra đơn, FR-12 trang tĩnh + góc trưng bày, email/thanh toán thật — đều là "hướng phát triển" (§5, §8).
+- **Cần chủ dự án quyết:** còn 4 điểm ở §8 (lưu bản thiết kế vào git, SMTP thật, vai trò `Warehouse`, 4 đề xuất giao diện).
 
 ---
 
 ## 1. Nhiệm vụ & tiêu chí nghiệm thu
 
 1. **Giai đoạn 1 — Port giao diện (ĐÃ XONG):** chuyển thiết kế tĩnh `E:\ichiE_Shop\*.html` + `admin\*.html` sang Razor/MVC ở `ichiE_Shop_API\src\IchiEShop.WebMvc` — **bê nguyên markup + class BEM + token CSS + hiệu ứng**, chỉ thay dữ liệu giả bằng **dữ liệu thật từ DB qua API**. Không bịa giao diện, không inline style.
-2. **Giai đoạn 2 — Hoàn thiện theo đề cương (ĐANG LÀM):** tiêu chí nghiệm thu từ nay là **các mã FR/NFR** trong đề cương ĐATN (FR-01…FR-07) và báo cáo ĐA CNPM (FR-01…FR-13, NFR-01…NFR-08), không còn là "đủ trang". Mọi việc mới phải gắn với một mã yêu cầu (xem §6, §7).
+2. **Giai đoạn 2 — Hoàn thiện theo đề cương (ĐÃ XONG 15/10/2026):** tiêu chí nghiệm thu từ nay là **các mã FR/NFR** trong đề cương ĐATN (FR-01…FR-07) và báo cáo ĐA CNPM (FR-01…FR-13, NFR-01…NFR-08), không còn là "đủ trang". Mọi việc mới phải gắn với một mã yêu cầu (xem §6, §7).
 
 ---
 
-## 2. Tiến độ tổng quan (đo thật 2026-10-14)
+## 2. Tiến độ tổng quan (đo thật 2026-10-15)
 
 | Hạng mục | Trạng thái |
 |---|---|
 | Chrome dùng chung (`_Layout`, `_AdminLayout`) | ✅ 2/2 |
-| Trang khách (public + tài khoản) | ✅ 15/15 (index, products, detail, cart, checkout, order-success, auth, community, post, 404 [port thật ở PR #18 — trước đó chỉ là template mặc định], about, contact, profile, order-history, order-detail) |
-| Trang admin | ✅ 13/13 (toàn bộ `admin/*.html`) |
-| Web API | 17 controller đã merge (~75 endpoint; +`BannersController` chưa commit); envelope `ApiResponse<T>`, middleware lỗi, JWT, CORS hẹp, lockout |
-| Component giao diện | ✅ `_Layout` 47 dòng = 5 partial; `_AdminLayout` 66 dòng = 3 partial + `admin-layout.js` (§4.9) |
-| Yêu cầu riêng của chủ shop | ✅ 5 PR (#12–#16) — §4.8–§4.11 |
-| Test | ✅ 197/197 — unit 164 (Coupon 13, Review 13, Product 15, ProductImage 15, ShippingFee 16, CategorySupplier 12, OrderAccess 11, CsvBuilder 9, AddressWishlistCoupon 9, Dashboard 8, Contact 7, OrderCancel 7, Consignment 6, Revenue 6, AccountRecovery 15, VietnameseIdentityErrorDescriber 2) + integration 33 (gồm 3 ca khởi động thiếu/yếu khóa JWT, 3 ca quên/đặt lại mật khẩu, 1 ca lỗi mật khẩu tiếng Việt, 3 ca lọc/phân trang/facets sản phẩm, 1 ca đặt hàng hỏa tốc, 3 ca vòng đời ảnh sản phẩm) |
-| Build & phụ thuộc | ✅ 0 lỗi, 0 cảnh báo; `dotnet list package --vulnerable --include-transitive` sạch (PR #18 ghim `System.Security.Cryptography.Pkcs` 10.0.13) |
-| Đề cương ĐATN (FR-01…07) | ✅ 7/7 đủ — **hết FR bắt buộc còn thiếu** |
-| Báo cáo ĐA CNPM (FR-01…13) | ✅ 9 đủ · ⚠️ 4 một phần (FR-08, 09 [bài viết/ký gửi — xem R15], 12 [banner — B5 đang làm], 13) |
-| NFR | ⚠️ NFR-03 responsive chưa test có hệ thống trên MVC · ❌ NFR-07 sao lưu DB chưa có kế hoạch |
-| Tài liệu bảo vệ | ⚠️ `README.md` và `doi-chieu-de-cuong.md` **dừng ở 19/09** (ghi 36 test, thiếu ~10 chức năng mới) |
+| Trang khách (public + tài khoản) | ✅ 15/15 (index, products, detail, cart, checkout, order-success, auth, community, post, 404, about, contact, profile, order-history, order-detail) |
+| Trang admin | ✅ 13/13 trang của thiết kế + 5 trang ghép từ component có sẵn: **Banner** (B5), **Thương hiệu**, **Series** (C1), **Đánh giá** (C2), **Kho hàng** (C4) |
+| Web API | 20 controller (104 endpoint): thêm `Banners`, `ReviewsAdmin`, `Inventory` và các endpoint `orders/{code}/payment`, `products/{id}/variants`, `blog/submit-form`, `consignment/submit-form` |
+| Migration mới | `AddProductVariants` (bảng `ProductVariants`, `OrderItems.VariantId/ConsignmentItemId/VariantName`), `AddStockMovements` |
+| Component giao diện | ✅ `_Layout` = 5 partial; `_AdminLayout` = 3 partial + `admin-layout.js`; partial mới `Shared/_ProvinceOptions` |
+| Yêu cầu riêng của chủ shop | ✅ PR #12–#16 (giao diện) + PR #19–#21 (địa chỉ mới) + PR #25 (biến thể, hàng mới/cũ) |
+| Test | ✅ **272/272** (24 file unit trong `Services/` + integration). Tăng theo PR: 197 → 218 (B5) → 229 (B6) → 233 (B7) → 251 (biến thể) → 255 (C1) → 262 (C2+C3) → 267 (C4) → 272 (R15) |
+| Build & phụ thuộc | ✅ 0 lỗi, 0 cảnh báo; không gói có lỗ hổng |
+| Đề cương ĐATN (FR-01…07) | ✅ 7/7 |
+| Báo cáo ĐA CNPM (FR-01…13) | ✅ 12 đủ · 🔶 FR-12 một phần (trang tĩnh, góc trưng bày) |
+| NFR-01…08 | ✅ 8/8 (NFR-03 rà ở PR #30, NFR-07 script ở PR #31) |
+| Tài liệu bảo vệ | ✅ `README.md`, `docs/doi-chieu-de-cuong.md`, `docs/trien-khai.md`, `docs/so-do.md`, `docs/kiem-thu-thu-cong.md` (trong `ichiE_Shop_API/`) — cập nhật 15/10/2026 |
 
 Ranh giới "đụng backend": đợt Account (Profile), Danh mục/NCC/Tài khoản, Doanh thu, Tài khoản khách **có thêm API/Service** (chỉ Application/Services/WebApi, không đụng Entity/Migration). Đợt Dashboard/Products/Orders/Coupon/Blog/2nd/Liên hệ/Đăng nhập & Hồ sơ admin **chỉ đổi UI** (backend có sẵn).
 
@@ -94,7 +97,23 @@ Ranh giới "đụng backend": đợt Account (Profile), Danh mục/NCC/Tài kho
 | `be942c6` | #18 | **R23** — ảnh nền carousel Cộng đồng, ảnh "sản phẩm tương tự", ảnh đại diện dùng `ImageUrl.Resolve` |
 | `3fa5225` | #18 | **R24** — port trang 404 của thiết kế + trang lỗi 500 cùng giao diện |
 | `3503bf0` | #18 | **R25** — đổi ảnh chính sang ảnh có Id nhỏ hơn không còn lỗi 500 (+ test tích hợp) |
-| *(chưa commit)* | — | **Sprint B5 (dở)** — `BannerDto`, `IBannerService`/`BannerService`, `WebApi/BannersController`, `ApiClient` gửi multipart nhiều field, `Admin/BannersController`, `BannerFormVm` (xem §4.12) |
+| `3c27911` | #19 | **Địa chỉ** — 34 tỉnh/thành mới (`Application/Common/VietnamProvinces`, partial `_ProvinceOptions`), bỏ ô Quận/Huyện, thêm Phường/Xã ở Thanh toán |
+| `e302381` | #20 | **Địa chỉ** — ô Phường/Xã chọn theo tỉnh (`wwwroot/assets/data/vn-wards.json`, `initWardSelects`) |
+| `2b8e6ad` | #21 | Tài liệu — sửa ngày tải dữ liệu phường/xã |
+| `29b17d7` | #22 | **Sprint B5** — quản trị Banner (API + modal CRUD + tải ảnh) + slider trang chủ đọc banner đang bật; `BannerLinks` chặn link nguy hiểm |
+| `bcfe3af` | #23 | **Sprint B6** — xác nhận thanh toán (R8) + ghi người thao tác vào lịch sử đơn (R7) |
+| `f27be8e` | #24 | **Sprint B7** — top sản phẩm bán chạy + tồn kho thấp trong Doanh thu |
+| `46d0d33` | #25 | **Biến thể sản phẩm** — Phiên bản × Màu (hàng mới) + Hàng cũ = món Chợ 2nd; migration `AddProductVariants` |
+| `92682df` | #26 | **Sprint C1** — CRUD Thương hiệu + Series |
+| `475902a` | #27 | **Sprint C2** — kiểm duyệt đánh giá ở admin |
+| `ad08b2d` | #27 | **Sprint C3** — khóa tài khoản / đổi mật khẩu / đổi vai trò làm token cũ hết hiệu lực ngay (R6, R13) |
+| `ef4c35b` | #28 | **Sprint C4** — Kho hàng: nhập kho, điều chỉnh tồn có lịch sử; migration `AddStockMovements` |
+| `534899a` | #29 | Giờ Việt Nam ở mọi trang + file CSV (`VnTime`) |
+| `0b4572d` | #29 | **R15** — ảnh kèm form Gửi bài viết / Ký gửi đồ cũ được tải lên thật |
+| `63ac431` | #30 | **Sprint D3** — rà responsive 375/768/1280, sửa 5 chỗ vỡ bố cục |
+| `d199b4b` | #31 | **Sprint D4** — `docs/trien-khai.md` + `scripts/backup-db.ps1`, `restore-db.ps1` |
+| `aab4927` | #32 | **R27** — áp mã ở Thanh toán không tải lại trang (giữ phương thức vận chuyển, tỉnh/phường) |
+| `6ed810b` | #32 | **Sprint D1 + D2 + D5** — README, đối chiếu đề cương, sơ đồ, biên bản kiểm thử |
 
 ### 3.1b Các PR đã merge (merge commit trên `main`, quy mô tính trên diff của PR)
 
@@ -118,6 +137,20 @@ Ranh giới "đụng backend": đợt Account (Profile), Danh mục/NCC/Tài kho
 | #16 | 2026-10-13 | `d88226e` | `fix/cart-add-feedback` | 4 file, +39/−11 | Thêm giỏ báo đúng kết quả + làm mới token CSRF |
 | #17 | 2026-10-14 | `8fa2eaf` | `docs/ban-giao-tong-hop-2026-10-14` | 1 file, +215/−45 | Tổng hợp chi tiết công việc vào văn bản bàn giao |
 | #18 | 2026-10-14 | *(merge commit ngay sau `8fa2eaf`)* | `fix/known-issues-2026-10-14` | 41 file code, +281/−3.937 (+ văn bản này) | Sửa 11 lỗi phát hiện khi rà (R14, R16–R25) — §4.13 |
+| #19 | 2026-10-15 | `37a4d84` | `fix/vn-address-2-cap` | 7 file, +47/−40 | Địa chỉ theo 34 tỉnh/thành, bỏ quận/huyện — §4.14 |
+| #20 | 2026-10-15 | `91ee3fa` | `feature/vn-ward-select` | 5 file, +41/−5 | Ô Phường/Xã chọn theo tỉnh — §4.14 |
+| #21 | 2026-10-15 | `713229f` | `docs/fix-ward-date` | 1 file, +1/−1 | Sửa ngày tải dữ liệu phường/xã |
+| #22 | 2026-10-15 | `69b2731` | `feature/sprint-b5-banners` | 25 file, +899/−20 | Sprint B5 Banner — §4.12 |
+| #23 | 2026-10-15 | `73db7e1` | `feature/sprint-b6-payment-changedby` | 10 file, +317/−8 | Sprint B6 — §4.15 |
+| #24 | 2026-10-15 | `8b38547` | `feature/sprint-b7-top-lowstock` | 6 file, +260/−1 | Sprint B7 — §4.16 |
+| #25 | 2026-10-15 | `13b98ce` | `feature/product-variants` | 43 file, +3.264/−129 | Biến thể sản phẩm + Hàng cũ — §4.17 |
+| #26 | 2026-10-15 | `bd35f5f` | `feature/sprint-c1-brands-series` | 26 file, +899/−5 | Sprint C1 — §4.18 |
+| #27 | 2026-10-15 | `a791c73` | `feature/sprint-c2-c3` | 17 file, +555/−7 | Sprint C2 + C3 — §4.19 |
+| #28 | 2026-10-15 | `15387fb` | `feature/sprint-c4-inventory` | 14 file, +2.681/−0 | Sprint C4 Kho hàng — §4.20 |
+| #29 | 2026-10-15 | `1e5b4b0` | `fix/vn-time-and-community-uploads` | 37 file, +358/−68 | Giờ Việt Nam + R15 — §4.21 |
+| #30 | 2026-10-15 | `f62af66` | `fix/responsive-d3` | 2 file, +11/−5 | Sprint D3 — §4.22 |
+| #31 | 2026-10-15 | `552d4be` | `docs/d4-deploy-backup` | 4 file, +370/−0 | Sprint D4 — §4.23 |
+| #32 | 2026-10-15 | `c8b6b43` | `docs/d1-d2-d5-and-checkout-coupon` | 6 file, +764/−92 | Sprint D1/D2/D5 + R27 — §4.24 |
 
 Mọi nhánh đã xóa cả local lẫn remote sau khi merge. Từ 2026-09-28 quy trình git chạy tự động trọn vòng (nhánh → commit → push → PR → merge → kéo `main` → xóa nhánh) theo yêu cầu chủ dự án; chỉ dừng lại hỏi khi **xong hẳn một giai đoạn/sprint**.
 
@@ -253,6 +286,36 @@ Mọi nhánh đã xóa cả local lẫn remote sau khi merge. Từ 2026-09-28 qu
 - Yêu cầu: "lên kế hoạch sửa lỗi và sửa những lỗi đã phát hiện". Chủ dự án chọn làm hết: R14, R16–R20 + lỗi trang Giỏ (R21) + dọn dấu cách thừa ở dòng 1 `Home/Index.cshtml`. Trong lúc sửa và kiểm, tìm thêm 4 lỗi thật và sửa luôn: R22 (tab trang chủ), R23 (ảnh Cộng đồng), R24 (404 chưa port), R25 (đổi ảnh chính 500).
 - Kiểm chứng: build 0/0 và 197/197 test trên **bản checkout sạch** của nhánh (không kèm code B5 chưa commit); `dotnet list package --vulnerable` sạch; kiểm trình duyệt từng lỗi; smoke test 14/15 trang khách (trừ "Đặt hàng thành công" — cần tạo đơn thật, trang này không dùng hàm nào đã xóa) + quét 6 trang admin (console không lỗi JS mới, không còn URL ảnh hỏng, không còn số tiền dấu phẩy); dọn giỏ, ảnh test, thư mục upload; không tạo đơn test.
 
+**PR #19 → #21 — 2026-10-15 — Địa chỉ theo đơn vị hành chính mới** — chi tiết §4.14 (R26)
+- Chủ shop báo: "chưa có địa chỉ mới ở Việt Nam" → 34 tỉnh/thành, bỏ quận/huyện; rồi "thêm danh sách phường/xã chọn theo tỉnh"; hỏi có API Google không → chọn tải một lần dữ liệu 34 tỉnh + 3.321 phường/xã thành file JSON trong dự án (không phụ thuộc dịch vụ ngoài lúc chạy).
+- Kiểm chứng: lưu địa chỉ Vĩnh Long / Phường Phước Hậu, đặt mặc định, Thanh toán tự điền đúng; dọn dữ liệu thử.
+
+**PR #22 — Sprint B5 Banner** — chi tiết §4.12
+- Làm nốt 8 bước còn lại của §4.12 cũ: 2 view admin + mục menu, slider trang chủ đọc banner đang bật, siết link (`BannerLinks`), seed thêm banner 5–7 cho đủ 7 slide như thiết kế.
+- Kiểm chứng: 218/218 test; trình duyệt — tạo banner tắt → không hiện, bật + thứ tự 0 → lên đầu slider, link `javascript:` bị chặn, xóa → xóa cả file.
+
+**PR #23 — Sprint B6** — chi tiết §4.15 · 229/229 test; kiểm trên trình duyệt với đơn thử rồi xóa.
+
+**PR #24 — Sprint B7** — chi tiết §4.16 · 233/233 test; đối chiếu số liệu trên SQL Server thật.
+
+**PR #25 — Biến thể sản phẩm + Hàng cũ** — chi tiết §4.17
+- Chủ shop hỏi: "sản phẩm chưa có màu, cùng một sản phẩm có bản Limited và bản thường thì sao", "hàng mới và hàng cũ nữa" → chọn: biến thể **Màu × Phiên bản** cho hàng mới, **gộp Chợ 2nd** làm "hàng cũ" (mỗi món ký gửi là một lựa chọn riêng), làm **sau** B5–B7.
+- Kiểm chứng: 251/251 test; trình duyệt toàn luồng chọn biến thể → giỏ → đặt → trừ kho đúng biến thể → hủy → hoàn kho; món 2nd Sold → Selling khi hủy; xóa đơn thử.
+
+**PR #26 — Sprint C1** — chi tiết §4.18 · 255/255 test.
+
+**PR #27 — Sprint C2 + C3** — chi tiết §4.19 · 262/262 test; thử khóa tài khoản khi đang đăng nhập ở phiên khác → bị đẩy ra ngay.
+
+**PR #28 — Sprint C4 Kho hàng** — chi tiết §4.20 · 267/267 test; xóa phiếu thử, trả tồn kho.
+
+**PR #29 — Giờ Việt Nam + R15** — chi tiết §4.21 · 272/272 test; gửi ký gửi 2 ảnh + bài viết 1 ảnh từ `/Home/Contact`, admin xem đủ ảnh; xóa dữ liệu và file thử.
+
+**PR #30 — Sprint D3 responsive** — chi tiết §4.22.
+
+**PR #31 — Sprint D4 triển khai + sao lưu** — chi tiết §4.23 · chạy thử sao lưu → khôi phục sang tên mới → đối chiếu số liệu → khôi phục ảnh từ .zip; xóa DB/file thử.
+
+**PR #32 — Sprint D1/D2/D5 + R27** — chi tiết §4.24 · vòng kiểm thử hồi quy cuối trên trình duyệt (52 ca, 1 lỗi phát hiện và sửa ngay: R27); xóa 2 đơn thử, trả kho.
+
 ---
 
 ## 4. Ghi chú kỹ thuật theo khu vực
@@ -346,7 +409,7 @@ Chủ dự án yêu cầu trực tiếp (ngoại lệ có chủ đích so với 
 - **Trang chủ:** banner → Sale trong ngày → Hàng mới & Pre-order → thương hiệu. Khối cam kết dịch vụ + 3 lối tắt + "Mua theo series" **chuyển sang đầu trang Sản phẩm** (`Views/Products/_ShopHighlights.cshtml`); series giờ lọc thật bằng `?seriesId=` (trước là tìm theo tên), lối tắt Pre-order dùng `status=PreOrder`. *(Cùng ngày chủ shop đổi ý: khối này về cuối trang chủ ở PR #15 — xem §4.10. Comment ở dòng 29 `Views/Home/Index.cshtml` vẫn ghi "đã chuyển sang trang Sản phẩm" — đã cũ, sửa khi làm B5.)*
 - **Link CSS có `asp-append-version`** — trước đó trình duyệt giữ CSS cũ trong cache sau khi sửa.
 - Sửa test `ValidateCoupon_ActiveCoupon_ReturnsDiscount`: tự tạo mã riêng thay vì dùng mã seed `GUNDAM15` (hết hạn 30/09/2026 → test đỏ chỉ vì qua ngày). **Lưu ý dữ liệu seed:** `GUNDAM15`, `PREORDER5`, `FREESHIP` đã hết hạn; `ICHIE2024` hết hạn 31/12/2026 — demo mã giảm giá cần gia hạn trong admin.
-- **Đang dở (chưa commit):** B5 Banner — xem đầy đủ hiện trạng + các bước còn lại ở §4.12.
+- ~~**Đang dở (chưa commit):** B5 Banner~~ — đã xong ở PR #22 (§4.12).
 
 ### 4.9 Layout & component (2026-10-12)
 
@@ -384,33 +447,15 @@ Chủ shop hỏi "phần sản phẩm (thêm sản phẩm, tính tiền theo s�
 
 Người dùng không cần đăng nhập để mua (khách vãng lai); đã đăng nhập thì đơn gắn vào tài khoản, xem/hủy được khi còn `Pending`.
 
-### 4.12 Sprint B5 — Banner (ĐANG DỞ, chưa commit) — hướng dẫn làm tiếp
+### 4.12 Sprint B5 — Banner (PR #22, đã xong)
 
-**Mục tiêu:** ĐATN FR-07 / CNPM FR-12 — admin thêm/sửa/xóa/bật-tắt/sắp thứ tự banner; slider trang chủ đọc banner đang bật từ DB thay cho 7 ảnh viết cứng trong `Views/Home/Index.cshtml`.
+**Mục tiêu:** ĐATN FR-07 / CNPM FR-12 — admin thêm/sửa/xóa/bật-tắt/sắp thứ tự banner; slider trang chủ đọc banner đang bật từ DB thay cho 7 ảnh viết cứng.
 
-**Đã có (nằm trên cây làm việc của `main`, chưa commit — `git status` sẽ thấy):**
-
-| File | Trạng thái | Nội dung |
-|---|---|---|
-| `Application/DTOs/BannerDto.cs` | mới | `Id, ImageUrl, Alt, LinkUrl, Position, IsActive` |
-| `Application/Interfaces/Services/IBannerService.cs` | mới | `GetActiveAsync` (công khai), `GetAllAsync`, `GetByIdAsync`, `CreateAsync` (ảnh bắt buộc), `UpdateAsync` (ảnh tùy chọn), `DeleteAsync` (xóa hẳn — bảng cấu hình hiển thị, không cần soft-delete) |
-| `Services/Services/BannerService.cs` | mới | validate ảnh bằng `ImageUploadPolicy`; lưu qua `IFileStorage` vào `uploads/banners/{id}/`; đổi ảnh thì xóa file cũ; xóa banner thì xóa file (ảnh seed không bị xóa vì `LocalFileStorage` bỏ qua URL không do nó quản lý) |
-| `Services/Mappings/LookupMappings.cs` | sửa | thêm `Banner.ToDto()` |
-| `Services/Extensions/ServiceCollectionExtensions.cs` | sửa | đăng ký `IBannerService` |
-| `WebApi/Controllers/BannersController.cs` | mới | `GET api/banners` (công khai, chỉ banner bật, theo `Position`) · `GET api/banners/all`, `GET api/banners/{id}`, `POST` (multipart: `file`, `alt`, `linkUrl`, `position`, `isActive`), `PUT {id}` (multipart, `file` tùy chọn), `DELETE {id}` — 5 endpoint ghi/đọc quản trị đều `[Authorize(Roles="Admin,Staff")]`, `RequestSizeLimit` = 5MB + 1KB |
-| `WebMvc/Services/ApiClient.cs` | sửa | `PostFileAsync`/`PutFileAsync` gửi file + các field text trong cùng một multipart (gộp vào `SendFileAsync`); lời gọi cũ của ảnh sản phẩm không phải sửa (tham số mới là tùy chọn) |
-| `WebMvc/Areas/Admin/Controllers/BannersController.cs` | mới | đúng pattern modal CRUD (§4.3): `Index` (gọi `api/banners/all`), `Create`/`Edit` GET+POST qua `FormResult`, `Delete` POST; báo lỗi "Vui lòng chọn ảnh banner." khi tạo không có file |
-| `WebMvc/Models/BannerFormVm.cs` | mới | `Id, Alt (≤255), LinkUrl (≤255), Position (0–9999), IsActive, CurrentImageUrl, File` |
-
-**Còn phải làm (theo thứ tự):**
-1. `Areas/Admin/Views/Banners/Index.cshtml` — ghép từ `.admin-table` như trang Danh mục: cột ảnh thu nhỏ (`ImageUrl.Resolve`), Alt, Liên kết, Thứ tự, Trạng thái (badge Bật/Tắt), thao tác Sửa (`data-modal-url`) / Xóa (form POST + `@Html.AntiForgeryToken()` + xác nhận); nút "Thêm banner" mở modal. Không inline style.
-2. `Areas/Admin/Views/Banners/_BannerForm.cshtml` + `Create.cshtml`/`Edit.cshtml` (chỉ chứa `<partial>`) — form **`enctype="multipart/form-data"`** (cho trường hợp mở trang không qua modal), `<input type="file" name="File" accept="image/jpeg,image/png,image/webp">` dùng lại `.admin-upload`, xem trước ảnh hiện tại khi sửa (`CurrentImageUrl` + hidden field). Hạ tầng modal trong `admin-layout.js` gửi form bằng `new FormData(form)` nên **file đi kèm được sẵn**, không cần sửa JS.
-3. Thêm mục "Banner" vào `Areas/Admin/Views/Shared/_AdminSidebar.cshtml` (icon `fa-images`, đặt gần "Sản phẩm"/"Coupon").
-4. Trang chủ: `HomeController` gọi `api/banners` → `HomeIndexVm.Banners`; `Home/Index.cshtml` lặp ra các `.hero-slider__slide` (có `LinkUrl` thì dùng thẻ `<a class="hero-slider__slide">`, không thì `<article>`), `data-banner-index` tăng dần, ảnh qua `ImageUrl.Resolve`; JS slider (`main.js` ~dòng 516) đã tự đếm số `.hero-slider__slide` trong `#heroTrack` và tự cập nhật `#heroCurrent`, nhưng chữ `/ 07` cạnh bộ đếm là chữ viết cứng trong view → in theo số banner thật (`Model.Banners.Count.ToString("00")`). Không có banner nào bật → ẩn cả khối slider (không để khung rỗng). (Comment cũ dòng 29 đã sửa ở PR #18; lưới "Hàng mới & Pre-order" giờ là `#homeNewGrid` có lọc tab — đừng đụng khi sửa slider.)
-5. **Dữ liệu seed lệch:** DB có 4 banner (`banner-01..04.png`, đều bật) nhưng `LinkUrl` còn kiểu web tĩnh `products.html?category=gundam` → link chết trên MVC. Hoặc quy đổi khi hiển thị (`products.html?x` → `/Products?x`), hoặc sửa seed/dữ liệu bằng admin. Lưu ý thêm: slider tĩnh hiện có **7** ảnh, DB chỉ có **4** → sau khi chuyển, trang chủ còn 4 banner trừ khi admin thêm 3 ảnh còn lại (`banner-05..07.png` vẫn có trong `wwwroot/assets/images/banners/`).
-6. **Cần siết trước khi commit:** (a) `LinkUrl` chỉ nhận đường dẫn tương đối bắt đầu bằng `/` hoặc `http(s)://` — chặn `javascript:` (dù chỉ admin nhập, đây là `href` hiển thị cho mọi khách); (b) `CreateAsync` chèn bản ghi với `ImageUrl` rỗng rồi mới lưu file — lưu file lỗi thì còn bản ghi rỗng → bọc giao dịch hoặc xóa bản ghi khi lưu thất bại; (c) xóa cache nếu sau này slider được cache (hiện chưa cache).
-7. Test: `BannerServiceTests` (tạo cần ảnh, loại/kích thước sai bị từ chối, `GetActiveAsync` chỉ trả banner bật theo `Position`, sửa không có ảnh giữ ảnh cũ, đổi ảnh xóa file cũ, xóa banner xóa file, chặn `javascript:`) dùng `FakeFileStorage`; 1–2 integration (khách gọi `api/banners/all` → 401; Admin tạo → khách thấy ở `api/banners`).
-8. Kiểm trình duyệt (thêm/sửa/tắt/xóa banner, trang chủ đổi theo), dọn banner test + file trong `uploads/banners/`, cập nhật §6/§7 văn bản này, rồi nhánh `feature/sprint-b5-banners` → PR → merge.
+- **API** `WebApi/Controllers/BannersController.cs`: `GET api/banners` (công khai, chỉ banner bật, theo `Position`) · `GET api/banners/all`, `GET {id}`, `POST`/`PUT {id}` (multipart: `file`, `alt`, `linkUrl`, `position`, `isActive`), `DELETE {id}` — quản trị `[Authorize(Roles="Admin,Staff")]`.
+- **Service** `BannerService`: ảnh qua `ImageUploadPolicy` + `IFileStorage` (`uploads/banners/{id}/`), đổi ảnh xóa file cũ, xóa banner xóa file (ảnh seed không bị xóa). **`Application/Common/BannerLinks`**: link chỉ nhận đường dẫn nội bộ `/…` hoặc `http(s)://…` — chặn `javascript:`; link seed kiểu web tĩnh (`products.html?category=…`) được quy đổi sang route MVC khi hiển thị.
+- **Admin** `Areas/Admin/Controllers/BannersController.cs` + `Views/Banners/Index|_BannerForm|Create|Edit` (modal CRUD, `.admin-upload`, xem trước ảnh hiện tại), mục "Banner" ở sidebar. `ApiClient` gửi file + field trong cùng multipart.
+- **Trang chủ** `HomeIndexVm.Banners` → `Views/Home/Index.cshtml` lặp slide; bộ đếm `/ 07` in theo số banner thật; không có banner bật thì ẩn cả slider. Seed thêm banner 5–7 (ảnh có sẵn trong `wwwroot/assets/images/banners/`) → đủ 7 slide như thiết kế.
+- **Test** `BannerServiceTests` (ảnh bắt buộc, loại/kích thước sai, chỉ trả banner bật theo thứ tự, sửa không ảnh giữ ảnh cũ, đổi ảnh xóa file cũ, chặn link nguy hiểm…).
 
 ### 4.13 Sửa lỗi đã phát hiện (PR #18, 2026-10-14)
 
@@ -437,9 +482,73 @@ Cách làm: nhánh `fix/known-issues-2026-10-14`, mỗi lỗi một commit, ch�
 - **Xóa file:** `wwwroot/assets/js/admin/admin.js` (1.317 dòng dữ liệu admin giả — `_AdminLayout` chỉ nạp `admin-layout.js`), `wwwroot/assets/js/data/products.js` (830 dòng — `_Layout` cố ý không nạp). **CSS** `components.css`: bỏ `.product-filter-card`, `.filter-chip*`, `.filter-toolbar*`, `.filter-select`, `.filter-sort`, `.search-suggest*` (giữ `.search-wrap` vì header còn dùng).
 - **Smoke test sau khi dọn:** trang chủ (tìm kiếm mở/đóng bằng Esc, hero slider, sale carousel, đếm ngược, marquee, ngăn giỏ, thêm giỏ + toast, tab mới), Sản phẩm (lọc tình trạng, sắp xếp Bán chạy), Chi tiết (tab, ảnh nhỏ, thêm giỏ), Liên hệ (3 tab, 3 form giữ đúng id), Cộng đồng (lọc chủ đề), Đăng nhập (chuyển quên mật khẩu/đăng ký), Checkout (đổi ship → 55.000đ, chọn thanh toán ghi ô ẩn), Hồ sơ (6 tab), Lịch sử đơn (lọc), Chi tiết đơn, Giới thiệu, Bài viết, 404; admin Dashboard/Đơn/Doanh thu/Sản phẩm/Coupon/Hàng 2nd (quét định dạng tiền — trang admin không nạp `main.js`).
 
+### 4.14 Địa chỉ theo đơn vị hành chính mới (PR #19–#21)
+
+- **Một nguồn danh sách tỉnh:** `Application/Common/VietnamProvinces` (34 tỉnh/thành từ 01/07/2025) + partial `Views/Shared/_ProvinceOptions.cshtml` dùng ở Thanh toán và Sổ địa chỉ. Bỏ ô Quận/Huyện; cột `District` vẫn giữ trong DB cho địa chỉ/đơn cũ (không migration). Giá trị tỉnh cũ ngoài danh mục vẫn hiện thành một lựa chọn để không mất dữ liệu.
+- **Phường/Xã chọn theo tỉnh:** `wwwroot/assets/data/vn-wards.json` (34 tỉnh, 3.321 phường/xã, 64 KB) tạo **một lần** từ provinces.open-api.vn API v2 (`?depth=2`) ngày 15/10/2026, khóa = đúng tên trong `VietnamProvinces`. `main.js` `initWardSelects` + `window.ichiFillWards` (chọn địa chỉ từ sổ ở Thanh toán cũng nạp phường đúng). Khi nhà nước điều chỉnh địa giới: tải lại file này, không cần sửa code.
+- Không dùng API Google lúc chạy (chủ shop hỏi): Google Places có phí, cần khóa, và trả địa chỉ theo dữ liệu bản đồ chứ không theo danh mục hành chính chuẩn.
+
+### 4.15 Sprint B6 — Xác nhận thanh toán + người thao tác (PR #23, R7, R8)
+
+- `OrderService.ConfirmPaymentAsync` + `PUT api/orders/{orderCode}/payment` (`ConfirmPaymentDto.Note`): `PaymentStatus` → `Paid`, ghi một dòng lịch sử "Đã xác nhận thanh toán". COD tự thành `Paid` khi đơn `Completed`.
+- `UpdateStatusAsync(..., changedBy)`: tên người thao tác lấy từ token ở `OrdersController.ActorName()` ("Admin ichiE (Admin)"); khách đặt/hủy ghi "Khách hàng" / "Khách vãng lai".
+- Admin `Orders/Detail`: khung thanh toán (nút "Xác nhận đã nhận …đ" + ghi chú), cột người thao tác trong dòng thời gian.
+
+### 4.16 Sprint B7 — Bán chạy + tồn thấp (PR #24)
+
+- `RevenueReportDto.TopProducts` (theo số lượng bán của đơn hoàn thành) và `LowStock`; ngưỡng dùng chung `Application/Common/InventoryRules.LowStockThreshold = 5` với cảnh báo ở Dashboard. Trang `Admin/Revenue` thêm 2 bảng. Test `RevenueTopLowStockTests`.
+
+### 4.17 Biến thể sản phẩm + Hàng cũ (PR #25)
+
+- **Entity** `ProductVariant` (`Edition` Standard/Limited, `Color`, `SKU`, `Price`/`SalePrice` null = theo sản phẩm, `StockQuantity` CHECK ≥ 0, `ImageUrl`, `IsActive`, `Position`); `OrderItem` thêm `VariantId`, `ConsignmentItemId`, `VariantName` (snapshot). Migration `AddProductVariants`.
+- **Quy tắc** (`Application/Common/VariantPricing`): nhãn "Phiên bản · Màu"; tồn sản phẩm = tổng biến thể đang bật; sản phẩm có biến thể bắt buộc chọn biến thể khi đặt; trùng nhãn bị chặn (không phân biệt hoa thường); giá sale của biến thể phải thấp hơn giá thường.
+- **Hàng cũ:** món ký gửi `Selling` có `BaseProductSlug` khớp sản phẩm hiện thành lựa chọn "Cũ" (giá 2nd, số lượng 1). Đặt hàng đánh dấu `Sold`, hủy đơn trả về `Selling`. Admin chọn sản phẩm gốc khi định giá (`Consignment/Detail`).
+- **Giỏ:** `CartItem.Key = "{productId}:{variantId}:{consignmentItemId}"` — cùng sản phẩm khác biến thể là 2 dòng; `Services/CartLineBuilder` dựng dòng giỏ từ API (giá/ảnh/nhãn theo biến thể).
+- **Giao diện:** `Products/Detail` bộ chọn Tình trạng (Mới/Cũ) → Phiên bản → Màu, cập nhật giá/tồn/ảnh; admin `_ProductForm` khu biến thể (ủy quyền sự kiện ở `_AdminLayout` — bẫy #31). API `api/products/{id}/variants` CRUD.
+- Test `ProductVariantTests` (17 ca, gồm đặt/hủy đơn với biến thể và món 2nd).
+
+### 4.18 Sprint C1 — Thương hiệu + Series (PR #26)
+
+- `SaveBrandDto`/`SaveSeriesDto`, CRUD `api/brands`, `api/series`; chặn xóa khi còn sản phẩm tham chiếu; mặt tiền chỉ hiện mục đang bật. Admin `Brands`, `Series` theo đúng pattern Danh mục (modal CRUD, xuất CSV). Test `BrandSeriesServiceTests`.
+
+### 4.19 Sprint C2 + C3 — Kiểm duyệt đánh giá, thu hồi phiên (PR #27)
+
+- **C2:** `ReviewsAdminController` (`GET api/reviews/admin` lọc trạng thái/số sao/từ khóa, `PUT api/reviews/{id}/status` Approved ↔ Hidden); `ReviewService.AdjustProductStatsAsync` cập nhật điểm trung bình **tăng/giảm dần** (không tính lại toàn bộ), không đếm trùng khi đặt lại cùng trạng thái. Trang `Admin/Reviews`. Thêm helper `WebMvc/Helpers/VnTime` (giờ Việt Nam).
+- **C3 (R6, R13):** JWT mang claim `sstamp` (= `SecurityStamp`); `WebApi/Auth/SessionValidator` chạy ở `JwtBearer.OnTokenValidated`: so stamp với DB + chặn `Status = Locked` → 401 → MVC `ExpiredSessionFilter` đăng xuất. Khóa tài khoản, đổi vai trò (`UsersController` gọi `UpdateSecurityStampAsync`), đổi/đặt lại mật khẩu đều đổi stamp. Phiên vừa đổi mật khẩu nhận **token mới** từ `api/auth/change-password` nên không bị đá ra. **Hệ quả triển khai:** token phát hành trước C3 không có `sstamp` → mọi người đăng nhập lại một lần (R29).
+
+### 4.20 Sprint C4 — Kho hàng (PR #28, CNPM FR-10)
+
+- Entity `StockMovement` (`Type` Import/Adjust, `Quantity`, `StockBefore/After`, `SupplierId`, `UnitCost`, `Note`, `CreatedBy`, `VariantId`); migration `AddStockMovements`.
+- `InventoryService`: `ImportAsync` (số lượng > 0, NCC tồn tại), `AdjustAsync` (đặt tồn thực tế, **bắt buộc lý do**, không cho đặt trùng tồn hiện tại), `GetMovementsAsync` (mới nhất trước, lọc loại/sản phẩm). Sản phẩm có biến thể bắt buộc chọn biến thể; tồn sản phẩm tính lại = tổng biến thể. `api/inventory/movements|import|adjust`; trang `Admin/Inventory` (phiếu nhập, điều chỉnh, lịch sử).
+- Bán hàng/hủy đơn **không** ghi vào lịch sử kho (đã có lịch sử đơn) — trang Kho ghi rõ điều này.
+
+### 4.21 Giờ Việt Nam + R15 ảnh form cộng đồng (PR #29)
+
+- **Giờ:** mọi mốc thời gian lưu UTC (`CreatedAt/ChangedAt/ResolvedAt/PublishedAt`) hiển thị qua `VnTime.Format` thay `ToLocalTime()` (phụ thuộc múi giờ máy chủ) ở 16 view khách + admin và `VnTime.ToVn` trong 6 file CSV xuất.
+- **R15:** `POST api/blog/submit-form`, `POST api/consignment/submit-form` (multipart, tối đa 6 ảnh JPG/PNG/WebP ≤ 5MB). `Application/Common/UploadedImage` + `SubmissionImages.ValidateAll` — kiểm **hết** ảnh trước khi lưu bất cứ gì; lỗi ghi file giữa chừng → xóa file đã lưu + xóa bài/món vừa tạo. Ảnh đầu của bài viết làm ảnh bìa. Service nhận `IFileStorage? storage = null` (test cũ `new ConsignmentService(uow)` vẫn chạy). MVC: `ApiClient.PostFilesAsync`, `HomeController.SubmitArticle/SubmitConsignment(..., List<IFormFile>? photos)`, `Contact.cshtml` gửi `FormData` + kiểm trước ở trình duyệt. Admin chi tiết bài/ký gửi có lưới ảnh (`.admin-photo-grid`); sửa ảnh bìa bài viết ở admin bị vỡ khi là URL tuyệt đối (`"/" + url` → `ImageUrl.Resolve`). Test `SubmissionImageTests` (5 ca).
+
+### 4.22 Sprint D3 — Responsive (PR #30, NFR-03)
+
+- Cách rà: script chạy trong trình duyệt nạp từng trang vào iframe rộng 375/768/1280px, đo (1) phần tử tràn ngang không bị khung nào cắt, (2) nút/link/tiêu đề bị cắt ở mép màn hình, (3) vùng cuộn ngang ngoài ý muốn; **tắt transform/transition của AOS khi đo** (nếu không sẽ báo nhầm — bẫy #53). 27 trang khách + admin.
+- Kết quả: không trang nào tràn ngang. Sửa 5 chỗ vỡ trên điện thoại (chỉ CSS trong media query): khối "SALE TRONG NGÀY" (tiêu đề gãy 3 dòng, nút trượt lòi mép phải), tab "Hàng mới & Pre-order" bóp tiêu đề, "Xem thêm/Xem tất cả" gãy dòng, thanh bước Thanh toán phải cuộn ngang (bước 3 khuất), breadcrumb Chi tiết cuộn ngang vì tên dài (→ cắt "…").
+- Giữ nguyên có chủ ý: carousel sản phẩm, bảng admin và bảng đơn trong hồ sơ cuộn ngang trong khung.
+
+### 4.23 Sprint D4 — Triển khai + sao lưu (PR #31, NFR-07)
+
+- `ichiE_Shop_API/docs/trien-khai.md`: mô hình 2 site IIS + SQL; publish; bảng biến môi trường (`Jwt__Key`, `App__SelfUrl` phải là địa chỉ công khai vì trình duyệt tải ảnh `/uploads` thẳng từ API, `App__PublicUrl`, `Cors__AllowedOrigins__0`, `ApiBaseUrl`); Application Pool **Load User Profile = True** (giữ khóa Data Protection); quyền ghi `uploads`/`logs`; quyền SQL; việc ngay sau lần chạy đầu (đổi mật khẩu admin, **khóa chứ không xóa** `khach` — tài khoản mẫu bị xóa sẽ được seed lại với mật khẩu mặc định); quy trình cập nhật bằng `app_offline.htm`; checklist.
+- `ichiE_Shop_API/scripts/backup-db.ps1`: `BACKUP … WITH CHECKSUM` + `RESTORE VERIFYONLY` + nén `wwwroot/uploads` → `ichiE_Shop_API/backups/` (đã .gitignore) + xoay vòng `-Keep`. `restore-db.ps1`: khôi phục sang tên mới (`WITH MOVE` đổi tên file vật lý) hoặc đè khi có `-Force`, giải nén ảnh. Lưu UTF-8 có BOM (bẫy #50).
+- Đã chạy thử thật; 3 file `.bak` thử nằm trong thư mục Backup mặc định của SQL Server trên máy dev (`C:\Program Files\Microsoft SQL Server\MSSQL15.MSSQLSERVER\MSSQL\Backup\IchiEShopDb_Code-20261015-*.bak`) — tài khoản thường không xóa được, cần quyền quản trị nếu muốn dọn.
+
+### 4.24 Sprint D1/D2/D5 + R27 (PR #32)
+
+- **D1:** `ichiE_Shop_API/README.md` (tính năng, vai trò Staff/Admin, bảo mật, 272 test, mục 12 tài liệu; bỏ ghi nhầm "Bootstrap 5"); `docs/doi-chieu-de-cuong.md` viết lại theo **nguyên văn** FR/NFR trích từ 2 file .docx trong `docs/de-cuong/`.
+- **D5:** `docs/so-do.md` — use case, activity đặt hàng / xử lý đơn, sequence đặt hàng / thu hồi phiên, ERD 23 bảng, máy trạng thái đơn + món ký gửi (Mermaid; đã render thử cả 8 sơ đồ bằng mermaid 10.9.1). Cần ảnh cho Word: dán vào mermaid.live → PNG/SVG.
+- **D2:** `docs/kiem-thu-thu-cong.md` — 52 ca theo FR; vòng hồi quy cuối 15/10/2026 trên trình duyệt + đối chiếu CSDL.
+- **R27:** xem §5.
+
 ---
 
-## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24, bổ sung R13–R25 đến 2026-10-14) — trạng thái xử lý
+## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24, bổ sung đến R31 ngày 2026-10-15) — trạng thái xử lý
 
 | # | Mức | Vấn đề (đã kiểm trong code) | Đề xuất |
 |---|---|---|---|
@@ -448,16 +557,16 @@ Cách làm: nhánh `fix/known-issues-2026-10-14`, mỗi lỗi một commit, ch�
 | R3 | 🟠 TB | ✅ ĐÃ SỬA (A3). **Khóa ký JWT nằm trong `WebApi/appsettings.json` đã commit** (vi phạm Guardrail #8 "secret ở user-secrets"). | Chuyển sang user-secrets/biến môi trường, file chỉ để placeholder; **đổi khóa** vì khóa cũ đã lộ trên GitHub. — **Đã làm: `appsettings.json` để trống `Jwt:Key`; đọc từ user-secrets/biến môi trường `Jwt__Key`; API **từ chối khởi động** nếu thiếu/ngắn hơn 32 ký tự/là khóa cũ (có test). **Khóa cũ vẫn còn trong lịch sử git → coi như đã lộ, không dùng lại**; nếu repo từng public thì cần đổi khóa ở mọi môi trường đã dùng** |
 | R4 | 🟠 TB | ✅ ĐÃ SỬA (A4). **Phiên MVC sống lâu hơn token.** Cookie `SlidingExpiration=true` (2h, gia hạn khi dùng) còn JWT cố định 120'. Token hết hạn → `ApiClient.GetAsync` nuốt lỗi 401 trả rỗng → trang tài khoản/admin **trống âm thầm** dù vẫn "đăng nhập". | Cookie hết hạn cùng token (tắt sliding hoặc `ExpiresUtc` = hạn token); `ApiClient` gặp 401 → đăng xuất + chuyển trang đăng nhập. — **Đã làm: cookie hết hạn cùng lúc với JWT (tắt gia hạn trượt); `ApiClient` ghi nhận 401 → `ExpiredSessionFilter` đăng xuất và chuyển về `/Auth/Login` hoặc `/Admin/Login` (kèm `?expired=1` và thông báo), AJAX nhận 401 JSON. Đã thử thật bằng cách đổi khóa JWT giữa chừng** |
 | R5 | 🟠 TB | ✅ ĐÃ SỬA (B3). **Phí vận chuyển không theo lựa chọn.** Checkout cho chọn "Hỏa tốc 55k" nhưng server luôn tính 30k/miễn phí ≥500k; lựa chọn chỉ lưu nhãn. Trái FR-05 ("chọn vận chuyển"). | Bảng phí theo phương thức tính **server-side** trong `OrderService`, UI hiển thị đúng số server trả. — **Đã làm: xem §4.6.** |
-| R6 | 🟡 Thấp | Khóa tài khoản không chặn phiên đang mở (token/cookie cũ còn hiệu lực). | JwtBearer `OnTokenValidated` kiểm `Status=="Locked"`; MVC kiểm lại khi 401 (R4). |
-| R7 | 🟡 Thấp | `OrderStatusHistory.ChangedBy` **không bao giờ được ghi** → lịch sử đơn không biết ai thao tác (luồng 1.5 đề cương: "ghi nhận lịch sử thao tác"). | Ghi tên/ID người đổi trạng thái (admin hoặc "Khách hàng"). |
-| R8 | 🟡 Thấp | `PaymentStatus` chỉ được gán `Unpaid` lúc tạo đơn, **không có đường nào đổi** → admin không "xác nhận thanh toán" được (FR quản trị đơn). | Thêm thao tác xác nhận thanh toán; COD tự `Paid` khi `Completed`. |
+| R6 | 🟡 Thấp | ✅ ĐÃ SỬA (C3, PR #27). Khóa tài khoản không chặn phiên đang mở (token/cookie cũ còn hiệu lực). | JwtBearer `OnTokenValidated` kiểm `Status=="Locked"`; MVC kiểm lại khi 401 (R4). |
+| R7 | 🟡 Thấp | ✅ ĐÃ SỬA (B6, PR #23). `OrderStatusHistory.ChangedBy` **không bao giờ được ghi** → lịch sử đơn không biết ai thao tác (luồng 1.5 đề cương: "ghi nhận lịch sử thao tác"). | Ghi tên/ID người đổi trạng thái (admin hoặc "Khách hàng"). |
+| R8 | 🟡 Thấp | ✅ ĐÃ SỬA (B6, PR #23). `PaymentStatus` chỉ được gán `Unpaid` lúc tạo đơn, **không có đường nào đổi** → admin không "xác nhận thanh toán" được (FR quản trị đơn). | Thêm thao tác xác nhận thanh toán; COD tự `Paid` khi `Completed`. |
 | R9 | 🟡 Thấp | ✅ ĐÃ SỬA một phần (A5). File rác `ichiE_Shop_API/0` (8 byte) đã bị commit. Role `Warehouse` được seed nhưng không dùng ở đâu. | Xóa file; quyết vai trò ở §8. — **Đã xóa file `0`; còn quyết định vai trò `Warehouse` ở §8** |
 | R10 | 🟡 Thấp | ✅ ĐÃ SỬA (B2). Trang Sản phẩm tải `pageSize=100` rồi lọc phía client — ổn với 40 SP, sẽ sai khi >100 SP. | Chuyển lọc/sort/phân trang sang server (gộp với Sprint B2). — **Đã làm: xem §4.5.** |
 | R11 | 🟡 Thấp | ✅ ĐÃ SỬA (A5). `POST /Auth/Logout` không có `[ValidateAntiForgeryToken]` (trang khác có thể ép người dùng đăng xuất). Các form đăng xuất đều đã render token sẵn. | Thêm attribute (gộp vào A5). — **Đã thêm `[ValidateAntiForgeryToken]` cho `POST /Auth/Logout` (mọi form đăng xuất đã có token)** |
 | R12 | 🟠 TB | **`POST api/orders` tin `userId` do client gửi** → ai gọi API cũng gắn được đơn giả vào lịch sử/quyền hủy đơn của người khác. Phát hiện lúc làm A1. | **✅ ĐÃ SỬA (A1):** `UserId` luôn lấy từ token, bỏ qua giá trị trong body (có integration test). |
-| R13 | 🟡 Thấp | **Quên mật khẩu (B1) còn 2 giới hạn:** (1) chỉ chống spam theo tài khoản (60 giây, bộ nhớ trong) — chưa có rate limit theo IP/tổng, và vì MVC gọi API nên IP thấy ở API luôn là của MVC, nếu làm rate limit theo IP phải lấy IP thật từ header chuyển tiếp; (2) đặt lại mật khẩu không thu hồi JWT đang lưu hành (chung gốc với R6). | Gộp vào C3 (kiểm `SecurityStamp`/`Status` khi validate token) và rate limit ở Sprint D nếu cần. |
+| R13 | 🟡 Thấp | 🔶 SỬA MỘT PHẦN (C3, PR #27 — đặt lại mật khẩu giờ thu hồi token cũ; **rate limit theo IP chưa làm**, xem R30). **Quên mật khẩu (B1) còn 2 giới hạn:** (1) chỉ chống spam theo tài khoản (60 giây, bộ nhớ trong) — chưa có rate limit theo IP/tổng, và vì MVC gọi API nên IP thấy ở API luôn là của MVC, nếu làm rate limit theo IP phải lấy IP thật từ header chuyển tiếp; (2) đặt lại mật khẩu không thu hồi JWT đang lưu hành (chung gốc với R6). | Gộp vào C3 (kiểm `SecurityStamp`/`Status` khi validate token) và rate limit ở Sprint D nếu cần. |
 | R14 | 🟡 Thấp | ✅ ĐÃ SỬA (PR #18). **Định dạng tiền tệ lệch giữa server và JS** (server ra dấu phẩy vì thiếu cấu hình culture, JS `toLocaleString('vi-VN')` ra dấu chấm) — thấy rõ nhất khi đổi phương thức vận chuyển ở Checkout (B3) nhưng đã có sẵn ở giỏ hàng trước đó. | ~~Cấu hình `RequestLocalization` (culture `vi-VN`) cho WebMvc~~ → đổi hướng: chỉ truyền culture lúc định dạng (`Money.Vi`), vì `RequestLocalization` làm model binding đọc sai số từ form (bẫy #44). — **Đã làm: xem §4.13.** |
-| R15 | 🟡 Thấp | **Hạ tầng upload ảnh (B4) chưa dùng cho form cộng đồng** — ô chọn ảnh ở form gửi bài viết (`#articlePhotos`) và ký gửi (`#sellPhotos`) vẫn chỉ đếm số ảnh phía client, không gửi lên server (entity `BlogPostImage`/`ConsignmentImage` đã có sẵn, chỉ chưa nối). Không chặn FR bắt buộc nào (CNPM FR-09 chỉ đòi ảnh sản phẩm) nhưng roadmap B4 gốc có nhắc "dùng lại cho form cộng đồng" — để dành Sprint C/D nếu cần trọn vẹn. | Thêm `POST api/blog/{id}/images`, `api/consignments/{id}/images` dùng lại `IFileStorage`/`ImageUploadPolicy` sẵn có — phần khó (lưu trữ, validate) đã xong, chỉ còn nối controller + form. |
+| R15 | 🟡 Thấp | ✅ ĐÃ SỬA (PR #29, §4.21). **Hạ tầng upload ảnh (B4) chưa dùng cho form cộng đồng** — ô chọn ảnh ở form gửi bài viết (`#articlePhotos`) và ký gửi (`#sellPhotos`) vẫn chỉ đếm số ảnh phía client, không gửi lên server (entity `BlogPostImage`/`ConsignmentImage` đã có sẵn, chỉ chưa nối). Không chặn FR bắt buộc nào (CNPM FR-09 chỉ đòi ảnh sản phẩm) nhưng roadmap B4 gốc có nhắc "dùng lại cho form cộng đồng" — để dành Sprint C/D nếu cần trọn vẹn. | Thêm `POST api/blog/{id}/images`, `api/consignments/{id}/images` dùng lại `IFileStorage`/`ImageUploadPolicy` sẵn có — phần khó (lưu trữ, validate) đã xong, chỉ còn nối controller + form. |
 | R16 | 🟠 TB | ✅ ĐÃ SỬA (PR #18). **Ngưỡng miễn phí ship hiển thị ở giỏ hàng lệch với server** (phát hiện khi rà 2026-10-14). Server: `ShippingMethods.FreeShipThreshold = 500_000m`, thanh thông báo đầu trang cũng ghi "Freeship đơn 500K+". Nhưng `Views/Cart/Index.cshtml` dùng `Freeship = 1_000_000m`, ngăn giỏ dùng `main.js` `FREESHIP = 1000000`; `CartController.FreeshipThreshold = 1_000_000m` là hằng thừa không dùng. Hậu quả: giỏ 600.000đ vẫn hiện "Mua thêm 400.000đ để được freeship" và "Tính khi đặt hàng" dù thực tế đã được miễn phí (tiền thật vẫn đúng vì server tính lại). (`CART_PAGE_FREESHIP = 4000000` trong `main.js` là code demo của bản tĩnh, không chạy trên MVC.) | `Cart/Index` đọc thẳng `ShippingMethods.FreeShipThreshold` (WebMvc đã tham chiếu Application — bẫy #29); `/Cart/Summary` trả thêm `freeship` để ngăn giỏ dùng thay hằng JS; xóa hằng thừa trong `CartController`. Cỡ S, nên làm ngay đầu phiên sau. — **Đã làm: xem §4.13.** |
 | R17 | 🟡 Thấp | ✅ ĐÃ SỬA (PR #18). **Ảnh trong ngăn giỏ hàng sẽ vỡ nếu ảnh chính là ảnh tải lên (B4).** `CartController.BuildSummaryPayload` làm `Image.TrimStart('/')` còn `main.js` ghép `src="/${it.image}"` → URL tuyệt đối `http://localhost:5100/uploads/...` thành `/http://localhost:5100/...` (đúng kiểu lỗi bẫy #32 nhưng nằm ở JSON + JS nên lần thay 12 view ở B4 không phủ tới). Dữ liệu seed chưa lộ lỗi vì ảnh chính đều là ảnh tương đối. Cùng chỗ: `${it.name}` chèn `innerHTML` không escape (tên do admin nhập). | Payload trả `ImageUrl.Resolve(l.Image)`, JS dùng nguyên `it.image`; escape tên trước khi chèn. Cỡ S. — **Đã làm: xem §4.13.** |
 | R18 | 🟡 Thấp | ✅ ĐÃ SỬA (PR #18). **Dữ liệu seed có hạn dùng/định dạng cũ.** Coupon `GUNDAM15`, `PREORDER5`, `FREESHIP` đã hết hạn, `ICHIE2024` hết hạn 31/12/2026 → demo voucher cần gia hạn trong admin; banner seed có `LinkUrl` kiểu web tĩnh `products.html?category=…` (xem §4.12 bước 5). | Gia hạn trước buổi bảo vệ; test không được dựa vào dữ liệu seed có hạn (đã sửa test coupon ở PR #12). — **Đã làm: xem §4.13.** |
@@ -469,33 +578,36 @@ Cách làm: nhánh `fix/known-issues-2026-10-14`, mỗi lỗi một commit, ch�
 | R24 | 🟠 TB | ✅ ĐÃ SỬA (PR #18). **Trang 404 của thiết kế chưa port**; trang lỗi 500 là template mặc định và tự ném `NullReferenceException`. | Port `404.html` + `UseStatusCodePagesWithReExecute` — **Đã làm: xem §4.13.** |
 | R25 | 🟠 TB | ✅ ĐÃ SỬA (PR #18). **Đổi ảnh chính sang ảnh có Id nhỏ hơn → 500** (vi phạm index lọc duy nhất). | Tắt trước bật sau trong giao dịch + test tích hợp — **Đã làm: xem §4.13.** |
 | R26 | 🟠 TB | ✅ ĐÃ SỬA (PR #19, 2026-10-15). **Địa chỉ chưa theo đơn vị hành chính mới** — chỉ có 4 tỉnh mẫu + ô Quận/Huyện, trong khi từ 01/07/2025 cả nước còn 34 tỉnh/thành và bỏ cấp huyện (chủ shop phát hiện khi test). | `Application/Common/VietnamProvinces` (34 tỉnh, một nguồn) + partial `Shared/_ProvinceOptions` dùng ở Thanh toán và Sổ địa chỉ; bỏ ô Quận/Huyện, Thanh toán thêm ô Phường/Xã (`CheckoutVm.Ward` → `ward` của đơn). Cột `District` giữ trong DB cho địa chỉ/đơn cũ (không migration); giá trị tỉnh cũ ngoài danh mục vẫn hiện làm 1 lựa chọn. Ô Phường/Xã chọn theo tỉnh (PR #20): `wwwroot/assets/data/vn-wards.json` — 34 tỉnh, 3.321 phường/xã, 64 KB, tạo một lần từ provinces.open-api.vn API v2 (?depth=2) ngày 15/10/2026, khóa = đúng tên trong `VietnamProvinces`; `main.js` `initWardSelects`/`window.ichiFillWards` (giá trị cũ ngoài danh mục vẫn giữ). Khi nhà nước điều chỉnh địa giới, tải lại file này. Đã kiểm: lưu địa chỉ Vĩnh Long/Phường Phước Hậu, chọn ở Thanh toán tự điền đúng; dọn dữ liệu thử. |
+| R27 | 🟠 TB | ✅ ĐÃ SỬA (PR #32). **Áp mã giảm giá ở trang Thanh toán tải lại cả trang** (`window.location.reload()`) → mất phương thức vận chuyển và tỉnh/phường khách vừa chọn, tổng tiền hiện lại theo vận chuyển tiêu chuẩn. Phát hiện ở vòng kiểm thử hồi quy cuối (TC-GH-07). | Áp mã bằng AJAX, cập nhật giảm giá + hidden `CouponCode` + tổng tại chỗ (`window.ichiCheckoutRecalc` dùng chung với đổi vận chuyển); mã sai báo đỏ; Enter trong ô mã không gửi form đặt hàng. Đã kiểm: Hỏa tốc + HCM/Bến Thành → áp `GUNDAM15` → −564.000đ, tổng 3.251.000đ, vẫn giữ lựa chọn; đặt hàng ra đúng số trên server. |
+| R28 | 🟡 Thấp | **Giỏ hàng + mã đang áp nằm trong Session bộ nhớ của MVC** → khởi động lại MVC (hoặc recycle Application Pool) là khách mất giỏ. Đã gặp khi kiểm (bẫy #56). | Hướng phát triển: lưu giỏ theo tài khoản vào DB, hoặc `AddDistributedSqlServerCache` cho Session. Ghi ở `trien-khai.md` §8. |
+| R29 | 🟡 Thấp | **Sau khi triển khai bản có C3, mọi phiên cũ hết hiệu lực một lần** (token cũ không có `sstamp`). | Bình thường — báo trước người dùng; ghi ở `trien-khai.md` §9. |
+| R30 | 🟡 Thấp | **Chưa có giới hạn tần suất** cho quên mật khẩu (chỉ 60 giây/tài khoản, bộ nhớ trong) và tra đơn theo mã + SĐT. MVC gọi API nên IP thấy ở API là IP của MVC. | Nếu cần: `AddRateLimiter` ở MVC (thấy IP thật) cho `/Auth/ForgotPassword` và tra đơn. |
+| R31 | 🟡 Thấp | **Script sao lưu: thư mục Backup mặc định của SQL Server chỉ quản trị viên đọc/xóa được** → chạy bằng tài khoản thường thì phần xoay vòng `.bak` chỉ cảnh báo. | Chạy bằng tài khoản quản trị/SYSTEM (lịch Task Scheduler trong `trien-khai.md` §7.1) hoặc `-OutDir` sang thư mục cấp quyền cho dịch vụ SQL. |
 
 ---
 
-## 6. Đối chiếu đề cương — khoảng trống còn lại
+## 6. Đối chiếu đề cương — trạng thái cuối (2026-10-15)
 
-**Nguồn:** ĐATN = đề cương đồ án tốt nghiệp (FR-01…07, bắt buộc); CNPM = báo cáo đồ án Công nghệ phần mềm (FR-01…13, NFR-01…08).
+**Nguồn:** ĐATN = đề cương đồ án tốt nghiệp (FR-01…07, bắt buộc); CNPM = báo cáo đồ án Công nghệ phần mềm (FR-01…13, NFR-01…08). Bảng chi tiết từng mã ↔ route: `ichiE_Shop_API/docs/doi-chieu-de-cuong.md`.
 
-| Yêu cầu | Đã có | Còn thiếu | Sprint |
-|---|---|---|---|
-| ĐATN FR-01 / CNPM FR-04 — Tài khoản | đăng ký, đăng nhập, hồ sơ, địa chỉ, **quên/đặt lại mật khẩu (B1 ✅)** | — (đã đủ; SMTP thật là hướng phát triển) | ✅ B1 |
-| ĐATN FR-03 / CNPM FR-02 — Tìm kiếm & lọc | tên, danh mục, grade, tỉ lệ, khoảng giá, sắp xếp, **thương hiệu, series, trạng thái (B2 ✅)**, lọc phía server | — (đã đủ) | ✅ B2 |
-| ĐATN FR-05 / CNPM FR-06 — Thanh toán | thông tin nhận hàng, voucher, chọn phương thức thanh toán (mô phỏng), **phí theo phương thức vận chuyển (B3 ✅)** | — (đã đủ) | ✅ B3 |
-| ĐATN FR-07 / CNPM FR-09 — Ảnh sản phẩm | hiển thị ảnh seed, **thêm/xóa/đặt ảnh chính trong admin (B4 ✅)** | — (đã đủ; form cộng đồng dùng lại hạ tầng này để sau — xem R15) | ✅ B4 |
-| ĐATN FR-07 / CNPM FR-12 — Banner | entity `Banner` + 4 banner seed; **API `api/banners` + controller admin đã viết (chưa commit)** | 2 view admin, mục menu, trang chủ đọc banner (hiện vẫn 7 ảnh tĩnh), test — §4.12 | 🔶 B5 |
-| ĐATN "Quản trị đơn hàng" / CNPM FR-11 | danh sách, chi tiết, đổi trạng thái, lịch sử, hủy | **Xác nhận thanh toán** (R8), **người thao tác** (R7) | B6 |
-| ĐATN luồng 1.5 + "Báo cáo" / CNPM FR-13 | doanh thu theo tháng, phân quyền nhân viên | Dashboard (doanh thu tháng, cảnh báo sắp hết hàng) đã có; **còn thiếu báo cáo sản phẩm bán chạy + danh sách tồn thấp** (B7) | B7 |
-| CNPM FR-09 — Thương hiệu, series | chỉ đọc (`api/brands`, `api/series`) | **CRUD admin** | C1 |
-| CNPM FR-08 — Đánh giá | xem + gửi | **Chỉ khách đã mua**, kiểm duyệt (R2) | A2, C2 |
-| CNPM FR-10 — Kho | sửa số tồn trong form sản phẩm; NCC đầy đủ | nhập/xuất/điều chỉnh có lịch sử | §8 (quyết) |
-| CNPM FR-09 — Biến thể sản phẩm | — | không có entity | §8 (đề xuất ngoài phạm vi) |
-| CNPM FR-12 — Trang tĩnh, góc trưng bày | — | không có entity | §8 (đề xuất ngoài phạm vi) |
-| CNPM NFR-03 — Responsive | CSS responsive từ bản tĩnh | chưa test hệ thống trên MVC (375/768/1280) | D3 |
-| CNPM NFR-07 — Sao lưu | — | kế hoạch + script sao lưu/khôi phục | D4 |
-| CNPM NFR-08 — Tiếng Việt | UTF-8, NVARCHAR, JSON không escape, lỗi Identity đã Việt hóa (D6 ✅) | — | ✅ D6 |
-| Sản phẩm bàn giao ĐATN | website, admin, CSDL, ERD/UML | **kịch bản kiểm thử + biên bản**, **hướng dẫn triển khai**, sơ đồ use case/activity/sequence, README/đối chiếu cập nhật | D1–D5 |
+| Yêu cầu | Trạng thái | Làm ở |
+|---|---|---|
+| ĐATN FR-01 / CNPM FR-04, FR-05 — Tài khoản, hồ sơ, địa chỉ | ✅ (+ 34 tỉnh, phường/xã theo tỉnh) | B1, PR #6, #19–#21 |
+| ĐATN FR-02, FR-03 / CNPM FR-01, FR-02 — Duyệt, tìm kiếm, lọc | ✅ | B2, PR #14 |
+| ĐATN FR-04 / CNPM FR-03 — Giỏ hàng | ✅ (theo biến thể + món 2nd) | PR #2, #16, #18, #25 |
+| ĐATN FR-05 / CNPM FR-06 — Thanh toán | ✅ | B3, PR #32 (R27) |
+| ĐATN FR-06 / CNPM FR-07 — Theo dõi, hủy đơn | ✅ | PR #6, A1 |
+| ĐATN FR-07 — Quản trị (sản phẩm, ảnh, voucher, banner, đơn, khách hàng, báo cáo) | ✅ | B4–B7 |
+| CNPM FR-08 — Wishlist, đánh giá đã mua, hỗ trợ | ✅ | PR #6, A2, C2 |
+| CNPM FR-09 — Danh mục, thương hiệu, series, sản phẩm, **biến thể**, ảnh | ✅ | B4, C1, PR #25 |
+| CNPM FR-10 — Kho, nhà phân phối | ✅ | PR #3, C4 |
+| CNPM FR-11 — Đơn hàng | ✅ | PR #2, B6 |
+| CNPM FR-12 — Banner, voucher, liên hệ, **trang tĩnh, góc trưng bày** | 🔶 thiếu trang tĩnh do admin soạn + góc trưng bày | B5 |
+| CNPM FR-13 — Phân quyền nhân viên, thống kê | ✅ | PR #3, #4, B7, C3 |
+| NFR-01…08 | ✅ 8/8 | A, C3, D3, D4, D6, PR #18 |
+| Sản phẩm bàn giao ĐATN (website, admin, CSDL, ERD/UML, kịch bản kiểm thử, hướng dẫn triển khai) | ✅ | D1–D5 |
 
-Phạm vi mở rộng mà đề cương **cho phép để sau** (ghi vào "hướng phát triển" của báo cáo, không làm): cổng thanh toán thật, đồng bộ đơn vị vận chuyển, gửi email tự động qua SMTP thật, phân quyền nhiều cấp chi tiết.
+Phạm vi mở rộng mà đề cương **cho phép để sau** (ghi vào "hướng phát triển" của báo cáo): cổng thanh toán thật, đồng bộ đơn vị vận chuyển, email SMTP thật, trang tĩnh/góc trưng bày (FR-12), giỏ hàng lưu DB (R28), rate limit (R30), chạy nhiều máy chủ.
 
 ---
 
@@ -529,43 +641,45 @@ Phạm vi mở rộng mà đề cương **cho phép để sau** (ghi vào "hư�
 | B2 | ✅ Lọc thương hiệu/series/trạng thái; chuyển lọc/sort/phân trang sang API (`brandId`, `seriesId`, `status`, `minPrice`, `maxPrice`) (R10) — xem §4.5 | ✅ đã làm: thêm ô thương hiệu/series dùng lại `.filter-select` | ĐATN FR-03 | M |
 | B3 | ✅ Phí vận chuyển theo phương thức, tính server-side (R5) — xem §4.6 | ✅ có sẵn: 2 lựa chọn vận chuyển ở `checkout.html` (không phải 3 như ghi nhầm trước đây) | ĐATN FR-05 | S |
 | B4 | ✅ Upload + quản lý ảnh sản phẩm (kiểm loại/kích thước, lưu `wwwroot/uploads/products`, đặt ảnh chính) — xem §4.7. **Form cộng đồng CHƯA nối** (R15) | ✅ đã làm: gallery + upload thật trong modal sản phẩm, dùng lại đúng class `.admin-upload` của thiết kế | ĐATN FR-07 | L |
-| B5 | 🔶 **Đang làm** — Banner: API + Admin/Banners (pattern modal CRUD) + trang chủ đọc banner đang bật. Đã xong API/service/controller admin (chưa commit); còn lại 8 bước ở §4.12 | ⚠️ thiết kế chưa có trang → ghép `.admin-table` + modal + `.admin-upload`; trang chủ giữ nguyên slider hiện có | ĐATN FR-07 | M |
-| B6 | Xác nhận thanh toán + ghi `ChangedBy` vào lịch sử đơn (R7, R8) | ✅ trang chi tiết đơn admin đã có | ĐATN quản trị đơn | S |
-| B7 | *(Dashboard, chuông thông báo, xuất file: **đã xong**, xem §4.3)* Còn lại: Revenue thêm **top sản phẩm bán chạy** + **danh sách sản phẩm tồn thấp** (dùng chung ngưỡng `LowStockThreshold`) | ✅ có sẵn: bảng `.admin-table` | ĐATN FR-07 "báo cáo" | S |
+| B5 | ✅ Banner: API + Admin/Banners (pattern modal CRUD) + trang chủ đọc banner đang bật — PR #22, §4.12 | ⚠️ thiết kế chưa có trang → ghép `.admin-table` + modal + `.admin-upload`; trang chủ giữ nguyên slider hiện có | ĐATN FR-07 | M |
+| B6 | ✅ Xác nhận thanh toán + ghi `ChangedBy` vào lịch sử đơn (R7, R8) — PR #23 | ✅ trang chi tiết đơn admin đã có | ĐATN quản trị đơn | S |
+| B7 | ✅ *(Dashboard, chuông thông báo, xuất file: xem §4.3)* PR #24: Revenue thêm **top sản phẩm bán chạy** + **danh sách sản phẩm tồn thấp** (dùng chung ngưỡng `LowStockThreshold`) | ✅ có sẵn: bảng `.admin-table` | ĐATN FR-07 "báo cáo" | S |
 
 **Sprint C — Khớp báo cáo ĐA CNPM (nên có)**
 
 | ID | Việc | Gắn với | Cỡ |
 |---|---|---|---|
-| C1 | CRUD Thương hiệu, Series ở admin (thiết kế chưa có trang → tái dùng nguyên pattern + component của Danh mục) | CNPM FR-09 | M |
-| C2 | Kiểm duyệt đánh giá ở admin (ẩn/hiện) | CNPM FR-08, FR-12 | S |
-| C3 | Chặn phiên của tài khoản bị khóa (R6) | NFR-01 | S |
-| C4 | Việc CNPM FR-10 (kho nhập/xuất) — **chỉ làm nếu §8 quyết làm** | CNPM FR-10 | L |
+| C1 | ✅ (PR #26) CRUD Thương hiệu, Series ở admin (thiết kế chưa có trang → tái dùng nguyên pattern + component của Danh mục) | CNPM FR-09 | M |
+| C2 | ✅ (PR #27) Kiểm duyệt đánh giá ở admin (ẩn/hiện) | CNPM FR-08, FR-12 | S |
+| C3 | ✅ (PR #27) Chặn phiên của tài khoản bị khóa (R6) + thu hồi khi đổi mật khẩu/vai trò | NFR-01 | S |
+| C4 | ✅ (PR #28) Kho: nhập, điều chỉnh có lịch sử (chủ dự án chọn "làm hết") | CNPM FR-10 | L |
 
 **Sprint D — Chất lượng & minh chứng bảo vệ (GATE 6)**
 
 | ID | Việc | Gắn với | Cỡ |
 |---|---|---|---|
-| D1 | Cập nhật `README.md` + `doi-chieu-de-cuong.md` theo mã FR của **cả 2** văn bản (hiện dừng ở 19/09, 36 test) | GATE 6 | M |
-| D2 | Kịch bản kiểm thử thủ công + biên bản (bảng test case ↔ FR, kết quả, ảnh chụp) | Sản phẩm bàn giao ĐATN | M |
-| D3 | Kiểm responsive 375/768/1280 cho trang chính + admin, sửa lỗi vỡ layout | NFR-03 | M |
-| D4 | Hướng dẫn triển khai (IIS/Kestrel) + script sao lưu/khôi phục DB | Sản phẩm bàn giao, NFR-07 | S |
-| D5 | Sơ đồ chương 3–4: use case tổng quát, activity đặt hàng/xử lý đơn, sequence đặt hàng; cập nhật ERD/UML theo code | Chương 3–4 báo cáo | M |
+| D1 | ✅ (PR #32) Cập nhật `README.md` + `doi-chieu-de-cuong.md` theo mã FR của **cả 2** văn bản (hiện dừng ở 19/09, 36 test) | GATE 6 | M |
+| D2 | ✅ (PR #32) Kịch bản kiểm thử thủ công + biên bản (bảng test case ↔ FR, kết quả, ảnh chụp) | Sản phẩm bàn giao ĐATN | M |
+| D3 | ✅ (PR #30) Kiểm responsive 375/768/1280 cho trang chính + admin, sửa lỗi vỡ layout | NFR-03 | M |
+| D4 | ✅ (PR #31) Hướng dẫn triển khai (IIS) + script sao lưu/khôi phục DB | Sản phẩm bàn giao, NFR-07 | S |
+| D5 | ✅ (PR #32) Sơ đồ chương 3–4: use case tổng quát, activity đặt hàng/xử lý đơn, sequence đặt hàng; cập nhật ERD/UML theo code | Chương 3–4 báo cáo | M |
 | D6 | ✅ Việt hóa lỗi Identity (`IdentityErrorDescriber`) — làm kèm B1 | NFR-08 | S |
 
 Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song song dần) → C → D3–D6**. D1 nên cập nhật sau mỗi sprint thay vì dồn cuối.
+
+**Trạng thái 2026-10-15: toàn bộ lộ trình A–D đã xong** (cộng thêm biến thể sản phẩm và địa chỉ mới theo yêu cầu chủ shop). Việc còn lại chỉ là "hướng phát triển" ở §6.
 
 ---
 
 ## 8. Cần chủ dự án quyết
 
 1. **Lưu bản thiết kế hiện có vào git hay không** — *không phải làm thiết kế mới.* Trong `E:\ichiE_Shop` (bản thiết kế) có 47 file đã sửa/thêm nhưng chưa commit (`*.html`, `assets/`, `admin/`, `database/`, một phần `docs/`, `.gitignore`); bản trên GitHub (`main`, nhánh cũ `feature/static-ui-audit`) là bản thiết kế cũ hơn. Chọn: (a) commit nguyên trạng lên một nhánh riêng rồi PR để GitHub giữ đúng bản thiết kế đang dùng làm tham chiếu (đề xuất), hoặc (b) để nguyên ngoài git. Cả hai đều không ảnh hưởng web MVC.
-2. **Phạm vi FR báo cáo CNPM** — biến thể sản phẩm, kho nhập/xuất/điều chỉnh (FR-10), trang tĩnh & góc trưng bày (FR-12): đề xuất **đưa vào "hướng phát triển"**, ưu tiên hoàn tất FR bắt buộc của ĐATN. Nếu thầy yêu cầu thì làm C4 và thêm migration.
+2. ~~**Phạm vi FR báo cáo CNPM**~~ — **đã quyết (15/10/2026):** làm biến thể sản phẩm (PR #25) và kho (C4, PR #28). Còn **trang tĩnh & góc trưng bày (FR-12)** chưa làm — đề xuất ghi vào "hướng phát triển"; nếu thầy yêu cầu: entity `StaticPage` (slug, tiêu đề, nội dung) + trang admin theo pattern Banner.
 3. **Quên mật khẩu:** hiện đang dùng email mô phỏng ghi file (B1 đã xong, đủ demo). Có cần SMTP thật không (cần tài khoản mail, lưu mật khẩu ở user-secrets; chỉ thêm 1 lớp `IMailSender`)?
 4. **Vai trò:** đề xuất ánh xạ actor "Quản lý cửa hàng" ↔ role `Admin` (xem doanh thu, quản lý tài khoản), "Quản trị viên" ↔ role `Staff`. Role `Warehouse` đang seed nhưng không dùng — bỏ, hoặc gán cho việc kho nếu làm C4.
 5. **Nhánh remote `feature/khoa-ten-viec`** chưa rõ nội dung/chủ — kiểm với nhóm trước khi xóa hay merge.
 6. **Đề xuất giao diện đang chờ chủ shop chọn** (nêu trong các buổi chỉnh giao diện 2026-10-12, chưa làm): (a) gộp thẻ sản phẩm thành 1 component dùng chung — cần chọn **một** kiểu thẻ vì các bản ở Home/Products/Cart đang hơi khác nhau (§4.9); (b) thu gọn phần đầu trang Sản phẩm; (c) đổi thứ tự "thương hiệu" và "cam kết/series" ở cuối trang chủ; (d) cho chọn **nhiều** giá trị trong một nhóm lọc (hiện mỗi nhóm một giá trị — cần API nhận danh sách).
-7. **Khi nào tạm dừng hỏi:** theo quy trình đã thống nhất, xong Sprint B (B5–B7) sẽ dừng lại báo cáo và hỏi trước khi sang Sprint C.
+7. ~~**Khi nào tạm dừng hỏi**~~ — chủ dự án đã yêu cầu "làm hết những việc còn lại" (15/10/2026); đã làm hết Sprint B–D. Đây là điểm dừng báo cáo cuối giai đoạn 2.
 
 ---
 
@@ -620,6 +734,17 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 47. **`UseStatusCodePagesWithReExecute` chạy cho MỌI phản hồi lỗi có body rỗng** — kể cả fetch/AJAX (400 CSRF, 404) và file tĩnh thiếu. Action đích phải trả rỗng cho các trường hợp đó (xem `HomeController.StatusCodePage`), nếu không JS sẽ nhận nguyên trang HTML thay cho phản hồi cũ.
 48. **Trước khi xóa "code chết" trong `main.js`:** kiểm cả điều kiện dữ liệu (`window.ICHIE` rỗng → hàm `return` ngay dù phần tử tồn tại), id đã đổi có chủ đích (bẫy #1), class trang gắn qua `ViewData["MainClass"]`, 2 trang `Layout = null`; lập đồ thị ai-gọi-ai rồi mới xóa; xóa xong `node --check` + grep lại từng tên + smoke test tương tác.
 49. **Lọc thẻ bằng thuộc tính `hidden`** phải kèm luật CSS `[hidden]{display:none}` đúng phạm vi vì `.product-card` có `display:flex` (cùng gốc bẫy #5); thẻ vừa hiện lại cần `AOS.refresh()` để không kẹt ở trạng thái mờ.
+50. **Script `.ps1` có chữ tiếng Việt phải lưu UTF-8 có BOM** — Windows PowerShell 5.1 đọc file không BOM theo bảng mã ANSI; byte UTF-8 có thể thành ký tự ngoặc kép kiểu Word (`“ ”`) mà PowerShell coi là dấu nháy → lỗi cú pháp khó hiểu.
+51. **`$PSScriptRoot` rỗng trong giá trị mặc định của `param`** ở script "advanced" (có `[Parameter(...)]`) trên PowerShell 5.1 → gán mặc định rỗng rồi tính sau khối `param` (xem `restore-db.ps1`).
+52. **File `.bak` do tài khoản dịch vụ SQL Server ghi**, thư mục Backup mặc định thường chỉ quản trị viên đọc được → người dùng thường không liệt kê/xóa được; tìm bản sao lưu gần nhất qua `msdb.dbo.backupset` + `backupmediafamily` (R31).
+53. **Đo bố cục khi trang có AOS:** phần tử `data-aos="fade-left/right"` đang dịch `transform` → bộ đo báo nhầm "bị cắt mép". Tắt bằng style tạm `[data-aos]{transform:none!important;transition:none!important;opacity:1!important}` trước khi đo. Cuộn bằng `scrollTo` không kích hoạt AOS → ảnh chụp trắng; cuộn bằng chuột (`computer scroll`) hoặc thêm class `aos-animate`.
+54. **Đo "tràn ngang" bằng `scrollWidth` không bắt được nội dung bị khung `overflow:hidden` cắt mất** (vd nút trượt khối Sale) — phải đo thêm phần tử có cạnh vượt mép màn hình.
+55. **View Razor được biên dịch lúc build** (không bật runtime compilation): sửa `.cshtml` phải dừng MVC → build → chạy lại; còn CSS/JS trong `wwwroot` chỉ cần tải lại trang.
+56. **Khởi động lại MVC làm mất giỏ hàng + mã đang áp** (Session trong bộ nhớ, R28) — khi kiểm thử sau khi restart phải thêm lại hàng.
+57. **`window.confirm()` trong trình duyệt tự động trả `false`** → nút có hộp xác nhận (hủy đơn…) trông như "bấm không ăn". Khi kiểm bằng script: `window.confirm = () => true` rồi gửi form.
+58. **Tài khoản mẫu `admin`/`khach` được tạo lại khi thiếu** (`DbInitializer.EnsureUserAsync`) với mật khẩu mặc định → môi trường thật: đổi mật khẩu/khóa, đừng xóa.
+59. **Đừng tải lại trang sau thao tác AJAX trên form còn đang nhập dở** (R27) — mọi lựa chọn chưa gửi (radio-button kiểu nút, select phụ thuộc) sẽ mất; cập nhật DOM tại chỗ từ JSON server trả.
+60. **Service mới cần thêm phụ thuộc mà test cũ đã `new Service(uow)`**: thêm tham số tùy chọn `IFileStorage? storage = null` — DI vẫn chọn constructor đầy đủ nhất, test cũ không phải sửa (R15).
 
 ---
 
@@ -630,13 +755,15 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 3. Kiểm DTO/API có đủ field; kiểm dữ liệu thật trong DB (`sqlcmd -I`) — tránh lọc ra rỗng.
 4. Backend: DTO ở `Application/DTOs`, interface ở `Application/Interfaces/Services`, service ở `Services/Services`, đăng ký DI ở `Services/Extensions/ServiceCollectionExtensions.cs`; lỗi nghiệp vụ ném `BusinessException`; API luôn lọc theo `UserId` trong token khi là dữ liệu cá nhân.
 5. View bám nguyên markup, đổi id nguy hiểm, JS riêng trong `@section Scripts`; grep `style="` = 0.
-6. Dừng server → `dotnet build` (0 warning — riêng cảnh báo NuGet audit xem R20) → `dotnet test` (hiện 197/197).
+6. Dừng server → `dotnet build` (0 warning — riêng cảnh báo NuGet audit xem R20) → `dotnet test` (hiện 272/272).
 7. Chạy 2 app, kiểm bằng DOM/console + chụp ảnh; test luồng ghi thật rồi **dọn dữ liệu test**.
 8. **Git:** tạo nhánh `feature/<việc>` từ `main` → commit phạm vi `ichiE_Shop_API/` + `docs/ban-giao-ui-mvc.md` (không kéo file tĩnh ở root) → push → PR vào `main` → merge (merge commit) → kéo `main` → xóa nhánh local + remote.
-9. Cập nhật README, `doi-chieu-de-cuong.md`, văn bản này (Definition of Done §7.1).
+9. Cập nhật README, `doi-chieu-de-cuong.md`, `kiem-thu-thu-cong.md` (nếu thêm/đổi chức năng), văn bản này (Definition of Done §7.1).
+
+**Tài liệu kỹ thuật trong `ichiE_Shop_API/docs/`:** `doi-chieu-de-cuong.md` (FR/NFR ↔ route) · `trien-khai.md` (IIS, cấu hình, sao lưu) · `so-do.md` (sơ đồ) · `kiem-thu-thu-cong.md` (52 ca). Script: `ichiE_Shop_API/scripts/backup-db.ps1`, `restore-db.ps1`.
 
 **Chạy dev:** `.claude/launch.json` → `ichie-api` (:5100, Swagger `/swagger`), `ichie-mvc` (:5200, admin `/Admin`). DB: `IchiEShopDb_Code` (tự migrate + seed khi API khởi động); test integration dùng `IchiEShopDb_IntegrationTest`.
 **Tài khoản demo:** `admin`/`Admin@123` (Admin) · `khach`/`Khach@123` (Customer).
 
 ---
-*Bàn giao bởi 01 · cập nhật lần cuối 2026-10-14 · Hiến pháp ichiE Shop v1.0 — Mục 6/7/8/9.*
+*Bàn giao bởi 01 · cập nhật lần cuối 2026-10-15 (sau PR #32) · Hiến pháp ichiE Shop v1.0 — Mục 6/7/8/9.*
