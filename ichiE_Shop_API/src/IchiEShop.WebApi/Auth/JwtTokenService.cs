@@ -25,7 +25,8 @@ public class JwtTokenService : ITokenService
             new(ClaimTypes.NameIdentifier, user.Id),
             new(ClaimTypes.Name, user.UserName ?? string.Empty),
             new(JwtRegisteredClaimNames.Email, user.Email ?? string.Empty),
-            new("fullName", user.FullName ?? string.Empty)
+            new("fullName", user.FullName ?? string.Empty),
+            new(SessionValidator.StampClaim, user.SecurityStamp ?? string.Empty)   // đổi/đặt lại mật khẩu → stamp đổi → token cũ bị từ chối (C3)
         };
         claims.AddRange(roles.Select(r => new Claim(ClaimTypes.Role, r)));
 

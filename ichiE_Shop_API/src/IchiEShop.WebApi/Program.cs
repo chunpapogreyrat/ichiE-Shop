@@ -72,6 +72,8 @@ try
             ValidAudience = jwt["Audience"],
             // IssuerSigningKey đặt bên dưới, đọc khóa từ cấu hình cuối cùng (user-secrets / biến môi trường), không đọc sớm.
         };
+        // Sprint C3: kiểm tài khoản còn tồn tại, chưa bị khóa, security stamp còn khớp (vá R6, R13).
+        options.Events = new JwtBearerEvents { OnTokenValidated = SessionValidator.ValidateAsync };
     });
     builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
         .Configure<IConfiguration>((options, config) =>

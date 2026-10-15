@@ -117,7 +117,9 @@ public class AuthController : ControllerBase
         if (!result.Succeeded)
             throw new BusinessException(string.Join(" ", result.Errors.Select(e => e.Description)));
 
-        return Ok();
+        // Đổi mật khẩu làm đổi security stamp → mọi token cũ (kể cả token đang dùng) bị từ chối (C3). Trả token mới để chính
+        // phiên vừa đổi mật khẩu tiếp tục đăng nhập; các phiên khác (máy khác) bị đăng xuất.
+        return Ok(await BuildAsync(user));
     }
 
     /// <summary>Luôn trả 200 dù email có tồn tại hay không (chống dò tài khoản). Thư đặt lại được gửi nền — xem mail-outbox/.</summary>

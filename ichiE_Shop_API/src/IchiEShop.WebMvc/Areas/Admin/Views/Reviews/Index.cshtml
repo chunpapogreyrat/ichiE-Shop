@@ -1,0 +1,103 @@
+@using IchiEShop.Application.DTOs
+@using IchiEShop.Application.DTOs.Common
+@model PagedResult<ReviewAdminDto>
+@{
+    ViewData["Title"] = "Kiểm duyệt đánh giá";
+    var statusOptions = ViewBag.StatusOptions as (string Value, string Label)[] ?? Array.Empty<(string, string)>();
+    string? currentStatus = ViewBag.Status as string;
+    string? currentSearch = ViewBag.Search as string;
+    int? currentRating = ViewBag.Rating as int?;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+@* Sprint C2 (CNPM FR-08/FR-12) — thiết kế chưa có trang này nên ghép từ khuôn trang Hộp thư liên hệ. *@
+
+@if (TempData["Success"] != null)
+{
+    <div class="admin-alert admin-alert--success"><i class="fa-solid fa-circle-check"></i> @TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="admin-alert admin-alert--error"><i class="fa-solid fa-circle-exclamation"></i> @TempData["Error"]</div>
+}
+
+<div class="admin-page-head" data-aos="fade-down">
+    <div>
+        <h1>Kiểm duyệt đánh giá</h1>
+        <p>@Model.TotalItems đánh giá — chỉ khách đã mua &amp; nhận hàng mới đánh giá được; ẩn đánh giá không phù hợp thì điểm sản phẩm tự tính lại</p>
+    </div>
+    <div class="admin-actions">
+        <a asp-action="Export" asp-route-status="@currentStatus" asp-route-search="@currentSearch" asp-route-rating="@currentRating" class="admin-btn admin-btn--ghost" title="Tải danh sách (CSV) theo bộ lọc hiện tại"><i class="fa-solid fa-download"></i> Xuất file</a>
+    </div>
+</div>
+
+<form method="get" asp-action="Index" class="admin-toolbar" data-aos="fade-up">
+    <input type="text" name="search" value="@currentSearch" placeholder="Tìm sản phẩm, người đánh giá, nội dung..." class="admin-input">
+    <select name="status" class="admin-select" onchange="this.form.submit()">
+        <option value="">-- Tất cả trạng thái --</option>
+        @foreach (var opt in statusOptions)
+        {
+            <option value="@opt.Value" selected="@(currentStatus == opt.Value ? "selected" : null)">@opt.Label</option>
+        }
+    </select>
+    <select name="rating" class="admin-select" onchange="this.form.submit()">
+        <option value="">-- Mọi số sao --</option>
+        @for (var s = 5; s >= 1; s--)
+        {
+            <option value="@s" selected="@(currentRating == s ? "selected" : null)">@s sao</option>
+        }
+    </select>
+    <div class="admin-toolbar__spacer"></div>
+    <button type="submit" class="admin-btn admin-btn--ghost"><i class="fa-solid fa-filter"></i> Lọc</button>
+    @if (!string.IsNullOrWhiteSpace(currentSearch) || !string.IsNullOrWhiteSpace(currentStatus) || currentRating.HasValue)
+    {
+        <a asp-action="Index" class="admin-btn admin-btn--ghost" title="Xóa bộ lọc"><i class="fa-solid fa-xmark"></i> Xóa lọc</a>
+    }
+</form>
+
+<section class="admin-panel" data-aos="fade-up" data-aos-delay="80">
+    <div class="admin-panel__head">
+        <div>
+            <h2 class="admin-panel__title">Danh sách đánh giá</h2>
+            <p class="admin-panel__sub">Mới nhất lên đầu</p>
+        </div>
+    </div>
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr><th>Sản phẩm</th><th>Người đánh giá</th><th>Số sao</th><th>Nội dung</th><th>Ngày</th><th>Trạng thái</th><th></th></tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr><td colspan="7"><div class="admin-empty"><i class="fa-solid fa-star"></i><br>Không có đánh giá nào phù hợp.</div></td></tr>
+                }
+                else
+                {
+                    @foreach (var r in Model.Items)
+                    {
+                        var hidden = r.Status == "Hidden";
+                        <tr>
+                            <td><a href="/Products/Detail?id=@r.ProductId" target="_blank" rel="noopener" class="admin-table__name">@r.ProductName</a></td>
+                            <td>@(r.AuthorName ?? "—")</td>
+                            <td><span class="admin-badge admin-badge--amber"><i class="fa-solid fa-star"></i> @r.Rating</span></td>
+                            <td class="admin-table__muted">@r.Content</td>
+                            <td>@VnTime.Format(r.CreatedAt)</td>
+                            <td><span class="admin-badge admin-badge--@(hidden ? "gray" : "green")">@(hidden ? "Đã ẩn" : "Đang hiện")</span></td>
+                            <td>
+                                <form asp-action="SetStatus" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@r.Id" />
+                                    <input type="hidden" name="status" value="@(hidden ? "Approved" : "Hidden")" />
+                                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                    <button type="submit" class="admin-icon-btn@(hidden ? "" : " admin-icon-btn--danger")" title="@(hidden ? "Hiện lại" : "Ẩn đánh giá")"><i class="fa-solid @(hidden ? "fa-eye" : "fa-eye-slash")"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @await Html.PartialAsync("_AdminPagination", (Model.Page, Model.TotalPages, Model.TotalItems), new ViewDataDictionary(ViewData) { { "Unit", "đánh giá" } })
+</section>
