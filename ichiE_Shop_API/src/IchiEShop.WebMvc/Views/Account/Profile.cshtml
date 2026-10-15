@@ -283,23 +283,10 @@
                     <label>
                         <span>Tỉnh/Thành phố</span>
                         <select name="Province" aria-label="Tỉnh/Thành phố">
-                            <option value="">Chọn tỉnh thành</option>
-                            <option>TP. Hồ Chí Minh</option>
-                            <option>Hà Nội</option>
-                            <option>Đà Nẵng</option>
-                            <option>Cần Thơ</option>
+                            <partial name="_ProvinceOptions" model="@((string?)null)" />
                         </select>
                     </label>
-                    <label>
-                        <span>Quận/Huyện</span>
-                        <select name="District" aria-label="Quận/Huyện">
-                            <option value="">Chọn quận huyện</option>
-                            <option>Quận 1</option>
-                            <option>Quận Bình Thạnh</option>
-                            <option>Thành phố Thủ Đức</option>
-                            <option>Quận Cầu Giấy</option>
-                        </select>
-                    </label>
+                    @* Từ 01/07/2025 không còn cấp quận/huyện: địa chỉ = tỉnh/thành → phường/xã → số nhà, đường *@
                     <label><span>Phường/Xã</span><input type="text" name="Ward" maxlength="100" aria-label="Phường/Xã"></label>
                     <label><span>Địa chỉ cụ thể *</span><input type="text" name="AddressLine" maxlength="255" placeholder="Số nhà, tên đường..." aria-label="Địa chỉ cụ thể"></label>
                     <label class="account-address-form__check"><input type="checkbox" name="IsDefault" value="true"><span>Đặt làm địa chỉ mặc định</span></label>
@@ -536,7 +523,6 @@
                 form.querySelector('[name="RecipientName"]').value = data.name || '';
                 form.querySelector('[name="Phone"]').value = data.phone || '';
                 setSelect(form.querySelector('[name="Province"]'), data.province);
-                setSelect(form.querySelector('[name="District"]'), data.district);
                 form.querySelector('[name="Ward"]').value = data.ward || '';
                 form.querySelector('[name="AddressLine"]').value = data.line || '';
                 form.querySelector('[name="IsDefault"]').checked = data.default === '1';
@@ -560,7 +546,6 @@
                         RecipientName: form.querySelector('[name="RecipientName"]').value.trim(),
                         Phone: form.querySelector('[name="Phone"]').value.trim(),
                         Province: form.querySelector('[name="Province"]').value,
-                        District: form.querySelector('[name="District"]').value,
                         Ward: form.querySelector('[name="Ward"]').value.trim(),
                         AddressLine: form.querySelector('[name="AddressLine"]').value.trim(),
                         IsDefault: form.querySelector('[name="IsDefault"]').checked ? 'true' : 'false'

@@ -1,0 +1,12 @@
+@model string?
+@* Component: các <option> tỉnh/thành theo danh mục 34 tỉnh từ 01/07/2025 (VietnamProvinces). Model = giá trị đang chọn;
+   giá trị cũ không còn trong danh mục (địa chỉ nhập trước khi sáp nhập) vẫn được giữ làm một lựa chọn để không mất dữ liệu. *@
+<option value="">Chọn tỉnh/thành phố</option>
+@foreach (var p in VietnamProvinces.All)
+{
+    <option selected="@(p == Model ? "selected" : null)">@p</option>
+}
+@if (!string.IsNullOrEmpty(Model) && !VietnamProvinces.All.Contains(Model))
+{
+    <option selected="selected">@Model</option>
+}

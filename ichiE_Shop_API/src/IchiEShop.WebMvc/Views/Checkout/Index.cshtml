@@ -13,8 +13,6 @@
     string img(string? u) => ImageUrl.Resolve(u);
     string inv(decimal d) => d.ToString(System.Globalization.CultureInfo.InvariantCulture);
     var savedAddresses = ViewBag.Addresses as List<IchiEShop.Application.DTOs.AddressDto> ?? new();
-    var provinceOptions = new[] { "TP. Hồ Chí Minh", "Hà Nội", "Đà Nẵng", "Cần Thơ" };
-    var districtOptions = new[] { "Quận 1", "Quận Bình Thạnh", "Thành phố Thủ Đức", "Quận Cầu Giấy" };
 }
 
 <!-- #region CHECKOUT-PAGE-HEADER -->
@@ -55,7 +53,7 @@
                             <select id="savedAddressSelect" aria-label="Chọn địa chỉ đã lưu">
                                 @foreach (var a in savedAddresses)
                                 {
-                                    <option value="@a.Id" data-name="@a.RecipientName" data-phone="@a.Phone" data-province="@a.Province" data-district="@a.District" data-line="@string.Join(", ", new[] { a.AddressLine, a.Ward }.Where(x => !string.IsNullOrWhiteSpace(x)))" selected="@(a == (savedAddresses.FirstOrDefault(x => x.IsDefault) ?? savedAddresses[0]) ? "selected" : null)">@a.RecipientName • @a.Phone — @a.AddressLine@(a.IsDefault ? " (Mặc định)" : "")</option>
+                                    <option value="@a.Id" data-name="@a.RecipientName" data-phone="@a.Phone" data-province="@a.Province" data-ward="@a.Ward" data-line="@a.AddressLine" selected="@(a == (savedAddresses.FirstOrDefault(x => x.IsDefault) ?? savedAddresses[0]) ? "selected" : null)">@a.RecipientName • @a.Phone — @a.AddressLine@(a.IsDefault ? " (Mặc định)" : "")</option>
                                 }
                                 <option value="">Nhập địa chỉ khác</option>
                             </select>
@@ -76,24 +74,12 @@
                     <label>
                         <span>Tỉnh/Thành phố</span>
                         <select asp-for="Province" aria-label="Chọn tỉnh thành">
-                            <option value="">Chọn tỉnh thành</option>
-                            <option>TP. Hồ Chí Minh</option>
-                            <option>Hà Nội</option>
-                            <option>Đà Nẵng</option>
-                            <option>Cần Thơ</option>
-                            @if (!string.IsNullOrEmpty(Model.Province) && !provinceOptions.Contains(Model.Province)) { <option>@Model.Province</option> }
+                            <partial name="_ProvinceOptions" model="Model.Province" />
                         </select>
                     </label>
                     <label>
-                        <span>Quận/Huyện</span>
-                        <select asp-for="District" aria-label="Chọn quận huyện">
-                            <option value="">Chọn quận huyện</option>
-                            <option>Quận 1</option>
-                            <option>Quận Bình Thạnh</option>
-                            <option>Thành phố Thủ Đức</option>
-                            <option>Quận Cầu Giấy</option>
-                            @if (!string.IsNullOrEmpty(Model.District) && !districtOptions.Contains(Model.District)) { <option>@Model.District</option> }
-                        </select>
+                        <span>Phường/Xã</span>
+                        <input type="text" asp-for="Ward" placeholder="Nhập phường/xã" autocomplete="address-level3">
                     </label>
                     <label class="checkout-form__wide">
                         <span>Địa chỉ chi tiết</span>
@@ -236,7 +222,7 @@
                     form.querySelector('[name="RecipientName"]').value = opt.dataset.name || '';
                     form.querySelector('[name="RecipientPhone"]').value = opt.dataset.phone || '';
                     setSelectValue(form.querySelector('[name="Province"]'), opt.dataset.province);
-                    setSelectValue(form.querySelector('[name="District"]'), opt.dataset.district);
+                    form.querySelector('[name="Ward"]').value = opt.dataset.ward || '';
                     form.querySelector('[name="ShippingAddress"]').value = opt.dataset.line || '';
                 });
             }
