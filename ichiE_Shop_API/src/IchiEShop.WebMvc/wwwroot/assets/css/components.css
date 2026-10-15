@@ -1677,6 +1677,7 @@ button.order-cancel-btn:disabled{opacity:.6;cursor:not-allowed;}
 .checkout-coupon button{height:52px;border-radius:var(--radius-pill);background:var(--c-blue);color:#fff;font-weight:800;transition:var(--trans);}
 .checkout-coupon button:hover{background:var(--c-blue-dark);}
 .checkout-coupon__message{margin:0 24px 12px;color:var(--c-text-faint);font-size:.86rem;font-weight:700;}
+.checkout-coupon__message.is-error{color:var(--c-red-dark);}
 .checkout-summary__line{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:12px 24px;color:var(--c-text-muted);font-weight:700;}
 .checkout-summary__line strong{color:var(--c-text);}
 .checkout-summary__line--discount span,.checkout-summary__line--discount strong{color:var(--c-red-dark);}
