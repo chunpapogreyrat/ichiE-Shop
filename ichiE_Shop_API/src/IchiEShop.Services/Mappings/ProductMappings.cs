@@ -1,3 +1,4 @@
+using IchiEShop.Application.Common;
 using IchiEShop.Application.DTOs;
 using IchiEShop.Entity.Models;
 
@@ -33,6 +34,24 @@ public static class ProductMappings
         ReviewCount = p.ReviewCount,
         SoldCount = p.SoldCount,
         PrimaryImageUrl = PrimaryImage(p)
+    };
+
+    public static ProductVariantDto ToDto(this ProductVariant v, Product p) => new()
+    {
+        Id = v.Id,
+        ProductId = v.ProductId,
+        Edition = v.Edition,
+        Color = v.Color,
+        Label = VariantPricing.Label(v.Edition, v.Color),
+        SKU = v.SKU,
+        Price = v.Price,
+        SalePrice = v.SalePrice,
+        EffectivePrice = VariantPricing.Effective(v.Price, v.SalePrice, p.Price, p.SalePrice),
+        OldPrice = VariantPricing.Old(v.Price, v.SalePrice, p.Price, p.SalePrice),
+        StockQuantity = v.StockQuantity,
+        ImageUrl = v.ImageUrl,
+        IsActive = v.IsActive,
+        Position = v.Position
     };
 
     public static ProductDetailDto ToDetailDto(this Product p) => new()

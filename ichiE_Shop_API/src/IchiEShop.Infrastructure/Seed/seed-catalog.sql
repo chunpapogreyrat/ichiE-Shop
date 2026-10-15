@@ -242,6 +242,16 @@ INSERT INTO [Banners]([Id],[ImageUrl],[Alt],[LinkUrl],[Position]) VALUES (5,N'as
 INSERT INTO [Banners]([Id],[ImageUrl],[Alt],[LinkUrl],[Position]) VALUES (6,N'assets/images/banners/banner-06.png',N'Banner ichiE Shop số 6',N'/Products?status=Sale',6);
 INSERT INTO [Banners]([Id],[ImageUrl],[Alt],[LinkUrl],[Position]) VALUES (7,N'assets/images/banners/banner-07.png',N'Banner ichiE Shop số 7',N'/Community',7);
 SET IDENTITY_INSERT [Banners] OFF;
+
+-- Biến thể mẫu (Phiên bản × Màu) — tồn kho sản phẩm = tổng tồn các biến thể đang bán
+INSERT INTO [ProductVariants]([ProductId],[Edition],[Color],[SKU],[Price],[SalePrice],[StockQuantity],[ImageUrl],[IsActive],[Position]) VALUES
+ (5,N'Standard',NULL,'BCG-009-STD',NULL,NULL,10,NULL,1,1),
+ (5,N'Limited',N'Clear','BCG-009-LTD-CLR',459000,NULL,3,NULL,1,2),
+ (23,N'Standard',NULL,'KP760-STD',NULL,NULL,12,NULL,1,1),
+ (23,N'Limited',NULL,'KP760-LTD',1950000,1850000,5,NULL,1,2),
+ (27,NULL,N'Đỏ - Vàng','ZC40-RED',NULL,NULL,15,NULL,1,1),
+ (27,NULL,N'Bạc (Stealth)','ZC40-SLV',849000,NULL,5,NULL,1,2);
+UPDATE p SET StockQuantity = v.S FROM [Products] p JOIN (SELECT ProductId, SUM(StockQuantity) S FROM [ProductVariants] WHERE IsActive = 1 GROUP BY ProductId) v ON v.ProductId = p.Id;
 GO
 
 /* --- Chủ đề blog (5) --- */

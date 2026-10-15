@@ -323,3 +323,4 @@ html{overflow-x:clip;}
 .admin-content-box{line-height:1.75;white-space:pre-wrap;word-break:break-word;}
 .admin-message-box{line-height:1.7;white-space:pre-wrap;word-break:break-word;background:#F8FBFE;border:1px solid var(--c-border);border-radius:14px;padding:16px 18px;}
 /* #endregion */
+.admin-variant-editor{margin-top:12px;padding:14px;border:1.5px dashed var(--c-border-strong);border-radius:16px;background:var(--c-surface-2);} /* khu thêm/sửa biến thể trong modal sản phẩm */

@@ -13,37 +13,18 @@ public class CheckoutController : Controller
 
     private readonly CartService _cart;
     private readonly ApiClient _api;
+    private readonly CartLineBuilder _lines;
 
-    public CheckoutController(CartService cart, ApiClient api)
+    public CheckoutController(CartService cart, ApiClient api, CartLineBuilder lines)
     {
         _cart = cart;
         _api = api;
+        _lines = lines;
     }
 
-    private async Task<CartVm> BuildCartAsync()
-    {
-        var vm = new CartVm();
-        foreach (var it in _cart.GetItems())
-        {
-            var p = await _api.GetAsync<ProductDetailDto>($"api/products/{it.ProductId}");
-            if (p is null) continue;
-            vm.Lines.Add(new CartLine
-            {
-                ProductId = p.Id,
-                Name = p.Name,
-                Image = p.PrimaryImageUrl,
-                Price = p.SalePrice ?? p.Price,
-                OldPrice = p.OldPrice,
-                ProductStatus = p.ProductStatus,
-                Grade = p.Grade,
-                Scale = p.Scale,
-                Quantity = it.Quantity
-            });
-        }
-        return vm;
-    }
+    private async Task<CartVm> BuildCartAsync() => new() { Lines = await _lines.BuildAsync() };
 
-// Đọc lại tạm tính/phí ship/giảm giá/tổng — dùng chung cho GET Index và cho lần re-render khi POST Place thất bại
+    // Đọc lại tạm tính/phí ship/giảm giá/tổng — dùng chung cho GET Index và cho lần re-render khi POST Place thất bại
     // validation, để trang không hiện "0đ" sai lệch (khoảng trống trước Sprint B3: ViewBag totals không được set lại
     // khi ModelState invalid).
     private async Task<(decimal ShippingFee, decimal Discount, decimal Total, string? CouponCode)> BuildTotalsAsync(
@@ -118,7 +99,7 @@ public class CheckoutController : Controller
             paymentMethod = vm.PaymentMethod,
             shippingMethod = vm.ShippingMethod,
             couponCode = vm.CouponCode,
-            items = items.Select(i => new { productId = i.ProductId, quantity = i.Quantity })
+            items = items.Select(i => new { productId = i.ProductId, quantity = i.Quantity, variantId = i.VariantId, consignmentItemId = i.ConsignmentItemId })
         };
         var (ok, data, error) = await _api.PostAsync<OrderDto>("api/orders", body);
         if (!ok || data is null)

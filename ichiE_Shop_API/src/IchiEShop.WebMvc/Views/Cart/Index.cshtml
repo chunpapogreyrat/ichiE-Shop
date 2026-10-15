@@ -54,7 +54,7 @@
                         var isPreorder = l.ProductStatus == "PreOrder";
                         var meta = $"{(string.IsNullOrEmpty(l.Grade) ? "Standard" : l.Grade)} · Tỉ lệ {(string.IsNullOrEmpty(l.Scale) ? "Non-scale" : l.Scale)}";
 
-                        <article class="cart-page-item" data-product-id="@l.ProductId">
+                        <article class="cart-page-item" data-product-id="@l.ProductId" data-key="@l.Key">
                             <a class="cart-page-item__media" href="/Products/Detail?id=@l.ProductId" aria-label="Xem chi tiết @l.Name">
                                 @if (isSale)
                                 {
@@ -69,12 +69,20 @@
                             <div class="cart-page-item__info">
                                 <span class="cart-page-item__brand">@(string.IsNullOrEmpty(l.Grade) ? "ichiE" : l.Grade)</span>
                                 <a class="cart-page-item__link" href="/Products/Detail?id=@l.ProductId"><h3 class="cart-page-item__name">@l.Name</h3></a>
-                                <span class="cart-page-item__meta">@meta</span>
-                                <div class="qty-control cart-page-item__qty" aria-label="Số lượng">
-                                    <button type="button" class="cart-page-qty" data-step="-1" aria-label="Giảm số lượng">-</button>
-                                    <span>@l.Quantity</span>
-                                    <button type="button" class="cart-page-qty" data-step="1" aria-label="Tăng số lượng">+</button>
-                                </div>
+                                <span class="cart-page-item__meta">@(string.IsNullOrEmpty(l.VariantName) ? meta : l.VariantName + " · " + meta)</span>
+                                @if (l.IsUsed)
+                                {
+                                    @* Hàng 2nd: 1 chiếc duy nhất — không có nút tăng/giảm *@
+                                    <span class="cart-page-item__meta">Số lượng: 1 chiếc</span>
+                                }
+                                else
+                                {
+                                    <div class="qty-control cart-page-item__qty" aria-label="Số lượng">
+                                        <button type="button" class="cart-page-qty" data-step="-1" aria-label="Giảm số lượng">-</button>
+                                        <span>@l.Quantity</span>
+                                        <button type="button" class="cart-page-qty" data-step="1" aria-label="Tăng số lượng">+</button>
+                                    </div>
+                                }
                             </div>
                             <div class="cart-page-item__price">
                                 @if (l.OldPrice.HasValue && l.OldPrice > l.Price)
@@ -183,7 +191,7 @@
             // (reload đảm bảo mã giảm giá đang áp được tính lại đúng theo tạm tính mới — tránh lệch số)
             box.addEventListener('click', function (e) {
                 var row = e.target.closest('.cart-page-item'); if (!row) return;
-                var productId = row.dataset.productId;
+                var key = row.dataset.key;
 
                 var qtyBtn = e.target.closest('.cart-page-qty');
                 if (qtyBtn) {
@@ -191,12 +199,12 @@
                     var step = parseInt(qtyBtn.dataset.step, 10) || 0;
                     var next = (parseInt(qtySpan.textContent, 10) || 1) + step;
                     var url = next <= 0 ? '/Cart/Remove' : '/Cart/Update';
-                    var params = next <= 0 ? { productId: productId } : { productId: productId, quantity: next };
+                    var params = next <= 0 ? { key: key } : { key: key, quantity: next };
                     postForm(url, params, row).then(function () { window.location.reload(); }).catch(failed);
                     return;
                 }
                 if (e.target.closest('.cart-page-item__remove')) {
-                    postForm('/Cart/Remove', { productId: productId }, row).then(function () { window.location.reload(); }).catch(failed);
+                    postForm('/Cart/Remove', { key: key }, row).then(function () { window.location.reload(); }).catch(failed);
                 }
             });
 
@@ -205,7 +213,7 @@
                 clearBtn.addEventListener('click', function () {
                     var rows = Array.prototype.slice.call(box.querySelectorAll('.cart-page-item'));
                     if (!rows.length) return;
-                    Promise.all(rows.map(function (row) { return postForm('/Cart/Remove', { productId: row.dataset.productId }, row); }))
+                    Promise.all(rows.map(function (row) { return postForm('/Cart/Remove', { key: row.dataset.key }, row); }))
                         .then(function () { window.location.reload(); })
                         .catch(function () { failed(); setTimeout(function () { window.location.reload(); }, 1500); });   // một phần có thể đã xóa → để khách đọc báo lỗi rồi tải lại cho khớp server
                 });

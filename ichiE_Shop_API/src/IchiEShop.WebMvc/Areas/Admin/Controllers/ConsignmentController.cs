@@ -42,14 +42,16 @@ public class ConsignmentController : AdminBaseController
         if (item is null) return NotFound();
 
         ViewBag.StatusOptions = StatusOptions;
+        var products = await _api.GetAsync<IchiEShop.Application.DTOs.Common.PagedResult<ProductDto>>("api/products?pageSize=100&sort=name");
+        ViewBag.Products = products?.Items.OrderBy(p => p.Name).ToList() ?? new List<ProductDto>();
         return View(item);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SetPricing(int id, decimal usedPrice)
+    public async Task<IActionResult> SetPricing(int id, decimal usedPrice, string? baseProductSlug)
     {
-        var (ok, _, error) = await _api.PutAsync<ConsignmentAdminDto>($"api/consignment/{id}/pricing", new { usedPrice });
+        var (ok, _, error) = await _api.PutAsync<ConsignmentAdminDto>($"api/consignment/{id}/pricing", new { usedPrice, baseProductSlug = baseProductSlug ?? "" });
         TempData[ok ? "Success" : "Error"] = ok ? "Đã định giá & mở bán." : (error ?? "Không định giá được.");
         return RedirectToAction(nameof(Detail), new { id });
     }

@@ -76,7 +76,7 @@ public class ConsignmentService : IConsignmentService
         return item?.ToAdminDto();
     }
 
-    public async Task<ConsignmentAdminDto?> ApproveAsync(int id, decimal usedPrice)
+    public async Task<ConsignmentAdminDto?> ApproveAsync(int id, decimal usedPrice, string? baseProductSlug = null)
     {
         if (usedPrice <= 0)
             throw new BusinessException("Giá bán phải lớn hơn 0.");
@@ -84,6 +84,15 @@ public class ConsignmentService : IConsignmentService
         var item = await _uow.Repository<ConsignmentItem>().Entities
             .FirstOrDefaultAsync(c => c.Id == id);
         if (item is null) return null;
+
+        if (baseProductSlug is not null)
+        {
+            // Gắn món ký gửi với sản phẩm gốc → món này thành lựa chọn "Hàng cũ" trên trang chi tiết sản phẩm đó.
+            var slug = baseProductSlug.Trim();
+            if (slug.Length > 0 && !await _uow.Repository<Product>().Entities.AnyAsync(p => p.Slug == slug))
+                throw new BusinessException("Không tìm thấy sản phẩm gốc đã chọn.");
+            item.BaseProductSlug = slug.Length > 0 ? slug : null;
+        }
 
         item.UsedPrice = usedPrice;
         item.Status = "Selling";

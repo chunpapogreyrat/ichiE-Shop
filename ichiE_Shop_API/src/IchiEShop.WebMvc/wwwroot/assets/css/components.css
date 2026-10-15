@@ -536,6 +536,9 @@ html{overflow-x:clip;}
 .product-detail__variants>span{width:100%;font-weight:800;color:var(--c-text-muted);}
 .detail-variant{border:1.5px solid var(--c-border-strong);border-radius:var(--radius-pill);padding:8px 16px;font-weight:800;color:var(--c-text-muted);transition:var(--trans);}
 .detail-variant:hover,.detail-variant.is-active{border-color:var(--c-blue);background:var(--c-blue-pale);color:var(--c-blue-dark);}
+.detail-variant:disabled{opacity:.45;cursor:not-allowed;text-decoration:line-through;background:transparent;border-color:var(--c-border-strong);color:var(--c-text-muted);} /* biến thể hết hàng */
+.product-detail__variants[hidden]{display:none;} /* nhóm Hàng mới/Hàng cũ đang ẩn (.product-detail__variants có display:flex) */
+.detail-qty-btn:disabled{opacity:.4;cursor:not-allowed;} /* hàng 2nd: 1 chiếc, khóa số lượng */
 .product-detail__buy-row{display:grid;grid-template-columns:160px 1fr;gap:12px;margin-top:6px;}
 .qty-control{height:52px;border:1.5px solid var(--c-border-strong);border-radius:var(--radius-pill);display:grid;grid-template-columns:44px 1fr 44px;align-items:center;background:var(--c-surface);}
 .qty-control button{height:100%;font-size:1.25rem;font-weight:800;color:var(--c-blue-dark);}

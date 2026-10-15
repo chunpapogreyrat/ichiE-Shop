@@ -36,5 +36,6 @@ public class Product : AuditableEntity
     public Series? Series { get; set; }
     public Supplier? Supplier { get; set; }
     public ICollection<ProductImage> Images { get; set; } = new List<ProductImage>();
+    public ICollection<ProductVariant> Variants { get; set; } = new List<ProductVariant>();
     public ICollection<Review> Reviews { get; set; } = new List<Review>();
 }

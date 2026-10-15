@@ -38,7 +38,7 @@ public class ConsignmentController : ControllerBase
     [HttpPut("{id:int}/pricing")]
     public async Task<ActionResult<ConsignmentAdminDto>> SetPricing(int id, [FromBody] ApproveConsignmentDto dto)
     {
-        var updated = await _service.ApproveAsync(id, dto.UsedPrice);
+        var updated = await _service.ApproveAsync(id, dto.UsedPrice, dto.BaseProductSlug);
         return updated is null ? NotFound() : Ok(updated);
     }
 

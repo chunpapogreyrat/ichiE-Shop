@@ -10,6 +10,16 @@
             : new List<string> { "assets/images/placeholder.svg" });
 
     string resolveImg(string? u) => ImageUrl.Resolve(u);
+
+    // Biến thể: hàng mới (Phiên bản × Màu) và hàng cũ (món Chợ 2nd gắn với sản phẩm). Chọn sẵn biến thể còn hàng đầu tiên
+    // để giá/tồn hiển thị ngay đúng biến thể — form luôn có variantId khi sản phẩm có biến thể.
+    var hasVariants = p.Variants.Count > 0;
+    var hasUsed = p.UsedOptions.Count > 0;
+    var firstVariant = p.Variants.FirstOrDefault(v => v.StockQuantity > 0) ?? p.Variants.FirstOrDefault();
+    var shownPrice = firstVariant?.EffectivePrice ?? (p.SalePrice.HasValue && p.SalePrice < p.Price ? p.SalePrice.Value : p.Price);
+    decimal? shownOld = firstVariant is not null ? firstVariant.OldPrice : (p.SalePrice.HasValue && p.SalePrice < p.Price ? p.Price : null);
+    var shownStock = firstVariant?.StockQuantity ?? p.StockQuantity;
+    string inv(decimal d) => d.ToString(System.Globalization.CultureInfo.InvariantCulture);
 }
 
 <!-- #region PRODUCT-DETAIL-BREADCRUMB -->
@@ -105,27 +115,23 @@
 
             @if (p.ProductStatus == "PreOrder")
             {
-                <span class="product-detail__stock product-detail__stock--pre"><i class="fa-solid fa-box-open"></i> Pre-order · đặt cọc giữ hàng</span>
+                <span class="product-detail__stock product-detail__stock--pre" id="detailStock" data-preorder="1"><i class="fa-solid fa-box-open"></i> Pre-order · đặt cọc giữ hàng</span>
             }
-            else if (p.StockQuantity > 0)
+            else if (shownStock > 0)
             {
-                <span class="product-detail__stock"><i class="fa-regular fa-circle-check"></i> Còn hàng (@p.StockQuantity)</span>
+                <span class="product-detail__stock" id="detailStock"><i class="fa-regular fa-circle-check"></i> Còn hàng (@shownStock)</span>
             }
             else
             {
-                <span class="product-detail__stock product-detail__stock--out"><i class="fa-regular fa-circle-xmark"></i> Tạm hết hàng</span>
+                <span class="product-detail__stock product-detail__stock--out" id="detailStock"><i class="fa-regular fa-circle-xmark"></i> Tạm hết hàng</span>
             }
         </div>
 
-        <div class="product-detail__price-row">
-            @if (p.SalePrice.HasValue && p.SalePrice < p.Price)
+        <div class="product-detail__price-row" id="detailPriceRow">
+            <strong>@shownPrice.ToString("N0", Money.Vi)đ</strong>
+            @if (shownOld.HasValue)
             {
-                <strong>@p.SalePrice.Value.ToString("N0", Money.Vi)đ</strong>
-                <del>@p.Price.ToString("N0", Money.Vi)đ</del>
-            }
-            else
-            {
-                <strong>@p.Price.ToString("N0", Money.Vi)đ</strong>
+                <del>@shownOld.Value.ToString("N0", Money.Vi)đ</del>
             }
         </div>
 
@@ -142,15 +148,48 @@
             <span><i class="fa-solid fa-certificate"></i> Hàng chính hãng</span>
         </div>
 
-        @*
-            BỎ .product-detail__variants:
-            ProductDetailDto trong hệ thống không quản lý các biến thể theo cấu trúc variant options.
-            Mỗi phiên bản sản phẩm được quản lý độc lập theo từng SKU riêng.
-        *@
+        @* Khối chọn biến thể — khôi phục .product-detail__variants/.detail-variant của thiết kế gốc (trước đây bỏ vì chưa có
+           dữ liệu biến thể). Hàng mới: Phiên bản × Màu (ProductVariants); Hàng cũ: món Chợ 2nd gắn với sản phẩm. *@
+        @if (hasUsed)
+        {
+            <div class="product-detail__variants" id="detailCondition">
+                <span>Tình trạng</span>
+                <button type="button" class="detail-variant is-active" data-condition="new">Hàng mới</button>
+                <button type="button" class="detail-variant" data-condition="used">Hàng cũ (2nd) · @p.UsedOptions.Count món</button>
+            </div>
+        }
+        @if (hasVariants)
+        {
+            <div class="product-detail__variants" data-variant-group="new">
+                <span>Phiên bản / Màu</span>
+                @foreach (var v in p.Variants)
+                {
+                    <button type="button" class="detail-variant@(v == firstVariant ? " is-active" : "")" disabled="@(v.StockQuantity <= 0 ? "disabled" : null)"
+                            data-variant-id="@v.Id" data-price="@inv(v.EffectivePrice)" data-old="@(v.OldPrice.HasValue ? inv(v.OldPrice.Value) : "")"
+                            data-stock="@v.StockQuantity" data-image="@(string.IsNullOrEmpty(v.ImageUrl) ? "" : ImageUrl.Resolve(v.ImageUrl))"
+                            title="@(v.StockQuantity <= 0 ? "Tạm hết hàng" : $"Còn {v.StockQuantity}")">@v.Label</button>
+                }
+            </div>
+        }
+        @if (hasUsed)
+        {
+            <div class="product-detail__variants" data-variant-group="used" hidden>
+                <span>Chọn món 2nd (mỗi món 1 chiếc, đã được shop kiểm tra &amp; định giá)</span>
+                @foreach (var u in p.UsedOptions)
+                {
+                    <button type="button" class="detail-variant" data-used-id="@u.ConsignmentItemId" data-price="@inv(u.Price)"
+                            data-old="@(u.OriginalPrice.HasValue && u.OriginalPrice > u.Price ? inv(u.OriginalPrice.Value) : "")"
+                            data-image="@(string.IsNullOrEmpty(u.ImageUrl) ? "" : ImageUrl.Resolve(u.ImageUrl))"
+                            title="@u.Note">@u.ConditionLabel · @u.Price.ToString("N0", Money.Vi)đ</button>
+                }
+            </div>
+        }
 
-        <form method="post" action="/Cart/Add" id="detailCartForm">
+        <form method="post" action="/Cart/Add" id="detailCartForm" data-needs-choice="@(hasVariants ? "1" : "0")">
             @Html.AntiForgeryToken()
             <input type="hidden" name="productId" value="@p.Id" />
+            <input type="hidden" name="variantId" id="detailVariantId" value="@firstVariant?.Id" />
+            <input type="hidden" name="consignmentItemId" id="detailUsedId" value="" />
             <input type="hidden" name="quantity" id="detailQtyInput" value="1" />
 
             <div class="product-detail__buy-row">
@@ -503,11 +542,82 @@
                 if (e.key === 'Escape') closeLightbox();
             });
 
-            // 3. Quantity control
             var qtyDisplay = document.getElementById('detailQty');
             var qtyInput = document.getElementById('detailQtyInput');
-            var qtyBtns = document.querySelectorAll('.detail-qty-btn');
             var currentQty = 1;
+
+            // 2b. Chọn biến thể / hàng 2nd: cập nhật input ẩn, giá, tồn kho, ảnh chính; hàng 2nd khóa số lượng = 1
+            var form = document.getElementById('detailCartForm');
+            var variantInput = document.getElementById('detailVariantId');
+            var usedInput = document.getElementById('detailUsedId');
+            var priceRow = document.getElementById('detailPriceRow');
+            var stockEl = document.getElementById('detailStock');
+            var mainImg = document.querySelector('#detailTrack .product-detail__slide img');
+            var originalImg = mainImg ? mainImg.getAttribute('src') : null;
+            var newGroup = document.querySelector('[data-variant-group="new"]');
+            var usedGroup = document.querySelector('[data-variant-group="used"]');
+            var fmt = function (n) { return Number(n).toLocaleString('vi-VN') + 'đ'; };
+            var baseState = { price: @inv(shownPrice), old: @(shownOld.HasValue ? inv(shownOld.Value) : "null"), stock: @shownStock };
+
+            function showChoice(price, old, stock, image, isUsed) {
+                if (priceRow) {
+                    priceRow.innerHTML = '<strong>' + fmt(price) + '</strong>' + (old ? '<del>' + fmt(old) + '</del>' : '');
+                }
+                if (stockEl && !stockEl.dataset.preorder) {
+                    var ok = isUsed || stock > 0;
+                    stockEl.className = 'product-detail__stock' + (ok ? '' : ' product-detail__stock--out');
+                    stockEl.innerHTML = ok
+                        ? '<i class="fa-regular fa-circle-check"></i> ' + (isUsed ? 'Hàng 2nd · còn 1 chiếc' : 'Còn hàng (' + stock + ')')
+                        : '<i class="fa-regular fa-circle-xmark"></i> Tạm hết hàng';
+                }
+                if (mainImg) mainImg.src = image || originalImg;
+                document.querySelectorAll('.detail-qty-btn').forEach(function (b) { b.disabled = !!isUsed; });
+                if (isUsed) {
+                    currentQty = 1;
+                    if (qtyDisplay) qtyDisplay.textContent = 1;
+                    if (qtyInput) qtyInput.value = 1;
+                }
+            }
+
+            function pickVariant(btn) {
+                if (!btn) { showChoice(baseState.price, baseState.old, baseState.stock, null, false); return; }
+                newGroup.querySelectorAll('.detail-variant').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+                variantInput.value = btn.dataset.variantId;
+                usedInput.value = '';
+                showChoice(btn.dataset.price, btn.dataset.old, parseInt(btn.dataset.stock, 10) || 0, btn.dataset.image, false);
+            }
+
+            function pickUsed(btn) {
+                usedGroup.querySelectorAll('.detail-variant').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+                usedInput.value = btn ? btn.dataset.usedId : '';
+                variantInput.value = '';
+                if (btn) showChoice(btn.dataset.price, btn.dataset.old, 1, btn.dataset.image, true);
+            }
+
+            if (newGroup) newGroup.addEventListener('click', function (e) {
+                var btn = e.target.closest('.detail-variant'); if (btn && !btn.disabled) pickVariant(btn);
+            });
+            if (usedGroup) usedGroup.addEventListener('click', function (e) {
+                var btn = e.target.closest('.detail-variant'); if (btn) pickUsed(btn);
+            });
+            var conditionBar = document.getElementById('detailCondition');
+            if (conditionBar) conditionBar.addEventListener('click', function (e) {
+                var btn = e.target.closest('[data-condition]'); if (!btn) return;
+                var used = btn.dataset.condition === 'used';
+                conditionBar.querySelectorAll('[data-condition]').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+                if (newGroup) newGroup.hidden = used;
+                if (usedGroup) usedGroup.hidden = !used;
+                if (form) form.dataset.needsChoice = used || newGroup ? '1' : '0';
+                if (used) {
+                    pickUsed(usedGroup.querySelector('.detail-variant'));
+                } else {
+                    usedInput.value = '';
+                    pickVariant(newGroup ? (newGroup.querySelector('.detail-variant.is-active:not([disabled])') || newGroup.querySelector('.detail-variant:not([disabled])')) : null);
+                }
+            });
+
+            // 3. Quantity control
+            var qtyBtns = document.querySelectorAll('.detail-qty-btn');
 
             qtyBtns.forEach(function (btn) {
                 btn.addEventListener('click', function () {

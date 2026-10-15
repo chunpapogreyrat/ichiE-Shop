@@ -10,6 +10,6 @@ public interface IConsignmentService
 
     Task<PagedResult<ConsignmentAdminDto>> GetPagedAdminAsync(ConsignmentQueryParams query);
     Task<ConsignmentAdminDto?> GetAdminByIdAsync(int id);
-    Task<ConsignmentAdminDto?> ApproveAsync(int id, decimal usedPrice);
+    Task<ConsignmentAdminDto?> ApproveAsync(int id, decimal usedPrice, string? baseProductSlug = null);
     Task<ConsignmentAdminDto?> UpdateStatusAsync(int id, string status);
 }

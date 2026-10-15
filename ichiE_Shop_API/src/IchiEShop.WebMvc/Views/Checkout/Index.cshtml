@@ -154,7 +154,7 @@
                                 </a>
                                 <span>@l.Quantity</span>
                             </div>
-                            <a href="/Products/Detail?id=@l.ProductId"><p>@l.Name</p></a>
+                            <a href="/Products/Detail?id=@l.ProductId"><p>@l.Name@(string.IsNullOrEmpty(l.VariantName) ? "" : " — " + l.VariantName)</p></a>
                             <strong>@l.LineTotal.ToString("N0", Money.Vi)đ</strong>
                         </article>
                     }

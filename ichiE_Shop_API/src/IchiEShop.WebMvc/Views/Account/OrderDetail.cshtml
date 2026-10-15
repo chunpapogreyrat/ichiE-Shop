@@ -75,7 +75,7 @@
                     </a>
                     <div>
                         <a href="/Products/Detail?id=@it.ProductId"><h3>@it.ProductName</h3></a>
-                        <p>@(it.SKU ?? "")</p>
+                        <p>@(string.Join(" · ", new[] { it.VariantName, it.SKU }.Where(x => !string.IsNullOrEmpty(x))))</p>
                         <span>@it.UnitPrice.ToString("N0", Money.Vi)đ x @it.Quantity</span>
                     </div>
                     <strong>@it.LineTotal.ToString("N0", Money.Vi)đ</strong>

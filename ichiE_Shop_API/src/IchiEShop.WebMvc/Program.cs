@@ -9,6 +9,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(o => { o.IdleTimeout = TimeSpan.FromHours(1); o.Cookie.HttpOnly = true; o.Cookie.IsEssential = true; });
 builder.Services.AddScoped<IchiEShop.WebMvc.Services.CartService>();
+builder.Services.AddScoped<IchiEShop.WebMvc.Services.CartLineBuilder>();
 builder.Services.AddScoped<CookieSignInService>();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<IchiEShop.WebMvc.Services.NavDataService>();

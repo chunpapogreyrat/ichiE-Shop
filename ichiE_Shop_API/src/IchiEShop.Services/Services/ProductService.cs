@@ -26,6 +26,7 @@ public class ProductService : DataServiceBase<Product>, IProductService
 
     private IRepository<Product> Repo => UnitOfWork.Repository<Product>();
     private IRepository<ProductImage> ImageRepo => UnitOfWork.Repository<ProductImage>();
+    private IRepository<ProductVariant> VariantRepo => UnitOfWork.Repository<ProductVariant>();
 
     private static string CacheKey(int id) => string.Format(CachingDefaults.CacheKey, nameof(Product), id);
 
@@ -170,8 +171,32 @@ public class ProductService : DataServiceBase<Product>, IProductService
     {
         var product = await Repo.Entities.AsNoTracking()
             .Include(p => p.Images)
+            .Include(p => p.Variants)
             .FirstOrDefaultAsync(p => p.Id == id);
-        return product?.ToDetailDto();
+        if (product is null) return null;
+
+        var dto = product.ToDetailDto();
+        dto.Variants = product.Variants.Where(v => v.IsActive)
+            .OrderBy(v => v.Position).ThenBy(v => v.Id)
+            .Select(v => v.ToDto(product)).ToList();
+
+        // Hàng cũ = món Chợ 2nd đang bán gắn với sản phẩm qua BaseProductSlug (mỗi món 1 chiếc, giá riêng).
+        var used = await UnitOfWork.Repository<ConsignmentItem>().Entities.AsNoTracking()
+            .Include(c => c.Images)
+            .Where(c => c.Status == "Selling" && c.UsedPrice != null && c.BaseProductSlug == product.Slug)
+            .OrderBy(c => c.UsedPrice).ThenBy(c => c.Id)
+            .ToListAsync();
+        dto.UsedOptions = used.Select(c => new UsedOptionDto
+        {
+            ConsignmentItemId = c.Id,
+            Condition = c.Condition,
+            ConditionLabel = string.IsNullOrWhiteSpace(c.ConditionLabel) ? c.Condition : c.ConditionLabel,
+            Price = c.UsedPrice!.Value,
+            OriginalPrice = c.OriginalPrice,
+            Note = c.Description,
+            ImageUrl = c.Images.OrderBy(i => i.Position).Select(i => i.ImageUrl).FirstOrDefault()
+        }).ToList();
+        return dto;
     }
 
     public async Task<ProductDto> CreateAsync(CreateProductDto dto)
@@ -203,6 +228,11 @@ public class ProductService : DataServiceBase<Product>, IProductService
 
         dto.ApplyTo(entity);
         entity.UpdatedAt = DateTime.UtcNow;
+
+        // Sản phẩm có biến thể: tồn kho = tổng tồn các biến thể đang bán (ô tồn kho của sản phẩm bị bỏ qua).
+        var variantStock = await VariantRepo.Entities.Where(v => v.ProductId == id && v.IsActive).Select(v => (int?)v.StockQuantity).ToListAsync();
+        if (await VariantRepo.Entities.AnyAsync(v => v.ProductId == id))
+            entity.StockQuantity = variantStock.Sum() ?? 0;
 
         await Repo.UpdateAsync(entity);
         _cache.Remove(CacheKey(id));
@@ -279,6 +309,92 @@ public class ProductService : DataServiceBase<Product>, IProductService
             }
         }
         _cache.Remove(CacheKey(productId));
+    }
+
+    // ---- Biến thể hàng mới (Phiên bản × Màu) ----
+
+    public async Task<IReadOnlyList<ProductVariantDto>> GetVariantsAsync(int productId, bool includeInactive)
+    {
+        var product = await Repo.Entities.AsNoTracking().Include(p => p.Variants).FirstOrDefaultAsync(p => p.Id == productId);
+        if (product is null) return Array.Empty<ProductVariantDto>();
+        return product.Variants.Where(v => includeInactive || v.IsActive)
+            .OrderBy(v => v.Position).ThenBy(v => v.Id)
+            .Select(v => v.ToDto(product)).ToList();
+    }
+
+    public async Task<ProductVariantDto> AddVariantAsync(int productId, UpsertProductVariantDto dto)
+    {
+        var product = await Repo.Entities.Include(p => p.Variants).FirstOrDefaultAsync(p => p.Id == productId)
+            ?? throw new BusinessException("Sản phẩm không tồn tại.");
+        ValidateVariant(product, dto, exceptId: null);
+
+        var variant = new ProductVariant { ProductId = productId };
+        ApplyVariant(variant, dto);
+        if (variant.Position == 0 && product.Variants.Count > 0) variant.Position = product.Variants.Max(v => v.Position) + 1;
+        product.Variants.Add(variant);
+        product.StockQuantity = product.Variants.Where(v => v.IsActive).Sum(v => v.StockQuantity);
+        product.UpdatedAt = DateTime.UtcNow;
+        await UnitOfWork.SaveChangesAsync();
+        _cache.Remove(CacheKey(productId));
+        return variant.ToDto(product);
+    }
+
+    public async Task<ProductVariantDto?> UpdateVariantAsync(int productId, int variantId, UpsertProductVariantDto dto)
+    {
+        var product = await Repo.Entities.Include(p => p.Variants).FirstOrDefaultAsync(p => p.Id == productId);
+        var variant = product?.Variants.FirstOrDefault(v => v.Id == variantId);
+        if (product is null || variant is null) return null;
+        ValidateVariant(product, dto, exceptId: variantId);
+
+        ApplyVariant(variant, dto);
+        product.StockQuantity = product.Variants.Where(v => v.IsActive).Sum(v => v.StockQuantity);
+        product.UpdatedAt = DateTime.UtcNow;
+        await UnitOfWork.SaveChangesAsync();
+        _cache.Remove(CacheKey(productId));
+        return variant.ToDto(product);
+    }
+
+    public async Task<bool> DeleteVariantAsync(int productId, int variantId)
+    {
+        var product = await Repo.Entities.Include(p => p.Variants).FirstOrDefaultAsync(p => p.Id == productId);
+        var variant = product?.Variants.FirstOrDefault(v => v.Id == variantId);
+        if (product is null || variant is null) return false;
+
+        // Đơn cũ không mất thông tin: OrderItem đã chụp lại tên biến thể (VariantName), không có khóa ngoại tới bảng này.
+        product.Variants.Remove(variant);
+        await VariantRepo.DeleteAsync(variant, saveChanges: false);
+        if (product.Variants.Count > 0)
+            product.StockQuantity = product.Variants.Where(v => v.IsActive).Sum(v => v.StockQuantity);
+        product.UpdatedAt = DateTime.UtcNow;
+        await UnitOfWork.SaveChangesAsync();
+        _cache.Remove(CacheKey(productId));
+        return true;
+    }
+
+    private static void ValidateVariant(Product product, UpsertProductVariantDto dto, int? exceptId)
+    {
+        var label = VariantPricing.Label(dto.Edition, dto.Color);
+        if (label.Length == 0)
+            throw new BusinessException("Nhập ít nhất Phiên bản hoặc Màu cho biến thể.");
+        if (product.Variants.Any(v => v.Id != exceptId && string.Equals(VariantPricing.Label(v.Edition, v.Color), label, StringComparison.OrdinalIgnoreCase)))
+            throw new BusinessException($"Biến thể \"{label}\" đã có.");
+        var basePrice = dto.Price ?? product.Price;
+        if (dto.SalePrice.HasValue && dto.SalePrice.Value >= basePrice)
+            throw new BusinessException("Giá khuyến mãi của biến thể phải nhỏ hơn giá gốc.");
+    }
+
+    private static void ApplyVariant(ProductVariant v, UpsertProductVariantDto dto)
+    {
+        static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+        v.Edition = Clean(dto.Edition);
+        v.Color = Clean(dto.Color);
+        v.SKU = Clean(dto.SKU);
+        v.Price = dto.Price;
+        v.SalePrice = dto.SalePrice;
+        v.StockQuantity = dto.StockQuantity;
+        v.ImageUrl = Clean(dto.ImageUrl);
+        v.IsActive = dto.IsActive;
+        v.Position = dto.Position;
     }
 
     public async Task SetPrimaryImageAsync(int productId, int imageId)

@@ -118,7 +118,69 @@
         if (name) name.textContent = file ? file.name + ' (' + Math.round(file.size / 1024) + ' KB)' : '';
     });
 
+    // Khu "Biến thể" trong modal Sửa sản phẩm: điền form để sửa, lưu (thêm/sửa), xóa — xong nạp lại modal.
+    function variantField(name) { return document.querySelector('#variantEditor [data-v-field="' + name + '"]'); }
+    function resetVariantEditor() {
+        ['variantId', 'edition', 'color', 'sku', 'price', 'salePrice'].forEach(function (n) { var f = variantField(n); if (f) f.value = ''; });
+        variantField('stockQuantity').value = '0';
+        variantField('position').value = '0';
+        variantField('isActive').checked = true;
+        var label = document.querySelector('#variantSaveBtn span'); if (label) label.textContent = 'Thêm biến thể';
+        setVariantStatus('');
+    }
+    function setVariantStatus(text, isError) {
+        var st = document.getElementById('variantStatus'); if (!st) return;
+        st.textContent = text || '';
+        st.classList.toggle('admin-upload__status--error', !!isError);
+    }
     if (modalBody) {
+        modalBody.addEventListener('click', function (e) {
+            var box = document.getElementById('productVariants');
+            if (!box || !box.contains(e.target)) return;
+            var productId = box.dataset.productId;
+            var editBtn = e.target.closest('[data-edit-variant]');
+            var delBtn = e.target.closest('[data-delete-variant]');
+            if (e.target.closest('#variantResetBtn')) { resetVariantEditor(); return; }
+            if (editBtn) {
+                var d = editBtn.dataset;
+                variantField('variantId').value = d.id;
+                variantField('edition').value = d.edition || '';
+                variantField('color').value = d.color || '';
+                variantField('sku').value = d.sku || '';
+                variantField('price').value = d.price || '';
+                variantField('salePrice').value = d.sale || '';
+                variantField('stockQuantity').value = d.stock || '0';
+                variantField('position').value = d.position || '0';
+                variantField('isActive').checked = d.active === '1';
+                document.querySelector('#variantSaveBtn span').textContent = 'Lưu biến thể';
+                variantField('edition').focus();
+                return;
+            }
+            var params = new URLSearchParams();
+            params.set('id', productId);
+            params.set('__RequestVerificationToken', csrfToken());
+            var url;
+            if (delBtn) {
+                if (!confirm('Xóa biến thể này? Đơn cũ vẫn giữ tên biến thể đã bán.')) return;
+                params.set('variantId', delBtn.dataset.deleteVariant);
+                url = '/Admin/Products/DeleteVariant';
+            } else if (e.target.closest('#variantSaveBtn')) {
+                ['variantId', 'edition', 'color', 'sku', 'price', 'salePrice', 'stockQuantity', 'position'].forEach(function (n) {
+                    var v = variantField(n).value.trim(); if (v !== '') params.set(n, v);
+                });
+                params.set('isActive', variantField('isActive').checked ? 'true' : 'false');
+                url = '/Admin/Products/SaveVariant';
+                setVariantStatus('Đang lưu...');
+            } else return;
+            fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: params.toString(), credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (!data.success) { setVariantStatus(data.message || 'Thao tác thất bại.', true); return; }
+                    refreshModalBody();
+                })
+                .catch(function () { setVariantStatus('Không kết nối được máy chủ.', true); });
+        });
+
         modalBody.addEventListener('change', function (e) {
             var input = e.target.closest('#productImageFile');
             if (!input) return;

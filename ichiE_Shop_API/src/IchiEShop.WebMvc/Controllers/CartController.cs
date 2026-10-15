@@ -12,35 +12,17 @@ public class CartController : Controller
 {
     private readonly CartService _cart;
     private readonly ApiClient _api;
+    private readonly CartLineBuilder _lines;
 
-    public CartController(CartService cart, ApiClient api)
+    public CartController(CartService cart, ApiClient api, CartLineBuilder lines)
     {
         _cart = cart;
         _api = api;
+        _lines = lines;
     }
 
-    private async Task<List<CartLine>> GetLinesAsync()
-    {
-        var lines = new List<CartLine>();
-        foreach (var it in _cart.GetItems())
-        {
-            var p = await _api.GetAsync<ProductDetailDto>($"api/products/{it.ProductId}");
-            if (p is null) continue;
-            lines.Add(new CartLine
-            {
-                ProductId = p.Id,
-                Name = p.Name,
-                Image = p.PrimaryImageUrl,
-                Price = p.SalePrice ?? p.Price,
-                OldPrice = p.OldPrice,
-                ProductStatus = p.ProductStatus,
-                Grade = p.Grade,
-                Scale = p.Scale,
-                Quantity = it.Quantity
-            });
-        }
-        return lines;
-    }
+    // Dòng giỏ dựng chung với Thanh toán (CartLineBuilder) — giá/biến thể/món 2nd lấy lại từ API mỗi lần.
+    private Task<List<CartLine>> GetLinesAsync() => _lines.BuildAsync();
 
     // Áp lại mã coupon đã lưu trong session (nếu có) theo tạm tính HIỆN TẠI — để giảm giá luôn khớp khi giỏ đổi
     private async Task<CartVm> BuildCartVmAsync()
@@ -65,11 +47,13 @@ public class CartController : Controller
             items = lines.Select(l => new
             {
                 productId = l.ProductId,
+                key = l.Key,
                 name = l.Name,
                 image = ImageUrl.Resolve(l.Image),   // ảnh tải lên (B4) là URL tuyệt đối của API — không được cắt/ghép "/" (R17)
-                variant = "Standard",
+                variant = l.VariantName ?? "",
                 price = l.Price,
                 quantity = l.Quantity,
+                isUsed = l.IsUsed,
                 lineTotal = l.LineTotal,
                 href = $"/Products/Detail?id={l.ProductId}"
             }),
@@ -115,18 +99,30 @@ public class CartController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Add(int productId, int quantity = 1)
+    public async Task<IActionResult> Add(int productId, int quantity = 1, int? variantId = null, int? consignmentItemId = null)
     {
-        _cart.Add(productId, quantity);
+        // Sản phẩm có biến thể mà chưa chọn (bấm "Thêm giỏ" từ thẻ ở trang chủ/danh sách) → đưa khách sang trang chi tiết để chọn.
+        if (variantId is null && consignmentItemId is null)
+        {
+            var p = await _api.GetAsync<ProductDetailDto>($"api/products/{productId}");
+            if (p is not null && p.Variants.Count > 0)
+            {
+                var url = $"/Products/Detail?id={productId}";
+                if (IsAjax()) return Json(new { needVariant = true, url, message = "Sản phẩm có nhiều phiên bản — chọn phiên bản bạn muốn nhé." });
+                return Redirect(url);
+            }
+        }
+
+        _cart.Add(productId, quantity, variantId, consignmentItemId);
         if (IsAjax()) return Json(BuildSummaryPayload(await GetLinesAsync()));
         return RedirectToAction("Index");
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Update(int productId, int quantity)
+    public async Task<IActionResult> Update(string? key, int quantity, int? productId = null)
     {
-        _cart.Update(productId, quantity);
+        _cart.Update(key ?? CartItem.MakeKey(productId ?? 0, null, null), quantity);
         if (_cart.GetItems().Count == 0) _cart.SetCouponCode(null); // giỏ rỗng thì bỏ luôn mã đang áp
         if (IsAjax()) return Json(BuildSummaryPayload(await GetLinesAsync()));
         return RedirectToAction("Index");
@@ -134,9 +130,9 @@ public class CartController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Remove(int productId)
+    public async Task<IActionResult> Remove(string? key, int? productId = null)
     {
-        _cart.Remove(productId);
+        _cart.Remove(key ?? CartItem.MakeKey(productId ?? 0, null, null));
         if (_cart.GetItems().Count == 0) _cart.SetCouponCode(null); // giỏ rỗng thì bỏ luôn mã đang áp
         if (IsAjax()) return Json(BuildSummaryPayload(await GetLinesAsync()));
         return RedirectToAction("Index");

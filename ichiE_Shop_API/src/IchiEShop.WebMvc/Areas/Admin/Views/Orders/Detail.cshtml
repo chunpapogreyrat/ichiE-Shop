@@ -61,6 +61,10 @@
                                         <img class="admin-table__thumb" src="@img(item.ImageUrl)" alt="@item.ProductName" onerror="this.src='/assets/images/placeholder.svg';">
                                         <div>
                                             <div class="admin-table__name">@item.ProductName</div>
+                                            @if (!string.IsNullOrEmpty(item.VariantName))
+                                            {
+                                                <div class="admin-table__muted"><i class="fa-solid fa-tag"></i> @item.VariantName</div>
+                                            }
                                             @if (!string.IsNullOrEmpty(item.SKU))
                                             {
                                                 <div class="admin-table__muted">SKU: @item.SKU</div>
