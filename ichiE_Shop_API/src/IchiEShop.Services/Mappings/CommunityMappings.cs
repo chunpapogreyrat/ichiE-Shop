@@ -49,7 +49,8 @@ public static class CommunityMappings
         ReadMinutes = p.ReadMinutes,
         ViewCount = p.ViewCount,
         CreatedAt = p.CreatedAt,
-        PublishedAt = p.PublishedAt
+        PublishedAt = p.PublishedAt,
+        Images = p.Images.OrderBy(i => i.Position).Select(i => i.ImageUrl).ToList()
     };
 
     public static ConsignmentItemDto ToDto(this ConsignmentItem c) => new()
@@ -71,7 +72,8 @@ public static class CommunityMappings
         Description = c.Description,
         BaseProductSlug = c.BaseProductSlug,
         Status = c.Status,
-        CreatedAt = c.CreatedAt
+        CreatedAt = c.CreatedAt,
+        Images = c.Images.OrderBy(i => i.Position).Select(i => i.ImageUrl).ToList()
     };
 
     public static ContactRequestDto ToDto(this ContactRequest c) => new()

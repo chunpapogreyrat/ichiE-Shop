@@ -32,6 +32,30 @@ public class BlogController : ControllerBase
     public async Task<ActionResult<BlogPostDto>> Submit([FromBody] SubmitBlogPostDto dto)
         => Ok(await _service.SubmitAsync(dto));
 
+    /// <summary>Gửi bài viết cộng đồng kèm ảnh — nhận multipart: các trường của form + tối đa 6 file ảnh ("files"), mỗi ảnh ≤ 5MB (R15).</summary>
+    [HttpPost("submit-form")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(IchiEShop.Application.Common.SubmissionImages.MaxCount * IchiEShop.Application.Common.ImageUploadPolicy.MaxSizeBytes + 64 * 1024)]
+    public async Task<ActionResult> SubmitForm([FromForm] SubmitBlogPostDto dto, [FromForm] List<IFormFile>? files)
+    {
+        var streams = new List<Stream>();
+        try
+        {
+            var images = (files ?? new()).Where(f => f.Length > 0).Select(f =>
+            {
+                var st = f.OpenReadStream();
+                streams.Add(st);
+                return new IchiEShop.Application.Common.UploadedImage(st, f.ContentType, f.Length);
+            }).ToList();
+            return Ok(await _service.SubmitAsync(dto, images));
+        }
+        finally
+        {
+            foreach (var st in streams) await st.DisposeAsync();
+        }
+    }
+
+
     [Authorize(Roles = "Admin,Staff")]
     [HttpGet("admin")]
     public async Task<ActionResult<PagedResult<BlogAdminListDto>>> GetAdminList([FromQuery] BlogQueryParams query)

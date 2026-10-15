@@ -42,7 +42,16 @@
             <div class="admin-panel__body">
                 @if (!string.IsNullOrEmpty(Model.Thumbnail))
                 {
-                    <img src="/@Model.Thumbnail" alt="@Model.Title" class="admin-thumb-preview" onerror="this.src='/assets/images/placeholder.svg';" />
+                    <img src="@ImageUrl.Resolve(Model.Thumbnail)" alt="@Model.Title" class="admin-thumb-preview" onerror="this.src='/assets/images/placeholder.svg';" />
+                }
+                @if (Model.Images.Count > 0)
+                {
+                    <div class="admin-photo-grid">
+                        @foreach (var url in Model.Images)
+                        {
+                            <a href="@ImageUrl.Resolve(url)" target="_blank" rel="noopener"><img src="@ImageUrl.Resolve(url)" alt="Ảnh khách gửi" loading="lazy" onerror="this.src='/assets/images/placeholder.svg';" /></a>
+                        }
+                    </div>
                 }
                 @if (!string.IsNullOrWhiteSpace(Model.Excerpt))
                 {
@@ -65,8 +74,8 @@
                 <div class="admin-field"><span class="admin-field__label">Tác giả</span><strong>@(string.IsNullOrEmpty(Model.AuthorName) ? "—" : Model.AuthorName)</strong></div>
                 <div class="admin-field"><span class="admin-field__label">Thời gian đọc</span><strong>@Model.ReadMinutes phút</strong></div>
                 <div class="admin-field"><span class="admin-field__label">Lượt xem</span><strong>@Model.ViewCount.ToString("N0", Money.Vi)</strong></div>
-                <div class="admin-field"><span class="admin-field__label">Ngày gửi</span><strong>@Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</strong></div>
-                <div class="admin-field admin-field--wide"><span class="admin-field__label">Ngày đăng</span><strong>@(Model.PublishedAt.HasValue ? Model.PublishedAt.Value.ToString("dd/MM/yyyy HH:mm") : "Chưa đăng")</strong></div>
+                <div class="admin-field"><span class="admin-field__label">Ngày gửi</span><strong>@VnTime.Format(Model.CreatedAt, "dd/MM/yyyy HH:mm")</strong></div>
+                <div class="admin-field admin-field--wide"><span class="admin-field__label">Ngày đăng</span><strong>@(Model.PublishedAt.HasValue ? VnTime.Format(Model.PublishedAt.Value, "dd/MM/yyyy HH:mm") : "Chưa đăng")</strong></div>
             </div>
         </section>
 
