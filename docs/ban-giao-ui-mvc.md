@@ -1,6 +1,6 @@
 # BÀN GIAO — ichiE Shop (Web API .NET 10 + MVC)
 
-> Cập nhật: **2026-10-15** · `main` = sau khi merge **PR #32** (đã merge PR #1–#32) · **Không còn việc dở** — Sprint A, B, C, D (D1–D6) và biến thể sản phẩm đều đã merge · Test: **272/272** · Build: 0 lỗi, 0 cảnh báo · Người bàn giao: 01 (Claude)
+> Cập nhật: **2026-10-16** · `main` = sau khi merge **PR #34** (rà soát toàn dự án, sửa 9 lỗi + 7 điểm chưa chuẩn) · **Không còn việc dở** — Sprint A, B, C, D (D1–D6) và biến thể sản phẩm đều đã merge · Test: **295/295** · Build: 0 lỗi, 0 cảnh báo · Người bàn giao: 01 (Claude)
 > Đọc kèm: `docs/hien-phap-code.md` (Mục 6/7/8/9) · Đề cương ĐATN `docs/de-cuong/De_Cuong_Do_An_Tot_Nghiep_ichiE_Shop.docx` · Báo cáo ĐA CNPM `docs/de-cuong/DoAnMonHoc_ichiE_Shop.docx` · `ichiE_Shop_API/README.md` · `ichiE_Shop_API/docs/doi-chieu-de-cuong.md`
 
 ---
@@ -15,6 +15,7 @@
   - **Biến thể sản phẩm** (PR #25, chủ shop quyết): hàng mới chọn Màu × Phiên bản (Standard/Limited) với giá/tồn/ảnh riêng; **hàng cũ = món Chợ 2nd** gắn với sản phẩm gốc. Giỏ, đơn, kho, hủy đơn đều theo biến thể. Migration `AddProductVariants`. §4.17.
   - **Sprint C1–C4** (PR #26–#28): CRUD Thương hiệu/Series; kiểm duyệt đánh giá; **khóa tài khoản / đổi mật khẩu / đổi vai trò làm token cũ hết hiệu lực ngay** (R6, R13 — security stamp); Kho hàng (nhập, điều chỉnh có lịch sử, migration `AddStockMovements`). §4.18–§4.20.
   - **Hoàn thiện** (PR #29–#32): giờ Việt Nam ở mọi trang + CSV; **R15** ảnh kèm form Gửi bài/Ký gửi; **D3** responsive 375/768/1280 (sửa 5 chỗ vỡ); **D4** hướng dẫn triển khai IIS + script sao lưu/khôi phục; **D1** README + đối chiếu đề cương viết lại; **D5** sơ đồ use case/activity/sequence/ERD; **D2** biên bản 52 ca kiểm thử thủ công; sửa lỗi áp mã ở Thanh toán làm mất lựa chọn (R27). §4.21–§4.24.
+- **Rà soát toàn dự án 16/10/2026 (PR #34):** tìm và sửa 9 lỗi thật — open redirect sau đăng nhập, API nhận phương thức thanh toán/SĐT bất kỳ, chuỗi dài gây lỗi 500, giỏ tràn số âm, mua đồng thời ra lỗi 500, ảnh giả qua được, thẻ Chợ 2nd dẫn tới `detail.html`, chatbot/đăng ký nhận tin/toast "thành công" toàn dữ liệu giả — cùng 7 điểm chưa chuẩn (rate limit, header bảo mật, "Ghi nhớ tôi", nút Google/Facebook chết, nhãn trùng lặp, split query, gói chậm bản vá). Chi tiết §4.25, R32–R42.
 - **Lưu ý vận hành sau đợt này:** (1) sau khi triển khai bản có C3, **mọi người phải đăng nhập lại một lần** (token cũ không có dấu bảo mật — R29); (2) DB đã có 2 migration mới (`AddProductVariants`, `AddStockMovements`) — API tự áp khi khởi động; (3) triển khai thật đọc `ichiE_Shop_API/docs/trien-khai.md` (đổi mật khẩu admin, khóa `khach`, đặt lịch sao lưu).
 - **Còn mở (không chặn nghiệm thu):** R28 giỏ hàng nằm trong Session (khởi động lại MVC là mất giỏ), R30 chưa có rate limit cho quên mật khẩu/tra đơn, FR-12 trang tĩnh + góc trưng bày, email/thanh toán thật — đều là "hướng phát triển" (§5, §8).
 - **Cần chủ dự án quyết:** còn 4 điểm ở §8 (lưu bản thiết kế vào git, SMTP thật, vai trò `Warehouse`, 4 đề xuất giao diện).
@@ -39,7 +40,7 @@
 | Migration mới | `AddProductVariants` (bảng `ProductVariants`, `OrderItems.VariantId/ConsignmentItemId/VariantName`), `AddStockMovements` |
 | Component giao diện | ✅ `_Layout` = 5 partial; `_AdminLayout` = 3 partial + `admin-layout.js`; partial mới `Shared/_ProvinceOptions` |
 | Yêu cầu riêng của chủ shop | ✅ PR #12–#16 (giao diện) + PR #19–#21 (địa chỉ mới) + PR #25 (biến thể, hàng mới/cũ) |
-| Test | ✅ **272/272** (24 file unit trong `Services/` + integration). Tăng theo PR: 197 → 218 (B5) → 229 (B6) → 233 (B7) → 251 (biến thể) → 255 (C1) → 262 (C2+C3) → 267 (C4) → 272 (R15) |
+| Test | ✅ **295/295** (16/10/2026, +23 test rà soát) · trước đó **272/272** (24 file unit trong `Services/` + integration). Tăng theo PR: 197 → 218 (B5) → 229 (B6) → 233 (B7) → 251 (biến thể) → 255 (C1) → 262 (C2+C3) → 267 (C4) → 272 (R15) |
 | Build & phụ thuộc | ✅ 0 lỗi, 0 cảnh báo; không gói có lỗ hổng |
 | Đề cương ĐATN (FR-01…07) | ✅ 7/7 |
 | Báo cáo ĐA CNPM (FR-01…13) | ✅ 12 đủ · 🔶 FR-12 một phần (trang tĩnh, góc trưng bày) |
@@ -546,6 +547,18 @@ Cách làm: nhánh `fix/known-issues-2026-10-14`, mỗi lỗi một commit, ch�
 - **D2:** `docs/kiem-thu-thu-cong.md` — 52 ca theo FR; vòng hồi quy cuối 15/10/2026 trên trình duyệt + đối chiếu CSDL.
 - **R27:** xem §5.
 
+### 4.25 Rà soát toàn dự án (PR #34, 2026-10-16)
+
+**Cách rà:** (1) quét thuộc tính phân quyền từng endpoint của 20 controller API — đúng thiết kế, endpoint công khai là cố ý; (2) đếm `[ValidateAntiForgeryToken]` — 61/61 action POST của MVC; (3) mọi `Html.Raw`/`innerHTML` — đều escape hoặc chỉ dùng cho nội dung nội bộ; (4) script bò link trong trình duyệt: 149 trang + 157 tài nguyên, khách + admin — 0 link hỏng trong HTML; (5) mở từng trang trong tab sạch đọc lỗi console — 0 lỗi JS; (6) đọc log Serilog; (7) gọi thẳng API bằng dữ liệu xấu (chuỗi dài, mã lạ, số lượng cực lớn, song song). Kết quả kiểm từng lỗi: `ichiE_Shop_API/docs/kiem-thu-thu-cong.md` §9 (TC-AU-01…16).
+
+**Sửa (nhánh `fix/audit-2026-10-16`):**
+- **Bảo mật:** `AuthController.Login` chỉ nhận `returnUrl` nội bộ (`Url.IsLocalUrl` + `LocalRedirect`). `ImageUploadPolicy.HasValidSignature/ValidateContent` kiểm magic bytes JPG/PNG/WebP ở ProductService, BannerService, `SubmissionImages` và lần nữa trong `LocalFileStorage`. `Application/Common/SecurityHeaders` gắn 3 header ở cả API và MVC. `WebMvc/Services/RateLimits` (policy `public-forms` 8/phút, `auth` 10/phút, theo IP) gắn vào 9 action. Bỏ `SubmitBlogPostDto.Thumbnail` (khách vãng lai tự đặt URL ảnh bìa ngoài).
+- **Dữ liệu vào:** `Application/Common/InputRules` (mẫu SĐT, `MaxQuantityPerLine = 99`, `ClampQuantity` tính bằng `long`) + `PaymentMethods` (COD/BANK/MOMO/VNPAY, nhãn hiển thị dùng chung). Giới hạn `[StringLength]`/`[RegularExpression]`/`[Range]` + thông báo tiếng Việt cho `CreateOrderDto`, `CreateOrderItemDto`, `CreateContactDto`, `SubmitBlogPostDto`, `SubmitConsignmentDto`, `RegisterDto`, `UpdateProfileDto` và view-model MVC tương ứng (Checkout, Liên hệ, Gửi bài, Ký gửi, Đăng ký, Hồ sơ). `CartService` kẹp số lượng. `GlobalExceptionMiddleware` bắt `DbUpdateConcurrencyException` → 409.
+- **Giao diện còn dữ liệu giả của bản tĩnh:** chatbot (`enhance.js`) — link sang route MVC, tra đơn thật qua `POST /Home/TrackOrder` (mã + SĐT, CSRF, rate limit, chỉ trả trạng thái/tổng tiền, không trả địa chỉ), tin nhắn tạo yêu cầu liên hệ thật; form nhận tin ở footer gửi vào hộp thư hỗ trợ (chủ đề "Đăng ký nhận tin"); bỏ toast "thành công" hiện trước khi server trả lời; `main.js` gỡ chuỗi hàm đoán slug → `detail.html` và 3 handler đăng nhập demo, thẻ chỉ đi theo `data-detail-href`/link thật; thẻ Chợ 2nd + thẻ gợi ý ở Giỏ có `data-detail-href`; `ConsignmentItemDto.ImageUrl` → thẻ 2nd hiện ảnh khách gửi; nhãn "Sản phẩm demo" ở Giới thiệu.
+- **Chưa chuẩn:** ô "Ghi nhớ tôi" nối thật (`CookieSignInService.SignInAsync(data, persistent)`, đổi mật khẩu giữ lựa chọn cũ); gỡ nút Google/Facebook không hoạt động; `Helpers/OrderStatusText` thay 3 bảng nhãn trạng thái lặp và lệch nhau ("Hoàn tất"/"Đã giao"); `PaymentMethods.Label` thay 2 bảng nhãn + admin hiện tên thay mã; EF `UseQuerySplittingBehavior(SplitQuery)` (log có 18 cảnh báo "cartesian explosion"); gói Microsoft 10.0.11 → 10.0.13.
+- **Test mới (+23):** `InputRulesTests` (chữ ký ảnh 8 ca, kẹp số lượng, chuẩn hóa thanh toán, đơn có phương thức lạ không lưu gì); 4 test tích hợp (thanh toán/SĐT/số lượng sai → 400; chuỗi dài ở 4 form → 400; ảnh giả → 400; 6 đơn song song cho món cuối → đúng 1 thành công, không 500). Test cũ đổi sang ảnh mẫu có chữ ký đúng (`TestSupport/TestImage`).
+- **Chưa sửa (ghi nhận):** R41, R42 ở §5.
+
 ---
 
 ## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24, bổ sung đến R31 ngày 2026-10-15) — trạng thái xử lý
@@ -583,6 +596,17 @@ Cách làm: nhánh `fix/known-issues-2026-10-14`, mỗi lỗi một commit, ch�
 | R29 | 🟡 Thấp | **Sau khi triển khai bản có C3, mọi phiên cũ hết hiệu lực một lần** (token cũ không có `sstamp`). | Bình thường — báo trước người dùng; ghi ở `trien-khai.md` §9. |
 | R30 | 🟡 Thấp | **Chưa có giới hạn tần suất** cho quên mật khẩu (chỉ 60 giây/tài khoản, bộ nhớ trong) và tra đơn theo mã + SĐT. MVC gọi API nên IP thấy ở API là IP của MVC. | Nếu cần: `AddRateLimiter` ở MVC (thấy IP thật) cho `/Auth/ForgotPassword` và tra đơn. |
 | R31 | 🟡 Thấp | **Script sao lưu: thư mục Backup mặc định của SQL Server chỉ quản trị viên đọc/xóa được** → chạy bằng tài khoản thường thì phần xoay vòng `.bak` chỉ cảnh báo. | Chạy bằng tài khoản quản trị/SYSTEM (lịch Task Scheduler trong `trien-khai.md` §7.1) hoặc `-OutDir` sang thư mục cấp quyền cho dịch vụ SQL. |
+| R32 | 🔴 Cao | ✅ ĐÃ SỬA (PR #34). **Open redirect sau đăng nhập khách**: `/Auth/Login?returnUrl=https://trang-gia.com` đưa khách sang trang ngoài sau khi đăng nhập; `returnUrl=javascript:…` còn được JS gán thẳng vào `location.href`. (Đăng nhập admin đã kiểm đúng từ trước.) | `Url.IsLocalUrl` + `LocalRedirect`. |
+| R33 | 🟠 TB | ✅ ĐÃ SỬA (PR #34). **API tạo đơn với phương thức thanh toán/SĐT bất kỳ** (`"XYZ"`, `"1"`) — chỉ form MVC giới hạn. | `PaymentMethods.Normalize` + mẫu SĐT ở DTO. |
+| R34 | 🟠 TB | ✅ ĐÃ SỬA (PR #34). **Chuỗi quá dài ở form công khai và đăng ký → lỗi 500** (DTO không giới hạn độ dài, CSDL chặn). | `[StringLength]` khớp cột ở DTO + view-model. |
+| R35 | 🟡 Thấp | ✅ ĐÃ SỬA (PR #34). **Giỏ hàng tràn số int** → số lượng và tạm tính âm; giỏ nhận số lượng tùy ý. | Kẹp 1–99/dòng, cộng dồn bằng `long`. |
+| R36 | 🟡 Thấp | ✅ ĐÃ SỬA (PR #34). **Xung đột RowVersion → 500 "lỗi hệ thống"** (2 người mua món cuối cùng lúc). Dữ liệu không hỏng (giao dịch rollback) nhưng thông báo sai. | 409 + thông báo thử lại; test tích hợp 6 đơn song song. |
+| R37 | 🟠 TB | ✅ ĐÃ SỬA (PR #34). **Ảnh chỉ kiểm Content-Type do client khai** → file HTML/script đổi đuôi .png lưu được lên máy chủ; form ký gửi/gửi bài cho khách vãng lai tải file. | Kiểm magic bytes + `nosniff`. |
+| R38 | 🟠 TB | ✅ ĐÃ SỬA (PR #34). **Dữ liệu giả còn chạy trên mọi trang**: chatbot tra đơn luôn "Đơn demo…", chat trả lời "chat demo", 2 link `.html` 404; form nhận tin báo thành công nhưng không lưu; toast "Đã gửi thành công" trước khi server trả lời. Trái nguyên tắc "không bịa dữ liệu". | Nối dữ liệu thật — §4.25. |
+| R39 | 🟡 Thấp | ✅ ĐÃ SỬA (PR #34). **Bấm thẻ Chợ 2nd / thẻ gợi ý ở Giỏ → `/detail.html`** (404 trắng): hàm đoán slug của bản tĩnh. Thẻ 2nd luôn ảnh trống dù có ảnh khách gửi. | `data-detail-href` + gỡ hàm đoán slug; `ConsignmentItemDto.ImageUrl`. |
+| R40 | 🟡 Thấp | ✅ ĐÃ SỬA (PR #34). **Điểm chưa chuẩn**: "Ghi nhớ tôi" không tác dụng; nút Google/Facebook không làm gì; nhãn trạng thái đơn lệch giữa các trang; nhãn thanh toán lặp; admin thấy mã "BANK" thay tên; "Sản phẩm demo" ở trang Giới thiệu; truy vấn nhiều collection không tách; gói chậm bản vá. | §4.25. |
+| R41 | 🟡 Thấp | **Còn mở.** Footer: "Bảo mật thông tin" trỏ `/Auth/Login`, "Điều khoản dịch vụ" trỏ `/Home/Contact` — chưa có trang chính sách (thuộc FR-12 "trang tĩnh"). | Làm cùng trang tĩnh/góc trưng bày (việc chủ shop đã yêu cầu, tạm dừng để rà soát). |
+| R42 | 🟡 Thấp | **Còn mở.** Gọi thẳng API công khai (`blog/submit-form`, `consignment/submit-form`, `contact`) không bị giới hạn tần suất — rate limit đặt ở MVC vì API chỉ thấy IP của MVC. | Khi triển khai: chỉ mở công khai `/uploads` của API (quy tắc IIS/tường lửa), còn `/api` chỉ cho MVC gọi nội bộ — xem `trien-khai.md`. |
 
 ---
 
@@ -745,6 +769,11 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 58. **Tài khoản mẫu `admin`/`khach` được tạo lại khi thiếu** (`DbInitializer.EnsureUserAsync`) với mật khẩu mặc định → môi trường thật: đổi mật khẩu/khóa, đừng xóa.
 59. **Đừng tải lại trang sau thao tác AJAX trên form còn đang nhập dở** (R27) — mọi lựa chọn chưa gửi (radio-button kiểu nút, select phụ thuộc) sẽ mất; cập nhật DOM tại chỗ từ JSON server trả.
 60. **Service mới cần thêm phụ thuộc mà test cũ đã `new Service(uow)`**: thêm tham số tùy chọn `IFileStorage? storage = null` — DI vẫn chọn constructor đầy đủ nhất, test cũ không phải sửa (R15).
+61. **Script đặt trong heredoc của Git Bash có thể mất dấu `\\`** (regex `\\(` thành `\(`) — viết script vào file bằng công cụ ghi file rồi mới chạy; chuỗi `\u0000` qua `node -e` còn ghi ra ký tự NUL thật vào file C# (git coi là file nhị phân).
+62. **Integration test thay `IFileStorage` bằng `FakeFileStorage`** → mọi kiểm tra chỉ đặt trong `LocalFileStorage` sẽ không được test tích hợp chạm tới. Quy tắc nghiệp vụ (vd chữ ký ảnh) đặt ở tầng Service/Application.
+63. **Bộ bò link chỉ thấy link trong HTML server render** — link do JS tạo lúc chạy (chatbot của `enhance.js`) phải grep riêng `\.html` trong JS.
+64. **Admin/chủ đơn xem được đơn dù SĐT sai** (API cho Admin/Staff/chủ đơn) — khi thử chatbot tra đơn, phải đăng xuất mới kiểm được nhánh khách vãng lai.
+65. **Rate limit đếm chung theo policy + IP**: thử tra đơn nhiều lần sẽ khóa luôn form liên hệ/gửi bài trong 1 phút (cùng `public-forms`) — chờ hết cửa sổ trước khi kiểm tiếp.
 
 ---
 
@@ -755,7 +784,7 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 3. Kiểm DTO/API có đủ field; kiểm dữ liệu thật trong DB (`sqlcmd -I`) — tránh lọc ra rỗng.
 4. Backend: DTO ở `Application/DTOs`, interface ở `Application/Interfaces/Services`, service ở `Services/Services`, đăng ký DI ở `Services/Extensions/ServiceCollectionExtensions.cs`; lỗi nghiệp vụ ném `BusinessException`; API luôn lọc theo `UserId` trong token khi là dữ liệu cá nhân.
 5. View bám nguyên markup, đổi id nguy hiểm, JS riêng trong `@section Scripts`; grep `style="` = 0.
-6. Dừng server → `dotnet build` (0 warning — riêng cảnh báo NuGet audit xem R20) → `dotnet test` (hiện 272/272).
+6. Dừng server → `dotnet build` (0 warning — riêng cảnh báo NuGet audit xem R20) → `dotnet test` (hiện 295/295).
 7. Chạy 2 app, kiểm bằng DOM/console + chụp ảnh; test luồng ghi thật rồi **dọn dữ liệu test**.
 8. **Git:** tạo nhánh `feature/<việc>` từ `main` → commit phạm vi `ichiE_Shop_API/` + `docs/ban-giao-ui-mvc.md` (không kéo file tĩnh ở root) → push → PR vào `main` → merge (merge commit) → kéo `main` → xóa nhánh local + remote.
 9. Cập nhật README, `doi-chieu-de-cuong.md`, `kiem-thu-thu-cong.md` (nếu thêm/đổi chức năng), văn bản này (Definition of Done §7.1).
@@ -766,4 +795,4 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 **Tài khoản demo:** `admin`/`Admin@123` (Admin) · `khach`/`Khach@123` (Customer).
 
 ---
-*Bàn giao bởi 01 · cập nhật lần cuối 2026-10-15 (sau PR #32) · Hiến pháp ichiE Shop v1.0 — Mục 6/7/8/9.*
+*Bàn giao bởi 01 · cập nhật lần cuối 2026-10-16 (sau PR #34 — rà soát toàn dự án) · Hiến pháp ichiE Shop v1.0 — Mục 6/7/8/9.*

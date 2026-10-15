@@ -272,6 +272,7 @@ public class ProductService : DataServiceBase<Product>, IProductService
             throw new BusinessException("Sản phẩm không tồn tại.");
 
         ImageUploadPolicy.Validate(contentType, sizeBytes);
+        ImageUploadPolicy.ValidateContent(content, contentType);
 
         var existing = await ImageRepo.Entities.Where(i => i.ProductId == productId).ToListAsync();
         var url = await _storage.SaveImageAsync(content, contentType, "products", productId);

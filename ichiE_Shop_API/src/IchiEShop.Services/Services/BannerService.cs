@@ -49,6 +49,7 @@ public class BannerService : IBannerService
     public async Task<BannerDto> CreateAsync(Stream content, string contentType, string? alt, string? linkUrl, int position, bool isActive)
     {
         ImageUploadPolicy.Validate(contentType, content.Length);
+        ImageUploadPolicy.ValidateContent(content, contentType);
         var link = CleanLink(linkUrl);
 
         // Banner chỉ có 1 ảnh (khác sản phẩm — không phải gallery) nên tạo trước để có Id làm ownerId cho thư mục lưu ảnh,
@@ -83,6 +84,7 @@ public class BannerService : IBannerService
         if (newContent is not null)
         {
             ImageUploadPolicy.Validate(newContentType, newContent.Length);
+            ImageUploadPolicy.ValidateContent(newContent, newContentType!);
             var oldUrl = entity.ImageUrl;
             entity.ImageUrl = await _storage.SaveImageAsync(newContent, newContentType!, "banners", entity.Id);
             _storage.Delete(oldUrl);

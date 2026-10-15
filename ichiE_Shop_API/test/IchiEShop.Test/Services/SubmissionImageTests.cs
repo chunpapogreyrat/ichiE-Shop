@@ -9,7 +9,7 @@ namespace IchiEShop.Test.Services;
 /// <summary>R15: ảnh khách gửi kèm form Gửi bài viết / Ký gửi đồ cũ được lưu thật, kiểm hết trước khi lưu.</summary>
 public class SubmissionImageTests
 {
-    private static UploadedImage Img(string type = "image/jpeg", int bytes = 100) => new(new MemoryStream(new byte[bytes]), type, bytes);
+    private static UploadedImage Img(string type = "image/jpeg", int bytes = 100) => new(TestImage.Stream(type, 100), type, bytes);
 
     private static int SeedCategory(TestDbContext ctx)
     {

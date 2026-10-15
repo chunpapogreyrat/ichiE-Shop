@@ -37,6 +37,7 @@ public class LoginController : Controller
 
     [HttpPost("Admin/Login")]
     [ValidateAntiForgeryToken]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(IchiEShop.WebMvc.Services.RateLimits.Auth)]
     public async Task<IActionResult> Index(LoginVm vm, string? returnUrl = null)
     {
         if (!ModelState.IsValid)
@@ -54,7 +55,7 @@ public class LoginController : Controller
         if (!(data.Roles ?? Array.Empty<string>()).Any(r => StaffRoles.Contains(r)))
             return Json(new { success = false, message = "Tài khoản này không có quyền truy cập khu vực quản trị." });
 
-        await _signIn.SignInAsync(data);
+        await _signIn.SignInAsync(data, persistent: true);
         return Json(new { success = true, redirectUrl = SafeReturnUrl(returnUrl) });
     }
 

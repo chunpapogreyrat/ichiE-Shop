@@ -197,6 +197,7 @@ tài khoản khớp bản gốc; file vật lý được đổi tên, không gi�
 | Ảnh tải lên lưu trên đĩa API | Không chạy được nhiều máy API | Đổi `IFileStorage` sang Azure Blob/S3 |
 | Khóa Data Protection theo profile pool | Nhiều máy MVC không dùng chung cookie | `AddDataProtection().PersistKeysTo…` vào thư mục/Redis dùng chung |
 | Thanh toán MoMo/VNPay chỉ ghi nhận tay | Admin xác nhận "đã thanh toán" ở chi tiết đơn | Tích hợp cổng thanh toán (IPN) |
+| Giới hạn tần suất (rate limit) đặt ở MVC — gọi thẳng `/api/...` công khai không bị giới hạn | Có thể bị spam form ký gửi/gửi bài/liên hệ bằng cách gọi thẳng API | Chỉ mở công khai `https://api.ichie.vn/uploads/*` (ảnh); chặn `/api/*` từ Internet bằng IIS IP and Domain Restrictions / URL Rewrite, chỉ cho máy MVC gọi (`ApiBaseUrl` dùng địa chỉ nội bộ) |
 
 ## 9. Cập nhật phiên bản mới
 

@@ -56,7 +56,8 @@ public static class CommunityMappings
     public static ConsignmentItemDto ToDto(this ConsignmentItem c) => new()
     { Id = c.Id, Name = c.Name, CategoryCode = c.CategoryCode, Condition = c.Condition,
       ConditionLabel = c.ConditionLabel, OriginalPrice = c.OriginalPrice, UsedPrice = c.UsedPrice,
-      Description = c.Description, BaseProductSlug = c.BaseProductSlug, Status = c.Status };
+      Description = c.Description, BaseProductSlug = c.BaseProductSlug, Status = c.Status,
+      ImageUrl = c.Images.OrderBy(i => i.Position).Select(i => i.ImageUrl).FirstOrDefault() };
 
     public static ConsignmentAdminDto ToAdminDto(this ConsignmentItem c) => new()
     {

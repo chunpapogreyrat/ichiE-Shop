@@ -23,6 +23,18 @@ public class LocalFileStorage : IFileStorage
     public async Task<string> SaveImageAsync(Stream content, string contentType, string folder, int ownerId)
     {
         var ext = ImageUploadPolicy.ExtensionFor(contentType);
+
+        // Đọc vài byte đầu để kiểm chữ ký TRƯỚC khi tạo file (không cần stream hỗ trợ Seek: ghi lại phần đã đọc ở dưới).
+        var header = new byte[ImageUploadPolicy.SignatureLength];
+        var read = 0;
+        while (read < header.Length)
+        {
+            var n = await content.ReadAsync(header.AsMemory(read));
+            if (n == 0) break;
+            read += n;
+        }
+        if (!ImageUploadPolicy.HasValidSignature(header.AsSpan(0, read), contentType))
+            throw new BusinessException("File không phải ảnh JPG/PNG/WebP hợp lệ.");
         var relativeDir = Path.Combine("uploads", folder, ownerId.ToString());
         var dir = Path.Combine(_webRootPath, relativeDir);
         Directory.CreateDirectory(dir);
@@ -30,7 +42,10 @@ public class LocalFileStorage : IFileStorage
         var fileName = $"{Guid.NewGuid():N}{ext}";
         var fullPath = Path.Combine(dir, fileName);
         await using (var fs = File.Create(fullPath))
+        {
+            await fs.WriteAsync(header.AsMemory(0, read));
             await content.CopyToAsync(fs);
+        }
 
         // URL dùng "/" cố định (không Path.Combine) vì đây là URL, không phải đường dẫn hệ điều hành.
         return $"{_selfUrl}/uploads/{folder}/{ownerId}/{fileName}";

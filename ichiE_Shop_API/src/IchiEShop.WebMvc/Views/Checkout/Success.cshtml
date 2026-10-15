@@ -3,15 +3,7 @@
     ViewData["Title"] = "Đặt hàng thành công";
     ViewData["MainClass"] = "order-success-page";
 
-    // Nhãn phương thức thanh toán (bám 4 lựa chọn của checkout.html: COD/BANK/MOMO/VNPAY)
-    string paymentLabel(string m) => m switch
-    {
-        "COD" => "COD (Thanh toán khi nhận hàng)",
-        "BANK" => "Chuyển khoản ngân hàng",
-        "MOMO" => "Ví điện tử MoMo",
-        "VNPAY" => "Cổng VNPay",
-        _ => m
-    };
+    string paymentLabel(string m) => PaymentMethods.Label(m);   // một nguồn: Application/Common/PaymentMethods
     string th(DateTime d) => $"{d.Day} Th{d.Month:00}";
     var etaFrom = Model.CreatedAt.AddDays(3);
     var etaTo = Model.CreatedAt.AddDays(5);

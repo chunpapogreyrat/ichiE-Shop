@@ -13,22 +13,9 @@
         : me.Roles.Contains("Staff") ? "Nhân viên ichiE"
         : "Khách hàng ichiE";
 
-    string statusPill(string s) => s switch
-    {
-        "Pending" => "pending", "Confirmed" => "confirmed", "Delivering" => "shipping",
-        "Completed" => "done", "Cancelled" => "cancelled", _ => "pending"
-    };
-    string statusLabel(string s) => s switch
-    {
-        "Pending" => "Chờ xác nhận", "Confirmed" => "Đang đóng gói", "Delivering" => "Đang giao",
-        "Completed" => "Hoàn tất", "Cancelled" => "Đã hủy", _ => s
-    };
-    string statusIcon(string s) => s switch
-    {
-        "Pending" => "fa-solid fa-hourglass-half", "Confirmed" => "fa-solid fa-box",
-        "Delivering" => "fa-solid fa-truck-fast", "Completed" => "fa-solid fa-circle-check",
-        "Cancelled" => "fa-solid fa-circle-xmark", _ => "fa-solid fa-box"
-    };
+    string statusPill(string s) => OrderStatusText.Pill(s);
+    string statusLabel(string s) => OrderStatusText.Label(s);
+    string statusIcon(string s) => OrderStatusText.Icon(s);
 }
 
 <!-- #region ACCOUNT-PROFILE-HERO -->

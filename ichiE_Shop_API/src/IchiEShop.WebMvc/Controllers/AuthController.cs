@@ -33,6 +33,7 @@ public class AuthController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(IchiEShop.WebMvc.Services.RateLimits.Auth)]
     public async Task<IActionResult> Login(LoginVm vm, string? returnUrl = null)
     {
         if (!ModelState.IsValid)
@@ -49,10 +50,12 @@ public class AuthController : Controller
             TempData["AuthError"] = error ?? "Đăng nhập thất bại.";
             return Redirect("/Auth/Login");
         }
-        await _signIn.SignInAsync(data);
-        var redirectUrl = string.IsNullOrEmpty(returnUrl) ? "/" : returnUrl;
+        await _signIn.SignInAsync(data, vm.RememberMe);
+        // Chỉ quay về đường dẫn NỘI BỘ: returnUrl lấy từ query string nên kẻ xấu có thể gài "https://trang-gia.com"
+        // (open redirect) hoặc "javascript:..." (JS gán thẳng vào location.href → chạy mã). Url.IsLocalUrl chặn cả hai.
+        var redirectUrl = !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl) ? returnUrl : "/";
         if (IsAjax()) return Json(new { success = true, redirectUrl });
-        return Redirect(redirectUrl);
+        return LocalRedirect(redirectUrl);
     }
 
     // auth.html gộp double-slider 1 trang (Mục 9.3) — /Auth/Register chỉ còn là URL tương thích ngược,
@@ -62,6 +65,7 @@ public class AuthController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(IchiEShop.WebMvc.Services.RateLimits.Auth)]
     public async Task<IActionResult> Register(RegisterVm vm)
     {
         if (!ModelState.IsValid)
@@ -80,7 +84,7 @@ public class AuthController : Controller
             TempData["AuthError"] = error ?? "Đăng ký thất bại.";
             return Redirect("/Auth/Login#register");
         }
-        await _signIn.SignInAsync(data);
+        await _signIn.SignInAsync(data, persistent: true);
         if (IsAjax()) return Json(new { success = true, redirectUrl = "/" });
         return Redirect("/");
     }
@@ -88,6 +92,7 @@ public class AuthController : Controller
     // Quên mật khẩu: luôn trả cùng một thông báo dù email có tồn tại hay không (API cũng không tiết lộ) — chống dò tài khoản.
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(IchiEShop.WebMvc.Services.RateLimits.Auth)]
     public async Task<IActionResult> ForgotPassword(ForgotPasswordVm vm)
     {
         if (!ModelState.IsValid)
@@ -111,6 +116,7 @@ public class AuthController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(IchiEShop.WebMvc.Services.RateLimits.Auth)]
     public async Task<IActionResult> ResetPassword(ResetPasswordVm vm)
     {
         if (!ModelState.IsValid)

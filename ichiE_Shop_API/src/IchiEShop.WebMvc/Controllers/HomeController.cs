@@ -1,5 +1,7 @@
+using IchiEShop.Application.Common;
 using IchiEShop.Application.DTOs;
 using IchiEShop.Application.DTOs.Common;
+using IchiEShop.WebMvc.Helpers;
 using IchiEShop.WebMvc.Models;
 using IchiEShop.WebMvc.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -65,6 +67,7 @@ public class HomeController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(IchiEShop.WebMvc.Services.RateLimits.PublicForms)]
     public async Task<IActionResult> Contact(ContactVm vm)
     {
         if (!ModelState.IsValid)
@@ -87,6 +90,7 @@ public class HomeController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(IchiEShop.WebMvc.Services.RateLimits.PublicForms)]
     public async Task<IActionResult> SubmitArticle(ArticleSubmitVm vm, List<IFormFile>? photos)
     {
         if (!ModelState.IsValid)
@@ -107,6 +111,7 @@ public class HomeController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(IchiEShop.WebMvc.Services.RateLimits.PublicForms)]
     public async Task<IActionResult> SubmitConsignment(ConsignmentSubmitVm vm, List<IFormFile>? photos)
     {
         if (!ModelState.IsValid)
@@ -148,5 +153,34 @@ public class HomeController : Controller
         if (id != StatusCodes.Status404NotFound || IsAjax() || System.IO.Path.HasExtension(originalPath))
             return new EmptyResult();
         return View("NotFound");
+    }
+
+    // Chatbot "Theo dõi đơn hàng" (mọi trang): tra đơn bằng mã + SĐT người nhận — API chỉ trả đơn khi SĐT khớp
+    // (hoặc là chủ đơn/Admin). POST + CSRF để mã đơn và SĐT không nằm trên URL/log. Trả đúng phần cần xem,
+    // không trả địa chỉ/tên người nhận. Trước đây widget hiện cứng "Đơn demo…" với mọi mã (audit 2026-10-16).
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(RateLimits.PublicForms)]
+    public async Task<IActionResult> TrackOrder(string? code, string? phone)
+    {
+        code = code?.Trim().TrimStart('#').ToUpperInvariant();
+        phone = phone?.Trim();
+        if (string.IsNullOrEmpty(code) || string.IsNullOrEmpty(phone))
+            return Json(new { success = false, message = "Nhập mã đơn và số điện thoại nhận hàng." });
+
+        var order = await _api.GetAsync<OrderDto>($"api/orders/{Uri.EscapeDataString(code)}?phone={Uri.EscapeDataString(phone)}");
+        if (order is null)
+            return Json(new { success = false, message = "Không tìm thấy đơn khớp mã và số điện thoại này." });
+
+        return Json(new
+        {
+            success = true,
+            code = order.OrderCode,
+            status = OrderStatusText.Label(order.OrderStatus),
+            paid = order.PaymentStatus == "Paid",
+            total = order.GrandTotal.ToString("N0", Money.Vi) + "đ",
+            items = order.Items.Sum(i => i.Quantity),
+            createdAt = VnTime.Format(order.CreatedAt, "dd/MM/yyyy HH:mm")
+        });
     }
 }

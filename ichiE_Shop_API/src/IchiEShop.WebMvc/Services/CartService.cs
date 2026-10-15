@@ -1,4 +1,5 @@
 using System.Text.Json;
+using IchiEShop.Application.Common;
 using IchiEShop.WebMvc.Models;
 
 namespace IchiEShop.WebMvc.Services;
@@ -28,8 +29,9 @@ public class CartService
         {
             if (it is null) items.Add(new CartItem { ProductId = productId, ConsignmentItemId = consignmentItemId, Quantity = 1 });
         }
-        else if (it is null) items.Add(new CartItem { ProductId = productId, VariantId = variantId, Quantity = Math.Max(1, qty) });
-        else it.Quantity += Math.Max(1, qty);
+        // Kẹp 1–99/dòng, cộng dồn bằng long: trước đây thêm 2.147.483.647 rồi thêm tiếp → tràn int, giỏ âm (audit 2026-10-16).
+        else if (it is null) items.Add(new CartItem { ProductId = productId, VariantId = variantId, Quantity = InputRules.ClampQuantity(qty) });
+        else it.Quantity = InputRules.ClampQuantity((long)it.Quantity + Math.Max(1, qty));
         Save(items);
     }
     public void Update(string key, int qty)
@@ -37,7 +39,7 @@ public class CartService
         var items = GetItems();
         var it = items.FirstOrDefault(x => x.Key == key);
         if (it is null) return;
-        if (qty <= 0) items.Remove(it); else it.Quantity = it.ConsignmentItemId.HasValue ? 1 : qty;
+        if (qty <= 0) items.Remove(it); else it.Quantity = it.ConsignmentItemId.HasValue ? 1 : InputRules.ClampQuantity(qty);
         Save(items);
     }
     public void Remove(string key) { var items = GetItems(); items.RemoveAll(x => x.Key == key); Save(items); }

@@ -24,7 +24,7 @@ public class ConsignmentService : IConsignmentService
 
     public async Task<IReadOnlyList<ConsignmentItemDto>> GetSellingAsync()
     {
-        var list = await _uow.Repository<ConsignmentItem>().Entities.AsNoTracking()
+        var list = await _uow.Repository<ConsignmentItem>().Entities.AsNoTracking().Include(c => c.Images)
             .Where(c => c.Status == "Selling").OrderByDescending(c => c.Id).ToListAsync();
         return list.Select(c => c.ToDto()).ToList();
     }

@@ -11,8 +11,15 @@ public class CookieSignInService
     private readonly IHttpContextAccessor _http;
     public CookieSignInService(IHttpContextAccessor http) => _http = http;
 
-    public async Task SignInAsync(AuthResponseDto data)
+    /// <param name="persistent">true = "Ghi nhớ tôi" (cookie còn sau khi đóng trình duyệt); false = cookie phiên;
+    /// null = giữ như phiên hiện tại (dùng khi nạp lại token sau đổi mật khẩu).</param>
+    public async Task SignInAsync(AuthResponseDto data, bool? persistent = null)
     {
+        if (persistent is null)
+        {
+            var current = await _http.HttpContext!.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            persistent = current.Properties?.IsPersistent ?? true;
+        }
         var claims = new List<Claim>
         {
             new(ClaimTypes.Name, data.UserName),
@@ -29,7 +36,7 @@ public class CookieSignInService
             CookieAuthenticationDefaults.AuthenticationScheme,
             new ClaimsPrincipal(identity),
             // Cookie hết hạn CÙNG LÚC với JWT (không gia hạn trượt) → phiên MVC không thể sống lâu hơn token API.
-            new AuthenticationProperties { IsPersistent = true, ExpiresUtc = ExpiryOf(data) });
+            new AuthenticationProperties { IsPersistent = persistent.Value, ExpiresUtc = ExpiryOf(data) });
     }
 
     private static DateTimeOffset ExpiryOf(AuthResponseDto data) =>

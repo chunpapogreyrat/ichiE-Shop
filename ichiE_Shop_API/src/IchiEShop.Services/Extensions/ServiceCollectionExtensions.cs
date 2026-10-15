@@ -23,7 +23,10 @@ public static class ServiceCollectionExtensions
         this IServiceCollection services, IConfiguration configuration)
     {
         services.AddDbContext<IchiEShopDbContext>(options =>
-            options.UseSqlServer(configuration.GetConnectionString("IchiEShopDb")));
+            options.UseSqlServer(configuration.GetConnectionString("IchiEShopDb"),
+                // Truy vấn nạp nhiều collection (đơn: Items + Histories; sản phẩm: Images + Variants…) tách thành nhiều câu
+                // SELECT thay vì một JOIN nhân bản dòng ("cartesian explosion") — EF cảnh báo 18 lần trong log (audit 2026-10-16).
+                sql => sql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
 
         services.AddScoped<Func<IchiEShopDbContext>>(provider =>
             () => provider.GetService<IchiEShopDbContext>()!);

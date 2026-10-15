@@ -20,7 +20,7 @@
 | CNPM FR-01…13 | 12 | 1 (FR-12: trang tĩnh, góc trưng bày) | — |
 | CNPM NFR-01…08 | 8 | 0 | — |
 
-Kiểm thử tự động: **272 test** (xUnit — unit trên EF InMemory + integration qua `WebApplicationFactory` trên SQL Server thật), 100% đạt.
+Kiểm thử tự động: **295 test** (xUnit — unit trên EF InMemory + integration qua `WebApplicationFactory` trên SQL Server thật), 100% đạt.
 Build 0 lỗi, 0 cảnh báo. Kiểm thử thủ công: xem `docs/kiem-thu-thu-cong.md`.
 
 ---
@@ -63,7 +63,7 @@ Build 0 lỗi, 0 cảnh báo. Kiểm thử thủ công: xem `docs/kiem-thu-thu-c
 
 | Mã | Yêu cầu | Hiện thực | Trạng thái |
 |---|---|---|:---:|
-| NFR-01 | Bảo mật: Identity, phân quyền Admin/Staff/Customer, kiểm dữ liệu server, chống CSRF | Identity + JWT (khóa trong user-secrets/biến môi trường, API từ chối chạy nếu khóa yếu); security stamp trong token → khóa/đổi mật khẩu/đổi vai trò làm token cũ hết hiệu lực; cookie MVC hết hạn cùng token; `[ValidateAntiForgeryToken]` mọi POST; xem đơn chỉ chủ đơn (chống IDOR, có test); `UserId` của đơn lấy từ token; ảnh tải lên kiểm loại + dung lượng; nội dung người dùng không `Html.Raw` | ✅ |
+| NFR-01 | Bảo mật: Identity, phân quyền Admin/Staff/Customer, kiểm dữ liệu server, chống CSRF | Kiểm dữ liệu đầu vào ở cả API (DTO) và MVC (độ dài, SĐT, phương thức thanh toán, số lượng); chặn open redirect; kiểm chữ ký file ảnh; giới hạn tần suất form công khai; header bảo mật (rà soát 16/10/2026). Identity + JWT (khóa trong user-secrets/biến môi trường, API từ chối chạy nếu khóa yếu); security stamp trong token → khóa/đổi mật khẩu/đổi vai trò làm token cũ hết hiệu lực; cookie MVC hết hạn cùng token; `[ValidateAntiForgeryToken]` mọi POST; xem đơn chỉ chủ đơn (chống IDOR, có test); `UserId` của đơn lấy từ token; ảnh tải lên kiểm loại + dung lượng; nội dung người dùng không `Html.Raw` | ✅ |
 | NFR-02 | Hiệu năng | Lọc/phân trang phía server, `AsNoTracking`, chỉ mục cho cột lọc, MemoryCache cho dữ liệu ít đổi, ảnh `loading="lazy"` | ✅ |
 | NFR-03 | Responsive desktop/tablet/điện thoại | Rà 27 trang (khách + admin) ở 375/768/1280px bằng script đo: không tràn ngang; đã sửa 5 chỗ vỡ bố cục trên điện thoại (PR #30) | ✅ |
 | NFR-04 | Toàn vẹn dữ liệu | Khóa ngoại, CHECK (`Rating 1–5`, giá ≥ 0…), index lọc duy nhất (1 ảnh chính/sản phẩm), `RowVersion` cho Product/Order/Coupon, transaction khi đặt/hủy đơn, nhập/điều chỉnh kho | ✅ |

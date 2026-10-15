@@ -66,7 +66,7 @@ public class BlogService : IBlogService
             Slug = "cd-" + Guid.NewGuid().ToString("N").Substring(0, 10),
             Excerpt = dto.Excerpt,
             Content = dto.Content,
-            Thumbnail = dto.Thumbnail,
+            Thumbnail = null,   // khách không tự đặt URL ảnh bìa (tránh ảnh ngoài/theo dõi) — lấy từ ảnh tải lên bên dưới
             AuthorName = dto.SubmitterName,
             Source = "Community",
             Status = "Pending",

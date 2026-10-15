@@ -126,7 +126,7 @@
                     ? (int)Math.Round((1 - it.UsedPrice.Value / it.OriginalPrice.Value) * 100) : 0;
                 var detailHref = (!string.IsNullOrEmpty(it.BaseProductSlug) && slugToProductId.TryGetValue(it.BaseProductSlug, out var pid))
                     ? $"/Products/Detail?id={pid}" : "/Products";
-                <article class="product-card product-card--used" data-cond="@it.Condition">
+                <article class="product-card product-card--used" data-cond="@it.Condition" data-detail-href="@detailHref">
                     <div class="product-card__media">
                         <a class="product-card__media-link" href="@detailHref" aria-label="Xem chi tiết @it.Name">
                             <span class="product-card__badge badge--used">2ND</span>
@@ -134,7 +134,7 @@
                             {
                                 <span class="used-off">-@(off)%</span>
                             }
-                            <img class="product-card__image" src="~/assets/images/placeholder.svg" alt="@it.Name" loading="lazy">
+                            <img class="product-card__image" src="@img(it.ImageUrl)" alt="@it.Name" loading="lazy" onerror="this.src='/assets/images/placeholder.svg'">
                         </a>
                     </div>
                     <div class="product-card__body">

@@ -5,13 +5,18 @@ namespace IchiEShop.WebMvc.Models;
 public class CheckoutVm
 {
     [Required(ErrorMessage = "Nhập họ tên người nhận.")]
+    [StringLength(100, ErrorMessage = "Họ tên không quá 100 ký tự.")]
     public string RecipientName { get; set; } = "";
 
     [Required(ErrorMessage = "Nhập số điện thoại.")]
+    [RegularExpression(IchiEShop.Application.Common.InputRules.PhonePattern, ErrorMessage = IchiEShop.Application.Common.InputRules.PhoneMessage)]
     public string RecipientPhone { get; set; } = "";
 
+    [EmailAddress(ErrorMessage = "Email không hợp lệ.")]
+    [StringLength(150, ErrorMessage = "Email không quá 150 ký tự.")]
     public string? RecipientEmail { get; set; }
 
+    [StringLength(100, ErrorMessage = "Tỉnh/Thành không quá 100 ký tự.")]
     public string? Province { get; set; }
     public string? District { get; set; }   // chỉ còn cho đơn/địa chỉ cũ — từ 01/07/2025 không còn cấp quận/huyện
 
@@ -19,8 +24,10 @@ public class CheckoutVm
     public string? Ward { get; set; }
 
     [Required(ErrorMessage = "Nhập địa chỉ chi tiết.")]
+    [StringLength(255, ErrorMessage = "Địa chỉ không quá 255 ký tự.")]
     public string ShippingAddress { get; set; } = "";
 
+    [StringLength(500, ErrorMessage = "Ghi chú không quá 500 ký tự.")]
     public string? Note { get; set; }
 
     // Bám data-payment của checkout.html: COD / BANK / MOMO / VNPAY

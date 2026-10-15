@@ -5,24 +5,9 @@
 
     string img(string? u) => ImageUrl.Resolve(u);
 
-    string statusPill(string s) => s switch
-    {
-        "Pending" => "pending", "Confirmed" => "confirmed", "Delivering" => "shipping",
-        "Completed" => "done", "Cancelled" => "cancelled", _ => "pending"
-    };
-    string statusLabel(string s) => s switch
-    {
-        "Pending" => "Chờ xác nhận", "Confirmed" => "Đang đóng gói", "Delivering" => "Đang giao",
-        "Completed" => "Đã giao", "Cancelled" => "Đã hủy", _ => s
-    };
-    string paymentLabel(string m) => m switch
-    {
-        "COD" => "COD (Thanh toán khi nhận hàng)",
-        "BANK" => "Chuyển khoản ngân hàng",
-        "MOMO" => "Ví điện tử MoMo",
-        "VNPAY" => "Cổng VNPay",
-        _ => m
-    };
+    string statusPill(string s) => OrderStatusText.Pill(s);
+    string statusLabel(string s) => OrderStatusText.Label(s);
+    string paymentLabel(string m) => PaymentMethods.Label(m);   // một nguồn: Application/Common/PaymentMethods
 
     // 4 mốc của detail-tracker ứng với OrderStatus thật; Cancelled dừng ở mốc 1 (không suy diễn tiến độ đã mất)
     var stepIndex = Model.OrderStatus switch

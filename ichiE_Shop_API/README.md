@@ -217,9 +217,14 @@ Vai trò `Staff` dùng được mọi trang Admin **trừ** Doanh thu và Tài k
 - **Bảo mật cấp đối tượng (Object-Level Authorization)**: Khách hàng chỉ được phép truy vấn và xem lịch sử đơn hàng do chính tài khoản của mình tạo lập (`GET /api/orders/mine`).
 - **Quên mật khẩu an toàn**: Phản hồi luôn giống nhau dù email có tồn tại hay không (chống dò tài khoản), tài khoản bị khóa không nhận thư, giới hạn gửi lại 60 giây/tài khoản, token Identity dùng một lần, liên kết dựng từ cấu hình `App:PublicUrl` chứ không tin dữ liệu do client gửi.
 - **Phòng chống tấn công dò mật khẩu (Account Lockout)**: Tự động khóa tài khoản tạm thời nếu nhập sai mật khẩu liên tiếp vượt ngưỡng cho phép.
+- **Kiểm dữ liệu đầu vào ở cả API lẫn MVC**: độ dài khớp cột CSDL, định dạng SĐT, phương thức thanh toán chỉ nhận COD/BANK/MOMO/VNPAY, số lượng 1–99/dòng — dữ liệu xấu trả 400 kèm thông báo tiếng Việt, không bao giờ 500.
+- **Chống chuyển hướng mở (open redirect)**: `returnUrl` sau đăng nhập chỉ nhận đường dẫn nội bộ.
+- **Giới hạn tần suất** (MVC, theo IP): form liên hệ/gửi bài/ký gửi/tra đơn 8 lần/phút, đăng nhập/đăng ký/quên mật khẩu 10 lần/phút → 429.
+- **Header bảo mật**: `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy` ở cả API và MVC.
+- **Xung đột ghi đồng thời** (`RowVersion`): trả 409 "dữ liệu vừa được cập nhật, thử lại" thay vì lỗi hệ thống.
 - **Thu hồi phiên ngay lập tức**: JWT mang security stamp (`sstamp`); mỗi request API so với DB — khóa tài khoản, đổi mật khẩu, đổi vai trò làm token cũ hết hiệu lực ngay. Cookie MVC hết hạn cùng token; gặp 401 thì tự đăng xuất về trang đăng nhập.
 - **Khóa ký JWT không nằm trong mã nguồn**: đọc từ user-secrets / biến môi trường `Jwt__Key`; API từ chối khởi động nếu thiếu, ngắn hơn 32 ký tự hoặc trùng khóa từng lộ.
-- **Tải ảnh an toàn**: chỉ JPG/PNG/WebP ≤ 5MB, tên file do server sinh (GUID), kiểm toàn bộ ảnh trước khi lưu; nội dung người dùng gửi luôn được encode (không `Html.Raw`) để chống stored XSS.
+- **Tải ảnh an toàn**: chỉ JPG/PNG/WebP ≤ 5MB, **kiểm chữ ký nội dung (magic bytes)** chứ không chỉ tin Content-Type, tên file do server sinh (GUID), kiểm toàn bộ ảnh trước khi lưu; nội dung người dùng gửi luôn được encode (không `Html.Raw`) để chống stored XSS.
 - **Kiểm soát nguồn gốc chia sẻ tài nguyên (CORS)**: Cấu hình giới hạn chỉ các domain được phê duyệt mới được phép gọi API.
 - **Phòng chống tấn công CSRF**: Mọi form gửi dữ liệu POST trong ứng dụng WebMvc đều được xác thực với `[ValidateAntiForgeryToken]` và ASP.NET Antiforgery Token.
 - **Xử lý ngoại lệ tập trung**: `GlobalExceptionMiddleware` bắt toàn bộ lỗi phát sinh, chuyển hóa thành phản hồi chuẩn hóa `ApiResponse<T>`, che giấu stack trace nhạy cảm ở môi trường Production.
@@ -235,7 +240,7 @@ Hệ thống được trang bị bộ kiểm thử tự động toàn diện, th
 dotnet test test/IchiEShop.Test --verbosity normal
 ```
 
-> Hiện có **272 test, 100% đạt** (15/10/2026). Số lượng đổi theo từng sprint; con số mới nhất ghi ở `docs/ban-giao-ui-mvc.md` §2. Integration test cần SQL Server tại `localhost` (tự tạo DB `IchiEShopDb_IntegrationTest`). Bên dưới là ví dụ các nhóm test tiêu biểu, không phải danh sách đầy đủ.
+> Hiện có **295 test, 100% đạt** (16/10/2026). Số lượng đổi theo từng sprint; con số mới nhất ghi ở `docs/ban-giao-ui-mvc.md` §2. Integration test cần SQL Server tại `localhost` (tự tạo DB `IchiEShopDb_IntegrationTest`). Bên dưới là ví dụ các nhóm test tiêu biểu, không phải danh sách đầy đủ.
 
 ### Ví dụ các nhóm test tiêu biểu:
 - **Unit Tests** (Tầng Service):
