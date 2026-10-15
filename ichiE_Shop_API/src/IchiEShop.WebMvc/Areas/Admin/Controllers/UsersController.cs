@@ -139,7 +139,7 @@ public class UsersController : AdminBaseController
             new[] { "Họ tên", "Tên đăng nhập", "Email", "Số điện thoại", "Vai trò", "Trạng thái", "Ngày tạo" },
             items.Select(u => new object?[]
             {
-                u.FullName, u.UserName, u.Email, u.Phone, roleLabel(u.Role), statusLabel(u.Status), u.CreatedAt
+                u.FullName, u.UserName, u.Email, u.Phone, roleLabel(u.Role), statusLabel(u.Status), IchiEShop.WebMvc.Helpers.VnTime.ToVn(u.CreatedAt)
             }));
     }
 }

@@ -44,7 +44,7 @@
 <header class="order-detail-head">
     <div>
         <h1>Mã đơn hàng #@Model.OrderCode</h1>
-        <p>Ngày đặt: @Model.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</p>
+        <p>Ngày đặt: @VnTime.Format(Model.CreatedAt, "dd/MM/yyyy")</p>
     </div>
     <span class="status-pill status-pill--@statusPill(Model.OrderStatus)">@statusLabel(Model.OrderStatus)</span>
 </header>
@@ -100,7 +100,7 @@
                     @foreach (var h in Model.Histories.OrderByDescending(h => h.ChangedAt))
                     {
                         <div class="wide">
-                            <span>@statusLabel(h.Status) @(h.IsEstimated ? "(dự kiến)" : "") — @(h.ChangedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm"))</span>
+                            <span>@statusLabel(h.Status) @(h.IsEstimated ? "(dự kiến)" : "") — @(VnTime.Format(h.ChangedAt, "dd/MM/yyyy HH:mm"))</span>
                             <strong>@(h.Note ?? "")</strong>
                         </div>
                     }

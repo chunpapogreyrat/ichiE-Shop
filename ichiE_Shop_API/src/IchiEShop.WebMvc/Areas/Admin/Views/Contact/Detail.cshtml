@@ -24,7 +24,7 @@
 <div class="admin-page-head" data-aos="fade-down">
     <div>
         <h1>@(string.IsNullOrEmpty(Model.Code) ? "Liên hệ #" + Model.Id : "Liên hệ " + Model.Code) <span class="admin-badge admin-badge--@statusTone">@currentStatusLabel</span></h1>
-        <p>Nhận ngày @Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</p>
+        <p>Nhận ngày @VnTime.Format(Model.CreatedAt, "dd/MM/yyyy HH:mm")</p>
     </div>
 </div>
 
@@ -37,8 +37,8 @@
                 <div class="admin-field"><span class="admin-field__label">Email</span><strong>@(string.IsNullOrEmpty(Model.Email) ? "—" : Model.Email)</strong></div>
                 <div class="admin-field"><span class="admin-field__label">Số điện thoại</span><strong>@(string.IsNullOrEmpty(Model.Phone) ? "—" : Model.Phone)</strong></div>
                 <div class="admin-field"><span class="admin-field__label">Chủ đề</span><strong>@(string.IsNullOrEmpty(Model.Subject) ? "—" : Model.Subject)</strong></div>
-                <div class="admin-field"><span class="admin-field__label">Ngày gửi</span><strong>@Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</strong></div>
-                <div class="admin-field"><span class="admin-field__label">Ngày xử lý</span><strong>@(Model.ResolvedAt.HasValue ? Model.ResolvedAt.Value.ToString("dd/MM/yyyy HH:mm") : "Chưa xử lý")</strong></div>
+                <div class="admin-field"><span class="admin-field__label">Ngày gửi</span><strong>@VnTime.Format(Model.CreatedAt, "dd/MM/yyyy HH:mm")</strong></div>
+                <div class="admin-field"><span class="admin-field__label">Ngày xử lý</span><strong>@(Model.ResolvedAt.HasValue ? VnTime.Format(Model.ResolvedAt.Value, "dd/MM/yyyy HH:mm") : "Chưa xử lý")</strong></div>
                 <div class="admin-field admin-field--wide">
                     <span class="admin-field__label">Nội dung tin nhắn</span>
                     <div class="admin-message-box">@Model.Message</div>

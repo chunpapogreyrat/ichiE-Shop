@@ -78,7 +78,7 @@ public class ConsignmentController : AdminBaseController
             items.Select(i => new object?[]
             {
                 i.Name, i.ConditionLabel ?? i.Condition, i.OriginalPrice, i.UsedPrice, i.SellerName, i.SellerContact,
-                i.CreatedAt, statusLabel(i.Status)
+                IchiEShop.WebMvc.Helpers.VnTime.ToVn(i.CreatedAt), statusLabel(i.Status)
             }));
     }
 }

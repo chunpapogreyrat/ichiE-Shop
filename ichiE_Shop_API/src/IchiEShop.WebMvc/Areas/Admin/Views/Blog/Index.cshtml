@@ -97,7 +97,7 @@
                                 <div>@(string.IsNullOrEmpty(author) ? "—" : author)</div>
                                 <div class="admin-table__muted">@sourceLabel</div>
                             </td>
-                            <td>@item.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>@VnTime.Format(item.CreatedAt, "dd/MM/yyyy HH:mm")</td>
                             <td>@item.ViewCount.ToString("N0", Money.Vi)</td>
                             <td><span class="admin-badge admin-badge--@statusTone(item.Status)">@statusLabel</span></td>
                             <td>

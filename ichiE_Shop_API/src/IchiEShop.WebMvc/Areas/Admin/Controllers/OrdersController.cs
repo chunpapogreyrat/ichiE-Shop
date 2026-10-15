@@ -82,7 +82,7 @@ public class OrdersController : AdminBaseController
             items.Select(o => new object?[]
             {
                 o.OrderCode, o.RecipientName, o.RecipientPhone, o.ItemCount, o.GrandTotal,
-                o.PaymentStatus == "Paid" ? "Đã thanh toán" : "Chưa thanh toán", label(o.OrderStatus), o.CreatedAt
+                o.PaymentStatus == "Paid" ? "Đã thanh toán" : "Chưa thanh toán", label(o.OrderStatus), IchiEShop.WebMvc.Helpers.VnTime.ToVn(o.CreatedAt)
             }));
     }
 }

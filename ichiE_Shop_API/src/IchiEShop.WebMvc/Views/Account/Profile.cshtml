@@ -159,7 +159,7 @@
                                 {
                                     <tr>
                                         <td>#@o.OrderCode</td>
-                                        <td>@o.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                                        <td>@VnTime.Format(o.CreatedAt, "dd/MM/yyyy")</td>
                                         <td><span class="status-pill status-pill--@statusPill(o.OrderStatus)">@statusLabel(o.OrderStatus)</span></td>
                                         <td>@o.GrandTotal.ToString("N0", Money.Vi) đ</td>
                                         <td><a href="/Account/OrderDetail?code=@o.OrderCode">Chi tiết</a></td>
@@ -257,7 +257,7 @@
                                 <span class="account-order-list__icon"><i class="@statusIcon(o.OrderStatus)"></i></span>
                                 <div>
                                     <h3>#@o.OrderCode <span class="status-pill status-pill--@statusPill(o.OrderStatus)">@statusLabel(o.OrderStatus)</span></h3>
-                                    <p>@o.ItemCount sản phẩm • Ngày đặt @o.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</p>
+                                    <p>@o.ItemCount sản phẩm • Ngày đặt @VnTime.Format(o.CreatedAt, "dd/MM/yyyy")</p>
                                 </div>
                                 <strong>@o.GrandTotal.ToString("N0", Money.Vi) đ</strong>
                                 <a class="btn btn--outline btn--sm" href="/Account/OrderDetail?code=@o.OrderCode">Xem chi tiết</a>
