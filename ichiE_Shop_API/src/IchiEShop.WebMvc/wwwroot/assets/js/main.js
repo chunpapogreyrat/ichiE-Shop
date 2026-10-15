@@ -1,70 +1,11 @@
 /* ichiE Shop — main.js: render dữ liệu + tương tác (vanilla, không jQuery) */
 (function () {
   'use strict';
-  const D = window.ICHIE || {};
   const $ = (s, ctx = document) => ctx.querySelector(s);
   const $$ = (s, ctx = document) => Array.from(ctx.querySelectorAll(s));
   const vnd = (n) => (n || 0).toLocaleString('vi-VN') + ' đ';
   const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const prefersReducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  // Hàm chuẩn hoá dữ liệu dò sản phẩm
-  // Công dụng: Đưa tên/ảnh về cùng một dạng để tìm slug chi tiết sản phẩm ổn định.
-  function normalizeLookup(value) {
-    return String(value || '')
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-z0-9]+/g, ' ')
-      .trim();
-  }
-
-  // Hàm lấy slug từ đường dẫn ảnh sản phẩm
-  // Công dụng: Tận dụng cấu trúc assets/images/products/nhom-san-pham/slug/anh.jpg khi item chưa có slug.
-  function productSlugFromImage(img) {
-    const match = String(img || '').match(/assets\/images\/products\/[^/]+\/([^/]+)\//);
-    return match ? match[1] : '';
-  }
-
-  // Hàm lấy slug chi tiết sản phẩm
-  // Công dụng: Dò slug theo slug có sẵn, đường dẫn ảnh hoặc tên để mọi điểm bấm sản phẩm đều về trang chi tiết.
-  function productSlugOf(item) {
-    if (!item) return '';
-    if (item.slug) return item.slug;
-    const products = D.products || [];
-    const imgSlug = productSlugFromImage(item.img);
-    if (imgSlug) return imgSlug;
-
-    const itemImg = String(item.img || '');
-    const byImg = itemImg ? products.find((p) => p.img && (p.img === itemImg || p.img.includes(itemImg) || itemImg.includes(p.img))) : null;
-    if (byImg?.slug) return byImg.slug;
-
-    const itemName = normalizeLookup(item.name);
-    const byName = itemName ? products.find((p) => normalizeLookup(p.name) === itemName) : null;
-    if (byName?.slug) return byName.slug;
-
-    const softName = itemName ? products.find((p) => {
-      const name = normalizeLookup(p.name);
-      return name && (name.includes(itemName) || itemName.includes(name));
-    }) : null;
-    return softName?.slug || '';
-  }
-
-  // Hàm tạo link trang chi tiết sản phẩm
-  // Công dụng: Dùng chung cho card, best seller, giỏ hàng và các danh sách gợi ý.
-  function productDetailLink(item) {
-    const slug = productSlugOf(item);
-    return slug ? `detail.html?slug=${encodeURIComponent(slug)}` : 'detail.html';
-  }
-
-  // Hàm lấy dữ liệu sản phẩm từ một card trên giao diện
-  // Công dụng: Cho phép card tĩnh vẫn tự điều hướng về trang chi tiết dựa trên tên và ảnh.
-  function productInfoFromCard(card) {
-    return {
-      name: (card?.querySelector('.product-card__title')?.textContent || card?.querySelector('.card__name')?.textContent || '').trim(),
-      img: card?.querySelector('.product-card__image')?.getAttribute('src') || card?.querySelector('img')?.getAttribute('src') || ''
-    };
-  }
 
   // Hàm làm icon giỏ hàng nảy lên
   // Công dụng: Báo hiệu trực quan khi vừa có sản phẩm rơi vào giỏ
@@ -291,7 +232,9 @@
     document.addEventListener('click', (e) => {
       const card = e.target.closest('.product-card') || e.target.closest('.card'); if (!card) return;
       if (e.target.closest('a, button, input, select, textarea, label')) return;
-      const href = card.dataset.detailHref || card.querySelector('a[href^="detail.html"]')?.getAttribute('href') || productDetailLink(productInfoFromCard(card));
+      // Chỉ đi theo link thật của thẻ (data-detail-href do view render, hoặc link trong thẻ). Bản tĩnh từng tự đoán slug
+      // rồi dẫn về detail.html → 404 trên MVC (thẻ Chợ 2nd, thẻ gợi ý ở Giỏ — audit 2026-10-16).
+      const href = card.dataset.detailHref || card.querySelector('a[href]:not([href="#"])')?.getAttribute('href');
       if (href) window.location.href = href;
     });
 
@@ -1019,19 +962,6 @@
     try { history.replaceState(null, '', '#' + view); } catch (err) {}
   }
 
-  // Hàm hiển thị thông báo auth
-  // Công dụng: Tạo hoặc cập nhật dòng phản hồi sau khi khách thao tác với form tài khoản
-  function setAuthMessage(form, type, text) {
-    if (!form) return;
-    let message = form.querySelector('.auth-message');
-    if (!message) {
-      message = document.createElement('div');
-      form.insertBefore(message, form.querySelector('.auth-submit'));
-    }
-    message.className = `auth-message auth-message--${type}`;
-    message.textContent = text;
-  }
-
   // Hàm bật tắt mật khẩu auth
   // Công dụng: Đổi input password sang text và cập nhật icon con mắt
   function initAuthPasswordToggle() {
@@ -1066,33 +996,8 @@
       setAuthView(target.dataset.authTarget || 'login');
     });
 
-    $('#loginForm')?.addEventListener('submit', (e) => {
-      e.preventDefault();
-      setAuthMessage($('#loginForm'), 'ok', 'Đăng nhập demo thành công. Đang đưa bạn về ichiE Shop...');
-      window.setTimeout(() => { window.location.href = 'index.html'; }, 650);
-    });
-
-    $('#registerForm')?.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const password = $('#registerPassword')?.value || '';
-      const confirm = $('#registerPasswordConfirm')?.value || '';
-      const form = $('#registerForm');
-      if (password !== confirm) {
-        setAuthMessage(form, 'err', 'Mật khẩu xác nhận chưa khớp. Bạn kiểm tra lại giúp ichiE nhé.');
-        card.classList.remove('is-shaking');
-        void card.offsetWidth;
-        card.classList.add('is-shaking');
-        return;
-      }
-      setAuthMessage(form, 'ok', 'Tạo tài khoản thành công. Bạn có thể đăng nhập ngay.');
-      window.setTimeout(() => setAuthView('login'), 700);
-    });
-
-    $('#forgotForm')?.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const email = ($('#forgotEmail')?.value || '').trim();
-      setAuthMessage($('#forgotForm'), 'ok', `ichiE đã gửi liên kết đặt lại mật khẩu đến ${email || 'email của bạn'}.`);
-    });
+    // Gửi form đăng nhập / đăng ký / quên mật khẩu do script trong Views/Auth/Login.cshtml lo (gọi server thật);
+    // 3 handler demo của bản tĩnh (id #loginForm/#registerForm/#forgotForm không còn tồn tại) đã gỡ — audit 2026-10-16.
   }
   /* #endregion */
 

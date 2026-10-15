@@ -186,24 +186,36 @@
     if (on === false) btn.classList.remove('is-loading');
   };
 
-  /* ==================== PHẢN HỒI FORM (toast + nút loading) ==================== */
-  // Các form demo dùng onsubmit="return false" nên không reload -> bổ sung phản hồi tức thì.
+  /* ==================== FORM NHẬN TIN Ở FOOTER ==================== */
+  // Bản tĩnh hiện toast "Đã gửi/Đã đăng ký" ngay khi bấm, kể cả khi server báo lỗi — form Liên hệ thật đã tự hiện
+  // kết quả server trả về nên bỏ phần đó (audit 2026-10-16). Form nhận tin chưa có bảng riêng: gửi vào hộp thư
+  // hỗ trợ (/Home/Contact, chủ đề "Đăng ký nhận tin") để admin thấy và lưu lại email.
   function initFormFeedback() {
     doc.addEventListener('submit', function (e) {
       var form = e.target;
-      if (!form || form.nodeName !== 'FORM') return;
-      if (form.id === 'contactForm') {
-        var btn = form.querySelector('.contact-form__submit');
-        if (btn) { btn.classList.add('is-loading'); setTimeout(function () { btn.classList.remove('is-loading'); }, 760); }
-        ichiToast('Đã gửi yêu cầu — ichiE phản hồi trong 24 giờ', 'success');
-      } else if (form.classList.contains('newsletter')) {
-        var inp = form.querySelector('input');
-        var ok = inp && inp.value.trim();
-        ichiToast(ok ? 'Đã đăng ký nhận tin ✓' : 'Vui lòng nhập email của bạn', ok ? 'success' : 'warn');
-        if (ok) inp.value = '';
-      } else if (form.classList.contains('showcase-form') || form.classList.contains('contact-form')) {
-        ichiToast('Đã gửi thông tin thành công', 'success');
-      }
+      if (!form || form.nodeName !== 'FORM' || !form.classList.contains('newsletter')) return;
+      e.preventDefault();
+      var inp = form.querySelector('input[type="email"]');
+      var email = inp ? inp.value.trim() : '';
+      if (!email || (inp && !inp.validity.valid)) { ichiToast('Vui lòng nhập email hợp lệ', 'warn'); return; }
+      var btn = form.querySelector('button');
+      if (btn) btn.disabled = true;
+      fetch('/Cart/Token', { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (t) {
+          var body = new URLSearchParams({
+            __RequestVerificationToken: t.token, FullName: 'Đăng ký nhận tin', Email: email,
+            Subject: 'Đăng ký nhận tin', Message: 'Đăng ký nhận thông báo sản phẩm Pre-order mới.'
+          });
+          return fetch('/Home/Contact', { method: 'POST', body: body, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (d.success) { ichiToast('Đã đăng ký nhận tin ✓', 'success'); inp.value = ''; }
+          else ichiToast(d.message || 'Chưa đăng ký được, bạn thử lại sau nhé', 'warn');
+        })
+        .catch(function () { ichiToast('Chưa đăng ký được. Bạn kiểm tra kết nối rồi thử lại nhé', 'warn'); })
+        .then(function () { if (btn) btn.disabled = false; });
     });
   }
 
@@ -233,8 +245,8 @@
               '<p class="chatbot-muted">Hỗ trợ từ 8:30 đến 21:00 mỗi ngày.</p>' +
               '<div class="chatbot-actions">' +
                 '<button class="chatbot-action" type="button" data-chat-go="chat"><i class="fa-regular fa-comment-dots"></i> Trò chuyện</button>' +
-                '<a class="chatbot-icon-btn" href="contact.html" aria-label="Liên hệ"><i class="fa-regular fa-envelope"></i></a>' +
-                '<a class="chatbot-icon-btn" href="products.html?tag=preorder" aria-label="Pre-order"><i class="fa-solid fa-bolt"></i></a>' +
+                '<a class="chatbot-icon-btn" href="/Home/Contact" aria-label="Liên hệ"><i class="fa-regular fa-envelope"></i></a>' +
+                '<a class="chatbot-icon-btn" href="/Products?status=PreOrder" aria-label="Pre-order"><i class="fa-solid fa-bolt"></i></a>' +
               '</div>' +
             '</div>' +
             '<div class="chatbot-card">' +
@@ -247,7 +259,7 @@
               '<div class="chatbot-message chatbot-message--bot">Xin chào, mình là Ichi - trợ lý của ichiE Shop. Bạn cần tìm model, figure hay hỗ trợ đơn hàng?</div>' +
             '</div>' +
             '<div class="chatbot-contact" id="chatbotContact">' +
-              '<p class="chatbot-muted">Nhập email để shop có thể cập nhật phản hồi cho bạn.</p>' +
+              '<p class="chatbot-muted">Nhập email để shop trả lời bạn. Tin nhắn được chuyển vào hộp thư hỗ trợ, shop phản hồi qua email trong giờ làm việc.</p>' +
               '<input class="chatbot-input" id="chatbotEmail" type="email" placeholder="email@example.com" autocomplete="email">' +
               '<button type="button" id="chatbotStart" disabled>Bắt đầu trò chuyện</button>' +
             '</div>' +
@@ -260,12 +272,11 @@
             '<div class="chatbot-card">' +
               '<h4>Theo dõi đơn hàng</h4>' +
               '<form class="chatbot-form" id="chatbotTrackForm">' +
-                '<input type="text" id="chatbotOrder" placeholder="Ví dụ IE1001" autocomplete="off">' +
-                '<div class="chatbot-radio"><label><input type="radio" name="chatbotTrackBy" checked> Email</label><label><input type="radio" name="chatbotTrackBy"> Số điện thoại</label></div>' +
-                '<input type="text" id="chatbotTrackContact" placeholder="email@example.com hoặc 09xxxxxxxx">' +
+                '<input type="text" id="chatbotOrder" placeholder="Mã đơn, ví dụ ICE261015123456" autocomplete="off" maxlength="30">' +
+                '<input type="tel" id="chatbotTrackContact" placeholder="Số điện thoại nhận hàng" autocomplete="tel" maxlength="20">' +
                 '<button type="submit">Theo dõi</button>' +
               '</form>' +
-              '<div class="chatbot-result" id="chatbotTrackResult">Đơn demo đang ở bước đóng gói. Vui lòng đợi cập nhật từ ichiE Shop.</div>' +
+              '<div class="chatbot-result" id="chatbotTrackResult" aria-live="polite"></div>' +
             '</div>' +
           '</div>' +
           '<div class="chatbot-view" data-chat-view="help">' +
@@ -339,6 +350,21 @@
       send.hidden = false;
       appendMessage('Mình đã nhận email ' + email.value.trim() + '. Bạn hãy gửi câu hỏi nhé.', 'bot');
     });
+    // POST kèm token chống CSRF: lấy token mới qua GET /Cart/Token (widget có mặt ở mọi trang, kể cả trang không có form).
+    function postWithToken(url, fields) {
+      return fetch('/Cart/Token', { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (t) {
+          var body = new URLSearchParams(fields);
+          body.set('__RequestVerificationToken', t.token);
+          return fetch(url, {
+            method: 'POST', body: body, credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+          });
+        })
+        .then(function (r) { return r.json(); });
+    }
+
     send.addEventListener('submit', function (e) {
       e.preventDefault();
       var input = root.querySelector('#chatbotText');
@@ -346,11 +372,28 @@
       if (!text) return;
       appendMessage(text, 'user');
       input.value = '';
-      setTimeout(function () { appendMessage('Mình đã ghi nhận. Đây là chat demo, shop sẽ kết nối API hỗ trợ ở giai đoạn backend.', 'bot'); }, 260);
+      postWithToken('/Home/Contact', {
+        FullName: 'Khách (chatbot)', Email: email.value.trim(), Subject: 'Tin nhắn từ chatbot', Message: text
+      }).then(function (data) {
+        appendMessage(data.success
+          ? 'Shop đã nhận tin nhắn (mã ' + data.code + ') và sẽ trả lời qua email ' + email.value.trim() + '.'
+          : (data.message || 'Chưa gửi được tin nhắn, bạn thử lại sau nhé.'), 'bot');
+      }).catch(function () { appendMessage('Chưa gửi được tin nhắn. Bạn kiểm tra kết nối rồi thử lại nhé.', 'bot'); });
     });
+
     root.querySelector('#chatbotTrackForm').addEventListener('submit', function (e) {
       e.preventDefault();
-      root.querySelector('#chatbotTrackResult').classList.add('is-visible');
+      var result = root.querySelector('#chatbotTrackResult');
+      var code = root.querySelector('#chatbotOrder').value.trim();
+      var phone = root.querySelector('#chatbotTrackContact').value.trim();
+      var show = function (text) { result.textContent = text; result.classList.add('is-visible'); };
+      if (!code || !phone) { show('Nhập mã đơn và số điện thoại nhận hàng.'); return; }
+      show('Đang tra cứu…');
+      postWithToken('/Home/TrackOrder', { code: code, phone: phone }).then(function (d) {
+        show(d.success
+          ? 'Đơn ' + d.code + ' (đặt ' + d.createdAt + '): ' + d.status + ' · ' + d.items + ' sản phẩm · ' + d.total + (d.paid ? ' · đã thanh toán' : '')
+          : (d.message || 'Không tìm thấy đơn.'));
+      }).catch(function () { show('Chưa tra cứu được. Bạn kiểm tra kết nối rồi thử lại nhé.'); });
     });
     root.querySelector('#chatbotHelpSearch').addEventListener('input', function (e) {
       var q = e.target.value.trim().toLowerCase();

@@ -68,12 +68,7 @@
                     <span class="auth-view__badge"><i class="fa-solid fa-user-astronaut"></i> Collector Portal</span>
                     <h2>Đăng nhập</h2>
                     <p>Chào mừng bạn quay lại ichiE Shop.</p>
-
-                    <div class="auth-socials">
-                        <button type="button" aria-label="Đăng nhập bằng Google"><i class="fa-brands fa-google"></i></button>
-                        <button type="button" aria-label="Đăng nhập bằng Facebook"><i class="fa-brands fa-facebook-f"></i></button>
-                    </div>
-                    <span class="auth-hint">hoặc dùng tài khoản của bạn</span>
+                    @* Nút đăng nhập Google/Facebook của bản thiết kế đã gỡ: chưa tích hợp OAuth (ngoài phạm vi đề cương), để lại chỉ gây hiểu nhầm. *@
 
                     <label class="auth-field">
                         <span>Email hoặc tài khoản</span>
@@ -92,7 +87,7 @@
                     </label>
 
                     <div class="auth-row">
-                        <label class="auth-check"><input type="checkbox"> Ghi nhớ tôi</label>
+                        <label class="auth-check"><input type="checkbox" name="RememberMe" value="true" checked> Ghi nhớ tôi</label>
                         <button type="button" class="auth-link" data-auth-target="forgot">Quên mật khẩu?</button>
                     </div>
                     <button class="btn btn--primary auth-submit" type="submit">Đăng nhập</button>

@@ -42,7 +42,7 @@
                 <div class="admin-field"><span class="admin-field__label">Phương thức giao hàng</span><strong>@(string.IsNullOrEmpty(Model.ShippingMethod) ? IchiEShop.Application.Common.ShippingMethods.Standard : Model.ShippingMethod)</strong></div>
                 <div class="admin-field">
                     <span class="admin-field__label">Thanh toán</span>
-                    <strong>@Model.PaymentMethod &nbsp;<span class="admin-badge admin-badge--@(Model.PaymentStatus == "Paid" ? "green" : "gray")">@(Model.PaymentStatus == "Paid" ? "Đã thanh toán" : "Chưa thanh toán")</span></strong>
+                    <strong>@PaymentMethods.Label(Model.PaymentMethod) &nbsp;<span class="admin-badge admin-badge--@(Model.PaymentStatus == "Paid" ? "green" : "gray")">@(Model.PaymentStatus == "Paid" ? "Đã thanh toán" : "Chưa thanh toán")</span></strong>
                 </div>
             </div>
         </section>

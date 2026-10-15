@@ -13,6 +13,7 @@ builder.Services.AddScoped<IchiEShop.WebMvc.Services.CartLineBuilder>();
 builder.Services.AddScoped<CookieSignInService>();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<IchiEShop.WebMvc.Services.NavDataService>();
+builder.Services.AddIchiERateLimits();   // giới hạn tần suất form công khai / đăng nhập (RateLimits)
 
 builder.Services.AddHttpClient<ApiClient>(client =>
 {
@@ -46,6 +47,15 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 
 var app = builder.Build();
 
+// Header bảo mật cơ bản cho mọi phản hồi (Application/Common/SecurityHeaders)
+app.Use(async (ctx, next) =>
+{
+    foreach (var (name, value) in IchiEShop.Application.Common.SecurityHeaders.Values)
+        ctx.Response.Headers[name] = value;
+    await next();
+});
+
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -57,6 +67,7 @@ app.UseStatusCodePagesWithReExecute("/Home/StatusCodePage/{0}");
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
+app.UseRateLimiter();
 app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();

@@ -3,22 +3,9 @@
     ViewData["Title"] = "Lịch sử đơn hàng";
     ViewData["MainClass"] = "account-page order-history-page";
 
-    string statusPill(string s) => s switch
-    {
-        "Pending" => "pending", "Confirmed" => "confirmed", "Delivering" => "shipping",
-        "Completed" => "done", "Cancelled" => "cancelled", _ => "pending"
-    };
-    string statusLabel(string s) => s switch
-    {
-        "Pending" => "Chờ xác nhận", "Confirmed" => "Đang đóng gói", "Delivering" => "Đang giao",
-        "Completed" => "Đã giao", "Cancelled" => "Đã hủy", _ => s
-    };
-    string statusIcon(string s) => s switch
-    {
-        "Pending" => "fa-solid fa-hourglass-half", "Confirmed" => "fa-solid fa-box",
-        "Delivering" => "fa-solid fa-truck-fast", "Completed" => "fa-solid fa-cube",
-        "Cancelled" => "fa-solid fa-circle-xmark", _ => "fa-solid fa-box"
-    };
+    string statusPill(string s) => OrderStatusText.Pill(s);
+    string statusLabel(string s) => OrderStatusText.Label(s);
+    string statusIcon(string s) => OrderStatusText.Icon(s);
     var ordered = Model.OrderByDescending(o => o.CreatedAt).ToList();
 }
 

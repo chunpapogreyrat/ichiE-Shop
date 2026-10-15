@@ -109,10 +109,10 @@
                     @foreach (var s in suggestions)
                     {
                         var price = s.SalePrice.HasValue && s.SalePrice < s.Price ? s.SalePrice.Value : s.Price;
-                        <article class="product-card cart-mini-card">
+                        <article class="product-card cart-mini-card" data-detail-href="/Products/Detail?id=@s.Id">
                             <img class="product-card__image" src="@img(s.PrimaryImageUrl)" alt="@s.Name" onerror="this.src='/assets/images/placeholder.svg'" loading="lazy">
                             <span class="product-card__brand">@(string.IsNullOrEmpty(s.Grade) ? "ichiE" : s.Grade)</span>
-                            <h3 class="product-card__title">@s.Name</h3>
+                            <h3 class="product-card__title"><a href="/Products/Detail?id=@s.Id">@s.Name</a></h3>
                             <div>
                                 <strong class="product-card__price-current">@price.ToString("N0", Money.Vi)đ</strong>
                                 <form asp-controller="Cart" asp-action="Add" method="post" class="d-none-inline">
