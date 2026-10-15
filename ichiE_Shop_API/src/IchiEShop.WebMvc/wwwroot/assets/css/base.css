@@ -32,7 +32,7 @@ input,select,textarea{font-family:inherit;font-size:1rem;}
 
 .section__head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
 .section__title{display:flex;align-items:center;gap:10px;font-size:1.5rem;}
-.section__link{color:var(--c-blue-dark);font-weight:700;font-size:.9rem;}
+.section__link{color:var(--c-blue-dark);font-weight:700;font-size:.9rem;white-space:nowrap;}
 .section__link:hover{color:var(--c-blue);}
 
 /* Lưới sản phẩm: 3 cột thoáng */
