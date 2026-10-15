@@ -13,6 +13,10 @@ public static class SubmissionImages
     {
         if (images is null || images.Count == 0) return;
         if (images.Count > MaxCount) throw new BusinessException($"Chỉ gửi tối đa {MaxCount} ảnh.");
-        foreach (var img in images) ImageUploadPolicy.Validate(img.ContentType, img.Length);
+        foreach (var img in images)
+        {
+            ImageUploadPolicy.Validate(img.ContentType, img.Length);
+            ImageUploadPolicy.ValidateContent(img.Content, img.ContentType);
+        }
     }
 }

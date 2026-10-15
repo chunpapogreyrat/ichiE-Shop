@@ -24,6 +24,14 @@ public class GlobalExceptionMiddleware
         {
             await WriteAsync(context, StatusCodes.Status400BadRequest, ex.Message);
         }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException ex)
+        {
+            // RowVersion của Product/Order/Coupon: hai người cùng mua món cuối, hai admin cùng sửa một bản ghi…
+            // Giao dịch đã rollback, dữ liệu không hỏng — báo người dùng thử lại thay vì "lỗi hệ thống".
+            _logger.LogWarning(ex, "Concurrency conflict");
+            await WriteAsync(context, StatusCodes.Status409Conflict,
+                "Dữ liệu vừa được người khác cập nhật (ví dụ sản phẩm vừa có người mua). Vui lòng tải lại và thử lại.");
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Unhandled exception");

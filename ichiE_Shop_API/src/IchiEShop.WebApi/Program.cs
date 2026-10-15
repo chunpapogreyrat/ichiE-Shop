@@ -120,6 +120,13 @@ try
     // Sprint B4: ảnh sản phẩm/bài viết/ký gửi do người dùng tải lên được lưu và phục vụ tĩnh ngay tại API
     // (WebMvc chạy khác origin :5200 nên không dùng chung wwwroot được) — xem LocalFileStorage.
     Directory.CreateDirectory(Path.Combine(app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot"), "uploads"));
+    // Header bảo mật (nosniff quan trọng nhất ở đây: ảnh người dùng tải lên được phục vụ tĩnh từ API)
+    app.Use(async (ctx, next) =>
+    {
+        foreach (var (name, value) in IchiEShop.Application.Common.SecurityHeaders.Values)
+            ctx.Response.Headers[name] = value;
+        await next();
+    });
     app.UseStaticFiles();
 
     app.UseSerilogRequestLogging();

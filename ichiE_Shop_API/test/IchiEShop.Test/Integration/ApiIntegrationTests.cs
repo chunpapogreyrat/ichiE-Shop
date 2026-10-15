@@ -964,6 +964,91 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         SetBearer(null);
     }
 
+    // ─────────────────────── audit 2026-10-16 ───────────────────
+
+    /// <summary>Đơn với phương thức thanh toán lạ / SĐT sai / số lượng vượt 99 → 400, không tạo đơn (trước đây "XYZ" được lưu nguyên).</summary>
+    [Fact]
+    public async Task CreateOrder_InvalidPaymentPhoneOrQuantity_400()
+    {
+        SetBearer(null);
+        object Body(string pay, string phone, int qty) => new
+        {
+            recipientName = "IT audit", recipientPhone = phone, shippingAddress = "1 Test Street",
+            paymentMethod = pay, items = new[] { new { productId = 3, quantity = qty } }
+        };
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync("/api/orders", Body("XYZ", "0909123456", 1))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync("/api/orders", Body("COD", "1", 1))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync("/api/orders", Body("COD", "0909123456", 100))).StatusCode);
+    }
+
+    /// <summary>Chuỗi quá dài ở các form công khai → 400 kèm thông báo tiếng Việt (trước đây lỗi lưu CSDL → 500).</summary>
+    [Fact]
+    public async Task PublicForms_TooLongInput_400NotServerError()
+    {
+        SetBearer(null);
+        var longText = new string('x', 600);
+        var responses = new[]
+        {
+            await _client.PostAsJsonAsync("/api/blog/submit", new { blogCategoryId = 1, title = longText, content = "abc" }),
+            await _client.PostAsJsonAsync("/api/consignment/submit", new { name = longText, condition = "good" }),
+            await _client.PostAsJsonAsync("/api/contact", new { fullName = "IT", message = "abc", email = longText + "@x.vn" }),
+            await _client.PostAsJsonAsync("/api/auth/register", new { fullName = longText, userName = "it_len_" + Guid.NewGuid().ToString("N")[..6], email = $"it{Guid.NewGuid():N}@test.local", password = "Test@1234" })
+        };
+        foreach (var r in responses)
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+            var doc = await JsonDocument.ParseAsync(await r.Content.ReadAsStreamAsync());
+            Assert.Contains("không quá", doc.RootElement.GetProperty("errors").ToString());
+        }
+    }
+
+    /// <summary>File HTML đổi đuôi thành .png (Content-Type giả) bị chặn bằng kiểm magic bytes, không lưu lên đĩa.</summary>
+    [Fact]
+    public async Task UploadImage_FakeContentDisguisedAsPng_400()
+    {
+        SetBearer(await LoginAsync("admin", "Admin@123"));
+        var created = await _client.PostAsJsonAsync("/api/products", BuildValidProduct("sig"));
+        var productId = GetData(await JsonDocument.ParseAsync(await created.Content.ReadAsStreamAsync())).GetProperty("id").GetInt32();
+
+        var html = System.Text.Encoding.UTF8.GetBytes("<html><script>alert(1)</script></html>");
+        var resp = await UploadImageAsync(productId, "image/png", "evil.png", html);
+        Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
+        Assert.Equal(0, (await _client.GetFromJsonAsync<JsonElement>($"/api/products/{productId}/images")).GetProperty("data").GetArrayLength());
+
+        await _client.DeleteAsync($"/api/products/{productId}");
+        SetBearer(null);
+    }
+
+    /// <summary>
+    /// Nhiều người cùng đặt món cuối cùng: đúng 1 đơn thành công, còn lại 400 (hết hàng) hoặc 409 (xung đột ghi) —
+    /// KHÔNG được 500 (trước đây DbUpdateConcurrencyException rơi vào "lỗi hệ thống").
+    /// </summary>
+    [Fact]
+    public async Task CreateOrder_RaceForLastItem_OneWins_NoServerError()
+    {
+        SetBearer(await LoginAsync("admin", "Admin@123"));
+        var uid = Guid.NewGuid().ToString("N")[..8];
+        var created = await _client.PostAsJsonAsync("/api/products", new
+        {
+            name = $"IT-Race-{uid}", slug = $"it-race-{uid}", sKU = $"IT-RACE-{uid}", categoryId = 4, price = 100_000m, stockQuantity = 1
+        });
+        var productId = GetData(await JsonDocument.ParseAsync(await created.Content.ReadAsStreamAsync())).GetProperty("id").GetInt32();
+        SetBearer(null);
+
+        var tasks = Enumerable.Range(0, 6).Select(_ => _client.PostAsJsonAsync("/api/orders", new
+        {
+            recipientName = "IT race", recipientPhone = "0909123456", shippingAddress = "1 Test Street",
+            items = new[] { new { productId, quantity = 1 } }
+        }));
+        var codes = (await Task.WhenAll(tasks)).Select(r => r.StatusCode).ToList();
+
+        Assert.Equal(1, codes.Count(c => c == HttpStatusCode.Created));
+        Assert.All(codes.Where(c => c != HttpStatusCode.Created),
+            c => Assert.True(c is HttpStatusCode.BadRequest or HttpStatusCode.Conflict, $"Mã trả về: {(int)c}"));
+        var after = await _client.GetFromJsonAsync<JsonElement>($"/api/products/{productId}");
+        Assert.Equal(0, after.GetProperty("data").GetProperty("stockQuantity").GetInt32());
+    }
+
     // ─────────────────────── private helpers ───────────────────
 
     private static MultipartFormDataContent BannerForm(string alt, string link, bool isActive, bool withFile = true)
@@ -971,7 +1056,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         var content = new MultipartFormDataContent();
         if (withFile)
         {
-            var bytes = new ByteArrayContent(new byte[] { 1, 2, 3, 4 });
+            var bytes = new ByteArrayContent(ImageBytes("image/png"));
             bytes.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/png");
             content.Add(bytes, "file", "banner.png");
         }
@@ -982,10 +1067,19 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         return content;
     }
 
-    private async Task<HttpResponseMessage> UploadImageAsync(int productId, string contentType, string fileName)
+    /// <summary>Vài byte có đúng chữ ký của loại ảnh khai báo (máy chủ kiểm magic bytes — audit 2026-10-16); loại khác trả byte rác.</summary>
+    private static byte[] ImageBytes(string contentType) => contentType switch
+    {
+        "image/jpeg" => new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 0, 0x10, 0x4A, 0x46, 0x49, 0x46, 0, 1, 1, 0 },
+        "image/png" => new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0x0D },
+        "image/webp" => new byte[] { 0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x20 },
+        _ => new byte[] { 1, 2, 3, 4 }
+    };
+
+    private async Task<HttpResponseMessage> UploadImageAsync(int productId, string contentType, string fileName, byte[]? body = null)
     {
         using var content = new MultipartFormDataContent();
-        var bytes = new ByteArrayContent(new byte[] { 1, 2, 3, 4 });
+        var bytes = new ByteArrayContent(body ?? ImageBytes(contentType));
         bytes.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(contentType);
         content.Add(bytes, "file", fileName);
         return await _client.PostAsync($"/api/products/{productId}/images", content);

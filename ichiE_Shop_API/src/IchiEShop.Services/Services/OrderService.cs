@@ -32,6 +32,9 @@ public class OrderService : IOrderService
     {
         if (dto.Items is null || dto.Items.Count == 0)
             throw new BusinessException("Giỏ hàng trống.");
+        // Chỉ nhận 4 phương thức của trang Thanh toán — trước đây API lưu nguyên mọi chuỗi client gửi (vd "XYZ").
+        var paymentMethod = PaymentMethods.Normalize(dto.PaymentMethod)
+            ?? throw new BusinessException("Phương thức thanh toán không hợp lệ.");
 
         await _uow.BeginTransactionAsync();
         try
@@ -157,7 +160,7 @@ public class OrderService : IOrderService
                 ShippingFee = shippingFee,
                 DiscountAmount = discount,
                 GrandTotal = grandTotal,
-                PaymentMethod = string.IsNullOrWhiteSpace(dto.PaymentMethod) ? "COD" : dto.PaymentMethod,
+                PaymentMethod = paymentMethod,
                 PaymentStatus = "Unpaid",
                 OrderStatus = "Pending",
                 ShippingMethod = dto.ShippingMethod,
@@ -306,7 +309,7 @@ public class OrderService : IOrderService
 
         // Đơn COD giao thành công nghĩa là shipper đã thu tiền → tự đánh dấu đã thanh toán (R8).
         if (newStatus == "Completed" && order.PaymentStatus != PaymentPaid
-            && string.Equals(order.PaymentMethod, "COD", StringComparison.OrdinalIgnoreCase))
+            && string.Equals(order.PaymentMethod, PaymentMethods.Cod, StringComparison.OrdinalIgnoreCase))
         {
             order.PaymentStatus = PaymentPaid;
             order.Histories.Add(new OrderStatusHistory

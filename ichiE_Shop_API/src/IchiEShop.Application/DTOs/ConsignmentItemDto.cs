@@ -11,4 +11,6 @@ public class ConsignmentItemDto
     public string? Description { get; set; }
     public string? BaseProductSlug { get; set; }
     public string Status { get; set; } = null!;
+    /// <summary>Ảnh đầu tiên khách gửi kèm (null nếu không có) — thẻ Chợ 2nd hiện ảnh thật thay vì ảnh trống.</summary>
+    public string? ImageUrl { get; set; }
 }

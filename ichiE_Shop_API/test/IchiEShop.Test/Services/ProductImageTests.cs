@@ -30,7 +30,7 @@ public class ProductImageTests
         return p;
     }
 
-    private static Stream Bytes(int length = 100) => new MemoryStream(new byte[length]);
+    private static Stream Bytes(string contentType = "image/jpeg") => TestImage.Stream(contentType);
 
     // ───────────────────────── AddImageAsync ─────────────────────────
 
@@ -59,7 +59,7 @@ public class ProductImageTests
         var (svc, _) = Svc(uow);
         await svc.AddImageAsync(product.Id, Bytes(), "image/jpeg", 100);
 
-        var second = await svc.AddImageAsync(product.Id, Bytes(), "image/png", 100);
+        var second = await svc.AddImageAsync(product.Id, Bytes("image/png"), "image/png", 100);
 
         Assert.False(second.IsPrimary);
         Assert.Equal(1, second.Position);

@@ -15,7 +15,7 @@ public class BannerServiceTests
         return (new BannerService(uow, storage), storage, ctx);
     }
 
-    private static Stream Bytes(int length = 100) => new MemoryStream(new byte[length]);
+    private static Stream Bytes(string contentType = "image/jpeg") => TestImage.Stream(contentType);
 
     private static Banner Seed(TestDbContext ctx, int position, bool active, string url = "assets/images/banners/seed.png")
     {
@@ -50,7 +50,7 @@ public class BannerServiceTests
     {
         var (svc, storage, _) = Create();
 
-        var b = await svc.CreateAsync(Bytes(), "image/png", "  Sale tháng 10 ", "/Products?status=Sale", 5, isActive: false);
+        var b = await svc.CreateAsync(Bytes("image/png"), "image/png", "  Sale tháng 10 ", "/Products?status=Sale", 5, isActive: false);
 
         Assert.Single(storage.Saved);
         Assert.Equal("banners", storage.Saved[0].Folder);
@@ -81,7 +81,7 @@ public class BannerServiceTests
     {
         var (svc, storage, ctx) = Create();
 
-        await Assert.ThrowsAsync<BusinessException>(() => svc.CreateAsync(Bytes(), "image/png", null, link, 0, true));
+        await Assert.ThrowsAsync<BusinessException>(() => svc.CreateAsync(Bytes("image/png"), "image/png", null, link, 0, true));
 
         Assert.Empty(storage.Saved);
         Assert.Empty(ctx.Set<Banner>());
@@ -93,7 +93,7 @@ public class BannerServiceTests
         var (svc, storage, ctx) = Create();
         storage.FailNextSave = true;
 
-        await Assert.ThrowsAsync<IOException>(() => svc.CreateAsync(Bytes(), "image/png", null, null, 0, true));
+        await Assert.ThrowsAsync<IOException>(() => svc.CreateAsync(Bytes("image/png"), "image/png", null, null, 0, true));
 
         Assert.Empty(ctx.Set<Banner>());
     }
@@ -120,7 +120,7 @@ public class BannerServiceTests
         var (svc, storage, ctx) = Create();
         var seed = Seed(ctx, 1, true, "http://localhost:5100/uploads/banners/1/old.jpg");
 
-        var b = await svc.UpdateAsync(seed.Id, null, null, 1, true, Bytes(), "image/webp");
+        var b = await svc.UpdateAsync(seed.Id, null, null, 1, true, Bytes("image/webp"), "image/webp");
 
         Assert.Equal(storage.Saved.Single().Url, b!.ImageUrl);
         Assert.Contains("http://localhost:5100/uploads/banners/1/old.jpg", storage.Deleted);
