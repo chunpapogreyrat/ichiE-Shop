@@ -13,4 +13,9 @@ public interface IReviewService
     Task<ReviewDto> CreateAsync(string userId, CreateReviewDto dto);
 
     Task<ReviewEligibilityDto> CheckEligibilityAsync(string userId, int productId);
+
+    // ---- Kiểm duyệt (Sprint C2, CNPM FR-08/FR-12) ----
+    Task<IchiEShop.Application.DTOs.Common.PagedResult<ReviewAdminDto>> GetPagedAdminAsync(ReviewQueryParams query);
+    /// <summary>Ẩn/hiện đánh giá ("Approved" | "Hidden"), cập nhật điểm trung bình + số lượt đánh giá của sản phẩm.</summary>
+    Task<ReviewAdminDto?> SetStatusAsync(int id, string status);
 }
