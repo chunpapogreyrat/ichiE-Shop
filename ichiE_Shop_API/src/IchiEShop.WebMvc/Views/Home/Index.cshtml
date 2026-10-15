@@ -5,19 +5,28 @@
 
 <script>document.body.classList.add('home-page');</script>
 
-<!-- 1. Hero banner slider: kế thừa cơ chế xếp thẻ của SKT Gaming Store, giữ ảnh ichiE -->
+<!-- 1. Hero banner slider: kế thừa cơ chế xếp thẻ của SKT Gaming Store; ảnh đọc từ bảng Banners (admin quản lý — Sprint B5) -->
+@if (Model.Banners.Count > 0)
+{
 <section class="hero-slider hero-slider--stack" id="heroSlider" aria-label="Banner nổi bật">
     <div class="hero-slider__bg" id="heroBg" aria-hidden="true"></div>
     <div class="hero-slider__track" id="heroTrack">
-        <article class="hero-slider__slide" data-banner-index="0"><img src="~/assets/images/banners/banner-01.png" alt="Banner ichiE Shop số 1"></article>
-        <article class="hero-slider__slide" data-banner-index="1"><img src="~/assets/images/banners/banner-02.png" alt="Banner ichiE Shop số 2"></article>
-        <article class="hero-slider__slide" data-banner-index="2"><img src="~/assets/images/banners/banner-03.png" alt="Banner ichiE Shop số 3"></article>
-        <article class="hero-slider__slide" data-banner-index="3"><img src="~/assets/images/banners/banner-04.png" alt="Banner ichiE Shop số 4"></article>
-        <article class="hero-slider__slide" data-banner-index="4"><img src="~/assets/images/banners/banner-05.png" alt="Banner ichiE Shop số 5"></article>
-        <article class="hero-slider__slide" data-banner-index="5"><img src="~/assets/images/banners/banner-06.png" alt="Banner ichiE Shop số 6"></article>
-        <article class="hero-slider__slide" data-banner-index="6"><img src="~/assets/images/banners/banner-07.png" alt="Banner ichiE Shop số 7"></article>
+        @for (var i = 0; i < Model.Banners.Count; i++)
+        {
+            var b = Model.Banners[i];
+            var link = BannerLinks.Normalize(b.LinkUrl);
+            var alt = string.IsNullOrWhiteSpace(b.Alt) ? $"Banner ichiE Shop số {i + 1}" : b.Alt;
+            if (link is null)
+            {
+                <article class="hero-slider__slide" data-banner-index="@i"><img src="@ImageUrl.Resolve(b.ImageUrl)" alt="@alt"></article>
+            }
+            else
+            {
+                <a class="hero-slider__slide" data-banner-index="@i" href="@link"><img src="@ImageUrl.Resolve(b.ImageUrl)" alt="@alt"></a>
+            }
+        }
     </div>
-    <div class="hero-slider__counter" aria-hidden="true"><strong id="heroCurrent">01</strong><span>/ 07</span></div>
+    <div class="hero-slider__counter" aria-hidden="true"><strong id="heroCurrent">01</strong><span>/ @Model.Banners.Count.ToString("00")</span></div>
     <div class="hero-slider__control">
         <button class="hero-slider__nav hero-slider__nav--prev" id="heroPrev" aria-label="Banner trước"><i class="fa-solid fa-chevron-left"></i></button>
         <div class="hero-slider__dots" id="heroDots"></div>
@@ -25,6 +34,7 @@
         <button class="hero-slider__nav hero-slider__nav--next" id="heroNext" aria-label="Banner sau"><i class="fa-solid fa-chevron-right"></i></button>
     </div>
 </section>
+}
 
 @* 2. Sale trong ngày đặt ngay dưới banner; cam kết dịch vụ / lối tắt / mua theo series nằm ở cuối trang (Views/Shared/_ShopHighlights.cshtml) *@
 @if (Model.Deals.Any())

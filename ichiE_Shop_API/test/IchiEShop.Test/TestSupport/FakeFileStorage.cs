@@ -14,8 +14,12 @@ public class FakeFileStorage : IFileStorage
     public IReadOnlyList<SavedFile> Saved => _saved;
     public IReadOnlyList<string> Deleted => _deleted;
 
+    /// <summary>Đặt true để lần lưu kế tiếp ném lỗi (giả lập đầy đĩa/mất quyền ghi) — kiểm luồng dọn dẹp khi lưu file thất bại.</summary>
+    public bool FailNextSave { get; set; }
+
     public Task<string> SaveImageAsync(Stream content, string contentType, string folder, int ownerId)
     {
+        if (FailNextSave) { FailNextSave = false; throw new IOException("Giả lập lỗi ghi file."); }
         var bytes = content.Length;
         var url = $"http://localhost:5100/uploads/{folder}/{ownerId}/fake-{++_counter}.jpg";
         _saved.Add(new SavedFile(url, contentType, folder, ownerId, bytes));

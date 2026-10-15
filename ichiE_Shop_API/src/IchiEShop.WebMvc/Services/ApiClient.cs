@@ -94,19 +94,34 @@ public class ApiClient
 
     /// <summary>Chuyển tiếp một file (multipart/form-data) lên API — dùng cho upload ảnh (Sprint B4). MVC không lưu
     /// file trực tiếp, chỉ chuyển tiếp stream cho API xử lý (đúng nguyên tắc: mọi ghi dữ liệu đi qua API).</summary>
-    public async Task<(bool ok, T? data, string? error)> PostFileAsync<T>(string url, IFormFile file, string fieldName = "file")
+    public Task<(bool ok, T? data, string? error)> PostFileAsync<T>(string url, IFormFile file, IDictionary<string, string?>? fields = null, string fieldName = "file")
+        => SendFileAsync<T>(HttpMethod.Post, url, file, fields, fieldName);
+
+    /// <summary>Như <see cref="PostFileAsync{T}"/> nhưng PUT, dùng khi sửa và file là TÙY CHỌN (không đổi ảnh thì không gửi file).</summary>
+    public Task<(bool ok, T? data, string? error)> PutFileAsync<T>(string url, IFormFile? file, IDictionary<string, string?>? fields = null, string fieldName = "file")
+        => SendFileAsync<T>(HttpMethod.Put, url, file, fields, fieldName);
+
+    private async Task<(bool ok, T? data, string? error)> SendFileAsync<T>(HttpMethod method, string url, IFormFile? file, IDictionary<string, string?>? fields, string fieldName)
     {
         AttachToken();
+        Stream? stream = null;
         try
         {
             using var content = new MultipartFormDataContent();
-            await using var stream = file.OpenReadStream();
-            using var streamContent = new StreamContent(stream);
-            if (!string.IsNullOrEmpty(file.ContentType))
-                streamContent.Headers.ContentType = new MediaTypeHeaderValue(file.ContentType);
-            content.Add(streamContent, fieldName, file.FileName);
+            if (file is not null && file.Length > 0)
+            {
+                stream = file.OpenReadStream();
+                var streamContent = new StreamContent(stream);
+                if (!string.IsNullOrEmpty(file.ContentType))
+                    streamContent.Headers.ContentType = new MediaTypeHeaderValue(file.ContentType);
+                content.Add(streamContent, fieldName, file.FileName);
+            }
+            if (fields is not null)
+                foreach (var (key, value) in fields)
+                    content.Add(new StringContent(value ?? string.Empty), key);
 
-            var resp = await _http.PostAsync(url, content);
+            using var request = new HttpRequestMessage(method, url) { Content = content };
+            var resp = await _http.SendAsync(request);
             NoteUnauthorized(resp.StatusCode);
             var wrapper = await resp.Content.ReadFromJsonAsync<ApiResponse<T>>();
             if (resp.IsSuccessStatusCode && wrapper is { Success: true })
@@ -116,6 +131,10 @@ public class ApiClient
         catch
         {
             return (false, default, "Không kết nối được máy chủ.");
+        }
+        finally
+        {
+            if (stream is not null) await stream.DisposeAsync();
         }
     }
 

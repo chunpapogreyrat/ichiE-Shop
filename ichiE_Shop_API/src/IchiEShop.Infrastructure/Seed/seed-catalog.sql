@@ -234,10 +234,13 @@ GO
 
 /* --- Banner (4) --- */
 SET IDENTITY_INSERT [Banners] ON;
-INSERT INTO [Banners]([Id],[ImageUrl],[Alt],[LinkUrl],[Position]) VALUES (1,N'assets/images/banners/banner-01.png',N'Banner ichiE Shop số 1',N'products.html',1);
-INSERT INTO [Banners]([Id],[ImageUrl],[Alt],[LinkUrl],[Position]) VALUES (2,N'assets/images/banners/banner-02.png',N'Banner ichiE Shop số 2',N'products.html?category=gundam',2);
-INSERT INTO [Banners]([Id],[ImageUrl],[Alt],[LinkUrl],[Position]) VALUES (3,N'assets/images/banners/banner-03.png',N'Banner ichiE Shop số 3',N'products.html?category=figure',3);
-INSERT INTO [Banners]([Id],[ImageUrl],[Alt],[LinkUrl],[Position]) VALUES (4,N'assets/images/banners/banner-04.png',N'Banner ichiE Shop số 4',N'products.html?category=tokusatsu',4);
+INSERT INTO [Banners]([Id],[ImageUrl],[Alt],[LinkUrl],[Position]) VALUES (1,N'assets/images/banners/banner-01.png',N'Banner ichiE Shop số 1',N'/Products',1);
+INSERT INTO [Banners]([Id],[ImageUrl],[Alt],[LinkUrl],[Position]) VALUES (2,N'assets/images/banners/banner-02.png',N'Banner ichiE Shop số 2',N'/Products?category=gundam',2);
+INSERT INTO [Banners]([Id],[ImageUrl],[Alt],[LinkUrl],[Position]) VALUES (3,N'assets/images/banners/banner-03.png',N'Banner ichiE Shop số 3',N'/Products?category=figure',3);
+INSERT INTO [Banners]([Id],[ImageUrl],[Alt],[LinkUrl],[Position]) VALUES (4,N'assets/images/banners/banner-04.png',N'Banner ichiE Shop số 4',N'/Products?category=tokusatsu',4);
+INSERT INTO [Banners]([Id],[ImageUrl],[Alt],[LinkUrl],[Position]) VALUES (5,N'assets/images/banners/banner-05.png',N'Banner ichiE Shop số 5',N'/Products?status=PreOrder',5);
+INSERT INTO [Banners]([Id],[ImageUrl],[Alt],[LinkUrl],[Position]) VALUES (6,N'assets/images/banners/banner-06.png',N'Banner ichiE Shop số 6',N'/Products?status=Sale',6);
+INSERT INTO [Banners]([Id],[ImageUrl],[Alt],[LinkUrl],[Position]) VALUES (7,N'assets/images/banners/banner-07.png',N'Banner ichiE Shop số 7',N'/Community',7);
 SET IDENTITY_INSERT [Banners] OFF;
 GO
 

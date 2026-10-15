@@ -841,7 +841,64 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         SetBearer(null);
     }
 
+    /// <summary>Sprint B5: quản trị banner qua HTTP thật trên SQL Server — cột IsActive có DEFAULT 1 nên kiểm thêm ở DB thật
+    /// rằng banner tạo ở trạng thái tắt vẫn tắt (InMemory không áp giá trị mặc định của cột).</summary>
+    [Fact]
+    public async Task Banners_AdminLifecycle_InactiveStaysHidden_PublicSeesOnlyActive()
+    {
+        SetBearer(null);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/banners/all")).StatusCode);
+
+        SetBearer(await LoginAsync("admin", "Admin@123"));
+        using (var form = BannerForm("IT-banner-off", "/Products", isActive: false))
+        {
+            var created = await _client.PostAsync("/api/banners", form);
+            Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+            var data = GetData(await JsonDocument.ParseAsync(await created.Content.ReadAsStreamAsync()));
+            var id = data.GetProperty("id").GetInt32();
+            Assert.False(data.GetProperty("isActive").GetBoolean());
+
+            // Khách không thấy banner đang tắt.
+            SetBearer(null);
+            var pub = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/banners")).Content.ReadAsStreamAsync()));
+            Assert.DoesNotContain(pub.EnumerateArray(), b => b.GetProperty("id").GetInt32() == id);
+
+            // Link nguy hiểm bị từ chối khi sửa.
+            SetBearer(await LoginAsync("admin", "Admin@123"));
+            using var bad = BannerForm("x", "javascript:alert(1)", isActive: true, withFile: false);
+            Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsync($"/api/banners/{id}", bad)).StatusCode);
+
+            // Bật lên → khách thấy.
+            using var on = BannerForm("IT-banner-on", "/Community", isActive: true, withFile: false);
+            Assert.Equal(HttpStatusCode.OK, (await _client.PutAsync($"/api/banners/{id}", on)).StatusCode);
+            SetBearer(null);
+            var pub2 = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/banners")).Content.ReadAsStreamAsync()));
+            Assert.Contains(pub2.EnumerateArray(), b => b.GetProperty("id").GetInt32() == id);
+
+            // Dọn: xóa banner test.
+            SetBearer(await LoginAsync("admin", "Admin@123"));
+            Assert.Equal(HttpStatusCode.OK, (await _client.DeleteAsync($"/api/banners/{id}")).StatusCode);
+        }
+        SetBearer(null);
+    }
+
     // ─────────────────────── private helpers ───────────────────
+
+    private static MultipartFormDataContent BannerForm(string alt, string link, bool isActive, bool withFile = true)
+    {
+        var content = new MultipartFormDataContent();
+        if (withFile)
+        {
+            var bytes = new ByteArrayContent(new byte[] { 1, 2, 3, 4 });
+            bytes.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/png");
+            content.Add(bytes, "file", "banner.png");
+        }
+        content.Add(new StringContent(alt), "alt");
+        content.Add(new StringContent(link), "linkUrl");
+        content.Add(new StringContent("99"), "position");
+        content.Add(new StringContent(isActive ? "true" : "false"), "isActive");
+        return content;
+    }
 
     private async Task<HttpResponseMessage> UploadImageAsync(int productId, string contentType, string fileName)
     {

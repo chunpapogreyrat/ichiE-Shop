@@ -30,10 +30,12 @@ public class HomeController : Controller
         var paged = await _api.GetAsync<PagedResult<ProductDto>>("api/products?pageSize=100&sort=newest");
         var all = paged?.Items ?? new List<ProductDto>();
         var series = await _api.GetAsync<List<SeriesDto>>("api/series") ?? new List<SeriesDto>();
+        var banners = await _api.GetAsync<List<BannerDto>>("api/banners") ?? new List<BannerDto>();
 
         var latest = all.Take(8).ToList();
         var vm = new HomeIndexVm
         {
+            Banners = banners,
             NewArrivals = latest,
             StatusPicks = all.Where(p => (p.ProductStatus == "New" || p.ProductStatus == "PreOrder")
                                       && latest.All(l => l.Id != p.Id)).Take(12).ToList(),

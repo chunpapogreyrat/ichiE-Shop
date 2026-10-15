@@ -49,4 +49,14 @@ public static class LookupMappings
         ContractExpiry = s.ContractExpiry,
         Status = s.Status
     };
+
+    public static BannerDto ToDto(this Banner b) => new()
+    {
+        Id = b.Id,
+        ImageUrl = b.ImageUrl,
+        Alt = b.Alt,
+        LinkUrl = b.LinkUrl,
+        Position = b.Position,
+        IsActive = b.IsActive
+    };
 }
