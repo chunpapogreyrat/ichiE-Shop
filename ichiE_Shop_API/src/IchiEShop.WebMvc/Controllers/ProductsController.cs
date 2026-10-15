@@ -19,8 +19,8 @@ public class ProductsController : Controller
     {
         var (paged, cats) = await LoadAsync(q);
         ViewBag.Categories = cats;
-        ViewBag.Brands = await _api.GetAsync<List<BrandDto>>("api/brands") ?? new List<BrandDto>();
-        ViewBag.SeriesList = await _api.GetAsync<List<SeriesDto>>("api/series") ?? new List<SeriesDto>();
+        ViewBag.Brands = (await _api.GetAsync<List<BrandDto>>("api/brands") ?? new List<BrandDto>()).Where(b => b.IsActive).ToList();   // tạm ẩn ở admin (C1) thì không hiện ở bộ lọc
+        ViewBag.SeriesList = (await _api.GetAsync<List<SeriesDto>>("api/series") ?? new List<SeriesDto>()).Where(x => x.IsActive).ToList();
         ViewBag.Facets = await _api.GetAsync<ProductFacetsDto>("api/products/facets") ?? new ProductFacetsDto();
         ViewBag.Filter = q;
         ViewData["Categories"] = cats;

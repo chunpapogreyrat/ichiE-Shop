@@ -1,0 +1,84 @@
+@using IchiEShop.Application.DTOs
+@model List<SeriesDto>
+@{
+    ViewData["Title"] = "Quản lý series";
+}
+@* Sprint C1 (CNPM FR-09) — thiết kế chưa có trang này nên ghép đúng component của trang Danh mục. *@
+
+@if (TempData["Success"] != null)
+{
+    <div class="admin-alert admin-alert--success"><i class="fa-solid fa-circle-check"></i> @TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="admin-alert admin-alert--error"><i class="fa-solid fa-circle-exclamation"></i> @TempData["Error"]</div>
+}
+
+<div class="admin-page-head" data-aos="fade-down">
+    <div>
+        <h1>Quản lý series</h1>
+        <p>@Model.Count series — dùng để lọc sản phẩm ngoài cửa hàng; tạm ẩn thì không còn hiện ở bộ lọc</p>
+    </div>
+    <div class="admin-actions">
+        <a asp-action="Export" class="admin-btn admin-btn--ghost" title="Tải danh sách (CSV)"><i class="fa-solid fa-download"></i> Xuất file</a>
+        <button class="admin-btn admin-btn--primary" type="button" data-modal-url="/Admin/Series/Create" data-modal-title="Thêm series">
+            <i class="fa-solid fa-plus"></i> Thêm series
+        </button>
+    </div>
+</div>
+
+<section class="admin-panel" data-aos="fade-up" data-aos-delay="80">
+    <div class="admin-panel__head">
+        <div>
+            <h2 class="admin-panel__title">Danh sách series</h2>
+            <p class="admin-panel__sub">Không xóa được series đang có sản phẩm — hãy tạm ẩn</p>
+        </div>
+    </div>
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr><th>Series</th><th>Slug</th><th>Sản phẩm</th><th>Trạng thái</th><th></th></tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="5"><div class="admin-empty"><i class="fa-solid fa-shapes"></i><br>Chưa có series nào.</div></td></tr>
+                }
+                else
+                {
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="admin-table__product">
+                                    @if (string.IsNullOrEmpty(item.Icon))
+                                    {
+                                        <div class="admin-icon-btn"><i class="fa-solid fa-shapes"></i></div>
+                                    }
+                                    else
+                                    {
+                                        <img class="admin-table__thumb" src="@ImageUrl.Resolve(item.Icon)" alt="@item.Name" onerror="this.src='/assets/images/placeholder.svg';">
+                                    }
+                                    <div class="admin-table__name">@item.Name</div>
+                                </div>
+                            </td>
+                            <td><code>@item.Slug</code></td>
+                            <td><a href="/Products?seriesId=@item.Id" target="_blank" rel="noopener">@item.ProductCount</a></td>
+                            
+                            <td><span class="admin-badge admin-badge--@(item.IsActive ? "green" : "gray")">@(item.IsActive ? "Hoạt động" : "Tạm ẩn")</span></td>
+                            <td>
+                                <div class="admin-table__actions">
+                                    <button class="admin-icon-btn" type="button" data-modal-url="/Admin/Series/Edit/@item.Id" data-modal-title="Sửa series" title="Sửa"><i class="fa-solid fa-pen"></i></button>
+                                    <form asp-action="Delete" asp-route-id="@item.Id" method="post" onsubmit="return confirm('Xóa series này? Thao tác này không thể hoàn tác.')">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="admin-icon-btn admin-icon-btn--danger" title="Xóa"><i class="fa-solid fa-trash-can"></i></button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

@@ -41,7 +41,7 @@ public class HomeController : Controller
                                       && latest.All(l => l.Id != p.Id)).Take(12).ToList(),
             Deals = all.Where(p => p.ProductStatus == "Sale"
                                 || (p.SalePrice.HasValue && p.SalePrice < p.Price)).Take(12).ToList(),
-            Series = series.Where(s => !string.IsNullOrEmpty(s.Icon)).ToList()
+            Series = series.Where(s => s.IsActive && !string.IsNullOrEmpty(s.Icon)).ToList()
         };
         return View(vm);
     }
