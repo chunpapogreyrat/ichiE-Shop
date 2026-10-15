@@ -1,6 +1,6 @@
 # Kịch bản & biên bản kiểm thử thủ công — ichiE Shop
 
-> Sprint D2. Bổ sung cho 272 test tự động (`dotnet test`): các ca dưới đây kiểm **qua giao diện thật** (trình duyệt →
+> Sprint D2. Bổ sung cho 295 test tự động (`dotnet test`): các ca dưới đây kiểm **qua giao diện thật** (trình duyệt →
 > Web MVC :5200 → Web API :5100 → SQL Server), đối chiếu kết quả bằng màn hình và truy vấn CSDL.
 >
 > **Môi trường**: Windows 11, .NET 10, SQL Server 2019 (`IchiEShopDb_Code`, dữ liệu seed), Chromium (khung trình duyệt
@@ -120,12 +120,35 @@ mất phương thức vận chuyển và tỉnh/phường khách vừa chọn. S
 
 ---
 
-## 9. Kiểm thử tự động (tham chiếu)
+## 9. Vòng rà soát toàn dự án (16/10/2026)
+
+Rà bằng: quét phân quyền từng endpoint API, CSRF của 61 action POST, `Html.Raw`/`innerHTML`, bò link tự động 149 trang + 157 tài nguyên (khách + admin), lỗi JS từng trang trong tab sạch, log Serilog, gọi thẳng API bằng dữ liệu xấu. Các ca dưới đây **lần chạy đầu không đạt** (lỗi thật), đã sửa trên nhánh `fix/audit-2026-10-16` và chạy lại đạt.
+
+| Mã | Mục đích | Các bước | Kết quả mong đợi | Lần đầu | Sau sửa |
+|---|---|---|---|:---:|:---:|
+| TC-AU-01 | Chuyển hướng sau đăng nhập an toàn | Mở `/Auth/Login?returnUrl=https://example.com/phish`, đăng nhập | Về `/` của shop, không sang trang ngoài | ❌ sang trang ngoài | ✅ |
+| TC-AU-02 | Đơn hàng: phương thức thanh toán lạ | `POST api/orders` với `paymentMethod: "XYZ"`, SĐT `"1"` | 400, không tạo đơn | ❌ tạo đơn (201) | ✅ |
+| TC-AU-03 | Chuỗi quá dài ở form công khai | Gửi tiêu đề/tên/email 600 ký tự vào `blog/submit`, `consignment/submit`, `contact`, `auth/register` | 400 + thông báo "không quá … ký tự" | ❌ 500 | ✅ |
+| TC-AU-04 | Giỏ hàng số lượng cực lớn | Thêm 2.147.483.647 rồi thêm 5 | Dòng giỏ dừng ở 99 | ❌ −2.147.483.644 chiếc, tạm tính âm | ✅ 99 |
+| TC-AU-05 | Hai người mua món cuối cùng | 6 đơn song song cho sản phẩm tồn 1 | 1 đơn thành công, còn lại 400/409, không 500 | ❌ có thể 500 | ✅ (test tích hợp) |
+| TC-AU-06 | Ảnh giả | Tải file HTML khai `image/png` | 400 "File không phải ảnh…", không lưu | ❌ lưu được | ✅ |
+| TC-AU-07 | Thẻ Chợ 2nd / thẻ gợi ý ở Giỏ | Bấm vùng trống của thẻ | Mở trang sản phẩm | ❌ `/detail.html` (404 trắng) | ✅ |
+| TC-AU-08 | Ảnh thẻ Chợ 2nd | Món ký gửi có ảnh khách gửi | Thẻ hiện ảnh thật | ❌ luôn ảnh trống | ✅ |
+| TC-AU-09 | Chatbot — link | Bấm biểu tượng Liên hệ / Pre-order | `/Home/Contact`, `/Products?status=PreOrder` | ❌ `contact.html`, `products.html` (404) | ✅ |
+| TC-AU-10 | Chatbot — tra đơn | Khách vãng lai nhập mã + SĐT đúng / sai | Đúng: trạng thái thật; sai: "Không tìm thấy" | ❌ luôn "Đơn demo đang đóng gói" | ✅ |
+| TC-AU-11 | Chatbot — nhắn tin | Nhập email + tin nhắn | Tạo yêu cầu liên hệ `LH-…`, admin thấy | ❌ "Đây là chat demo", không lưu | ✅ |
+| TC-AU-12 | Đăng ký nhận tin (footer) | Nhập email, Gửi | Lưu vào hộp thư hỗ trợ, báo thành công | ❌ báo thành công nhưng không lưu | ✅ |
+| TC-AU-13 | Form Liên hệ lỗi | Gửi SĐT sai | Chỉ hiện lỗi đỏ | ❌ kèm toast "Đã gửi thông tin thành công" | ✅ |
+| TC-AU-14 | Giới hạn tần suất | Gửi 9 lần/phút vào tra đơn / form công khai | Lần 9: 429 + "Bạn thao tác quá nhanh…" | ❌ không giới hạn | ✅ |
+| TC-AU-15 | Header bảo mật | Xem header phản hồi | `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy` | ❌ không có | ✅ |
+| TC-AU-16 | "Ghi nhớ tôi" | Bỏ chọn khi đăng nhập | Phiên hết khi đóng trình duyệt | ❌ ô không có tác dụng | ✅ |
+
+## 10. Kiểm thử tự động (tham chiếu)
 
 ```bash
 cd ichiE_Shop_API
 dotnet test IchiEShop.slnx
 ```
 
-Kết quả 15/10/2026: **272/272 đạt** (≈ 11 giây). Integration test cần SQL Server ở `localhost`.
+Kết quả 16/10/2026: **295/295 đạt** (≈ 16 giây; 15/10: 272/272). Integration test cần SQL Server ở `localhost`.
 Danh sách nhóm test tiêu biểu: README §10.
