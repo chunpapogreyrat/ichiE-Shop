@@ -1,0 +1,33 @@
+# Cấu hình Cloudflare Tunnel (cloudflared) MẪU cho ichiE Shop — chỉ dùng khi quản lý tunnel bằng file cục bộ.
+# Cách đơn giản hơn (khuyến nghị): tạo tunnel trên trang Cloudflare Zero Trust và khai "Public hostname" ngay trên web
+# — xem docs/trien-khai.md §11.3. Khi đó KHÔNG cần file này.
+#
+# Dùng file này:
+#   1. cloudflared tunnel login
+#   2. cloudflared tunnel create ichie-shop          -> in ra <TUNNEL-ID> và tạo file credentials .json
+#   3. cloudflared tunnel route dns ichie-shop ichie.vn
+#      cloudflared tunnel route dns ichie-shop www.ichie.vn
+#      cloudflared tunnel route dns ichie-shop api.ichie.vn
+#   4. Chép file này thành C:\ProgramData\Cloudflare\cloudflared\config.yml, thay <TUNNEL-ID> và tên miền
+#   5. cloudflared service install   (chạy như dịch vụ Windows, tự bật khi khởi động máy)
+#
+# KHÔNG commit file credentials .json (chứa bí mật của tunnel).
+
+tunnel: <TUNNEL-ID>
+credentials-file: C:\ProgramData\Cloudflare\cloudflared\<TUNNEL-ID>.json
+
+ingress:
+  # Cửa hàng + Admin (Web MVC). MVC gọi API nội bộ qua http://localhost:5100 (ApiBaseUrl), không đi qua Cloudflare.
+  - hostname: ichie.vn
+    service: http://localhost:5200
+  - hostname: www.ichie.vn
+    service: http://localhost:5200
+
+  # Web API: CHỈ mở phần ảnh người dùng tải lên. Mọi đường /api, /swagger… trên tên miền này đều 404 từ Internet
+  # (đóng rủi ro R42 "gọi thẳng API công khai không bị giới hạn tần suất").
+  - hostname: api.ichie.vn
+    path: ^/uploads/
+    service: http://localhost:5100
+
+  # Còn lại: 404
+  - service: http_status:404
