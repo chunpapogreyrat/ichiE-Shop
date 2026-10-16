@@ -11,6 +11,7 @@ namespace IchiEShop.WebMvc.Services;
 public class NavDataService
 {
     private const string BestSellersCacheKey = "nav.bestsellers";
+    private const string FooterPagesCacheKey = "nav.footer-pages";
     private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(10);
 
     private readonly ApiClient _api;
@@ -36,4 +37,18 @@ public class NavDataService
         _cache.Set(BestSellersCacheKey, items, CacheDuration);
         return items;
     }
+
+    /// <summary>Trang tĩnh đang bật (không kèm nội dung) — cột "Chính sách" ở chân trang và mục "Trang khác".
+    /// Admin lưu/xóa trang thì gọi <see cref="InvalidateFooterPages"/> để link đổi ngay, không phải chờ hết cache.</summary>
+    public async Task<List<StaticPageDto>> GetPublishedPagesAsync()
+    {
+        if (_cache.TryGetValue(FooterPagesCacheKey, out List<StaticPageDto>? cached) && cached is not null)
+            return cached;
+
+        var pages = await _api.GetAsync<List<StaticPageDto>>("api/pages") ?? new List<StaticPageDto>();
+        if (pages.Count > 0) _cache.Set(FooterPagesCacheKey, pages, CacheDuration);   // API lỗi thì không cache danh sách rỗng
+        return pages;
+    }
+
+    public void InvalidateFooterPages() => _cache.Remove(FooterPagesCacheKey);
 }

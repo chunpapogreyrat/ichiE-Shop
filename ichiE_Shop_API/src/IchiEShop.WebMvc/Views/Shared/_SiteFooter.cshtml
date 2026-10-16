@@ -1,4 +1,10 @@
 @* Component: chân trang (giới thiệu, liên kết, đăng ký nhận tin). Dùng trong _Layout. *@
+@inject IchiEShop.WebMvc.Services.NavDataService Nav
+@{
+    // Cột "Chính sách" = trang tĩnh admin bật "hiện ở chân trang" (CNPM FR-12). Trước đây 4 link viết cứng trỏ sai
+    // (vd "Bảo mật thông tin" → trang đăng nhập — R41).
+    var footerPages = (await Nav.GetPublishedPagesAsync()).Where(p => p.ShowInFooter).ToList();
+}
 <footer class="site-footer">
     <div class="container">
         <div class="site-footer__top">
@@ -19,10 +25,14 @@
             </div>
             <div class="footer-col">
                 <h4>Chính sách</h4>
-                <a href="/Checkout">Chính sách vận chuyển</a>
-                <a href="/Home/Contact">Chính sách đổi trả</a>
-                <a href="/Auth/Login">Bảo mật thông tin</a>
-                <a href="/Home/Contact">Điều khoản dịch vụ</a>
+                @foreach (var fp in footerPages)
+                {
+                    <a href="/Page/@fp.Slug">@fp.Title</a>
+                }
+                @if (footerPages.Count == 0)
+                {
+                    <a href="/Home/Contact">Liên hệ hỗ trợ</a>
+                }
             </div>
             <div class="footer-col">
                 <h4>Đăng ký nhận tin</h4>

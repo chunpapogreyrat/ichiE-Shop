@@ -33,6 +33,7 @@ public class IchiEShopDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<ConsignmentImage> ConsignmentImages => Set<ConsignmentImage>();
     public DbSet<ContactRequest> ContactRequests => Set<ContactRequest>();
     public DbSet<Banner> Banners => Set<Banner>();
+    public DbSet<StaticPage> StaticPages => Set<StaticPage>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -367,6 +368,17 @@ public class IchiEShopDbContext : IdentityDbContext<ApplicationUser>
             e.Property(x => x.LinkUrl).HasMaxLength(255);
             e.Property(x => x.Position).HasDefaultValue(0);
             e.Property(x => x.IsActive).HasDefaultValue(true);
+        });
+
+        builder.Entity<StaticPage>(e =>
+        {
+            e.Property(x => x.Slug).HasMaxLength(120).IsUnicode(false);
+            e.HasIndex(x => x.Slug).IsUnique();
+            e.Property(x => x.Title).HasMaxLength(150);
+            e.Property(x => x.Summary).HasMaxLength(300);
+            e.Property(x => x.UpdatedBy).HasMaxLength(150);
+            e.Property(x => x.Position).HasDefaultValue(0);
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("sysutcdatetime()");
         });
     }
 }

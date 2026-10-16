@@ -35,6 +35,13 @@ public static class DbInitializer
         // 3. Catalog + content (chỉ khi chưa có sản phẩm)
         if (!await db.Products.AnyAsync())
             await RunSeedScriptAsync(db);
+
+        // 4. Trang tĩnh mẫu (chính sách, hướng dẫn) — chạy cả với DB đã có dữ liệu trước khi có bảng này.
+        if (!await db.StaticPages.AnyAsync())
+        {
+            db.StaticPages.AddRange(StaticPageDefaults.All(DateTime.UtcNow));
+            await db.SaveChangesAsync();
+        }
     }
 
     private static async Task EnsureUserAsync(UserManager<ApplicationUser> userManager,

@@ -1049,6 +1049,45 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         Assert.Equal(0, after.GetProperty("data").GetProperty("stockQuantity").GetInt32());
     }
 
+    // ─────────────────────── trang tĩnh (CNPM FR-12) ───────────────────
+
+    /// <summary>5 trang mẫu được tạo khi khởi động; trang tắt trả 404; chỉ Admin/Staff được soạn.</summary>
+    [Fact]
+    public async Task StaticPages_SeededPublic_HiddenIs404_OnlyStaffCanWrite()
+    {
+        SetBearer(null);
+        var list = await _client.GetFromJsonAsync<JsonElement>("/api/pages");
+        var slugs = list.GetProperty("data").EnumerateArray().Select(p => p.GetProperty("slug").GetString()).ToList();
+        Assert.Contains("chinh-sach-bao-mat", slugs);
+        Assert.Contains("dieu-khoan-dich-vu", slugs);
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/api/pages/chinh-sach-doi-tra")).StatusCode);
+
+        var slug = $"it-trang-{Guid.NewGuid():N}"[..20];
+        object Body(bool published) => new { title = "IT trang thử", slug, content = "## Mục\nNội dung", isPublished = published, showInFooter = false, position = 99 };
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.PostAsJsonAsync("/api/pages", Body(true))).StatusCode);
+        SetBearer(await LoginAsync("khach", "Khach@123"));
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.PostAsJsonAsync("/api/pages", Body(true))).StatusCode);
+
+        SetBearer(await LoginAsync("admin", "Admin@123"));
+        var created = await _client.PostAsJsonAsync("/api/pages", Body(true));
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var id = GetData(await JsonDocument.ParseAsync(await created.Content.ReadAsStreamAsync())).GetProperty("id").GetInt32();
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync("/api/pages", Body(true))).StatusCode);   // trùng slug
+
+        SetBearer(null);
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync($"/api/pages/{slug}")).StatusCode);
+
+        SetBearer(await LoginAsync("admin", "Admin@123"));
+        Assert.Equal(HttpStatusCode.OK, (await _client.PutAsJsonAsync($"/api/pages/{id}", Body(false))).StatusCode);
+        SetBearer(null);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/pages/{slug}")).StatusCode);
+
+        SetBearer(await LoginAsync("admin", "Admin@123"));
+        Assert.Equal(HttpStatusCode.OK, (await _client.DeleteAsync($"/api/pages/{id}")).StatusCode);
+        SetBearer(null);
+    }
+
     // ─────────────────────── private helpers ───────────────────
 
     private static MultipartFormDataContent BannerForm(string alt, string link, bool isActive, bool withFile = true)

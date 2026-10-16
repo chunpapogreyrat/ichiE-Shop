@@ -1,0 +1,71 @@
+@model IchiEShop.WebMvc.Models.StaticPageVm
+@{
+    var pg = Model.Page;
+    ViewData["Title"] = pg.Title;
+    ViewData["MainClass"] = "blog-post-page";
+    var headings = PageContent.Headings(pg.Content);
+}
+@* Trang tĩnh (CNPM FR-12) — thiết kế chưa có trang chính sách nên dùng lại đúng khuôn trang Bài viết (post-layout,
+   post-article, post-body, post-widget). Nội dung admin soạn được PageContent mã hóa HTML rồi mới áp định dạng,
+   nên Html.Raw ở đây chỉ in HTML do chính PageContent sinh ra. *@
+
+<nav class="breadcrumb" aria-label="Đường dẫn">
+    <a href="/">Trang chủ</a>
+    <i class="fa-solid fa-chevron-right"></i>
+    <span>@pg.Title</span>
+</nav>
+
+<div class="post-layout">
+    <div class="post-main">
+        <article class="post-article" data-aos="fade-up">
+            <span class="blog-tag blog-tag--news">Chính sách &amp; hướng dẫn</span>
+            <h1 class="post-title">@pg.Title</h1>
+            <div class="post-meta">
+                <span><i class="fa-regular fa-calendar"></i> Cập nhật @VnTime.Format(pg.UpdatedAt ?? pg.CreatedAt, "dd/MM/yyyy")</span>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(pg.Summary))
+            {
+                <p class="post-lead">@pg.Summary</p>
+            }
+            <div class="post-body">
+                @Html.Raw(PageContent.ToHtml(pg.Content))
+            </div>
+            <div class="post-author">
+                <span class="post-author__avatar"><i class="fa-solid fa-headset"></i></span>
+                <div>
+                    <strong>Cần hỗ trợ thêm?</strong>
+                    <span>Gửi câu hỏi ở trang <a href="/Home/Contact">Liên hệ</a> hoặc khung hỗ trợ góc phải màn hình — ichiE phản hồi trong giờ làm việc.</span>
+                </div>
+            </div>
+        </article>
+        <a href="/" class="post-back"><i class="fa-solid fa-arrow-left"></i> Về trang chủ</a>
+    </div>
+
+    <aside class="post-side">
+        @if (headings.Count >= 2)
+        {
+            <section class="post-widget post-widget--toc">
+                <h3 class="post-widget__title"><i class="fa-solid fa-list-ul"></i> Nội dung</h3>
+                <nav class="post-toc" aria-label="Mục lục">
+                    @foreach (var h in headings)
+                    {
+                        <a href="#@h.Id" class="post-toc__link">@h.Text</a>
+                    }
+                </nav>
+            </section>
+        }
+
+        @if (Model.Others.Count > 0)
+        {
+            <section class="post-widget">
+                <h3 class="post-widget__title"><i class="fa-regular fa-file-lines"></i> Trang khác</h3>
+                <div class="post-topics">
+                    @foreach (var p in Model.Others)
+                    {
+                        <a class="post-topic" href="/Page/@p.Slug">@p.Title</a>
+                    }
+                </div>
+            </section>
+        }
+    </aside>
+</div>

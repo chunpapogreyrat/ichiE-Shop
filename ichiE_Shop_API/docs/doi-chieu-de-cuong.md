@@ -17,10 +17,10 @@
 | Văn bản | Đủ | Một phần | Ngoài phạm vi |
 |---|:---:|:---:|:---:|
 | ĐATN FR-01…07 | **7/7** | 0 | 0 |
-| CNPM FR-01…13 | 12 | 1 (FR-12: trang tĩnh, góc trưng bày) | — |
+| CNPM FR-01…13 | **13/13** (FR-12: góc trưng bày bỏ theo quyết định chủ shop) | 0 | — |
 | CNPM NFR-01…08 | 8 | 0 | — |
 
-Kiểm thử tự động: **295 test** (xUnit — unit trên EF InMemory + integration qua `WebApplicationFactory` trên SQL Server thật), 100% đạt.
+Kiểm thử tự động: **301 test** (xUnit — unit trên EF InMemory + integration qua `WebApplicationFactory` trên SQL Server thật), 100% đạt.
 Build 0 lỗi, 0 cảnh báo. Kiểm thử thủ công: xem `docs/kiem-thu-thu-cong.md`.
 
 ---
@@ -54,7 +54,7 @@ Build 0 lỗi, 0 cảnh báo. Kiểm thử thủ công: xem `docs/kiem-thu-thu-c
 | FR-09 | Quản trị viên | Danh mục, thương hiệu, series, sản phẩm, **biến thể**, ảnh, thông số (xóa mềm) | `/Admin/Categories`, `/Admin/Brands`, `/Admin/Series`, `/Admin/Products` (modal: thông tin, thông số, ảnh — tải lên/xóa/đặt ảnh chính, biến thể Màu × Phiên bản). API `api/categories|brands|series|products` CRUD, `api/products/{id}/images`, `api/products/{id}/variants`. Sản phẩm xóa mềm (`IsDeleted` + global filter) | ✅ |
 | FR-10 | Quản trị viên | Kho – nhà phân phối: theo dõi tồn, nhập/xuất/điều chỉnh, nhà phân phối | `/Admin/Inventory`: phiếu nhập (NCC, giá nhập), điều chỉnh theo kiểm kê (bắt buộc lý do), lịch sử `StockMovement` (lọc theo loại/sản phẩm). Xuất kho = bán hàng/hủy đơn tự trừ/hoàn. `/Admin/Suppliers` CRUD. API `api/inventory/movements|import|adjust`, `api/suppliers` | ✅ |
 | FR-11 | Quản trị viên | Đơn hàng: chi tiết, xác nhận, đóng gói, giao, hủy, lịch sử trạng thái | `/Admin/Orders` (lọc, xuất CSV), chi tiết đơn: đổi trạng thái `Pending → Confirmed (xác nhận & đóng gói) → Delivering → Completed / Cancelled`, mỗi lần ghi `OrderStatusHistory` **kèm người thao tác**; xác nhận thanh toán `PUT api/orders/{code}/payment` | ✅ |
-| FR-12 | Quản trị viên | Banner, **trang tĩnh, góc trưng bày**, voucher, liên hệ | ✅ `/Admin/Banners` (bật/tắt, thứ tự, ảnh, liên kết); `/Admin/Coupons`; `/Admin/Contact` (New → Processing → Resolved); thêm: kiểm duyệt bài cộng đồng `/Admin/Blog`, hàng ký gửi `/Admin/Consignment` (xem ảnh khách gửi, định giá), kiểm duyệt đánh giá `/Admin/Reviews`. ➖ **Trang tĩnh** (Giới thiệu đang là view cố định) và **góc trưng bày** chưa có trang quản trị | 🔶 |
+| FR-12 | Quản trị viên | Banner, **trang tĩnh, góc trưng bày**, voucher, liên hệ | `/Admin/Banners` (bật/tắt, thứ tự, ảnh, liên kết); **`/Admin/StaticPages`** — trang tĩnh do admin soạn (chính sách bảo mật, điều khoản, đổi trả, vận chuyển, hướng dẫn mua hàng; bật/tắt, thứ tự, hiện ở chân trang), khách xem ở `/Page/{slug}`, API `api/pages`; `/Admin/Coupons`; `/Admin/Contact` (New → Processing → Resolved); thêm: kiểm duyệt bài cộng đồng, hàng ký gửi, đánh giá. **Góc trưng bày**: chủ shop quyết định không làm (16/10/2026) | ✅ |
 | FR-13 | Quản trị viên | Phân quyền nhân viên; thống kê doanh thu, đơn, tồn kho, bán chạy | `/Admin/Users` (chỉ Admin): đổi vai trò Admin/Staff/Customer, khóa tài khoản — **token cũ hết hiệu lực ngay** (security stamp). `/Admin/Revenue` (chỉ Admin): doanh thu theo tháng, đơn hoàn tất, **top bán chạy**, **tồn thấp** (≤ 5). Dashboard: số liệu nhanh + chuông thông báo | ✅ |
 
 ---
@@ -80,7 +80,7 @@ Build 0 lỗi, 0 cảnh báo. Kiểm thử thủ công: xem `docs/kiem-thu-thu-c
 
 - **Cổng thanh toán thật** (VNPay/MoMo IPN) — hiện mô phỏng, admin xác nhận thu tiền tay.
 - **Gửi email thật qua SMTP** — hiện ghi file `mail-outbox/`; chỉ cần bản cài đặt `IMailSender` mới.
-- **Trang tĩnh do admin soạn** và **góc trưng bày (showcase)** của CNPM FR-12.
+- **Góc trưng bày (showcase)** của CNPM FR-12 — chủ shop quyết định không làm (16/10/2026); bản thiết kế `showcase.html` còn trong lịch sử git nếu cần làm sau.
 - **Đồng bộ đơn vị vận chuyển**, bảo hành/đổi trả, gợi ý sản phẩm.
 - **Chạy nhiều máy chủ** (giỏ hàng trong Session, ảnh trên đĩa API) — xem `docs/trien-khai.md` §8.
 

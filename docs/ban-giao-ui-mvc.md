@@ -1,6 +1,6 @@
 # BÀN GIAO — ichiE Shop (Web API .NET 10 + MVC)
 
-> Cập nhật: **2026-10-16** · `main` = sau khi merge **PR #34** (rà soát toàn dự án, sửa 9 lỗi + 7 điểm chưa chuẩn) · **Không còn việc dở** — Sprint A, B, C, D (D1–D6) và biến thể sản phẩm đều đã merge · Test: **295/295** · Build: 0 lỗi, 0 cảnh báo · Người bàn giao: 01 (Claude)
+> Cập nhật: **2026-10-16** · `main` = sau khi merge **PR #35** (trang tĩnh — CNPM FR-12; trước đó PR #34 rà soát toàn dự án) · **Không còn việc dở** — Sprint A, B, C, D (D1–D6) và biến thể sản phẩm đều đã merge · Test: **301/301** · Build: 0 lỗi, 0 cảnh báo · Người bàn giao: 01 (Claude)
 > Đọc kèm: `docs/hien-phap-code.md` (Mục 6/7/8/9) · Đề cương ĐATN `docs/de-cuong/De_Cuong_Do_An_Tot_Nghiep_ichiE_Shop.docx` · Báo cáo ĐA CNPM `docs/de-cuong/DoAnMonHoc_ichiE_Shop.docx` · `ichiE_Shop_API/README.md` · `ichiE_Shop_API/docs/doi-chieu-de-cuong.md`
 
 ---
@@ -16,8 +16,9 @@
   - **Sprint C1–C4** (PR #26–#28): CRUD Thương hiệu/Series; kiểm duyệt đánh giá; **khóa tài khoản / đổi mật khẩu / đổi vai trò làm token cũ hết hiệu lực ngay** (R6, R13 — security stamp); Kho hàng (nhập, điều chỉnh có lịch sử, migration `AddStockMovements`). §4.18–§4.20.
   - **Hoàn thiện** (PR #29–#32): giờ Việt Nam ở mọi trang + CSV; **R15** ảnh kèm form Gửi bài/Ký gửi; **D3** responsive 375/768/1280 (sửa 5 chỗ vỡ); **D4** hướng dẫn triển khai IIS + script sao lưu/khôi phục; **D1** README + đối chiếu đề cương viết lại; **D5** sơ đồ use case/activity/sequence/ERD; **D2** biên bản 52 ca kiểm thử thủ công; sửa lỗi áp mã ở Thanh toán làm mất lựa chọn (R27). §4.21–§4.24.
 - **Rà soát toàn dự án 16/10/2026 (PR #34):** tìm và sửa 9 lỗi thật — open redirect sau đăng nhập, API nhận phương thức thanh toán/SĐT bất kỳ, chuỗi dài gây lỗi 500, giỏ tràn số âm, mua đồng thời ra lỗi 500, ảnh giả qua được, thẻ Chợ 2nd dẫn tới `detail.html`, chatbot/đăng ký nhận tin/toast "thành công" toàn dữ liệu giả — cùng 7 điểm chưa chuẩn (rate limit, header bảo mật, "Ghi nhớ tôi", nút Google/Facebook chết, nhãn trùng lặp, split query, gói chậm bản vá). Chi tiết §4.25, R32–R42.
+- **Trang tĩnh (PR #35, 16/10/2026):** Admin → Trang tĩnh soạn chính sách bảo mật, điều khoản, đổi trả, vận chuyển, hướng dẫn mua hàng; khách xem ở `/Page/{slug}`; cột "Chính sách" ở chân trang đọc các trang này (sửa R41). **Góc trưng bày: chủ shop quyết định không làm.** → báo cáo CNPM đủ **13/13** FR. Nội dung 5 trang mẫu chỉ dựa trên thông tin shop đang công bố — **chủ shop cần đọc lại và sửa cho đúng thực tế**. §4.26.
 - **Lưu ý vận hành sau đợt này:** (1) sau khi triển khai bản có C3, **mọi người phải đăng nhập lại một lần** (token cũ không có dấu bảo mật — R29); (2) DB đã có 2 migration mới (`AddProductVariants`, `AddStockMovements`) — API tự áp khi khởi động; (3) triển khai thật đọc `ichiE_Shop_API/docs/trien-khai.md` (đổi mật khẩu admin, khóa `khach`, đặt lịch sao lưu).
-- **Còn mở (không chặn nghiệm thu):** R28 giỏ hàng nằm trong Session (khởi động lại MVC là mất giỏ), R30 chưa có rate limit cho quên mật khẩu/tra đơn, FR-12 trang tĩnh + góc trưng bày, email/thanh toán thật — đều là "hướng phát triển" (§5, §8).
+- **Còn mở (không chặn nghiệm thu):** R28 giỏ hàng nằm trong Session (khởi động lại MVC là mất giỏ), R30 chưa có rate limit cho quên mật khẩu/tra đơn, email/thanh toán thật — đều là "hướng phát triển" (§5, §8).
 - **Cần chủ dự án quyết:** còn 4 điểm ở §8 (lưu bản thiết kế vào git, SMTP thật, vai trò `Warehouse`, 4 đề xuất giao diện).
 
 ---
@@ -40,10 +41,10 @@
 | Migration mới | `AddProductVariants` (bảng `ProductVariants`, `OrderItems.VariantId/ConsignmentItemId/VariantName`), `AddStockMovements` |
 | Component giao diện | ✅ `_Layout` = 5 partial; `_AdminLayout` = 3 partial + `admin-layout.js`; partial mới `Shared/_ProvinceOptions` |
 | Yêu cầu riêng của chủ shop | ✅ PR #12–#16 (giao diện) + PR #19–#21 (địa chỉ mới) + PR #25 (biến thể, hàng mới/cũ) |
-| Test | ✅ **295/295** (16/10/2026, +23 test rà soát) · trước đó **272/272** (24 file unit trong `Services/` + integration). Tăng theo PR: 197 → 218 (B5) → 229 (B6) → 233 (B7) → 251 (biến thể) → 255 (C1) → 262 (C2+C3) → 267 (C4) → 272 (R15) |
+| Test | ✅ **301/301** (16/10/2026: +23 test rà soát, +6 test trang tĩnh) · trước đó **272/272** (24 file unit trong `Services/` + integration). Tăng theo PR: 197 → 218 (B5) → 229 (B6) → 233 (B7) → 251 (biến thể) → 255 (C1) → 262 (C2+C3) → 267 (C4) → 272 (R15) |
 | Build & phụ thuộc | ✅ 0 lỗi, 0 cảnh báo; không gói có lỗ hổng |
 | Đề cương ĐATN (FR-01…07) | ✅ 7/7 |
-| Báo cáo ĐA CNPM (FR-01…13) | ✅ 12 đủ · 🔶 FR-12 một phần (trang tĩnh, góc trưng bày) |
+| Báo cáo ĐA CNPM (FR-01…13) | ✅ 13/13 (FR-12: trang tĩnh làm ở PR #35; góc trưng bày bỏ theo quyết định chủ shop) |
 | NFR-01…08 | ✅ 8/8 (NFR-03 rà ở PR #30, NFR-07 script ở PR #31) |
 | Tài liệu bảo vệ | ✅ `README.md`, `docs/doi-chieu-de-cuong.md`, `docs/trien-khai.md`, `docs/so-do.md`, `docs/kiem-thu-thu-cong.md` (trong `ichiE_Shop_API/`) — cập nhật 15/10/2026 |
 
@@ -559,6 +560,16 @@ Cách làm: nhánh `fix/known-issues-2026-10-14`, mỗi lỗi một commit, ch�
 - **Test mới (+23):** `InputRulesTests` (chữ ký ảnh 8 ca, kẹp số lượng, chuẩn hóa thanh toán, đơn có phương thức lạ không lưu gì); 4 test tích hợp (thanh toán/SĐT/số lượng sai → 400; chuỗi dài ở 4 form → 400; ảnh giả → 400; 6 đơn song song cho món cuối → đúng 1 thành công, không 500). Test cũ đổi sang ảnh mẫu có chữ ký đúng (`TestSupport/TestImage`).
 - **Chưa sửa (ghi nhận):** R41, R42 ở §5.
 
+### 4.26 Trang tĩnh (PR #35, 2026-10-16, CNPM FR-12)
+
+- **Quyết định chủ shop:** làm trang tĩnh, **không làm góc trưng bày** (`showcase.html` — vẫn còn trong lịch sử git, CSS `.setup-card`/`.hotspot`/`.showcase-*` trong `wwwroot` đang dư).
+- **Dữ liệu:** entity `StaticPage` (Slug unique, Title, Summary, Content `nvarchar(max)`, IsPublished, ShowInFooter, Position, UpdatedBy), migration `AddStaticPages`. `DbInitializer` tạo 5 trang mẫu (`Infrastructure/Seed/StaticPageDefaults`) khi bảng còn trống — chạy cả trên DB đã có dữ liệu.
+- **Nội dung an toàn:** lưu văn bản thuần; `Application/Common/PageContent` mã hóa 5 ký tự HTML rồi mới áp quy ước `## tiêu đề` (kèm id neo → mục lục), `- gạch đầu dòng`, `**đậm**`, dòng trống = đoạn mới. Không nhận HTML kể cả từ Staff. Giữ nguyên chữ có dấu (không dùng `WebUtility.HtmlEncode` vì nó đổi "à" thành `&#224;`).
+- **API** `PagesController`: `GET api/pages` (đang bật, không kèm nội dung), `GET api/pages/{slug}` (tắt → 404), quản trị `GET api/pages/admin`, `admin/{id}`, `POST`, `PUT {id}`, `DELETE {id}` — `[Authorize(Roles="Admin,Staff")]`, ghi người sửa.
+- **MVC:** `PageController` `/Page/{slug}` dùng lại khuôn trang Bài viết (post-layout, post-body, mục lục, "Trang khác"); `NavDataService.GetPublishedPagesAsync` (cache 10 phút, không cache danh sách rỗng) + `InvalidateFooterPages` gọi khi admin lưu/xóa; `_SiteFooter` cột "Chính sách" động. Admin `StaticPages` (bảng + modal CRUD như Thương hiệu, textarea `.admin-textarea--body` + hướng dẫn định dạng), mục "Trang tĩnh" ở sidebar. Link "đồng ý điều khoản" ở form đăng ký, FAQ đổi trả ở trang Giới thiệu.
+- **Test (+6):** `StaticPageTests` (mã hóa `<script>`, định dạng, mục lục, trùng slug, chỉ trang bật công khai, danh sách không kèm nội dung, cập nhật/xóa) + 1 test tích hợp (trang mẫu, 401/403, tạo → xem → tắt → 404 → xóa). Kiểm trình duyệt: TC-TT-01…06 trong `kiem-thu-thu-cong.md`.
+- **Lưu ý:** email liên hệ đang không thống nhất giữa trang Liên hệ (`support@ichie.vn`) và Giới thiệu (`hotro@ichie.vn`); trang tĩnh dùng `support@ichie.vn` — chủ shop chọn một.
+
 ---
 
 ## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24, bổ sung đến R31 ngày 2026-10-15) — trạng thái xử lý
@@ -605,7 +616,7 @@ Cách làm: nhánh `fix/known-issues-2026-10-14`, mỗi lỗi một commit, ch�
 | R38 | 🟠 TB | ✅ ĐÃ SỬA (PR #34). **Dữ liệu giả còn chạy trên mọi trang**: chatbot tra đơn luôn "Đơn demo…", chat trả lời "chat demo", 2 link `.html` 404; form nhận tin báo thành công nhưng không lưu; toast "Đã gửi thành công" trước khi server trả lời. Trái nguyên tắc "không bịa dữ liệu". | Nối dữ liệu thật — §4.25. |
 | R39 | 🟡 Thấp | ✅ ĐÃ SỬA (PR #34). **Bấm thẻ Chợ 2nd / thẻ gợi ý ở Giỏ → `/detail.html`** (404 trắng): hàm đoán slug của bản tĩnh. Thẻ 2nd luôn ảnh trống dù có ảnh khách gửi. | `data-detail-href` + gỡ hàm đoán slug; `ConsignmentItemDto.ImageUrl`. |
 | R40 | 🟡 Thấp | ✅ ĐÃ SỬA (PR #34). **Điểm chưa chuẩn**: "Ghi nhớ tôi" không tác dụng; nút Google/Facebook không làm gì; nhãn trạng thái đơn lệch giữa các trang; nhãn thanh toán lặp; admin thấy mã "BANK" thay tên; "Sản phẩm demo" ở trang Giới thiệu; truy vấn nhiều collection không tách; gói chậm bản vá. | §4.25. |
-| R41 | 🟡 Thấp | **Còn mở.** Footer: "Bảo mật thông tin" trỏ `/Auth/Login`, "Điều khoản dịch vụ" trỏ `/Home/Contact` — chưa có trang chính sách (thuộc FR-12 "trang tĩnh"). | Làm cùng trang tĩnh/góc trưng bày (việc chủ shop đã yêu cầu, tạm dừng để rà soát). |
+| R41 | 🟡 Thấp | ✅ ĐÃ SỬA (PR #35). Footer: "Bảo mật thông tin" trỏ `/Auth/Login`, "Điều khoản dịch vụ" trỏ `/Home/Contact`… — chưa có trang chính sách. | Cột "Chính sách" đọc trang tĩnh đang bật; ô "đồng ý điều khoản" ở form đăng ký và FAQ đổi trả ở trang Giới thiệu link tới trang tương ứng. |
 | R42 | 🟡 Thấp | **Còn mở.** Gọi thẳng API công khai (`blog/submit-form`, `consignment/submit-form`, `contact`) không bị giới hạn tần suất — rate limit đặt ở MVC vì API chỉ thấy IP của MVC. | Khi triển khai: chỉ mở công khai `/uploads` của API (quy tắc IIS/tường lửa), còn `/api` chỉ cho MVC gọi nội bộ — xem `trien-khai.md`. |
 
 ---
@@ -626,7 +637,7 @@ Cách làm: nhánh `fix/known-issues-2026-10-14`, mỗi lỗi một commit, ch�
 | CNPM FR-09 — Danh mục, thương hiệu, series, sản phẩm, **biến thể**, ảnh | ✅ | B4, C1, PR #25 |
 | CNPM FR-10 — Kho, nhà phân phối | ✅ | PR #3, C4 |
 | CNPM FR-11 — Đơn hàng | ✅ | PR #2, B6 |
-| CNPM FR-12 — Banner, voucher, liên hệ, **trang tĩnh, góc trưng bày** | 🔶 thiếu trang tĩnh do admin soạn + góc trưng bày | B5 |
+| CNPM FR-12 — Banner, voucher, liên hệ, trang tĩnh, góc trưng bày | ✅ trang tĩnh (PR #35); góc trưng bày — chủ shop quyết định không làm | B5, PR #35 |
 | CNPM FR-13 — Phân quyền nhân viên, thống kê | ✅ | PR #3, #4, B7, C3 |
 | NFR-01…08 | ✅ 8/8 | A, C3, D3, D4, D6, PR #18 |
 | Sản phẩm bàn giao ĐATN (website, admin, CSDL, ERD/UML, kịch bản kiểm thử, hướng dẫn triển khai) | ✅ | D1–D5 |
@@ -698,7 +709,7 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 ## 8. Cần chủ dự án quyết
 
 1. **Lưu bản thiết kế hiện có vào git hay không** — *không phải làm thiết kế mới.* Trong `E:\ichiE_Shop` (bản thiết kế) có 47 file đã sửa/thêm nhưng chưa commit (`*.html`, `assets/`, `admin/`, `database/`, một phần `docs/`, `.gitignore`); bản trên GitHub (`main`, nhánh cũ `feature/static-ui-audit`) là bản thiết kế cũ hơn. Chọn: (a) commit nguyên trạng lên một nhánh riêng rồi PR để GitHub giữ đúng bản thiết kế đang dùng làm tham chiếu (đề xuất), hoặc (b) để nguyên ngoài git. Cả hai đều không ảnh hưởng web MVC.
-2. ~~**Phạm vi FR báo cáo CNPM**~~ — **đã quyết (15/10/2026):** làm biến thể sản phẩm (PR #25) và kho (C4, PR #28). Còn **trang tĩnh & góc trưng bày (FR-12)** chưa làm — đề xuất ghi vào "hướng phát triển"; nếu thầy yêu cầu: entity `StaticPage` (slug, tiêu đề, nội dung) + trang admin theo pattern Banner.
+2. ~~**Phạm vi FR báo cáo CNPM**~~ — **đã quyết (15/10/2026):** làm biến thể sản phẩm (PR #25) và kho (C4, PR #28). Ngày 16/10/2026 chủ shop chốt: **làm trang tĩnh** (PR #35), **không làm góc trưng bày**.
 3. **Quên mật khẩu:** hiện đang dùng email mô phỏng ghi file (B1 đã xong, đủ demo). Có cần SMTP thật không (cần tài khoản mail, lưu mật khẩu ở user-secrets; chỉ thêm 1 lớp `IMailSender`)?
 4. **Vai trò:** đề xuất ánh xạ actor "Quản lý cửa hàng" ↔ role `Admin` (xem doanh thu, quản lý tài khoản), "Quản trị viên" ↔ role `Staff`. Role `Warehouse` đang seed nhưng không dùng — bỏ, hoặc gán cho việc kho nếu làm C4.
 5. **Nhánh remote `feature/khoa-ten-viec`** chưa rõ nội dung/chủ — kiểm với nhóm trước khi xóa hay merge.
@@ -784,7 +795,7 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 3. Kiểm DTO/API có đủ field; kiểm dữ liệu thật trong DB (`sqlcmd -I`) — tránh lọc ra rỗng.
 4. Backend: DTO ở `Application/DTOs`, interface ở `Application/Interfaces/Services`, service ở `Services/Services`, đăng ký DI ở `Services/Extensions/ServiceCollectionExtensions.cs`; lỗi nghiệp vụ ném `BusinessException`; API luôn lọc theo `UserId` trong token khi là dữ liệu cá nhân.
 5. View bám nguyên markup, đổi id nguy hiểm, JS riêng trong `@section Scripts`; grep `style="` = 0.
-6. Dừng server → `dotnet build` (0 warning — riêng cảnh báo NuGet audit xem R20) → `dotnet test` (hiện 295/295).
+6. Dừng server → `dotnet build` (0 warning — riêng cảnh báo NuGet audit xem R20) → `dotnet test` (hiện 301/301).
 7. Chạy 2 app, kiểm bằng DOM/console + chụp ảnh; test luồng ghi thật rồi **dọn dữ liệu test**.
 8. **Git:** tạo nhánh `feature/<việc>` từ `main` → commit phạm vi `ichiE_Shop_API/` + `docs/ban-giao-ui-mvc.md` (không kéo file tĩnh ở root) → push → PR vào `main` → merge (merge commit) → kéo `main` → xóa nhánh local + remote.
 9. Cập nhật README, `doi-chieu-de-cuong.md`, `kiem-thu-thu-cong.md` (nếu thêm/đổi chức năng), văn bản này (Definition of Done §7.1).
@@ -795,4 +806,4 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 **Tài khoản demo:** `admin`/`Admin@123` (Admin) · `khach`/`Khach@123` (Customer).
 
 ---
-*Bàn giao bởi 01 · cập nhật lần cuối 2026-10-16 (sau PR #34 — rà soát toàn dự án) · Hiến pháp ichiE Shop v1.0 — Mục 6/7/8/9.*
+*Bàn giao bởi 01 · cập nhật lần cuối 2026-10-16 (sau PR #35 — trang tĩnh) · Hiến pháp ichiE Shop v1.0 — Mục 6/7/8/9.*
