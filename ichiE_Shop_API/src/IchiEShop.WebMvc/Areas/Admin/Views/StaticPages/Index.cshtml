@@ -1,0 +1,84 @@
+@using IchiEShop.Application.DTOs
+@model List<StaticPageDto>
+@{
+    ViewData["Title"] = "Trang tĩnh";
+}
+@* CNPM FR-12 — thiết kế chưa có trang này nên ghép đúng component của trang Thương hiệu. *@
+
+@if (TempData["Success"] != null)
+{
+    <div class="admin-alert admin-alert--success"><i class="fa-solid fa-circle-check"></i> @TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="admin-alert admin-alert--error"><i class="fa-solid fa-circle-exclamation"></i> @TempData["Error"]</div>
+}
+
+<div class="admin-page-head" data-aos="fade-down">
+    <div>
+        <h1>Trang tĩnh</h1>
+        <p>@Model.Count trang — chính sách, điều khoản, hướng dẫn; trang bật "chân trang" hiện ở cột Chính sách cuối mọi trang</p>
+    </div>
+    <div class="admin-actions">
+        <button class="admin-btn admin-btn--primary" type="button" data-modal-url="/Admin/StaticPages/Create" data-modal-title="Thêm trang">
+            <i class="fa-solid fa-plus"></i> Thêm trang
+        </button>
+    </div>
+</div>
+
+<section class="admin-panel" data-aos="fade-up" data-aos-delay="80">
+    <div class="admin-panel__head">
+        <div>
+            <h2 class="admin-panel__title">Danh sách trang</h2>
+            <p class="admin-panel__sub">Tắt "Hiển thị" thì khách không mở được trang (báo 404) và link ở chân trang cũng ẩn</p>
+        </div>
+    </div>
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr><th>Trang</th><th>Đường dẫn</th><th>Chân trang</th><th>Thứ tự</th><th>Trạng thái</th><th>Cập nhật</th><th></th></tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="7"><div class="admin-empty"><i class="fa-solid fa-file-lines"></i><br>Chưa có trang nào.</div></td></tr>
+                }
+                else
+                {
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="admin-table__name">@item.Title</div>
+                                @if (!string.IsNullOrEmpty(item.Summary))
+                                {
+                                    <div class="admin-muted">@item.Summary</div>
+                                }
+                            </td>
+                            <td><a href="/Page/@item.Slug" target="_blank" rel="noopener"><code>/Page/@item.Slug</code></a></td>
+                            <td>@(item.ShowInFooter ? "Có" : "—")</td>
+                            <td>@item.Position</td>
+                            <td><span class="admin-badge admin-badge--@(item.IsPublished ? "green" : "gray")">@(item.IsPublished ? "Hiển thị" : "Tạm ẩn")</span></td>
+                            <td>
+                                @VnTime.Format(item.UpdatedAt ?? item.CreatedAt, "dd/MM/yyyy HH:mm")
+                                @if (!string.IsNullOrEmpty(item.UpdatedBy))
+                                {
+                                    <div class="admin-muted">@item.UpdatedBy</div>
+                                }
+                            </td>
+                            <td>
+                                <div class="admin-table__actions">
+                                    <button class="admin-icon-btn" type="button" data-modal-url="/Admin/StaticPages/Edit/@item.Id" data-modal-title="Sửa trang" title="Sửa"><i class="fa-solid fa-pen"></i></button>
+                                    <form asp-action="Delete" asp-route-id="@item.Id" method="post" onsubmit="return confirm('Xóa trang này? Link tới trang sẽ báo 404. Thao tác không thể hoàn tác.')">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="admin-icon-btn admin-icon-btn--danger" title="Xóa"><i class="fa-solid fa-trash-can"></i></button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

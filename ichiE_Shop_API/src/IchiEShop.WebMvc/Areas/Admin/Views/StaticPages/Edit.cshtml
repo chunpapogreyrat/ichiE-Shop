@@ -1,0 +1,19 @@
+@model IchiEShop.WebMvc.Models.StaticPageFormVm
+@{
+    ViewData["Title"] = "Sửa trang";
+}
+
+<div class="admin-page-head">
+    <div>
+        <h1>Sửa trang</h1>
+    </div>
+    <div class="admin-actions">
+        <a asp-action="Index" class="admin-btn admin-btn--ghost"><i class="fa-solid fa-arrow-left"></i> Quay lại danh sách</a>
+    </div>
+</div>
+
+<section class="admin-panel">
+    <div class="admin-panel__body">
+        <partial name="_StaticPageForm" model="Model" />
+    </div>
+</section>
