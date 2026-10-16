@@ -1,6 +1,6 @@
 # Kịch bản & biên bản kiểm thử thủ công — ichiE Shop
 
-> Sprint D2. Bổ sung cho 295 test tự động (`dotnet test`): các ca dưới đây kiểm **qua giao diện thật** (trình duyệt →
+> Sprint D2. Bổ sung cho 301 test tự động (`dotnet test`): các ca dưới đây kiểm **qua giao diện thật** (trình duyệt →
 > Web MVC :5200 → Web API :5100 → SQL Server), đối chiếu kết quả bằng màn hình và truy vấn CSDL.
 >
 > **Môi trường**: Windows 11, .NET 10, SQL Server 2019 (`IchiEShopDb_Code`, dữ liệu seed), Chromium (khung trình duyệt
@@ -143,6 +143,17 @@ Rà bằng: quét phân quyền từng endpoint API, CSRF của 61 action POST, 
 | TC-AU-15 | Header bảo mật | Xem header phản hồi | `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy` | ❌ không có | ✅ |
 | TC-AU-16 | "Ghi nhớ tôi" | Bỏ chọn khi đăng nhập | Phiên hết khi đóng trình duyệt | ❌ ô không có tác dụng | ✅ |
 
+### Trang tĩnh (CNPM FR-12, PR #35 — 16/10/2026)
+
+| Mã | Mục đích | Các bước | Kết quả mong đợi | Kết quả |
+|---|---|---|---|:---:|
+| TC-TT-01 | 5 trang mẫu tự tạo | Khởi động API trên DB đã có dữ liệu | 5 trang chính sách/hướng dẫn, hiện ở cột "Chính sách" chân trang | ✅ |
+| TC-TT-02 | Xem trang | Mở `/Page/chinh-sach-doi-tra` | Tiêu đề, tóm tắt, 3 mục có mục lục, "Trang khác"; không tràn ở 375px | ✅ |
+| TC-TT-03 | Chống chèn mã | Admin thêm dòng `<script>alert("xss")</script> **đậm**` | Hiện dạng chữ, chỉ phần `**đậm**` in đậm; ghi "Admin ichiE (Admin)" ở cột cập nhật | ✅ |
+| TC-TT-04 | Ẩn trang | Bỏ chọn "Khách xem được" | Trang trả 404, link chân trang biến mất ngay (không chờ cache); bật lại thì hiện lại | ✅ |
+| TC-TT-05 | Trang không tồn tại | Mở `/Page/khong-co-trang-nay` | Trang 404 của thiết kế | ✅ |
+| TC-TT-06 | Phân quyền | Gọi `POST api/pages` không token / bằng tài khoản khách | 401 / 403 (test tích hợp) | ✅ |
+
 ## 10. Kiểm thử tự động (tham chiếu)
 
 ```bash
@@ -150,5 +161,5 @@ cd ichiE_Shop_API
 dotnet test IchiEShop.slnx
 ```
 
-Kết quả 16/10/2026: **295/295 đạt** (≈ 16 giây; 15/10: 272/272). Integration test cần SQL Server ở `localhost`.
+Kết quả 16/10/2026: **301/301 đạt** (≈ 16 giây; 15/10: 272/272). Integration test cần SQL Server ở `localhost`.
 Danh sách nhóm test tiêu biểu: README §10.

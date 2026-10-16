@@ -44,7 +44,7 @@ flowchart LR
         AD2(Danh mục, thương hiệu, series, NCC)
         AD3(Kho: nhập, điều chỉnh, lịch sử)
         AD4(Xử lý đơn hàng, xác nhận thanh toán)
-        AD5(Banner, voucher)
+        AD5(Banner, trang tĩnh, voucher)
         AD6(Duyệt bài cộng đồng, định giá ký gửi)
         AD7(Kiểm duyệt đánh giá, xử lý liên hệ)
         AD8(Xem doanh thu, bán chạy, tồn thấp)
@@ -190,7 +190,7 @@ sequenceDiagram
 
 ## 6. ERD — cơ sở dữ liệu
 
-23 bảng nghiệp vụ (tính cả `AspNetUsers`; chưa tính các bảng `AspNet*` khác của Identity). Kiểu dữ liệu rút gọn; cột audit
+24 bảng nghiệp vụ (tính cả `AspNetUsers`; chưa tính các bảng `AspNet*` khác của Identity). Kiểu dữ liệu rút gọn; cột audit
 (`CreatedAt/UpdatedAt`) chỉ ghi ở bảng cần cho nghiệp vụ.
 
 ```mermaid
@@ -366,6 +366,16 @@ erDiagram
         string Status
         string ChangedBy "người thao tác"
         datetime ChangedAt
+    }
+    StaticPages {
+        int Id PK
+        string Slug UK
+        string Title
+        string Content "văn bản thuần, không HTML"
+        bool IsPublished
+        bool ShowInFooter
+        int Position
+        string UpdatedBy
     }
     Banners {
         int Id PK

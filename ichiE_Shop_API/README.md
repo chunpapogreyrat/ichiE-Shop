@@ -198,6 +198,7 @@ Vai trò `Staff` dùng được mọi trang Admin **trừ** Doanh thu và Tài k
 - **Danh mục, Thương hiệu, Series, Nhà phân phối**: CRUD (chặn xóa khi còn sản phẩm tham chiếu).
 - **Kho hàng**: phiếu nhập (nhà phân phối, giá nhập), điều chỉnh theo kiểm kê (bắt buộc lý do), lịch sử biến động kho — bán hàng/hủy đơn tự trừ/hoàn.
 - **Đơn hàng**: lọc, xuất CSV, chi tiết; đổi trạng thái `Pending → Confirmed → Delivering → Completed / Cancelled` có lịch sử **ghi người thao tác**; **xác nhận đã thanh toán**.
+- **Trang tĩnh**: chính sách bảo mật, điều khoản, đổi trả, vận chuyển, hướng dẫn mua hàng — admin tự soạn (định dạng đơn giản: `## tiêu đề`, `- gạch đầu dòng`, `**đậm**`; không nhận HTML), bật/tắt, thứ tự, chọn hiện ở chân trang; khách xem ở `/Page/{slug}` có mục lục.
 - **Banner**: thêm/sửa/xóa, bật/tắt, thứ tự, ảnh, liên kết (chọn trang hoặc nhập đường dẫn) — trang chủ chỉ hiện banner đang bật.
 - **Mã giảm giá**: CRUD, chặn xóa mã đã dùng.
 - **Cộng đồng**: duyệt/từ chối bài viết (xem ảnh khách gửi); hàng ký gửi — xem ảnh, định giá, gắn với sản phẩm gốc để hiện ở mục "Hàng cũ", đánh dấu đã bán/từ chối.
@@ -240,7 +241,7 @@ Hệ thống được trang bị bộ kiểm thử tự động toàn diện, th
 dotnet test test/IchiEShop.Test --verbosity normal
 ```
 
-> Hiện có **295 test, 100% đạt** (16/10/2026). Số lượng đổi theo từng sprint; con số mới nhất ghi ở `docs/ban-giao-ui-mvc.md` §2. Integration test cần SQL Server tại `localhost` (tự tạo DB `IchiEShopDb_IntegrationTest`). Bên dưới là ví dụ các nhóm test tiêu biểu, không phải danh sách đầy đủ.
+> Hiện có **301 test, 100% đạt** (16/10/2026). Số lượng đổi theo từng sprint; con số mới nhất ghi ở `docs/ban-giao-ui-mvc.md` §2. Integration test cần SQL Server tại `localhost` (tự tạo DB `IchiEShopDb_IntegrationTest`). Bên dưới là ví dụ các nhóm test tiêu biểu, không phải danh sách đầy đủ.
 
 ### Ví dụ các nhóm test tiêu biểu:
 - **Unit Tests** (Tầng Service):
