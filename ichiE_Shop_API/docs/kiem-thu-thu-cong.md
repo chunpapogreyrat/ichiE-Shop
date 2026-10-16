@@ -1,6 +1,6 @@
 # Kịch bản & biên bản kiểm thử thủ công — ichiE Shop
 
-> Sprint D2. Bổ sung cho 301 test tự động (`dotnet test`): các ca dưới đây kiểm **qua giao diện thật** (trình duyệt →
+> Sprint D2. Bổ sung cho 313 test tự động (`dotnet test`): các ca dưới đây kiểm **qua giao diện thật** (trình duyệt →
 > Web MVC :5200 → Web API :5100 → SQL Server), đối chiếu kết quả bằng màn hình và truy vấn CSDL.
 >
 > **Môi trường**: Windows 11, .NET 10, SQL Server 2019 (`IchiEShopDb_Code`, dữ liệu seed), Chromium (khung trình duyệt
@@ -154,6 +154,15 @@ Rà bằng: quét phân quyền từng endpoint API, CSRF của 61 action POST, 
 | TC-TT-05 | Trang không tồn tại | Mở `/Page/khong-co-trang-nay` | Trang 404 của thiết kế | ✅ |
 | TC-TT-06 | Phân quyền | Gọi `POST api/pages` không token / bằng tài khoản khách | 401 / 403 (test tích hợp) | ✅ |
 
+### Chạy sau Cloudflare (PR #36 — 16/10/2026, giả lập trên máy dev)
+
+| Mã | Mục đích | Các bước | Kết quả mong đợi | Kết quả |
+|---|---|---|---|:---:|
+| TC-CF-01 | Giới hạn tính theo từng khách | MVC chạy `--ReverseProxy:Mode=Cloudflare`; từ localhost (như Tunnel) gửi 9 lần tra đơn với `CF-Connecting-IP: 203.0.113.10`, rồi 1 lần với `203.0.113.20` | Khách A: 8 × 200 rồi 429; khách B: 200 | ✅ |
+| TC-CF-02 | Nhận HTTPS từ Cloudflare | Gửi kèm `X-Forwarded-Proto: https` | Cookie có cờ `Secure` | ✅ |
+| TC-CF-03 | Không lách được bằng header giả | Chế độ thường, 9 lần mỗi lần tự đổi `CF-Connecting-IP` | Vẫn bị 429 ở lần 9 | ✅ |
+| TC-CF-04 | Dải IP tin cậy | `ReverseProxyTests` (Cloudflare, localhost: tin; 8.8.8.8, mạng LAN: không) + đối chiếu 22 dải với cloudflare.com/ips | Khớp | ✅ |
+
 ## 10. Kiểm thử tự động (tham chiếu)
 
 ```bash
@@ -161,5 +170,5 @@ cd ichiE_Shop_API
 dotnet test IchiEShop.slnx
 ```
 
-Kết quả 16/10/2026: **301/301 đạt** (≈ 16 giây; 15/10: 272/272). Integration test cần SQL Server ở `localhost`.
+Kết quả 16/10/2026: **313/313 đạt** (≈ 16 giây; 15/10: 272/272). Integration test cần SQL Server ở `localhost`.
 Danh sách nhóm test tiêu biểu: README §10.

@@ -1,6 +1,6 @@
 # BÀN GIAO — ichiE Shop (Web API .NET 10 + MVC)
 
-> Cập nhật: **2026-10-16** · `main` = sau khi merge **PR #35** (trang tĩnh — CNPM FR-12; trước đó PR #34 rà soát toàn dự án) · **Không còn việc dở** — Sprint A, B, C, D (D1–D6) và biến thể sản phẩm đều đã merge · Test: **301/301** · Build: 0 lỗi, 0 cảnh báo · Người bàn giao: 01 (Claude)
+> Cập nhật: **2026-10-16** · `main` = sau khi merge **PR #36** (sẵn sàng chạy sau Cloudflare; PR #35 trang tĩnh; PR #34 rà soát toàn dự án) · **Không còn việc dở** — Sprint A, B, C, D (D1–D6) và biến thể sản phẩm đều đã merge · Test: **313/313** · Build: 0 lỗi, 0 cảnh báo · Người bàn giao: 01 (Claude)
 > Đọc kèm: `docs/hien-phap-code.md` (Mục 6/7/8/9) · Đề cương ĐATN `docs/de-cuong/De_Cuong_Do_An_Tot_Nghiep_ichiE_Shop.docx` · Báo cáo ĐA CNPM `docs/de-cuong/DoAnMonHoc_ichiE_Shop.docx` · `ichiE_Shop_API/README.md` · `ichiE_Shop_API/docs/doi-chieu-de-cuong.md`
 
 ---
@@ -17,6 +17,7 @@
   - **Hoàn thiện** (PR #29–#32): giờ Việt Nam ở mọi trang + CSV; **R15** ảnh kèm form Gửi bài/Ký gửi; **D3** responsive 375/768/1280 (sửa 5 chỗ vỡ); **D4** hướng dẫn triển khai IIS + script sao lưu/khôi phục; **D1** README + đối chiếu đề cương viết lại; **D5** sơ đồ use case/activity/sequence/ERD; **D2** biên bản 52 ca kiểm thử thủ công; sửa lỗi áp mã ở Thanh toán làm mất lựa chọn (R27). §4.21–§4.24.
 - **Rà soát toàn dự án 16/10/2026 (PR #34):** tìm và sửa 9 lỗi thật — open redirect sau đăng nhập, API nhận phương thức thanh toán/SĐT bất kỳ, chuỗi dài gây lỗi 500, giỏ tràn số âm, mua đồng thời ra lỗi 500, ảnh giả qua được, thẻ Chợ 2nd dẫn tới `detail.html`, chatbot/đăng ký nhận tin/toast "thành công" toàn dữ liệu giả — cùng 7 điểm chưa chuẩn (rate limit, header bảo mật, "Ghi nhớ tôi", nút Google/Facebook chết, nhãn trùng lặp, split query, gói chậm bản vá). Chi tiết §4.25, R32–R42.
 - **Trang tĩnh (PR #35, 16/10/2026):** Admin → Trang tĩnh soạn chính sách bảo mật, điều khoản, đổi trả, vận chuyển, hướng dẫn mua hàng; khách xem ở `/Page/{slug}`; cột "Chính sách" ở chân trang đọc các trang này (sửa R41). **Góc trưng bày: chủ shop quyết định không làm.** → báo cáo CNPM đủ **13/13** FR. Nội dung 5 trang mẫu chỉ dựa trên thông tin shop đang công bố — **chủ shop cần đọc lại và sửa cho đúng thực tế**. §4.26.
+- **Sẵn sàng chạy sau Cloudflare (PR #36):** chủ shop định dùng Cloudflare (lưu ý: "1.1.1.1" là DNS cho người dùng, không bảo vệ website). Code: lấy IP khách thật từ `CF-Connecting-IP` (chỉ tin dải Cloudflare/localhost), cookie `Secure` ở bản chạy thật. Hướng dẫn bấm từng bước (Tunnel, SSL Full strict, WAF, rate limit, Cloudflare Access cho /Admin, cache) ở `ichiE_Shop_API/docs/trien-khai.md` §11 — **chủ shop tự làm trên tài khoản Cloudflare**. §4.27.
 - **Lưu ý vận hành sau đợt này:** (1) sau khi triển khai bản có C3, **mọi người phải đăng nhập lại một lần** (token cũ không có dấu bảo mật — R29); (2) DB đã có 2 migration mới (`AddProductVariants`, `AddStockMovements`) — API tự áp khi khởi động; (3) triển khai thật đọc `ichiE_Shop_API/docs/trien-khai.md` (đổi mật khẩu admin, khóa `khach`, đặt lịch sao lưu).
 - **Còn mở (không chặn nghiệm thu):** R28 giỏ hàng nằm trong Session (khởi động lại MVC là mất giỏ), R30 chưa có rate limit cho quên mật khẩu/tra đơn, email/thanh toán thật — đều là "hướng phát triển" (§5, §8).
 - **Cần chủ dự án quyết:** còn 4 điểm ở §8 (lưu bản thiết kế vào git, SMTP thật, vai trò `Warehouse`, 4 đề xuất giao diện).
@@ -41,7 +42,7 @@
 | Migration mới | `AddProductVariants` (bảng `ProductVariants`, `OrderItems.VariantId/ConsignmentItemId/VariantName`), `AddStockMovements` |
 | Component giao diện | ✅ `_Layout` = 5 partial; `_AdminLayout` = 3 partial + `admin-layout.js`; partial mới `Shared/_ProvinceOptions` |
 | Yêu cầu riêng của chủ shop | ✅ PR #12–#16 (giao diện) + PR #19–#21 (địa chỉ mới) + PR #25 (biến thể, hàng mới/cũ) |
-| Test | ✅ **301/301** (16/10/2026: +23 test rà soát, +6 test trang tĩnh) · trước đó **272/272** (24 file unit trong `Services/` + integration). Tăng theo PR: 197 → 218 (B5) → 229 (B6) → 233 (B7) → 251 (biến thể) → 255 (C1) → 262 (C2+C3) → 267 (C4) → 272 (R15) |
+| Test | ✅ **313/313** (16/10/2026: +23 rà soát, +6 trang tĩnh, +12 Cloudflare) · trước đó **272/272** (24 file unit trong `Services/` + integration). Tăng theo PR: 197 → 218 (B5) → 229 (B6) → 233 (B7) → 251 (biến thể) → 255 (C1) → 262 (C2+C3) → 267 (C4) → 272 (R15) |
 | Build & phụ thuộc | ✅ 0 lỗi, 0 cảnh báo; không gói có lỗ hổng |
 | Đề cương ĐATN (FR-01…07) | ✅ 7/7 |
 | Báo cáo ĐA CNPM (FR-01…13) | ✅ 13/13 (FR-12: trang tĩnh làm ở PR #35; góc trưng bày bỏ theo quyết định chủ shop) |
@@ -570,6 +571,14 @@ Cách làm: nhánh `fix/known-issues-2026-10-14`, mỗi lỗi một commit, ch�
 - **Test (+6):** `StaticPageTests` (mã hóa `<script>`, định dạng, mục lục, trùng slug, chỉ trang bật công khai, danh sách không kèm nội dung, cập nhật/xóa) + 1 test tích hợp (trang mẫu, 401/403, tạo → xem → tắt → 404 → xóa). Kiểm trình duyệt: TC-TT-01…06 trong `kiem-thu-thu-cong.md`.
 - **Lưu ý:** email liên hệ đang không thống nhất giữa trang Liên hệ (`support@ichie.vn`) và Giới thiệu (`hotro@ichie.vn`); trang tĩnh dùng `support@ichie.vn` — chủ shop chọn một.
 
+### 4.27 Sẵn sàng chạy sau Cloudflare (PR #36, 2026-10-16)
+
+- **Bối cảnh:** chủ shop định "dùng Cloudflare (1.1.1.1) để bảo mật". 1.1.1.1 là DNS/WARP cho người dùng; bảo vệ website là Cloudflare proxy/Tunnel.
+- **Code:** `Application/Common/ReverseProxy` (22 dải IP Cloudflare đối chiếu cloudflare.com/ips ngày 16/10/2026 + localhost + `ReverseProxy:ExtraTrustedNetworks`); `Program.cs` của MVC và API cấu hình `ForwardedHeadersOptions` (header `CF-Connecting-IP`, `X-Forwarded-Proto`, `KnownIPNetworks` = dải tin cậy) khi `ReverseProxy:Mode = Cloudflare`, `UseForwardedHeaders()` đầu pipeline. MVC: cookie đăng nhập/Session/Antiforgery `SecurePolicy = Always` ngoài Development.
+- **File triển khai:** `deploy/cloudflared/config.example.yml` (ingress: `ichie.vn` → :5200, `api.ichie.vn` chỉ `^/uploads/` → :5100, còn lại 404), `deploy/cloudflare-firewall.ps1` (cách B: Windows Firewall chỉ cho dải Cloudflare vào 80/443, tải danh sách IP mới nhất; **chưa chạy thử** vì sửa tường lửa máy — chỉ kiểm cú pháp).
+- **Hướng dẫn:** `trien-khai.md` §11 — 9 bước trên dashboard Cloudflare + checklist kiểm.
+- **Test (+12):** `ReverseProxyTests`; giả lập trên máy dev: TC-CF-01…04 (`kiem-thu-thu-cong.md`).
+
 ---
 
 ## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24, bổ sung đến R31 ngày 2026-10-15) — trạng thái xử lý
@@ -617,7 +626,8 @@ Cách làm: nhánh `fix/known-issues-2026-10-14`, mỗi lỗi một commit, ch�
 | R39 | 🟡 Thấp | ✅ ĐÃ SỬA (PR #34). **Bấm thẻ Chợ 2nd / thẻ gợi ý ở Giỏ → `/detail.html`** (404 trắng): hàm đoán slug của bản tĩnh. Thẻ 2nd luôn ảnh trống dù có ảnh khách gửi. | `data-detail-href` + gỡ hàm đoán slug; `ConsignmentItemDto.ImageUrl`. |
 | R40 | 🟡 Thấp | ✅ ĐÃ SỬA (PR #34). **Điểm chưa chuẩn**: "Ghi nhớ tôi" không tác dụng; nút Google/Facebook không làm gì; nhãn trạng thái đơn lệch giữa các trang; nhãn thanh toán lặp; admin thấy mã "BANK" thay tên; "Sản phẩm demo" ở trang Giới thiệu; truy vấn nhiều collection không tách; gói chậm bản vá. | §4.25. |
 | R41 | 🟡 Thấp | ✅ ĐÃ SỬA (PR #35). Footer: "Bảo mật thông tin" trỏ `/Auth/Login`, "Điều khoản dịch vụ" trỏ `/Home/Contact`… — chưa có trang chính sách. | Cột "Chính sách" đọc trang tĩnh đang bật; ô "đồng ý điều khoản" ở form đăng ký và FAQ đổi trả ở trang Giới thiệu link tới trang tương ứng. |
-| R42 | 🟡 Thấp | **Còn mở.** Gọi thẳng API công khai (`blog/submit-form`, `consignment/submit-form`, `contact`) không bị giới hạn tần suất — rate limit đặt ở MVC vì API chỉ thấy IP của MVC. | Khi triển khai: chỉ mở công khai `/uploads` của API (quy tắc IIS/tường lửa), còn `/api` chỉ cho MVC gọi nội bộ — xem `trien-khai.md`. |
+| R42 | 🟡 Thấp | 🔶 CÓ PHƯƠNG ÁN (PR #36). Gọi thẳng API công khai (`blog/submit-form`, `consignment/submit-form`, `contact`) không bị giới hạn tần suất — rate limit đặt ở MVC vì API chỉ thấy IP của MVC. | Cloudflare Tunnel chỉ mở `/uploads/*` của API + luật WAF chặn phần còn lại (`trien-khai.md` §11.3 bước 2, 4). Hết rủi ro khi chủ shop cấu hình xong. |
+| R43 | 🟠 TB | ✅ ĐÃ SỬA (PR #36). **Sau Cloudflare mọi request mang IP Cloudflare** → giới hạn tần suất theo IP gộp toàn bộ khách làm một (vài người gửi form là cả shop bị chặn), log mất IP thật; cookie không bắt buộc HTTPS. | `ReverseProxy__Mode=Cloudflare`: đọc `CF-Connecting-IP` chỉ khi đến từ dải Cloudflare/localhost; cookie `Secure` ở bản chạy thật. |
 
 ---
 
@@ -785,6 +795,7 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 63. **Bộ bò link chỉ thấy link trong HTML server render** — link do JS tạo lúc chạy (chatbot của `enhance.js`) phải grep riêng `\.html` trong JS.
 64. **Admin/chủ đơn xem được đơn dù SĐT sai** (API cho Admin/Staff/chủ đơn) — khi thử chatbot tra đơn, phải đăng xuất mới kiểm được nhánh khách vãng lai.
 65. **Rate limit đếm chung theo policy + IP**: thử tra đơn nhiều lần sẽ khóa luôn form liên hệ/gửi bài trong 1 phút (cùng `public-forms`) — chờ hết cửa sổ trước khi kiểm tiếp.
+66. **Đặt sau proxy (Cloudflare) mà quên `ReverseProxy__Mode=Cloudflare`** → mọi khách cùng một IP (của Cloudflare): giới hạn tần suất chặn cả shop, log toàn IP Cloudflare. Ngược lại, đừng tin `CF-Connecting-IP`/`X-Forwarded-For` từ mọi nguồn — chỉ từ dải proxy thật, nếu không ai cũng tự gắn header để lách giới hạn.
 
 ---
 
@@ -795,7 +806,7 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 3. Kiểm DTO/API có đủ field; kiểm dữ liệu thật trong DB (`sqlcmd -I`) — tránh lọc ra rỗng.
 4. Backend: DTO ở `Application/DTOs`, interface ở `Application/Interfaces/Services`, service ở `Services/Services`, đăng ký DI ở `Services/Extensions/ServiceCollectionExtensions.cs`; lỗi nghiệp vụ ném `BusinessException`; API luôn lọc theo `UserId` trong token khi là dữ liệu cá nhân.
 5. View bám nguyên markup, đổi id nguy hiểm, JS riêng trong `@section Scripts`; grep `style="` = 0.
-6. Dừng server → `dotnet build` (0 warning — riêng cảnh báo NuGet audit xem R20) → `dotnet test` (hiện 301/301).
+6. Dừng server → `dotnet build` (0 warning — riêng cảnh báo NuGet audit xem R20) → `dotnet test` (hiện 313/313).
 7. Chạy 2 app, kiểm bằng DOM/console + chụp ảnh; test luồng ghi thật rồi **dọn dữ liệu test**.
 8. **Git:** tạo nhánh `feature/<việc>` từ `main` → commit phạm vi `ichiE_Shop_API/` + `docs/ban-giao-ui-mvc.md` (không kéo file tĩnh ở root) → push → PR vào `main` → merge (merge commit) → kéo `main` → xóa nhánh local + remote.
 9. Cập nhật README, `doi-chieu-de-cuong.md`, `kiem-thu-thu-cong.md` (nếu thêm/đổi chức năng), văn bản này (Definition of Done §7.1).
@@ -806,4 +817,4 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 **Tài khoản demo:** `admin`/`Admin@123` (Admin) · `khach`/`Khach@123` (Customer).
 
 ---
-*Bàn giao bởi 01 · cập nhật lần cuối 2026-10-16 (sau PR #35 — trang tĩnh) · Hiến pháp ichiE Shop v1.0 — Mục 6/7/8/9.*
+*Bàn giao bởi 01 · cập nhật lần cuối 2026-10-16 (sau PR #36 — sẵn sàng Cloudflare) · Hiến pháp ichiE Shop v1.0 — Mục 6/7/8/9.*

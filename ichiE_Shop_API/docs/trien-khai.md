@@ -197,7 +197,7 @@ tài khoản khớp bản gốc; file vật lý được đổi tên, không gi�
 | Ảnh tải lên lưu trên đĩa API | Không chạy được nhiều máy API | Đổi `IFileStorage` sang Azure Blob/S3 |
 | Khóa Data Protection theo profile pool | Nhiều máy MVC không dùng chung cookie | `AddDataProtection().PersistKeysTo…` vào thư mục/Redis dùng chung |
 | Thanh toán MoMo/VNPay chỉ ghi nhận tay | Admin xác nhận "đã thanh toán" ở chi tiết đơn | Tích hợp cổng thanh toán (IPN) |
-| Giới hạn tần suất (rate limit) đặt ở MVC — gọi thẳng `/api/...` công khai không bị giới hạn | Có thể bị spam form ký gửi/gửi bài/liên hệ bằng cách gọi thẳng API | Chỉ mở công khai `https://api.ichie.vn/uploads/*` (ảnh); chặn `/api/*` từ Internet bằng IIS IP and Domain Restrictions / URL Rewrite, chỉ cho máy MVC gọi (`ApiBaseUrl` dùng địa chỉ nội bộ) |
+| Giới hạn tần suất (rate limit) đặt ở MVC — gọi thẳng `/api/...` công khai không bị giới hạn **(xử lý bằng Cloudflare §11: Tunnel chỉ mở `/uploads` của API)** | Có thể bị spam form ký gửi/gửi bài/liên hệ bằng cách gọi thẳng API | Chỉ mở công khai `https://api.ichie.vn/uploads/*` (ảnh); chặn `/api/*` từ Internet bằng IIS IP and Domain Restrictions / URL Rewrite, chỉ cho máy MVC gọi (`ApiBaseUrl` dùng địa chỉ nội bộ) |
 
 ## 9. Cập nhật phiên bản mới
 
@@ -218,3 +218,109 @@ tài khoản khớp bản gốc; file vật lý được đổi tên, không gi�
 - [ ] Tải 1 ảnh sản phẩm ở Admin → hiện đúng ở trang khách → xóa ảnh thử.
 - [ ] `logs\ichie-YYYYMMDD.log` có ghi; không có lỗi `Fatal`.
 - [ ] Chạy tay `backup-db.ps1` một lần, thấy `.bak` + `.zip`; tác vụ lịch đã tạo.
+
+## 11. Đặt site sau Cloudflare (khuyến nghị)
+
+> **Lưu ý:** "1.1.1.1" là DNS/WARP của Cloudflare cho **người dùng** (duyệt web riêng tư hơn), **không** bảo vệ website.
+> Thứ cần dùng là Cloudflare cho website (gói **Free** đủ cho đồ án): tên miền trỏ về Cloudflare, mọi truy cập đi qua
+> Cloudflare trước khi tới máy chủ → HTTPS miễn phí, chống DDoS, tường lửa WAF, chặn bot, giới hạn tần suất, ẩn IP máy chủ.
+
+### 11.1. Mô hình
+
+```
+Khách ──HTTPS──► Cloudflare (WAF, bot, rate limit, cache ảnh) ──Tunnel (mã hóa, máy chủ không mở cổng)──► máy chủ
+                                                                   ├─ ichie.vn      → Web MVC  http://localhost:5200
+                                                                   └─ api.ichie.vn  → CHỈ /uploads/* của Web API :5100
+Web MVC ──http://localhost:5100 (nội bộ)──► Web API ──► SQL Server
+```
+
+- **Cách A — Cloudflare Tunnel (khuyến nghị):** cài `cloudflared` trên máy chủ, nó tự kết nối ra Cloudflare. Máy chủ **không
+  mở cổng 80/443 nào** ra Internet, IP thật không lộ, không cần chứng chỉ SSL trên máy chủ.
+- **Cách B — DNS proxied + mở cổng 443:** dùng khi không cài được cloudflared. Bắt buộc chạy
+  `deploy/cloudflare-firewall.ps1` để chỉ Cloudflare vào được cổng web, và cài chứng chỉ Origin của Cloudflare vào IIS.
+
+### 11.2. Cấu hình ứng dụng (đã có trong code)
+
+| App | Biến môi trường | Giá trị |
+|---|---|---|
+| Web MVC | `ReverseProxy__Mode` | `Cloudflare` |
+| Web MVC | `ApiBaseUrl` | `http://localhost:5100` — gọi API **nội bộ**, không vòng qua Cloudflare |
+| Web API | `ReverseProxy__Mode` | `Cloudflare` |
+| Web API | `App__SelfUrl` | `https://api.ichie.vn` (URL ảnh tải lên trình duyệt sẽ mở) |
+| Web API | `App__PublicUrl` | `https://ichie.vn` |
+
+**Vì sao bắt buộc `ReverseProxy__Mode=Cloudflare`:** sau Cloudflare, mọi request đến máy chủ mang IP của Cloudflare. Giới hạn
+tần suất của web (8 lần/phút cho form, 10 lần/phút cho đăng nhập) đếm theo IP, nên nếu quên bước này **tất cả khách bị gộp
+làm một** — vài người gửi form là cả shop bị chặn 1 phút. Bật lên thì app đọc IP thật từ header `CF-Connecting-IP`, **chỉ khi**
+request đến từ dải IP Cloudflare (22 dải, `Application/Common/ReverseProxy`, đối chiếu với cloudflare.com/ips ngày
+16/10/2026) hoặc từ chính máy (cloudflared). Request từ nơi khác tự gắn header này bị bỏ qua. Cloudflare thêm dải mới thì
+khai ở `ReverseProxy__ExtraTrustedNetworks__0`… không cần sửa code.
+
+Khi chạy thật (không phải Development), cookie đăng nhập / giỏ hàng / chống CSRF luôn có cờ `Secure` (chỉ gửi qua HTTPS) —
+vì vậy **phải** truy cập bằng `https://`; chạy thử bản Production qua `http://` thì sẽ không đăng nhập được.
+
+Đã kiểm trên máy dev (16/10/2026, giả lập request đi qua Tunnel): khách A gửi 9 lần → lần 9 bị 429, khách B cùng lúc vẫn 200;
+`X-Forwarded-Proto: https` được nhận (cookie có `Secure`); ở chế độ thường, tự đổi `CF-Connecting-IP` mỗi lần vẫn bị chặn ở
+lần 9 (không lách được). Test: `ReverseProxyTests`.
+
+### 11.3. Các bước trên trang Cloudflare
+
+**Bước 1 — Thêm tên miền.** dash.cloudflare.com → *Add a domain* → nhập `ichie.vn` → gói **Free** → Cloudflare cho 2
+nameserver → vào trang quản lý tên miền (nơi mua tên miền) thay nameserver → chờ trạng thái **Active** (vài phút đến 24 giờ).
+
+**Bước 2 — Tạo Tunnel (cách A).**
+1. *Zero Trust* → *Networks* → *Tunnels* → *Create a tunnel* → loại **Cloudflared** → đặt tên `ichie-shop`.
+2. Chọn *Windows* → chạy lệnh cài đặt Cloudflare hiện ra (dạng `cloudflared.exe service install <token>`) bằng PowerShell
+   quyền quản trị trên máy chủ. Trạng thái tunnel chuyển **Healthy**.
+3. Tab *Public Hostname* → thêm:
+   | Subdomain | Domain | Path | Service |
+   |---|---|---|---|
+   | *(trống)* | ichie.vn | *(trống)* | `HTTP` `localhost:5200` |
+   | www | ichie.vn | *(trống)* | `HTTP` `localhost:5200` |
+   | api | ichie.vn | `^/uploads/` | `HTTP` `localhost:5100` |
+   Cloudflare tự tạo bản ghi DNS. Đường `/api`, `/swagger` của `api.ichie.vn` không khai nên trả 404 từ Internet.
+4. Muốn quản lý bằng file thay vì trên web: xem `deploy/cloudflared/config.example.yml`.
+5. Trong IIS chỉ cần binding `http` trên `localhost` (5200, 5100); **không** mở cổng nào trên Windows Firewall.
+
+**Bước 3 — SSL/TLS.** *SSL/TLS* → *Overview* → **Full (strict)**. *Edge Certificates* → bật **Always Use HTTPS**,
+**Automatic HTTPS Rewrites**, *Minimum TLS Version* = **TLS 1.2**. Không bật *HSTS Preload* (app đã tự gửi HSTS ở Production).
+
+**Bước 4 — Tường lửa (WAF).** *Security* → *WAF*:
+- *Managed rules*: bật **Cloudflare Free Managed Ruleset** (thường bật sẵn).
+- *Custom rules* (gói Free được 5 luật):
+  | Tên | Biểu thức (Edit expression) | Hành động |
+  |---|---|---|
+  | API chỉ cho ảnh | `(http.host eq "api.ichie.vn" and not starts_with(http.request.uri.path, "/uploads/"))` | Block |
+  | Uploads chỉ là ảnh | `(starts_with(http.request.uri.path, "/uploads/") and not (ends_with(http.request.uri.path, ".jpg") or ends_with(http.request.uri.path, ".png") or ends_with(http.request.uri.path, ".webp")))` | Block |
+  | Admin thử thách | `(starts_with(http.request.uri.path, "/Admin"))` | Managed Challenge *(bỏ qua nếu dùng Access ở bước 7)* |
+
+**Bước 5 — Giới hạn tần suất.** *Security* → *WAF* → *Rate limiting rules* (gói Free: 1 luật, chu kỳ 10 giây):
+- Biểu thức: `(http.request.method eq "POST" and (http.request.uri.path in {"/Auth/Login" "/Admin/Login" "/Auth/ForgotPassword" "/Auth/Register" "/Home/TrackOrder"}))`
+- Đếm theo *IP* · **5 request / 10 giây** · hành động **Block** 10 giây.
+- Giới hạn của chính app (§11.2) vẫn chạy phía sau — luật này chặn sớm từ Cloudflare để máy chủ không phải xử lý.
+
+**Bước 6 — Bot và mức bảo mật.** *Security* → *Bots* → bật **Bot Fight Mode**. *Security* → *Settings* →
+*Security Level* = **Medium**; khi bị tấn công thì bật tạm **I'm Under Attack Mode**.
+
+**Bước 7 — Bảo vệ trang Admin bằng Cloudflare Access (rất nên làm, miễn phí ≤ 50 người).** *Zero Trust* → *Access* →
+*Applications* → *Add* → *Self-hosted* → Domain `ichie.vn`, Path `Admin` → Policy *Allow* → *Include: Emails* = email của chủ
+shop và nhân viên → Login method **One-time PIN**. Từ đó muốn mở `/Admin` phải nhập mã gửi về email trước, rồi mới tới trang
+đăng nhập của shop — mật khẩu admin có lộ cũng chưa vào được.
+
+**Bước 8 — Bộ nhớ đệm.** *Caching* → *Cache Rules*:
+- **Bypass cache**: `(starts_with(http.request.uri.path, "/Admin") or starts_with(http.request.uri.path, "/Account") or starts_with(http.request.uri.path, "/Cart") or starts_with(http.request.uri.path, "/Checkout") or starts_with(http.request.uri.path, "/Auth") or starts_with(http.request.uri.path, "/Home/TrackOrder"))` — trang chứa dữ liệu riêng từng người, **tuyệt đối không cache**.
+- **Eligible for cache**, Edge TTL 1 ngày: `(starts_with(http.request.uri.path, "/assets/") or starts_with(http.request.uri.path, "/uploads/"))`.
+- Không bật *Cache Everything* cho toàn site.
+
+**Bước 9 (tùy chọn) — Turnstile.** Nếu form đăng ký/liên hệ/ký gửi bị spam bằng bot: tạo widget Turnstile (CAPTCHA miễn phí)
+rồi gắn vào các form — cần thêm code (chưa làm).
+
+### 11.4. Kiểm sau khi bật Cloudflare
+
+- [ ] `curl -I https://ichie.vn` có dòng `server: cloudflare`; `http://ichie.vn` tự chuyển sang `https://`.
+- [ ] `https://api.ichie.vn/api/products` và `/swagger` → **403/404**; ảnh `https://api.ichie.vn/uploads/...` vẫn hiện.
+- [ ] Vào thẳng IP thật của máy chủ (cách B) → không kết nối được.
+- [ ] Mở `/Admin` → Cloudflare hỏi mã email (bước 7) rồi mới tới trang đăng nhập.
+- [ ] Đăng nhập, thêm giỏ, đặt hàng chạy bình thường (cookie `Secure` qua HTTPS).
+- [ ] Gửi form tra đơn 10 lần liên tục → bị chặn; một máy khác vẫn gửi được (giới hạn tính theo từng người, không gộp).
+- [ ] Log `logs\ichie-*.log` ghi IP thật của khách, không phải IP Cloudflare.

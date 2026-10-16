@@ -114,7 +114,26 @@ try
     builder.Services.AddIchiEShopInfrastructure(builder.Configuration);
     builder.Services.AddIchiEShopServices();
 
+    // Sau Cloudflare (ReverseProxy:Mode = Cloudflare): IP khách thật lấy từ CF-Connecting-IP, chỉ tin khi kết nối đến
+    // từ dải IP Cloudflare/localhost — xem Application/Common/ReverseProxy và docs/trien-khai.md §11.
+    if (IchiEShop.Application.Common.ReverseProxy.IsCloudflare(builder.Configuration[IchiEShop.Application.Common.ReverseProxy.ModeKey]))
+    {
+        var extraNetworks = builder.Configuration.GetSection(IchiEShop.Application.Common.ReverseProxy.ExtraNetworksKey).Get<string[]>();
+        builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(o =>
+        {
+            o.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor
+                               | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
+            o.ForwardedForHeaderName = IchiEShop.Application.Common.ReverseProxy.CloudflareClientIpHeader;
+            o.ForwardLimit = 1;
+            o.KnownIPNetworks.Clear();
+            o.KnownProxies.Clear();
+            foreach (var network in IchiEShop.Application.Common.ReverseProxy.TrustedNetworks(extraNetworks))
+                o.KnownIPNetworks.Add(network);
+        });
+    }
+
     var app = builder.Build();
+    app.UseForwardedHeaders();   // đầu pipeline: log + HTTPS redirect thấy IP/giao thức thật khi chạy sau Cloudflare
     JwtKey.Require(app.Configuration);   // fail-fast: thiếu/yếu khóa JWT thì không khởi động
 
     // Sprint B4: ảnh sản phẩm/bài viết/ký gửi do người dùng tải lên được lưu và phục vụ tĩnh ngay tại API
