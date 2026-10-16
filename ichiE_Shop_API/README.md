@@ -221,6 +221,7 @@ Vai trò `Staff` dùng được mọi trang Admin **trừ** Doanh thu và Tài k
 - **Kiểm dữ liệu đầu vào ở cả API lẫn MVC**: độ dài khớp cột CSDL, định dạng SĐT, phương thức thanh toán chỉ nhận COD/BANK/MOMO/VNPAY, số lượng 1–99/dòng — dữ liệu xấu trả 400 kèm thông báo tiếng Việt, không bao giờ 500.
 - **Chống chuyển hướng mở (open redirect)**: `returnUrl` sau đăng nhập chỉ nhận đường dẫn nội bộ.
 - **Giới hạn tần suất** (MVC, theo IP): form liên hệ/gửi bài/ký gửi/tra đơn 8 lần/phút, đăng nhập/đăng ký/quên mật khẩu 10 lần/phút → 429.
+- **Sẵn sàng chạy sau Cloudflare**: `ReverseProxy__Mode=Cloudflare` → IP khách lấy từ `CF-Connecting-IP`, chỉ tin khi đến từ dải IP Cloudflare/localhost (Tunnel) — giới hạn tần suất tính đúng theo từng khách, không lách được bằng header giả. Bản chạy thật: cookie luôn `Secure`. Hướng dẫn cấu hình Cloudflare (Tunnel, SSL, WAF, rate limit, Access cho /Admin, cache): `docs/trien-khai.md` §11; mẫu `deploy/cloudflared/config.example.yml`, `deploy/cloudflare-firewall.ps1`.
 - **Header bảo mật**: `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy` ở cả API và MVC.
 - **Xung đột ghi đồng thời** (`RowVersion`): trả 409 "dữ liệu vừa được cập nhật, thử lại" thay vì lỗi hệ thống.
 - **Thu hồi phiên ngay lập tức**: JWT mang security stamp (`sstamp`); mỗi request API so với DB — khóa tài khoản, đổi mật khẩu, đổi vai trò làm token cũ hết hiệu lực ngay. Cookie MVC hết hạn cùng token; gặp 401 thì tự đăng xuất về trang đăng nhập.
@@ -241,7 +242,7 @@ Hệ thống được trang bị bộ kiểm thử tự động toàn diện, th
 dotnet test test/IchiEShop.Test --verbosity normal
 ```
 
-> Hiện có **301 test, 100% đạt** (16/10/2026). Số lượng đổi theo từng sprint; con số mới nhất ghi ở `docs/ban-giao-ui-mvc.md` §2. Integration test cần SQL Server tại `localhost` (tự tạo DB `IchiEShopDb_IntegrationTest`). Bên dưới là ví dụ các nhóm test tiêu biểu, không phải danh sách đầy đủ.
+> Hiện có **313 test, 100% đạt** (16/10/2026). Số lượng đổi theo từng sprint; con số mới nhất ghi ở `docs/ban-giao-ui-mvc.md` §2. Integration test cần SQL Server tại `localhost` (tự tạo DB `IchiEShopDb_IntegrationTest`). Bên dưới là ví dụ các nhóm test tiêu biểu, không phải danh sách đầy đủ.
 
 ### Ví dụ các nhóm test tiêu biểu:
 - **Unit Tests** (Tầng Service):
@@ -281,6 +282,7 @@ ichiE_Shop_API/
 │   ├── so-do.md
 │   └── kiem-thu-thu-cong.md
 ├── scripts/                               # backup-db.ps1, restore-db.ps1
+├── deploy/                                # cloudflared/config.example.yml, cloudflare-firewall.ps1
 ├── src/
 │   ├── IchiEShop.Entity/                  # Domain Models, AuditableEntity
 │   ├── IchiEShop.Application/             # Interfaces, DTOs, BusinessException, ApiResponse
