@@ -129,7 +129,7 @@ sequenceDiagram
     participant DB as SQL Server
 
     K->>MVC: POST /Checkout/Place (form + CSRF token)
-    MVC->>MVC: Kiểm ModelState, dựng dòng hàng từ giỏ (Session)
+    MVC->>MVC: Kiểm ModelState, dựng dòng hàng từ giỏ (cookie mã hóa)
     MVC->>AC: PostAsync("api/orders", body)
     AC->>API: POST api/orders [Bearer JWT nếu đã đăng nhập]
     API->>API: UserId lấy từ token (bỏ qua giá trị client gửi)

@@ -193,7 +193,7 @@ tài khoản khớp bản gốc; file vật lý được đổi tên, không gi�
 | Vấn đề | Ảnh hưởng | Hướng làm nếu cần |
 |---|---|---|
 | Email "quên mật khẩu" chỉ ghi file HTML vào `mail-outbox` | Khách không nhận thư thật | Viết bản cài đặt `IMailSender` gửi SMTP (Gmail/SendGrid…) thay `FileMailSender` |
-| Giỏ hàng nằm trong Session bộ nhớ của MVC | Khởi động lại pool MVC → giỏ đang có của khách mất | Lưu giỏ vào DB theo tài khoản, hoặc `AddDistributedSqlServerCache` |
+| Giỏ hàng lưu trong cookie mã hóa bằng khóa Data Protection của MVC | Mất/đổi khóa (pool không "Load User Profile", chuyển máy) → giỏ đang có của khách thành trống (cũng như phải đăng nhập lại) | Bật **Load User Profile** (§5); nhiều máy MVC thì `AddDataProtection().PersistKeysTo…` vào nơi dùng chung |
 | Ảnh tải lên lưu trên đĩa API | Không chạy được nhiều máy API | Đổi `IFileStorage` sang Azure Blob/S3 |
 | Khóa Data Protection theo profile pool | Nhiều máy MVC không dùng chung cookie | `AddDataProtection().PersistKeysTo…` vào thư mục/Redis dùng chung |
 | Thanh toán MoMo/VNPay chỉ ghi nhận tay | Admin xác nhận "đã thanh toán" ở chi tiết đơn | Tích hợp cổng thanh toán (IPN) |

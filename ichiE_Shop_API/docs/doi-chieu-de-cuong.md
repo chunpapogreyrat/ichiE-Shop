@@ -20,7 +20,7 @@
 | CNPM FR-01…13 | **13/13** (FR-12: góc trưng bày bỏ theo quyết định chủ shop) | 0 | — |
 | CNPM NFR-01…08 | 8 | 0 | — |
 
-Kiểm thử tự động: **301 test** (xUnit — unit trên EF InMemory + integration qua `WebApplicationFactory` trên SQL Server thật), 100% đạt.
+Kiểm thử tự động: **320 test** (xUnit — unit trên EF InMemory + integration qua `WebApplicationFactory` trên SQL Server thật), 100% đạt.
 Build 0 lỗi, 0 cảnh báo. Kiểm thử thủ công: xem `docs/kiem-thu-thu-cong.md`.
 
 ---
@@ -82,7 +82,7 @@ Build 0 lỗi, 0 cảnh báo. Kiểm thử thủ công: xem `docs/kiem-thu-thu-c
 - **Gửi email thật qua SMTP** — hiện ghi file `mail-outbox/`; chỉ cần bản cài đặt `IMailSender` mới.
 - **Góc trưng bày (showcase)** của CNPM FR-12 — chủ shop quyết định không làm (16/10/2026); bản thiết kế `showcase.html` còn trong lịch sử git nếu cần làm sau.
 - **Đồng bộ đơn vị vận chuyển**, bảo hành/đổi trả, gợi ý sản phẩm.
-- **Chạy nhiều máy chủ** (giỏ hàng trong Session, ảnh trên đĩa API) — xem `docs/trien-khai.md` §8.
+- **Chạy nhiều máy chủ** (ảnh trên đĩa API, khóa Data Protection dùng chung cho cookie đăng nhập/giỏ hàng) — xem `docs/trien-khai.md` §8.
 
 ---
 
