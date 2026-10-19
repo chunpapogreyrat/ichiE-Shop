@@ -182,7 +182,7 @@ Vai trò `Staff` dùng được mọi trang Admin **trừ** Doanh thu và Tài k
 - **Trang chủ**: slider banner do admin quản lý, Sale trong ngày (đồng hồ đếm ngược), Hàng mới & Pre-order (tab lọc), mua theo series, thương hiệu, tin cộng đồng.
 - **Danh sách & bộ lọc sản phẩm**: lọc theo danh mục, thương hiệu, series, trạng thái, grade, tỉ lệ, khoảng giá; tìm theo tên/SKU; sắp xếp; phân trang — toàn bộ tính trên server (`api/products`).
 - **Chi tiết sản phẩm**: gallery ảnh, thông số, mô tả, tồn kho, đánh giá; **chọn biến thể** (Màu × Phiên bản Standard/Limited — giá, tồn kho, ảnh theo biến thể) và **Tình trạng Mới / Cũ** (hàng cũ = món ký gửi đã định giá cùng mẫu).
-- **Giỏ hàng**: thêm/bớt/xóa theo từng dòng sản phẩm + biến thể + món 2nd, ngăn giỏ trượt, không bắt buộc đăng nhập (Session), ngưỡng freeship lấy từ server.
+- **Giỏ hàng**: thêm/bớt/xóa theo từng dòng sản phẩm + biến thể + món 2nd, ngăn giỏ trượt, không bắt buộc đăng nhập; giỏ + mã giảm giá lưu trong cookie đã mã hóa (Data Protection) 30 ngày — còn nguyên khi đóng trình duyệt hay khởi động lại server, ngưỡng freeship lấy từ server.
 - **Thanh toán & đặt hàng**: địa chỉ theo **34 tỉnh/thành mới** + phường/xã chọn theo tỉnh, chọn nhanh từ sổ địa chỉ; vận chuyển tiêu chuẩn 30.000đ (miễn phí đơn ≥ 500.000đ) hoặc hỏa tốc 55.000đ (luôn tính phí) — tính server-side; voucher; COD / chuyển khoản / ví (mô phỏng). Đơn tạo trong transaction: giữ giá, trừ kho theo biến thể, khóa món 2nd.
 - **Mã giảm giá**: kiểm hạn, lượt dùng, đơn tối thiểu; giảm theo % hoặc số tiền; gợi ý mã đang dùng được.
 - **Đơn hàng của tôi**: lịch sử, chi tiết, dòng thời gian trạng thái; **hủy đơn** khi còn chờ xử lý (tự hoàn kho). Tra đơn theo mã chỉ cho chủ đơn hoặc người nhập đúng SĐT nhận hàng.
@@ -242,7 +242,7 @@ Hệ thống được trang bị bộ kiểm thử tự động toàn diện, th
 dotnet test test/IchiEShop.Test --verbosity normal
 ```
 
-> Hiện có **313 test, 100% đạt** (16/10/2026). Số lượng đổi theo từng sprint; con số mới nhất ghi ở `docs/ban-giao-ui-mvc.md` §2. Integration test cần SQL Server tại `localhost` (tự tạo DB `IchiEShopDb_IntegrationTest`). Bên dưới là ví dụ các nhóm test tiêu biểu, không phải danh sách đầy đủ.
+> Hiện có **320 test, 100% đạt** (19/10/2026). Số lượng đổi theo từng sprint; con số mới nhất ghi ở `docs/ban-giao-ui-mvc.md` §2. Integration test cần SQL Server tại `localhost` (tự tạo DB `IchiEShopDb_IntegrationTest`). Bên dưới là ví dụ các nhóm test tiêu biểu, không phải danh sách đầy đủ.
 
 ### Ví dụ các nhóm test tiêu biểu:
 - **Unit Tests** (Tầng Service):

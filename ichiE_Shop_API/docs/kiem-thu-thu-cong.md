@@ -1,6 +1,6 @@
 # Kịch bản & biên bản kiểm thử thủ công — ichiE Shop
 
-> Sprint D2. Bổ sung cho 313 test tự động (`dotnet test`): các ca dưới đây kiểm **qua giao diện thật** (trình duyệt →
+> Sprint D2. Bổ sung cho 320 test tự động (`dotnet test`): các ca dưới đây kiểm **qua giao diện thật** (trình duyệt →
 > Web MVC :5200 → Web API :5100 → SQL Server), đối chiếu kết quả bằng màn hình và truy vấn CSDL.
 >
 > **Môi trường**: Windows 11, .NET 10, SQL Server 2019 (`IchiEShopDb_Code`, dữ liệu seed), Chromium (khung trình duyệt
@@ -163,6 +163,15 @@ Rà bằng: quét phân quyền từng endpoint API, CSRF của 61 action POST, 
 | TC-CF-03 | Không lách được bằng header giả | Chế độ thường, 9 lần mỗi lần tự đổi `CF-Connecting-IP` | Vẫn bị 429 ở lần 9 | ✅ |
 | TC-CF-04 | Dải IP tin cậy | `ReverseProxyTests` (Cloudflare, localhost: tin; 8.8.8.8, mạng LAN: không) + đối chiếu 22 dải với cloudflare.com/ips | Khớp | ✅ |
 
+### Giỏ hàng lưu cookie (R28, PR #37 — 19/10/2026)
+
+| Mã | Mục đích | Các bước | Kết quả mong đợi | Kết quả |
+|---|---|---|---|:---:|
+| TC-GC-01 | Giỏ còn sau khi khởi động lại server | Thêm 2 × SP #9, áp `GUNDAM15` → tắt hẳn MVC → bật lại → mở `/Cart` | Vẫn 2 × SP #9 (3.760.000đ) và mã GUNDAM15 | ✅ |
+| TC-GC-02 | JavaScript không đọc được giỏ | `document.cookie` trên trang | Không có `ichie_cart` (HttpOnly) | ✅ |
+| TC-GC-03 | Cookie bị sửa | Gửi `ichie_cart=CfDJ8-gia-mao-123` | Trang 200, giỏ trống, server xóa cookie hỏng | ✅ |
+| TC-GC-04 | Dữ liệu cookie xấu | `CartCookieFormatTests`: số lượng âm/khổng lồ, món 2nd nhiều chiếc, dòng trùng, > 50 dòng | Kẹp 1–99, 2nd = 1, bỏ dòng sai, tối đa 50 dòng | ✅ |
+
 ## 10. Kiểm thử tự động (tham chiếu)
 
 ```bash
@@ -170,5 +179,5 @@ cd ichiE_Shop_API
 dotnet test IchiEShop.slnx
 ```
 
-Kết quả 16/10/2026: **313/313 đạt** (≈ 16 giây; 15/10: 272/272). Integration test cần SQL Server ở `localhost`.
+Kết quả 19/10/2026: **320/320 đạt** (≈ 16 giây; 15/10: 272/272). Integration test cần SQL Server ở `localhost`.
 Danh sách nhóm test tiêu biểu: README §10.
