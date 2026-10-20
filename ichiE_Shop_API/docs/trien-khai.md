@@ -258,6 +258,9 @@ khai ở `ReverseProxy__ExtraTrustedNetworks__0`… không cần sửa code.
 
 Khi chạy thật (không phải Development), cookie đăng nhập / giỏ hàng / chống CSRF luôn có cờ `Secure` (chỉ gửi qua HTTPS) —
 vì vậy **phải** truy cập bằng `https://`; chạy thử bản Production qua `http://` thì sẽ không đăng nhập được.
+Ở chế độ `Cloudflare`, app đặt cổng HTTPS = 443 cho bước tự chuyển hướng (app chỉ nghe http nội bộ nên không tự biết cổng
+này): khách gõ `http://ichie.vn` nhận **307 → `https://`** thay vì lỗi 500 như trước 21/10/2026. Mở thẳng
+`http://localhost:5200` bản Production trên máy chủ thì vẫn lỗi (cookie `Secure`) — bình thường, chỉ dùng qua Cloudflare.
 
 Đã kiểm trên máy dev (16/10/2026, giả lập request đi qua Tunnel): khách A gửi 9 lần → lần 9 bị 429, khách B cùng lúc vẫn 200;
 `X-Forwarded-Proto: https` được nhận (cookie có `Secure`); ở chế độ thường, tự đổi `CF-Connecting-IP` mỗi lần vẫn bị chặn ở
@@ -314,6 +317,26 @@ shop và nhân viên → Login method **One-time PIN**. Từ đó muốn mở `/
 
 **Bước 9 (tùy chọn) — Turnstile.** Nếu form đăng ký/liên hệ/ký gửi bị spam bằng bot: tạo widget Turnstile (CAPTCHA miễn phí)
 rồi gắn vào các form — cần thêm code (chưa làm).
+
+### 11.3b. Chạy thử nhanh khi chưa có tên miền (Quick Tunnel)
+
+Cloudflare cho mở tạm một link `https://<chữ-ngẫu-nhiên>.trycloudflare.com` mà không cần tên miền hay đăng nhập —
+dùng để cho người khác xem thử. Đã chạy ngày 21/10/2026 trên máy dev:
+
+1. Cài cloudflared: `winget install --id Cloudflare.cloudflared`.
+2. Chạy API như thường (chỉ `localhost:5100`, **không** mở ra ngoài) và MVC ở chế độ chạy thật sau Cloudflare:
+   `dotnet run --project src/IchiEShop.WebMvc --no-launch-profile --urls http://localhost:5200 --environment Production --ReverseProxy:Mode=Cloudflare`.
+3. `cloudflared tunnel --no-autoupdate --url http://localhost:5200` → link in ra trong log (dòng `trycloudflare.com`).
+
+Trước khi mở link: **khóa tài khoản `khach`** và **đổi mật khẩu admin** (mật khẩu mẫu ở README ai cũng biết).
+
+Đã kiểm qua link: trang chủ 200, `server: cloudflare`, đủ header bảo mật (HSTS, nosniff, X-Frame-Options); `http://` → 307
+`https://`; `/api/products` và `/swagger` → 404 (API không lộ); tra đơn 9 lần liên tục → 8 lần 200, lần 9 bị **429**; tự gắn
+header `CF-Connecting-IP` giả → Cloudflare chặn luôn (403, error 1000) nên không giả được IP.
+
+Giới hạn: link **đổi mỗi lần chạy lại**, chỉ sống khi máy và 2 server còn chạy; không có WAF / rate limit / Access của
+Cloudflare (chỉ có giới hạn của app); ảnh **tải lên** nằm ở API nên người ở xa không xem được (ảnh mẫu trong `/assets` vẫn
+hiện). Dừng: tắt tiến trình cloudflared. Không dùng cách này cho bán hàng thật — làm đủ §11.3 khi có tên miền.
 
 ### 11.4. Kiểm sau khi bật Cloudflare
 
