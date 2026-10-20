@@ -1,13 +1,13 @@
 # BÀN GIAO — ichiE Shop (Web API .NET 10 + MVC)
 
-> Cập nhật: **2026-10-16** · `main` = sau khi merge **PR #37** (giỏ hàng lưu cookie — R28; PR #36 sẵn sàng Cloudflare; PR #35 trang tĩnh; PR #34 rà soát toàn dự án) · **Không còn việc dở** — Sprint A, B, C, D (D1–D6) và biến thể sản phẩm đều đã merge · Test: **320/320** · Build: 0 lỗi, 0 cảnh báo · Người bàn giao: 01 (Claude)
+> Cập nhật: **2026-10-21** · `main` = sau khi merge **PR #39** (chạy thử công khai qua Cloudflare Quick Tunnel + sửa chuyển hướng HTTPS; PR #38 quyết định R42; PR #37 giỏ hàng lưu cookie — R28; PR #36 sẵn sàng Cloudflare; PR #35 trang tĩnh; PR #34 rà soát toàn dự án) · **Không còn việc dở** — Sprint A, B, C, D (D1–D6) và biến thể sản phẩm đều đã merge · Test: **320/320** · Build: 0 lỗi, 0 cảnh báo · Người bàn giao: 01 (Claude)
 > Đọc kèm: `docs/hien-phap-code.md` (Mục 6/7/8/9) · Đề cương ĐATN `docs/de-cuong/De_Cuong_Do_An_Tot_Nghiep_ichiE_Shop.docx` · Báo cáo ĐA CNPM `docs/de-cuong/DoAnMonHoc_ichiE_Shop.docx` · `ichiE_Shop_API/README.md` · `ichiE_Shop_API/docs/doi-chieu-de-cuong.md`
 
 ---
 
 ## 0. Tóm tắt cho người nhận (đọc trước)
 
-- **Trạng thái 19/10/2026: giai đoạn 2 (hoàn thiện theo đề cương) đã xong, đã rà soát bảo mật toàn dự án.** 37 PR đã merge vào `main` (bảng §3.1b, nhật ký từng PR §3.5). Web API 21 controller, Web MVC 16 trang khách + 19 trang admin, **320/320 test** (unit + integration trên SQL Server thật), build 0 lỗi 0 cảnh báo, không còn gói có lỗ hổng đã công bố.
+- **Trạng thái 21/10/2026: giai đoạn 2 (hoàn thiện theo đề cương) đã xong, đã rà soát bảo mật toàn dự án.** 39 PR đã merge vào `main` (bảng §3.1b, nhật ký từng PR §3.5). Web API 21 controller, Web MVC 16 trang khách + 19 trang admin, **320/320 test** (unit + integration trên SQL Server thật), build 0 lỗi 0 cảnh báo, không còn gói có lỗ hổng đã công bố.
 - **Đề cương:** ĐATN **7/7 FR**, báo cáo CNPM **13/13 FR** (FR-12: trang tĩnh làm ở PR #35, góc trưng bày bỏ theo quyết định chủ shop), **8/8 NFR**. Bảng đối chiếu từng mã: `ichiE_Shop_API/docs/doi-chieu-de-cuong.md`; tóm tắt §6.
 - **Đợt 15/10/2026 (PR #19–#32)** — theo yêu cầu "làm hết những việc còn lại":
   - **Địa chỉ mới của Việt Nam** (PR #19–#21): 34 tỉnh/thành, bỏ cấp quận/huyện, ô Phường/Xã chọn theo tỉnh (3.321 phường/xã, file JSON trong dự án). §4.14.
@@ -19,6 +19,7 @@
 - **Trang tĩnh (PR #35, 16/10/2026):** Admin → Trang tĩnh soạn chính sách bảo mật, điều khoản, đổi trả, vận chuyển, hướng dẫn mua hàng; khách xem ở `/Page/{slug}`; cột "Chính sách" ở chân trang đọc các trang này (sửa R41). **Góc trưng bày: chủ shop quyết định không làm.** → báo cáo CNPM đủ **13/13** FR. Nội dung 5 trang mẫu chỉ dựa trên thông tin shop đang công bố — **chủ shop cần đọc lại và sửa cho đúng thực tế**. §4.26.
 - **Sẵn sàng chạy sau Cloudflare (PR #36):** chủ shop định dùng Cloudflare (lưu ý: "1.1.1.1" là DNS cho người dùng, không bảo vệ website). Code: lấy IP khách thật từ `CF-Connecting-IP` (chỉ tin dải Cloudflare/localhost), cookie `Secure` ở bản chạy thật. Hướng dẫn bấm từng bước (Tunnel, SSL Full strict, WAF, rate limit, Cloudflare Access cho /Admin, cache) ở `ichiE_Shop_API/docs/trien-khai.md` §11 — **chủ shop tự làm trên tài khoản Cloudflare**. §4.27.
 - **Giỏ hàng lưu cookie (PR #37, 19/10/2026, R28):** giỏ + mã giảm giá nằm trong cookie `ichie_cart` mã hóa bằng Data Protection, giữ 30 ngày, còn nguyên khi khởi động lại server; MVC vẫn không đụng CSDL. §4.28.
+- **Chạy thử công khai (PR #39, 21/10/2026):** link tạm `*.trycloudflare.com` tới MVC (API không mở ra ngoài); sửa lỗi `http://` ra 500 sau Cloudflare → giờ chuyển sang `https://`. `khach` đã khóa, mật khẩu admin chủ shop đã tự đổi (DB dev). §4.29.
 - **Lưu ý vận hành sau đợt này:** (1) sau khi triển khai bản có C3, **mọi người phải đăng nhập lại một lần** (token cũ không có dấu bảo mật — R29); (2) DB đã có 2 migration mới (`AddProductVariants`, `AddStockMovements`) — API tự áp khi khởi động; (3) triển khai thật đọc `ichiE_Shop_API/docs/trien-khai.md` (đổi mật khẩu admin, khóa `khach`, đặt lịch sao lưu).
 - **Còn mở (không chặn nghiệm thu):** R42 (chặn gọi thẳng API) chờ chủ shop cấu hình Cloudflare theo `trien-khai.md` §11; email/thanh toán thật là "hướng phát triển" (§5, §8). R28 (mất giỏ khi khởi động lại server) đã sửa ở PR #37; R13/R30 (giới hạn tần suất) đã sửa ở PR #34.
 - **Cần chủ dự án quyết:** còn 4 điểm ở §8 (lưu bản thiết kế vào git, SMTP thật, vai trò `Warehouse`, 4 đề xuất giao diện).
@@ -588,6 +589,14 @@ Cách làm: nhánh `fix/known-issues-2026-10-14`, mỗi lỗi một commit, ch�
 - **Lưu ý triển khai:** khóa Data Protection phải bền (IIS: Load User Profile — `trien-khai.md` §5), nếu không giỏ cũ thành trống sau mỗi lần pool khởi động (giống cookie đăng nhập). Session vẫn dùng cho "đơn vừa đặt" ở trang Đặt hàng thành công.
 - **Kèm:** ô "Trưng bày" ở trang 404 (dẫn nhầm tới Giới thiệu, góc trưng bày đã bỏ) → "Cộng đồng".
 - **Test (+7):** `CartCookieFormatTests`; trình duyệt TC-GC-01…04.
+
+### 4.29 Chạy thử công khai qua Cloudflare Quick Tunnel (PR #39, 2026-10-21)
+
+- **Bối cảnh:** chủ shop đã đăng nhập Cloudflare nhưng chưa có tên miền → chọn chạy thử bằng Quick Tunnel (`*.trycloudflare.com`, không cần tên miền). Cách làm + giới hạn: `trien-khai.md` §11.3b.
+- **Lỗi tìm ra khi chạy thật:** sau Tunnel, khách gõ `http://` gặp **500** (cookie Secure/chống CSRF từ chối request http) vì app chỉ nghe http nội bộ nên bước tự chuyển hướng không biết cổng HTTPS. Sửa: `AddHttpsRedirection(o => o.HttpsPort = 443)` khi `ReverseProxy:Mode = Cloudflare` (MVC + API) → giờ 307 sang `https://`.
+- **Trước khi mở link:** chủ shop khóa `khach` và **tự đổi mật khẩu admin** (Claude không nhập mật khẩu; đã kiểm mật khẩu mẫu không còn đăng nhập được). Chỉ MVC được mở ra ngoài; API vẫn chỉ `localhost`.
+- **Đã kiểm qua link thật:** `server: cloudflare`, header bảo mật đủ, `/api/*` và `/swagger` 404, rate limit theo IP khách thật (8×200 → 429), header `CF-Connecting-IP` giả bị Cloudflare chặn (403/1000).
+- **R42 vẫn mở:** Quick Tunnel không có WAF/Access; đóng R42 khi có tên miền (§11.3).
 
 ---
 

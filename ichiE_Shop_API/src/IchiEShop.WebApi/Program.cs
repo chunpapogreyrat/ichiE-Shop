@@ -130,6 +130,9 @@ try
             foreach (var network in IchiEShop.Application.Common.ReverseProxy.TrustedNetworks(extraNetworks))
                 o.KnownIPNetworks.Add(network);
         });
+        // App chỉ nghe http nội bộ (cloudflared → localhost) nên không tự biết cổng HTTPS: thiếu dòng này thì khách gõ
+        // http:// sẽ không được chuyển sang https:// mà gặp lỗi 500 (cookie Secure/chống CSRF từ chối request http).
+        builder.Services.AddHttpsRedirection(o => o.HttpsPort = 443);
     }
 
     var app = builder.Build();
