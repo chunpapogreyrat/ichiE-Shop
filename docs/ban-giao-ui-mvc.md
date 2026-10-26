@@ -1,13 +1,13 @@
 # BÀN GIAO — ichiE Shop (Web API .NET 10 + MVC)
 
-> Cập nhật: **2026-10-21** · `main` = sau khi merge **PR #39** (chạy thử công khai qua Cloudflare Quick Tunnel + sửa chuyển hướng HTTPS; PR #38 quyết định R42; PR #37 giỏ hàng lưu cookie — R28; PR #36 sẵn sàng Cloudflare; PR #35 trang tĩnh; PR #34 rà soát toàn dự án) · **Không còn việc dở** — Sprint A, B, C, D (D1–D6) và biến thể sản phẩm đều đã merge · Test: **320/320** · Build: 0 lỗi, 0 cảnh báo · Người bàn giao: 01 (Claude)
+> Cập nhật: **2026-10-26** · `main` = sau khi merge **PR #40** (microservice G1 — API Gateway YARP; PR #39 chạy thử công khai qua Cloudflare Quick Tunnel + sửa chuyển hướng HTTPS; PR #38 quyết định R42; PR #37 giỏ hàng lưu cookie — R28; PR #36 sẵn sàng Cloudflare; PR #35 trang tĩnh; PR #34 rà soát toàn dự án) · **Không còn việc dở** — Sprint A, B, C, D (D1–D6) và biến thể sản phẩm đều đã merge · Test: **348/348** (Core 321 + Gateway 27) · Build: 0 lỗi, 0 cảnh báo · Người bàn giao: 01 (Claude)
 > Đọc kèm: `docs/hien-phap-code.md` (Mục 6/7/8/9) · Đề cương ĐATN `docs/de-cuong/De_Cuong_Do_An_Tot_Nghiep_ichiE_Shop.docx` · Báo cáo ĐA CNPM `docs/de-cuong/DoAnMonHoc_ichiE_Shop.docx` · `ichiE_Shop_API/README.md` · `ichiE_Shop_API/docs/doi-chieu-de-cuong.md`
 
 ---
 
 ## 0. Tóm tắt cho người nhận (đọc trước)
 
-- **Trạng thái 21/10/2026: giai đoạn 2 (hoàn thiện theo đề cương) đã xong, đã rà soát bảo mật toàn dự án.** 39 PR đã merge vào `main` (bảng §3.1b, nhật ký từng PR §3.5). Web API 21 controller, Web MVC 16 trang khách + 19 trang admin, **320/320 test** (unit + integration trên SQL Server thật), build 0 lỗi 0 cảnh báo, không còn gói có lỗ hổng đã công bố.
+- **Trạng thái 21/10/2026: giai đoạn 2 (hoàn thiện theo đề cương) đã xong, đã rà soát bảo mật toàn dự án.** 40 PR đã merge vào `main` (bảng §3.1b, nhật ký từng PR §3.5). Web API 21 controller, Web MVC 16 trang khách + 19 trang admin, **348/348 test** (unit + integration trên SQL Server thật), build 0 lỗi 0 cảnh báo, không còn gói có lỗ hổng đã công bố.
 - **Đề cương:** ĐATN **7/7 FR**, báo cáo CNPM **13/13 FR** (FR-12: trang tĩnh làm ở PR #35, góc trưng bày bỏ theo quyết định chủ shop), **8/8 NFR**. Bảng đối chiếu từng mã: `ichiE_Shop_API/docs/doi-chieu-de-cuong.md`; tóm tắt §6.
 - **Đợt 15/10/2026 (PR #19–#32)** — theo yêu cầu "làm hết những việc còn lại":
   - **Địa chỉ mới của Việt Nam** (PR #19–#21): 34 tỉnh/thành, bỏ cấp quận/huyện, ô Phường/Xã chọn theo tỉnh (3.321 phường/xã, file JSON trong dự án). §4.14.
@@ -19,6 +19,7 @@
 - **Trang tĩnh (PR #35, 16/10/2026):** Admin → Trang tĩnh soạn chính sách bảo mật, điều khoản, đổi trả, vận chuyển, hướng dẫn mua hàng; khách xem ở `/Page/{slug}`; cột "Chính sách" ở chân trang đọc các trang này (sửa R41). **Góc trưng bày: chủ shop quyết định không làm.** → báo cáo CNPM đủ **13/13** FR. Nội dung 5 trang mẫu chỉ dựa trên thông tin shop đang công bố — **chủ shop cần đọc lại và sửa cho đúng thực tế**. §4.26.
 - **Sẵn sàng chạy sau Cloudflare (PR #36):** chủ shop định dùng Cloudflare (lưu ý: "1.1.1.1" là DNS cho người dùng, không bảo vệ website). Code: lấy IP khách thật từ `CF-Connecting-IP` (chỉ tin dải Cloudflare/localhost), cookie `Secure` ở bản chạy thật. Hướng dẫn bấm từng bước (Tunnel, SSL Full strict, WAF, rate limit, Cloudflare Access cho /Admin, cache) ở `ichiE_Shop_API/docs/trien-khai.md` §11 — **chủ shop tự làm trên tài khoản Cloudflare**. §4.27.
 - **Giỏ hàng lưu cookie (PR #37, 19/10/2026, R28):** giỏ + mã giảm giá nằm trong cookie `ichie_cart` mã hóa bằng Data Protection, giữ 30 ngày, còn nguyên khi khởi động lại server; MVC vẫn không đụng CSDL. §4.28.
+- **⚠️ ĐANG CHUYỂN SANG MICROSERVICE (từ 26/10/2026).** Tên đề tài đã đăng ký là **"Xây dựng hệ thống bán hàng Toku Figure nhằm tối ưu mở rộng ứng dụng microservice"** (không đổi được; file đề cương trong `docs/de-cuong` còn ghi tên cũ). Chủ dự án duyệt **hướng B**: giữ Core, tách Identity / Catalog / Inventory, API Gateway YARP, RabbitMQ (saga đặt hàng), Docker Compose + demo nhân bản Catalog — 7 giai đoạn, ước 3–4 tuần. **G1 (Gateway) xong ở PR #40**: Gateway giữ cổng 5100, Core API chuyển sang **5110**, chạy 3 tiến trình theo thứ tự Core → Gateway → MVC. Lộ trình + trạng thái: `ichiE_Shop_API/docs/kien-truc-microservice.md`; §4.30.
 - **Chạy thử công khai (PR #39, 21/10/2026):** link tạm `*.trycloudflare.com` tới MVC (API không mở ra ngoài); sửa lỗi `http://` ra 500 sau Cloudflare → giờ chuyển sang `https://`. `khach` đã khóa, mật khẩu admin chủ shop đã tự đổi (DB dev). §4.29.
 - **Lưu ý vận hành sau đợt này:** (1) sau khi triển khai bản có C3, **mọi người phải đăng nhập lại một lần** (token cũ không có dấu bảo mật — R29); (2) DB đã có 2 migration mới (`AddProductVariants`, `AddStockMovements`) — API tự áp khi khởi động; (3) triển khai thật đọc `ichiE_Shop_API/docs/trien-khai.md` (đổi mật khẩu admin, khóa `khach`, đặt lịch sao lưu).
 - **Còn mở (không chặn nghiệm thu):** R42 (chặn gọi thẳng API) chờ chủ shop cấu hình Cloudflare theo `trien-khai.md` §11; email/thanh toán thật là "hướng phát triển" (§5, §8). R28 (mất giỏ khi khởi động lại server) đã sửa ở PR #37; R13/R30 (giới hạn tần suất) đã sửa ở PR #34.
@@ -44,7 +45,7 @@
 | Migration mới | `AddProductVariants` (bảng `ProductVariants`, `OrderItems.VariantId/ConsignmentItemId/VariantName`), `AddStockMovements` |
 | Component giao diện | ✅ `_Layout` = 5 partial; `_AdminLayout` = 3 partial + `admin-layout.js`; partial mới `Shared/_ProvinceOptions` |
 | Yêu cầu riêng của chủ shop | ✅ PR #12–#16 (giao diện) + PR #19–#21 (địa chỉ mới) + PR #25 (biến thể, hàng mới/cũ) |
-| Test | ✅ **320/320** (19/10/2026: +23 rà soát, +6 trang tĩnh, +12 Cloudflare, +7 giỏ cookie) · trước đó **272/272** (24 file unit trong `Services/` + integration). Tăng theo PR: 197 → 218 (B5) → 229 (B6) → 233 (B7) → 251 (biến thể) → 255 (C1) → 262 (C2+C3) → 267 (C4) → 272 (R15) |
+| Test | ✅ **348/348** (26/10/2026: +27 Gateway, +1 health Core) · **320/320** (19/10/2026: +23 rà soát, +6 trang tĩnh, +12 Cloudflare, +7 giỏ cookie) · trước đó **272/272** (24 file unit trong `Services/` + integration). Tăng theo PR: 197 → 218 (B5) → 229 (B6) → 233 (B7) → 251 (biến thể) → 255 (C1) → 262 (C2+C3) → 267 (C4) → 272 (R15) |
 | Build & phụ thuộc | ✅ 0 lỗi, 0 cảnh báo; không gói có lỗ hổng |
 | Đề cương ĐATN (FR-01…07) | ✅ 7/7 |
 | Báo cáo ĐA CNPM (FR-01…13) | ✅ 13/13 (FR-12: trang tĩnh làm ở PR #35; góc trưng bày bỏ theo quyết định chủ shop) |
@@ -600,6 +601,16 @@ Cách làm: nhánh `fix/known-issues-2026-10-14`, mỗi lỗi một commit, ch�
 
 ---
 
+### 4.30 Microservice G1 — API Gateway (PR #40, 2026-10-26)
+
+- **Vì sao:** tên đề tài có "microservice" mà hệ thống là một khối dùng chung 1 CSDL → chủ dự án chọn tách dần (hướng B). G1 dựng Gateway trước để mọi bước tách sau **không phải đổi MVC**.
+- **Gateway** `src/Gateway/IchiEShop.Gateway` (YARP 2.3.0): cổng **5100** (cổng cũ của API → `ApiBaseUrl` của MVC và URL ảnh tuyệt đối trong CSDL giữ nguyên). Bảng route ở `appsettings.json` mục **`Yarp`** (không dùng mục `ReverseProxy` — tên này đã là cấu hình Cloudflare). Đã khai sẵn route cho identity/catalog/inventory nhưng 3 cluster này **vẫn trỏ về Core :5110** cho tới khi tách.
+- **Core API** chuyển cổng **5110** (`launchSettings`), thêm `/health`. `App:SelfUrl` vẫn là `http://localhost:5100` — địa chỉ công khai của Gateway.
+- **Dùng chung** `src/BuildingBlocks/IchiEShop.ServiceDefaults`: chuyển `ReverseProxy` + `SecurityHeaders` từ `Application/Common` sang; thêm `AddIchiEForwardedHeaders` (gộp khối Cloudflare đang lặp ở MVC và API), `UseIchiESecurityHeaders` (gắn lúc gửi, không nhân đôi qua Gateway), `UseCorrelationId` + `CorrelationIdHandler` (mã `X-Correlation-Id` MVC → Gateway → Core, có trong mọi dòng log), `UseIchiESerilog`.
+- **Đã kiểm trên máy dev:** route + query qua Gateway; ảnh `/uploads` qua Gateway (200, header bảo mật không lặp); đăng nhập `khach` trên MVC; trang Sản phẩm 12 thẻ, 0 ảnh vỡ, console sạch; cùng một mã tương quan có ở log Gateway và Core.
+- **Test (+28):** `test/IchiEShop.Gateway.Test` (27 — đường dẫn nào đi service nào, health, mã tương quan, header) + 1 test Core (`/health` + mã tương quan). Tổng **348**.
+- **Triển khai:** `trien-khai.md` §1, §3, §4.2b, §5 — thêm site Gateway (công khai), Core API chỉ binding `localhost:5110`.
+
 ## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24, bổ sung đến R31 ngày 2026-10-15) — trạng thái xử lý
 
 | # | Mức | Vấn đề (đã kiểm trong code) | Đề xuất |
@@ -815,6 +826,8 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 64. **Admin/chủ đơn xem được đơn dù SĐT sai** (API cho Admin/Staff/chủ đơn) — khi thử chatbot tra đơn, phải đăng xuất mới kiểm được nhánh khách vãng lai.
 65. **Rate limit đếm chung theo policy + IP**: thử tra đơn nhiều lần sẽ khóa luôn form liên hệ/gửi bài trong 1 phút (cùng `public-forms`) — chờ hết cửa sổ trước khi kiểm tiếp.
 66. **Đặt sau proxy (Cloudflare) mà quên `ReverseProxy__Mode=Cloudflare`** → mọi khách cùng một IP (của Cloudflare): giới hạn tần suất chặn cả shop, log toàn IP Cloudflare. Ngược lại, đừng tin `CF-Connecting-IP`/`X-Forwarded-For` từ mọi nguồn — chỉ từ dải proxy thật, nếu không ai cũng tự gắn header để lách giới hạn.
+67. **Microservice: Core API giờ ở cổng 5110, cổng 5100 là Gateway.** Chạy theo thứ tự Core → Gateway → MVC (`.claude/launch.json` có `ichie-api` :5110, `ichie-gateway` :5100). Thiếu Gateway thì MVC báo "Không kết nối được máy chủ" dù Core vẫn chạy. Đừng đổi `App:SelfUrl` của Core sang 5110 — URL ảnh phải đi qua Gateway.
+68. **Route Gateway xét theo `Order`**: đường dẫn con thuộc service khác (vd `/api/products/{id}/reviews` là của Core) phải có `Order` nhỏ hơn route cha (`/api/products/**` của Catalog), và thêm ca vào `GatewayRoutingTests`.
 
 ---
 
@@ -825,7 +838,7 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 3. Kiểm DTO/API có đủ field; kiểm dữ liệu thật trong DB (`sqlcmd -I`) — tránh lọc ra rỗng.
 4. Backend: DTO ở `Application/DTOs`, interface ở `Application/Interfaces/Services`, service ở `Services/Services`, đăng ký DI ở `Services/Extensions/ServiceCollectionExtensions.cs`; lỗi nghiệp vụ ném `BusinessException`; API luôn lọc theo `UserId` trong token khi là dữ liệu cá nhân.
 5. View bám nguyên markup, đổi id nguy hiểm, JS riêng trong `@section Scripts`; grep `style="` = 0.
-6. Dừng server → `dotnet build` (0 warning — riêng cảnh báo NuGet audit xem R20) → `dotnet test` (hiện 320/320).
+6. Dừng server → `dotnet build` (0 warning — riêng cảnh báo NuGet audit xem R20) → `dotnet test` (hiện 348/348: Core 321 + Gateway 27).
 7. Chạy 2 app, kiểm bằng DOM/console + chụp ảnh; test luồng ghi thật rồi **dọn dữ liệu test**.
 8. **Git:** tạo nhánh `feature/<việc>` từ `main` → commit phạm vi `ichiE_Shop_API/` + `docs/ban-giao-ui-mvc.md` (không kéo file tĩnh ở root) → push → PR vào `main` → merge (merge commit) → kéo `main` → xóa nhánh local + remote.
 9. Cập nhật README, `doi-chieu-de-cuong.md`, `kiem-thu-thu-cong.md` (nếu thêm/đổi chức năng), văn bản này (Definition of Done §7.1).

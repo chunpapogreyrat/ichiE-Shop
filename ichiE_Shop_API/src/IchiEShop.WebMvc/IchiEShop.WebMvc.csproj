@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\IchiEShop.Application\IchiEShop.Application.csproj" />
+    <ProjectReference Include="..\BuildingBlocks\IchiEShop.ServiceDefaults\IchiEShop.ServiceDefaults.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

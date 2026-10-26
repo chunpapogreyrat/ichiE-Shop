@@ -7,7 +7,7 @@
 > - **ĐATN** — Đề cương đồ án tốt nghiệp (`docs/de-cuong/De_Cuong_Do_An_Tot_Nghiep_ichiE_Shop.docx`): FR-01…FR-07, **bắt buộc**.
 > - **CNPM** — Báo cáo đồ án Công nghệ phần mềm (`docs/de-cuong/DoAnMonHoc_ichiE_Shop.docx`): FR-01…FR-13, NFR-01…NFR-08.
 >
-> Cột "Hiện thực" ghi **route thật** trong mã nguồn (đã kiểm). API chạy ở `http://localhost:5100`, MVC ở `http://localhost:5200`.
+> Cột "Hiện thực" ghi **route thật** trong mã nguồn (đã kiểm). API (qua Gateway) ở `http://localhost:5100`, MVC ở `http://localhost:5200`.
 > Ký hiệu: ✅ đủ · 🔶 một phần (ghi rõ phần thiếu) · ➖ ngoài phạm vi (đưa vào "hướng phát triển").
 
 ---

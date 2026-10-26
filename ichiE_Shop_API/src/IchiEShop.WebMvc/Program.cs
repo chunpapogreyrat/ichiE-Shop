@@ -1,28 +1,12 @@
+using IchiEShop.ServiceDefaults;
 using IchiEShop.WebMvc.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Sau Cloudflare (ReverseProxy:Mode = Cloudflare): IP khách thật lấy từ CF-Connecting-IP, chỉ tin khi kết nối đến
-// từ dải IP Cloudflare/localhost — xem Application/Common/ReverseProxy và docs/trien-khai.md §11.
-if (IchiEShop.Application.Common.ReverseProxy.IsCloudflare(builder.Configuration[IchiEShop.Application.Common.ReverseProxy.ModeKey]))
-{
-    var extraNetworks = builder.Configuration.GetSection(IchiEShop.Application.Common.ReverseProxy.ExtraNetworksKey).Get<string[]>();
-    builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(o =>
-    {
-        o.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor
-                           | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
-        o.ForwardedForHeaderName = IchiEShop.Application.Common.ReverseProxy.CloudflareClientIpHeader;
-        o.ForwardLimit = 1;
-        o.KnownIPNetworks.Clear();
-        o.KnownProxies.Clear();
-        foreach (var network in IchiEShop.Application.Common.ReverseProxy.TrustedNetworks(extraNetworks))
-            o.KnownIPNetworks.Add(network);
-    });
-    // App chỉ nghe http nội bộ (cloudflared → localhost) nên không tự biết cổng HTTPS: thiếu dòng này thì khách gõ
-    // http:// sẽ không được chuyển sang https:// mà gặp lỗi 500 (cookie Secure/chống CSRF từ chối request http).
-    builder.Services.AddHttpsRedirection(o => o.HttpsPort = 443);
-}
+// từ dải IP Cloudflare/localhost — xem ServiceDefaults/ReverseProxy và docs/trien-khai.md §11.
+builder.AddIchiEForwardedHeaders();
 
 // Cookie đăng nhập / giỏ hàng / chống CSRF chỉ gửi qua HTTPS khi chạy thật (máy dev chạy http nên giữ theo request).
 var cookieSecure = builder.Environment.IsDevelopment()
@@ -42,10 +26,13 @@ builder.Services.AddMemoryCache();
 builder.Services.AddScoped<IchiEShop.WebMvc.Services.NavDataService>();
 builder.Services.AddIchiERateLimits();   // giới hạn tần suất form công khai / đăng nhập (RateLimits)
 
+// ApiBaseUrl = API Gateway (cổng 5100) — MVC không gọi thẳng service nào. Mỗi lời gọi mang theo X-Correlation-Id
+// của request hiện tại để log MVC → Gateway → service khớp nhau.
+builder.Services.AddTransient<CorrelationIdHandler>();
 builder.Services.AddHttpClient<ApiClient>(client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["ApiBaseUrl"]!);
-});
+}).AddHttpMessageHandler<CorrelationIdHandler>();
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -77,14 +64,8 @@ var app = builder.Build();
 
 // Phải chạy ĐẦU TIÊN: các bước sau (giới hạn tần suất, HTTPS redirect, log) dùng IP/giao thức đã được sửa lại.
 app.UseForwardedHeaders();
-
-// Header bảo mật cơ bản cho mọi phản hồi (Application/Common/SecurityHeaders)
-app.Use(async (ctx, next) =>
-{
-    foreach (var (name, value) in IchiEShop.Application.Common.SecurityHeaders.Values)
-        ctx.Response.Headers[name] = value;
-    await next();
-});
+app.UseCorrelationId();
+app.UseIchiESecurityHeaders();   // header bảo mật cơ bản cho mọi phản hồi (ServiceDefaults/SecurityHeaders)
 
 
 if (!app.Environment.IsDevelopment())

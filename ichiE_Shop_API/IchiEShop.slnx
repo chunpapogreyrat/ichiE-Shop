@@ -1,5 +1,7 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/BuildingBlocks/IchiEShop.ServiceDefaults/IchiEShop.ServiceDefaults.csproj" />
+    <Project Path="src/Gateway/IchiEShop.Gateway/IchiEShop.Gateway.csproj" />
     <Project Path="src/IchiEShop.Application/IchiEShop.Application.csproj" />
     <Project Path="src/IchiEShop.Caching/IchiEShop.Caching.csproj" />
     <Project Path="src/IchiEShop.Entity/IchiEShop.Entity.csproj" />
@@ -9,6 +11,7 @@
     <Project Path="src/IchiEShop.WebMvc/IchiEShop.WebMvc.csproj" />
   </Folder>
   <Folder Name="/test/">
+    <Project Path="test/IchiEShop.Gateway.Test/IchiEShop.Gateway.Test.csproj" />
     <Project Path="test/IchiEShop.Test/IchiEShop.Test.csproj" />
   </Folder>
 </Solution>

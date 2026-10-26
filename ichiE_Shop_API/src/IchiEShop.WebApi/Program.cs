@@ -3,6 +3,7 @@ using System.Text.Encodings.Web;
 using IchiEShop.Application.Common;
 using IchiEShop.Application.Interfaces.Services;
 using IchiEShop.Infrastructure.Seed;
+using IchiEShop.ServiceDefaults;
 using IchiEShop.Services.Extensions;
 using IchiEShop.WebApi.Auth;
 using IchiEShop.WebApi.Filters;
@@ -21,11 +22,8 @@ try
 {
     var builder = WebApplication.CreateBuilder(args);
 
-    builder.Host.UseSerilog((ctx, services, cfg) => cfg
-        .ReadFrom.Configuration(ctx.Configuration)
-        .Enrich.FromLogContext()
-        .WriteTo.Console()
-        .WriteTo.File("logs/ichie-.log", rollingInterval: RollingInterval.Day, retainedFileCountLimit: 7));
+    // Core service (phần lõi còn lại sau khi tách microservice) — log logs/ichie-*.log, mỗi dòng có mã tương quan.
+    builder.UseIchiESerilog("core", "ichie");
 
     builder.Services.AddControllers(options =>
     {
@@ -114,41 +112,20 @@ try
     builder.Services.AddIchiEShopInfrastructure(builder.Configuration);
     builder.Services.AddIchiEShopServices();
 
-    // Sau Cloudflare (ReverseProxy:Mode = Cloudflare): IP khách thật lấy từ CF-Connecting-IP, chỉ tin khi kết nối đến
-    // từ dải IP Cloudflare/localhost — xem Application/Common/ReverseProxy và docs/trien-khai.md §11.
-    if (IchiEShop.Application.Common.ReverseProxy.IsCloudflare(builder.Configuration[IchiEShop.Application.Common.ReverseProxy.ModeKey]))
-    {
-        var extraNetworks = builder.Configuration.GetSection(IchiEShop.Application.Common.ReverseProxy.ExtraNetworksKey).Get<string[]>();
-        builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(o =>
-        {
-            o.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor
-                               | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
-            o.ForwardedForHeaderName = IchiEShop.Application.Common.ReverseProxy.CloudflareClientIpHeader;
-            o.ForwardLimit = 1;
-            o.KnownIPNetworks.Clear();
-            o.KnownProxies.Clear();
-            foreach (var network in IchiEShop.Application.Common.ReverseProxy.TrustedNetworks(extraNetworks))
-                o.KnownIPNetworks.Add(network);
-        });
-        // App chỉ nghe http nội bộ (cloudflared → localhost) nên không tự biết cổng HTTPS: thiếu dòng này thì khách gõ
-        // http:// sẽ không được chuyển sang https:// mà gặp lỗi 500 (cookie Secure/chống CSRF từ chối request http).
-        builder.Services.AddHttpsRedirection(o => o.HttpsPort = 443);
-    }
+    // Sau Cloudflare (ReverseProxy:Mode = Cloudflare): IP khách thật lấy từ CF-Connecting-IP — xem ServiceDefaults.
+    builder.AddIchiEForwardedHeaders();
+    builder.Services.AddHealthChecks();
 
     var app = builder.Build();
     app.UseForwardedHeaders();   // đầu pipeline: log + HTTPS redirect thấy IP/giao thức thật khi chạy sau Cloudflare
+    app.UseCorrelationId();      // cùng mã X-Correlation-Id với Gateway/MVC → tra log cả chuỗi xử lý
     JwtKey.Require(app.Configuration);   // fail-fast: thiếu/yếu khóa JWT thì không khởi động
 
     // Sprint B4: ảnh sản phẩm/bài viết/ký gửi do người dùng tải lên được lưu và phục vụ tĩnh ngay tại API
     // (WebMvc chạy khác origin :5200 nên không dùng chung wwwroot được) — xem LocalFileStorage.
     Directory.CreateDirectory(Path.Combine(app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot"), "uploads"));
     // Header bảo mật (nosniff quan trọng nhất ở đây: ảnh người dùng tải lên được phục vụ tĩnh từ API)
-    app.Use(async (ctx, next) =>
-    {
-        foreach (var (name, value) in IchiEShop.Application.Common.SecurityHeaders.Values)
-            ctx.Response.Headers[name] = value;
-        await next();
-    });
+    app.UseIchiESecurityHeaders();
     app.UseStaticFiles();
 
     app.UseSerilogRequestLogging();
@@ -176,6 +153,7 @@ try
     app.UseAuthentication();
     app.UseAuthorization();
     app.MapControllers();
+    app.MapHealthChecks("/health");
 
     app.Run();
 }

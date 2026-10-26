@@ -1,6 +1,6 @@
 using System.Net;
 
-namespace IchiEShop.Application.Common;
+namespace IchiEShop.ServiceDefaults;
 
 /// <summary>
 /// Chạy sau proxy (Cloudflare) — cấu hình <c>ReverseProxy:Mode</c> trong appsettings / biến môi trường
