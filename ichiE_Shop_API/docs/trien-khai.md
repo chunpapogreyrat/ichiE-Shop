@@ -11,12 +11,16 @@
  Trình duyệt ──HTTPS──► ichiE Web MVC (site 1, vd https://ichie.vn)
      │                        │ HTTP nội bộ (ApiClient, server-to-server)
      │                        ▼
-     └──HTTPS (ảnh /uploads)─► ichiE Web API (site 2, vd https://api.ichie.vn) ──► SQL Server
+     └──HTTPS (ảnh /uploads)─► API Gateway (site 2, vd https://api.ichie.vn) ──HTTP nội bộ──► Core API (site 3,
+                                                                       chỉ localhost:5110) ──► SQL Server
 ```
 
-- **Hai ứng dụng độc lập**: Web MVC (giao diện khách + Admin) và Web API. MVC **không** chạm DB, mọi dữ liệu đi qua API.
-- **Trình duyệt có gọi thẳng API ở một chỗ**: tải ảnh người dùng tải lên (`/uploads/...` — ảnh sản phẩm, banner,
-  bài viết, ký gửi). Vì vậy API phải có **địa chỉ công khai** (`App:SelfUrl`), không thể chỉ để trong mạng nội bộ.
+- **Ba ứng dụng**: Web MVC (giao diện khách + Admin), API Gateway (YARP — cửa vào duy nhất của các service) và Core
+  API (nghiệp vụ). MVC **không** chạm DB và **không** gọi thẳng service nào: mọi lời gọi đi qua Gateway. Lộ trình tách
+  tiếp Identity / Catalog / Inventory thành service riêng: `docs/kien-truc-microservice.md`.
+- **Trình duyệt có gọi thẳng Gateway ở một chỗ**: tải ảnh người dùng tải lên (`/uploads/...` — ảnh sản phẩm, banner,
+  bài viết, ký gửi). Vì vậy Gateway phải có **địa chỉ công khai**; Core API chỉ cần nghe `localhost`.
+  `App:SelfUrl` của Core API là địa chỉ công khai **của Gateway** (URL ảnh lưu trong CSDL dùng địa chỉ này).
 - Một máy chủ duy nhất. Muốn chạy nhiều máy (web farm) thì phải làm thêm, xem §8.
 
 ## 2. Chuẩn bị máy chủ
@@ -35,10 +39,12 @@ Trên máy build (cần .NET 10 SDK), từ thư mục `ichiE_Shop_API`:
 ```bash
 dotnet test IchiEShop.slnx
 dotnet publish src/IchiEShop.WebApi -c Release -o publish/api
+dotnet publish src/Gateway/IchiEShop.Gateway -c Release -o publish/gateway
 dotnet publish src/IchiEShop.WebMvc -c Release -o publish/mvc
 ```
 
-Chép `publish/api` → `D:\sites\ichie-api`, `publish/mvc` → `D:\sites\ichie-mvc` trên máy chủ.
+Chép `publish/api` → `D:\sites\ichie-api`, `publish/gateway` → `D:\sites\ichie-gateway`, `publish/mvc` →
+`D:\sites\ichie-mvc` trên máy chủ.
 
 > Không chép `appsettings.Development.json`, `mail-outbox/`, `logs/`, `wwwroot/uploads/` từ máy dev.
 
@@ -54,7 +60,7 @@ vừa không bị ghi đè khi cập nhật phiên bản.
 | `ASPNETCORE_ENVIRONMENT` | ✅ | `Production` | Tắt Swagger, bật HSTS, ẩn chi tiết lỗi |
 | `ConnectionStrings__IchiEShopDb` | ✅ | `Server=.;Database=IchiEShopDb;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True` | Chuỗi kết nối SQL |
 | `Jwt__Key` | ✅ | chuỗi ngẫu nhiên ≥ 32 ký tự | Khóa ký JWT. Thiếu / ngắn / trùng khóa từng lộ → API **từ chối khởi động** (`JwtKey.Require`). Đổi khóa = mọi người phải đăng nhập lại |
-| `App__SelfUrl` | ✅ | `https://api.ichie.vn` | Dựng URL tuyệt đối cho ảnh tải lên |
+| `App__SelfUrl` | ✅ | `https://api.ichie.vn` | Địa chỉ công khai **của Gateway** — dựng URL tuyệt đối cho ảnh tải lên |
 | `App__PublicUrl` | ✅ | `https://ichie.vn` | Dựng liên kết trong thư "quên mật khẩu" |
 | `Cors__AllowedOrigins__0` | nên | `https://ichie.vn` | Nguồn được phép gọi API từ trình duyệt |
 | `Jwt__ExpireMinutes` | không | `120` | Thời hạn phiên đăng nhập (cookie MVC hết hạn cùng lúc) |
@@ -68,7 +74,18 @@ hoặc PowerShell `-join ((1..48) | % { '{0:x2}' -f (Get-Random -Max 256) })`.
 | Khóa | Bắt buộc | Ví dụ |
 |---|---|---|
 | `ASPNETCORE_ENVIRONMENT` | ✅ | `Production` |
-| `ApiBaseUrl` | ✅ | `http://localhost:5100` (gọi nội bộ cùng máy) hoặc `https://api.ichie.vn` |
+| `ApiBaseUrl` | ✅ | địa chỉ **Gateway**: `http://localhost:5100` (gọi nội bộ cùng máy) hoặc `https://api.ichie.vn` |
+
+### 4.2b. API Gateway
+
+| Khóa | Bắt buộc | Ví dụ | Ý nghĩa |
+|---|---|---|---|
+| `ASPNETCORE_ENVIRONMENT` | ✅ | `Production` | |
+| `Yarp__Clusters__core__Destinations__core-1__Address` | nếu khác mặc định | `http://localhost:5110/` | Địa chỉ nội bộ của Core API. Các cluster `identity`, `catalog`, `inventory` đặt tương tự khi tách service (`docs/kien-truc-microservice.md`) |
+| `ReverseProxy__Mode` | khi dùng Cloudflare | `Cloudflare` | Như Web MVC / Core API (§11.2) |
+
+Bảng route (đường dẫn nào đi service nào) nằm trong `appsettings.json` của Gateway, mục `Yarp` — không cần sửa khi
+triển khai.
 
 ### 4.3. Đặt biến môi trường trong IIS
 
@@ -92,10 +109,12 @@ Riêng `Jwt__Key` và chuỗi kết nối có mật khẩu: nên đặt ở **Ap
 
 ## 5. Dựng site trong IIS
 
-1. Tạo 2 Application Pool `ichie-api`, `ichie-mvc`: **.NET CLR version = No Managed Code**, Identity = ApplicationPoolIdentity,
+1. Tạo 3 Application Pool `ichie-api`, `ichie-gateway`, `ichie-mvc`: **.NET CLR version = No Managed Code**, Identity = ApplicationPoolIdentity,
    **Load User Profile = True** (để ASP.NET Core lưu khóa Data Protection bền vững — nếu không, mỗi lần pool khởi động lại
    cookie đăng nhập và giỏ hàng cũ đều mất hiệu lực).
-2. Tạo 2 site trỏ vào `D:\sites\ichie-api`, `D:\sites\ichie-mvc`, gắn binding HTTPS + chứng chỉ.
+2. Tạo 3 site: `D:\sites\ichie-mvc` và `D:\sites\ichie-gateway` gắn binding HTTPS + chứng chỉ (`ichie.vn`,
+   `api.ichie.vn`); `D:\sites\ichie-api` (Core API) **chỉ** binding `http` `localhost:5110` — không ai ngoài máy chủ
+   gọi thẳng được, mọi request phải qua Gateway. Gateway cần quyền ghi `logs` như API.
 3. **Quyền ghi thư mục** cho `IIS AppPool\ichie-api`: `wwwroot\uploads`, `logs`, thư mục `Email__OutboxPath`.
    ```bat
    icacls D:\sites\ichie-api\wwwroot\uploads /grant "IIS AppPool\ichie-api":(OI)(CI)M
@@ -111,7 +130,8 @@ Riêng `Jwt__Key` và chuỗi kết nối có mật khẩu: nên đặt ở **Ap
    ALTER ROLE db_owner ADD MEMBER [IIS APPPOOL\ichie-api];   -- migration ở các bản sau cần quyền DDL
    ALTER SERVER ROLE dbcreator DROP MEMBER [IIS APPPOOL\ichie-api];
    ```
-5. Khởi động site API trước, mở `https://api.ichie.vn/api/products?pageSize=1` → phải trả JSON. Rồi mở site MVC.
+5. Khởi động site API trước (`http://localhost:5110/health` → `Healthy`), rồi Gateway: mở
+   `https://api.ichie.vn/api/products?pageSize=1` → phải trả JSON (đi qua Gateway tới Core). Cuối cùng mở site MVC.
 
 ## 6. Lần chạy đầu & việc phải làm ngay
 
@@ -230,8 +250,8 @@ tài khoản khớp bản gốc; file vật lý được đổi tên, không gi�
 ```
 Khách ──HTTPS──► Cloudflare (WAF, bot, rate limit, cache ảnh) ──Tunnel (mã hóa, máy chủ không mở cổng)──► máy chủ
                                                                    ├─ ichie.vn      → Web MVC  http://localhost:5200
-                                                                   └─ api.ichie.vn  → CHỈ /uploads/* của Web API :5100
-Web MVC ──http://localhost:5100 (nội bộ)──► Web API ──► SQL Server
+                                                                   └─ api.ichie.vn  → CHỈ /uploads/* qua Gateway :5100
+Web MVC ──http://localhost:5100 (nội bộ)──► API Gateway ──http://localhost:5110──► Core API ──► SQL Server
 ```
 
 - **Cách A — Cloudflare Tunnel (khuyến nghị):** cài `cloudflared` trên máy chủ, nó tự kết nối ra Cloudflare. Máy chủ **không
@@ -244,7 +264,8 @@ Web MVC ──http://localhost:5100 (nội bộ)──► Web API ──► SQL 
 | App | Biến môi trường | Giá trị |
 |---|---|---|
 | Web MVC | `ReverseProxy__Mode` | `Cloudflare` |
-| Web MVC | `ApiBaseUrl` | `http://localhost:5100` — gọi API **nội bộ**, không vòng qua Cloudflare |
+| Web MVC | `ApiBaseUrl` | `http://localhost:5100` — gọi Gateway **nội bộ**, không vòng qua Cloudflare |
+| API Gateway | `ReverseProxy__Mode` | `Cloudflare` — Gateway sửa IP/giao thức trước rồi mới chuyển tiếp, Core API thấy `https` + IP khách thật |
 | Web API | `ReverseProxy__Mode` | `Cloudflare` |
 | Web API | `App__SelfUrl` | `https://api.ichie.vn` (URL ảnh tải lên trình duyệt sẽ mở) |
 | Web API | `App__PublicUrl` | `https://ichie.vn` |
@@ -252,7 +273,7 @@ Web MVC ──http://localhost:5100 (nội bộ)──► Web API ──► SQL 
 **Vì sao bắt buộc `ReverseProxy__Mode=Cloudflare`:** sau Cloudflare, mọi request đến máy chủ mang IP của Cloudflare. Giới hạn
 tần suất của web (8 lần/phút cho form, 10 lần/phút cho đăng nhập) đếm theo IP, nên nếu quên bước này **tất cả khách bị gộp
 làm một** — vài người gửi form là cả shop bị chặn 1 phút. Bật lên thì app đọc IP thật từ header `CF-Connecting-IP`, **chỉ khi**
-request đến từ dải IP Cloudflare (22 dải, `Application/Common/ReverseProxy`, đối chiếu với cloudflare.com/ips ngày
+request đến từ dải IP Cloudflare (22 dải, `BuildingBlocks/IchiEShop.ServiceDefaults/ReverseProxy`, đối chiếu với cloudflare.com/ips ngày
 16/10/2026) hoặc từ chính máy (cloudflared). Request từ nơi khác tự gắn header này bị bỏ qua. Cloudflare thêm dải mới thì
 khai ở `ReverseProxy__ExtraTrustedNetworks__0`… không cần sửa code.
 
@@ -283,7 +304,7 @@ nameserver → vào trang quản lý tên miền (nơi mua tên miền) thay nam
    | api | ichie.vn | `^/uploads/` | `HTTP` `localhost:5100` |
    Cloudflare tự tạo bản ghi DNS. Đường `/api`, `/swagger` của `api.ichie.vn` không khai nên trả 404 từ Internet.
 4. Muốn quản lý bằng file thay vì trên web: xem `deploy/cloudflared/config.example.yml`.
-5. Trong IIS chỉ cần binding `http` trên `localhost` (5200, 5100); **không** mở cổng nào trên Windows Firewall.
+5. Trong IIS chỉ cần binding `http` trên `localhost` (5200 MVC, 5100 Gateway, 5110 Core API); **không** mở cổng nào trên Windows Firewall.
 
 **Bước 3 — SSL/TLS.** *SSL/TLS* → *Overview* → **Full (strict)**. *Edge Certificates* → bật **Always Use HTTPS**,
 **Automatic HTTPS Rewrites**, *Minimum TLS Version* = **TLS 1.2**. Không bật *HSTS Preload* (app đã tự gửi HSTS ở Production).
@@ -324,7 +345,7 @@ Cloudflare cho mở tạm một link `https://<chữ-ngẫu-nhiên>.trycloudflar
 dùng để cho người khác xem thử. Đã chạy ngày 21/10/2026 trên máy dev:
 
 1. Cài cloudflared: `winget install --id Cloudflare.cloudflared`.
-2. Chạy API như thường (chỉ `localhost:5100`, **không** mở ra ngoài) và MVC ở chế độ chạy thật sau Cloudflare:
+2. Chạy Core API (`localhost:5110`) và Gateway (`localhost:5100`) như thường — **không** mở ra ngoài — và MVC ở chế độ chạy thật sau Cloudflare:
    `dotnet run --project src/IchiEShop.WebMvc --no-launch-profile --urls http://localhost:5200 --environment Production --ReverseProxy:Mode=Cloudflare`.
 3. `cloudflared tunnel --no-autoupdate --url http://localhost:5200` → link in ra trong log (dòng `trycloudflare.com`).
 

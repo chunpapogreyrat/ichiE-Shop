@@ -52,6 +52,19 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
 
     // ─────────────────────── tests ─────────────────────────────
 
+    /// <summary>Microservice G1: Core có /health cho Gateway/Docker kiểm, và trả lại đúng mã tương quan Gateway gửi tới.</summary>
+    [Fact]
+    public async Task Health_AndCorrelationId_FromGateway_Echoed()
+    {
+        SetBearer(null);
+        using var req = new HttpRequestMessage(HttpMethod.Get, "/health");
+        req.Headers.Add("X-Correlation-Id", "gw-0123abc");
+        var resp = await _client.SendAsync(req);
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        Assert.Equal("gw-0123abc", resp.Headers.GetValues("X-Correlation-Id").Single());
+        Assert.Equal("nosniff", resp.Headers.GetValues("X-Content-Type-Options").Single());
+    }
+
     /// <summary>a) GET /api/products → 200, envelope success=true, ≥40 items seeded.</summary>
     [Fact]
     public async Task Products_Get_ReturnsEnvelopeWithItems()

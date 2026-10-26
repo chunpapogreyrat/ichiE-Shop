@@ -1,7 +1,7 @@
-namespace IchiEShop.Application.Common;
+namespace IchiEShop.ServiceDefaults;
 
 /// <summary>
-/// Header bảo mật cơ bản gắn vào mọi phản hồi của Web API và Web MVC (audit 2026-10-16):
+/// Header bảo mật cơ bản gắn vào mọi phản hồi của Gateway, các service và Web MVC (audit 2026-10-16):
 /// <list type="bullet">
 /// <item><c>X-Content-Type-Options: nosniff</c> — trình duyệt không "đoán" lại loại file (ảnh tải lên luôn là ảnh).</item>
 /// <item><c>X-Frame-Options: SAMEORIGIN</c> — chặn nhúng trang vào iframe của site khác (clickjacking trang Admin).</item>

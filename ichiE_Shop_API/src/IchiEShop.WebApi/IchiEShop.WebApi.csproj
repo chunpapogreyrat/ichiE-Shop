@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\IchiEShop.Services\IchiEShop.Services.csproj" />
+    <ProjectReference Include="..\BuildingBlocks\IchiEShop.ServiceDefaults\IchiEShop.ServiceDefaults.csproj" />
   </ItemGroup>
 
   <ItemGroup>

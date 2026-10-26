@@ -32,13 +32,18 @@
 
 ## 2. Kiến trúc hệ thống
 
-Dự án áp dụng chặt chẽ mô hình **Clean Architecture** (Onion Architecture) kết hợp các mẫu thiết kế hướng đối tượng: **Repository Pattern**, **Unit of Work**, **Service Layer** và **Decorator Caching**.
+Hệ thống đang chuyển sang **kiến trúc microservice** theo đề tài: API Gateway (YARP) đứng trước, các service tách dần khỏi phần lõi — lộ trình, ranh giới service và trạng thái ở `docs/kien-truc-microservice.md`. Bên trong mỗi service vẫn áp dụng chặt chẽ mô hình **Clean Architecture** (Onion Architecture) kết hợp các mẫu thiết kế hướng đối tượng: **Repository Pattern**, **Unit of Work**, **Service Layer** và **Decorator Caching**.
 
 ```
                            ┌───────────────────────────┐
                            │   IchiEShop.WebMvc        │ (MVC Razor Client)
                            └─────────────┬─────────────┘
                                          │ HTTP REST (ApiClient)
+                                         ▼
+                           ┌───────────────────────────┐
+                           │   IchiEShop.Gateway       │ (API Gateway — YARP, cổng 5100)
+                           └─────────────┬─────────────┘
+                                         │ chuyển tiếp theo đường dẫn
                                          ▼
                            ┌───────────────────────────┐
                            │   IchiEShop.WebApi        │ (Controllers, Filters, Serilog)
@@ -138,18 +143,29 @@ dotnet user-secrets set "Jwt:Key" "<chuỗi ngẫu nhiên từ 32 ký tự trở
 
 **Quên mật khẩu (email giả lập):** Web API không gửi email thật mà ghi mỗi thư thành một file HTML vào `src/IchiEShop.WebApi/mail-outbox/` (thư mục đã `.gitignore`). Để thử: vào `/Auth/Login#forgot`, nhập email của một tài khoản, mở file mới nhất trong thư mục đó bằng trình duyệt rồi bấm nút "Đặt lại mật khẩu". Hai cấu hình liên quan trong `appsettings.json` của Web API: `App:PublicUrl` (địa chỉ Web MVC dùng để dựng liên kết trong thư, mặc định `http://localhost:5200` — đổi khi triển khai) và `Email:OutboxPath`.
 
-**Ảnh sản phẩm tải lên:** Web API lưu ảnh vào `src/IchiEShop.WebApi/wwwroot/uploads/` (đã `.gitignore`) và tự phục vụ qua `http://localhost:5100/uploads/...` — khác origin với Web MVC (:5200) nên URL ảnh tải lên là **tuyệt đối** (kèm host), không giống ảnh seed (đường dẫn tương đối). Cấu hình `App:SelfUrl` trong `appsettings.json` của Web API (mặc định `http://localhost:5100`) dùng để dựng URL này — đổi khi triển khai. Chỉ nhận JPG/PNG/WebP, tối đa 5MB.
+**Ảnh sản phẩm tải lên:** Web API lưu ảnh vào `src/IchiEShop.WebApi/wwwroot/uploads/` (đã `.gitignore`) và tự phục vụ qua Gateway `http://localhost:5100/uploads/...` — khác origin với Web MVC (:5200) nên URL ảnh tải lên là **tuyệt đối** (kèm host), không giống ảnh seed (đường dẫn tương đối). Cấu hình `App:SelfUrl` trong `appsettings.json` của Web API (mặc định `http://localhost:5100` — địa chỉ **Gateway**, không phải cổng riêng 5110 của Web API) dùng để dựng URL này — đổi khi triển khai. Chỉ nhận JPG/PNG/WebP, tối đa 5MB.
 
-### Bước 1: Khởi chạy Web API (Port 5100)
+Hệ thống đang chuyển sang **microservice** (lộ trình và trạng thái từng giai đoạn: `docs/kien-truc-microservice.md`).
+Hiện chạy 3 tiến trình, bật theo thứ tự: Web API (Core) → API Gateway → Web MVC.
+
+### Bước 1: Khởi chạy Web API — Core service (Port 5110, chỉ dùng nội bộ)
 ```bash
 cd src/IchiEShop.WebApi
+dotnet run --urls http://localhost:5110
+```
+- **Kiểm sống**: `http://localhost:5110/health` → `Healthy`
+- **File nhật ký**: sinh tự động tại thư mục `src/IchiEShop.WebApi/logs/ichie-YYYYMMDD.log` (mỗi dòng có mã `X-Correlation-Id`)
+
+### Bước 2: Khởi chạy API Gateway (Port 5100 — cửa vào duy nhất)
+```bash
+cd src/Gateway/IchiEShop.Gateway
 dotnet run --urls http://localhost:5100
 ```
-- **REST API Root**: `http://localhost:5100`
+- **REST API Root**: `http://localhost:5100` (Gateway chuyển tiếp tới service phù hợp theo đường dẫn — bảng route ở `appsettings.json`, mục `Yarp`)
 - **Tài liệu Swagger UI**: `http://localhost:5100/swagger`
-- **File nhật ký**: sinh tự động tại thư mục `src/IchiEShop.WebApi/logs/ichie-YYYYMMDD.log`
+- **File nhật ký**: `src/Gateway/IchiEShop.Gateway/logs/gateway-YYYYMMDD.log` — cùng mã tương quan với log của service phía sau
 
-### Bước 2: Khởi chạy Web Client MVC (Port 5200)
+### Bước 3: Khởi chạy Web Client MVC (Port 5200)
 ```bash
 cd src/IchiEShop.WebMvc
 dotnet run --urls http://localhost:5200
@@ -157,7 +173,7 @@ dotnet run --urls http://localhost:5200
 - **Cửa hàng (Public)**: `http://localhost:5200`
 - **Khu vực Quản trị (Admin Area)**: `http://localhost:5200/Admin`
 
-*(Lưu ý: Đảm bảo thiết lập `ApiBaseUrl` trong `src/IchiEShop.WebMvc/appsettings.json` trỏ chính xác về `http://localhost:5100/`)*
+*(Lưu ý: `ApiBaseUrl` trong `src/IchiEShop.WebMvc/appsettings.json` trỏ về **Gateway** `http://localhost:5100/` — MVC không gọi thẳng Web API ở 5110)*
 
 ---
 

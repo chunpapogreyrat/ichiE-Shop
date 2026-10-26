@@ -1,5 +1,5 @@
 using System.Net;
-using IchiEShop.Application.Common;
+using IchiEShop.ServiceDefaults;
 
 namespace IchiEShop.Test.Services;
 
