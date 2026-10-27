@@ -10,8 +10,7 @@ namespace IchiEShop.Infrastructure.Seed;
 
 public static class DbInitializer
 {
-    /// <returns>true nếu vừa nạp danh mục mẫu (CSDL mới) — Program khi đó phát toàn bộ danh mục cho Inventory service.</returns>
-    public static async Task<bool> SeedAsync(IServiceProvider services)
+    public static async Task SeedAsync(IServiceProvider services)
     {
         using var scope = services.CreateScope();
         var sp = scope.ServiceProvider;
@@ -25,12 +24,12 @@ public static class DbInitializer
         await EnsureDirectoryEntryAsync(db, "admin-user", "admin", "admin@ichie.vn", "Admin ichiE", "Admin");
         await EnsureDirectoryEntryAsync(db, "demo-user", "khach", "khach@ichie.vn", "Nguyễn Văn Khách", "Customer");
 
-        // 3. Catalog + content (chỉ khi chưa có sản phẩm)
-        var catalogSeeded = false;
-        if (!await db.Products.AnyAsync())
+        // 3. Nội dung mẫu (chỉ khi CSDL mới — chưa có bản sao sản phẩm nào). Script vẫn ghi vào các bảng danh mục cũ (giữ lại
+        // từ trước G4) rồi đổ sang bản sao; Catalog service tự nạp bản gốc cùng Id và phát sự kiện ghi đè sau đó.
+        if (!await db.CatalogProducts.IgnoreQueryFilters().AnyAsync())
         {
             await RunSeedScriptAsync(db);
-            catalogSeeded = true;
+            await db.Database.ExecuteSqlRawAsync(CatalogReplicaFill.Sql);
         }
 
         // 4. Trang tĩnh mẫu (chính sách, hướng dẫn) — chạy cả với DB đã có dữ liệu trước khi có bảng này.
@@ -39,7 +38,6 @@ public static class DbInitializer
             db.StaticPages.AddRange(StaticPageDefaults.All(DateTime.UtcNow));
             await db.SaveChangesAsync();
         }
-        return catalogSeeded;
     }
 
     private static async Task EnsureDirectoryEntryAsync(IchiEShopDbContext db,

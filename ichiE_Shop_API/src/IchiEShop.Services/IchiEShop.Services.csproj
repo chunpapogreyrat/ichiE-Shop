@@ -3,7 +3,6 @@
   <ItemGroup>
     <ProjectReference Include="..\IchiEShop.Application\IchiEShop.Application.csproj" />
     <ProjectReference Include="..\IchiEShop.Infrastructure\IchiEShop.Infrastructure.csproj" />
-    <ProjectReference Include="..\IchiEShop.Caching\IchiEShop.Caching.csproj" />
   </ItemGroup>
 
   <ItemGroup>

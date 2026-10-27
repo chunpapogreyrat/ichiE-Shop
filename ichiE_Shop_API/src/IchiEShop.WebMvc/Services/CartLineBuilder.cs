@@ -23,10 +23,15 @@ public class CartLineBuilder
     {
         var lines = new List<CartLine>();
         var cache = new Dictionary<int, ProductDetailDto?>();
-        foreach (var it in _cart.GetItems())
+        var items = _cart.GetItems();
+        // Sản phẩm có món 2nd trong giỏ: cần thêm danh sách hàng cũ (Core) để lấy giá từng món.
+        var needUsed = items.Where(i => i.ConsignmentItemId.HasValue).Select(i => i.ProductId).ToHashSet();
+        foreach (var it in items)
         {
             if (!cache.TryGetValue(it.ProductId, out var p))
-                cache[it.ProductId] = p = await _api.GetAsync<ProductDetailDto>($"api/products/{it.ProductId}");
+                cache[it.ProductId] = p = needUsed.Contains(it.ProductId)
+                    ? await _api.GetDetailWithUsedAsync(it.ProductId)
+                    : await _api.GetAsync<ProductDetailDto>($"api/products/{it.ProductId}");
             var line = p is null ? null : ToLine(p, it);
             if (line is null)
             {

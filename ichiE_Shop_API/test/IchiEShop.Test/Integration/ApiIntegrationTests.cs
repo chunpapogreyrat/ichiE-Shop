@@ -65,103 +65,6 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         Assert.Equal("nosniff", resp.Headers.GetValues("X-Content-Type-Options").Single());
     }
 
-    /// <summary>a) GET /api/products → 200, envelope success=true, ≥40 items seeded.</summary>
-    [Fact]
-    public async Task Products_Get_ReturnsEnvelopeWithItems()
-    {
-        SetBearer(null);
-        var resp = await _client.GetAsync("/api/products");
-        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
-
-        var doc = await JsonDocument.ParseAsync(await resp.Content.ReadAsStreamAsync());
-        Assert.True(GetSuccess(doc));
-
-        var data = GetData(doc);
-        Assert.True(data.GetProperty("totalItems").GetInt32() >= 40);
-        Assert.NotEmpty(data.GetProperty("items").EnumerateArray());
-    }
-
-    /// <summary>b) GET /api/products/1 → 200 id==1; /api/products/999999 → 404.</summary>
-    [Fact]
-    public async Task ProductDetail_Existing_Returns200_Missing_Returns404()
-    {
-        SetBearer(null);
-
-        var ok = await _client.GetAsync("/api/products/1");
-        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
-        var doc = await JsonDocument.ParseAsync(await ok.Content.ReadAsStreamAsync());
-        Assert.Equal(1, GetData(doc).GetProperty("id").GetInt32());
-
-        var notFound = await _client.GetAsync("/api/products/999999");
-        Assert.Equal(HttpStatusCode.NotFound, notFound.StatusCode);
-    }
-
-    /// <summary>c) POST /api/products without token → 401.</summary>
-    [Fact]
-    public async Task CreateProduct_NoToken_401()
-    {
-        SetBearer(null);
-        var resp = await _client.PostAsJsonAsync("/api/products", BuildValidProduct("ntoken"));
-        Assert.Equal(HttpStatusCode.Unauthorized, resp.StatusCode);
-    }
-
-    /// <summary>d) Customer token → POST /api/products → 403.</summary>
-    [Fact]
-    public async Task CreateProduct_CustomerToken_403()
-    {
-        SetBearer(TestTokens.Khach());
-        var resp = await _client.PostAsJsonAsync("/api/products", BuildValidProduct("cust"));
-        Assert.Equal(HttpStatusCode.Forbidden, resp.StatusCode);
-        SetBearer(null);
-    }
-
-    /// <summary>e) Admin token → create product → 201, then GET by id → 200.</summary>
-    [Fact]
-    public async Task CreateProduct_AdminToken_201_AndRetrievable()
-    {
-        SetBearer(TestTokens.Admin());
-        var body = BuildValidProduct("it");
-        var resp = await _client.PostAsJsonAsync("/api/products", body);
-        Assert.Equal(HttpStatusCode.Created, resp.StatusCode);
-
-        var doc = await JsonDocument.ParseAsync(await resp.Content.ReadAsStreamAsync());
-        var id = GetData(doc).GetProperty("id").GetInt32();
-        Assert.True(id > 0);
-
-        SetBearer(null);
-        var getResp = await _client.GetAsync($"/api/products/{id}");
-        Assert.Equal(HttpStatusCode.OK, getResp.StatusCode);
-    }
-
-    /// <summary>f) Admin token, missing Name → 400, success=false, errors has "Name".</summary>
-    [Fact]
-    public async Task CreateProduct_MissingName_400WithErrors()
-    {
-        SetBearer(TestTokens.Admin());
-        var body = new
-        {
-            // Name intentionally omitted
-            slug = $"slug-{Guid.NewGuid():N}",
-            sKU = $"SKU-{Guid.NewGuid():N}"[..20],
-            categoryId = 4,
-            price = 100_000,
-            stockQuantity = 5
-        };
-        var resp = await _client.PostAsJsonAsync("/api/products", body);
-        Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
-
-        var doc = await JsonDocument.ParseAsync(await resp.Content.ReadAsStreamAsync());
-        Assert.False(GetSuccess(doc));
-
-        // errors object must contain a "Name" key
-        var errors = doc.RootElement.GetProperty("errors");
-        Assert.True(
-            errors.TryGetProperty("Name", out _) || errors.TryGetProperty("name", out _),
-            "Expected validation error for 'Name'");
-
-        SetBearer(null);
-    }
-
     /// <summary>
     /// h) Place order for product #2:
     ///    – GrandTotal == unitPrice×2 + shippingFee
@@ -173,16 +76,11 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
     {
         SetBearer(null);
 
-        // Fetch product #2 price & stock before ordering
-        var beforeResp = await _client.GetAsync("/api/products/2");
-        Assert.Equal(HttpStatusCode.OK, beforeResp.StatusCode);
-        var beforeDoc = await JsonDocument.ParseAsync(await beforeResp.Content.ReadAsStreamAsync());
-        var beforeData = GetData(beforeDoc);
-        var unitPrice = beforeData.GetProperty("price").GetDecimal();
-        // Use SalePrice if available
-        if (beforeData.TryGetProperty("salePrice", out var spElem) && spElem.ValueKind != JsonValueKind.Null)
-            unitPrice = spElem.GetDecimal();
-        var stockBefore = beforeData.GetProperty("stockQuantity").GetInt32();
+        // Giá + tồn của sản phẩm #2 lấy từ bản sao danh mục ở Core (microservice G4 — bản gốc ở Catalog service)
+        var before = (await ReplicaAsync(2))!;
+        var unitPrice = before.SalePrice ?? before.Price;
+        var stockBefore = before.StockQuantity;
+        var soldBefore = before.SoldCount;
         Assert.True(stockBefore >= 2, "Product #2 must have ≥2 stock to test ordering.");
 
         // Place order
@@ -211,9 +109,12 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         Assert.Equal(orderData.GetProperty("orderCode").GetString(), placed.OrderCode);
         var line = Assert.Single(placed.Lines);
         Assert.Equal((2, qty), (line.ProductId, line.Quantity));
-        var afterResp = await _client.GetAsync("/api/products/2");
-        var stockAfter = GetData(await JsonDocument.ParseAsync(await afterResp.Content.ReadAsStreamAsync())).GetProperty("stockQuantity").GetInt32();
-        Assert.Equal(stockBefore, stockAfter);
+        var after = (await ReplicaAsync(2))!;
+        Assert.Equal(stockBefore, after.StockQuantity);
+        // Lượt bán: Core cộng ngay trên bản sao và báo Catalog (ProductSalesChanged) để Catalog sắp "Bán chạy".
+        Assert.Equal(soldBefore + qty, after.SoldCount);
+        var sales = (await BusWait.PublishedAsync<ProductSalesChanged>(_factory.Services.GetTestHarness(), m => m.OrderId == orderId)).Single();
+        Assert.Equal((2, qty), (sales.Items.Single().ProductId, sales.Items.Single().QuantityDelta));
     }
 
     /// <summary>
@@ -224,11 +125,9 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
     public async Task CreateOrder_ExpressShipping_ChargesFullFee_EvenOnLargeOrder()
     {
         SetBearer(null);
-        var beforeResp = await _client.GetAsync("/api/products/3");
-        var beforeData = GetData(await JsonDocument.ParseAsync(await beforeResp.Content.ReadAsStreamAsync()));
-        var unitPrice = beforeData.TryGetProperty("salePrice", out var sp) && sp.ValueKind != JsonValueKind.Null
-            ? sp.GetDecimal() : beforeData.GetProperty("price").GetDecimal();
-        var stockBefore = beforeData.GetProperty("stockQuantity").GetInt32();
+        var before = (await ReplicaAsync(3))!;
+        var unitPrice = before.SalePrice ?? before.Price;
+        var stockBefore = before.StockQuantity;
         // Đặt đủ số lượng để vượt ngưỡng miễn ship 500.000đ (nếu 1 sản phẩm chưa đủ) — vẫn phải bị tính phí hỏa tốc.
         var qty = Math.Max(1, (int)Math.Ceiling(500_000m / Math.Max(unitPrice, 1) ) );
         qty = Math.Min(qty, Math.Max(stockBefore, 1));
@@ -289,32 +188,6 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         SetBearer(TestTokens.Admin());
         var auth = await _client.GetAsync("/api/coupons");
         Assert.Equal(HttpStatusCode.OK, auth.StatusCode);
-        SetBearer(null);
-    }
-
-    /// <summary>k) Categories: đọc công khai; ghi cần Admin/Staff; xóa danh mục có sản phẩm → 400.</summary>
-    [Fact]
-    public async Task Categories_ReadPublic_WriteNeedsStaff_DeleteWithProducts400()
-    {
-        SetBearer(null);
-        var pub = await _client.GetAsync("/api/categories");
-        Assert.Equal(HttpStatusCode.OK, pub.StatusCode);
-        var pubDoc = await JsonDocument.ParseAsync(await pub.Content.ReadAsStreamAsync());
-        Assert.Contains(GetData(pubDoc).EnumerateArray(), c => c.GetProperty("productCount").GetInt32() > 0);
-
-        var body = new { title = "IT Cat", slug = "it-cat-" + Guid.NewGuid().ToString("N")[..6], position = 9, isActive = true };
-        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.PostAsJsonAsync("/api/categories", body)).StatusCode);
-
-        SetBearer(TestTokens.Khach());
-        Assert.Equal(HttpStatusCode.Forbidden, (await _client.PostAsJsonAsync("/api/categories", body)).StatusCode);
-
-        SetBearer(TestTokens.Admin());
-        var created = await _client.PostAsJsonAsync("/api/categories", body);
-        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
-        var id = GetData(await JsonDocument.ParseAsync(await created.Content.ReadAsStreamAsync())).GetProperty("id").GetInt32();
-
-        Assert.Equal(HttpStatusCode.OK, (await _client.DeleteAsync($"/api/categories/{id}")).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await _client.DeleteAsync("/api/categories/4")).StatusCode);
         SetBearer(null);
     }
 
@@ -560,183 +433,6 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         SetBearer(null);
     }
 
-    /// <summary>
-    /// Sprint B2 (vá R10): bộ lọc thương hiệu/series/trạng thái/grade/scale/khoảng giá và sắp xếp theo đánh giá
-    /// giờ chạy thật trên server. Đối chiếu với một lần gọi KHÔNG lọc (pageSize=100, gần như toàn bộ danh mục)
-    /// để không phải hardcode số lượng theo dữ liệu seed cụ thể.
-    /// </summary>
-    [Fact]
-    public async Task Products_ServerSideFilters_MatchClientSideComputationOnFullCatalog()
-    {
-        SetBearer(null);
-        var allDoc = await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/products?pageSize=100")).Content.ReadAsStreamAsync());
-        var all = GetData(allDoc).GetProperty("items").EnumerateArray().ToList();
-        Assert.True(all.Count >= 40);
-
-        int Prop(JsonElement e, string name) => e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : -1;
-        string? Str(JsonElement e, string name) => e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
-        decimal Dec(JsonElement e, string name) => e.GetProperty(name).GetDecimal();
-
-        // brandId — chọn thương hiệu có ít nhất 2 sản phẩm để phép lọc thật sự thu hẹp kết quả.
-        var brandGroup = all.GroupBy(p => Prop(p, "brandId")).Where(g => g.Key >= 0 && g.Count() >= 2).First();
-        var byBrand = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync($"/api/products?brandId={brandGroup.Key}&pageSize=100")).Content.ReadAsStreamAsync()));
-        Assert.Equal(brandGroup.Count(), byBrand.GetProperty("totalItems").GetInt32());
-        Assert.All(byBrand.GetProperty("items").EnumerateArray(), i => Assert.Equal(brandGroup.Key, Prop(i, "brandId")));
-
-        // seriesId
-        var seriesGroup = all.GroupBy(p => Prop(p, "seriesId")).Where(g => g.Key >= 0 && g.Count() >= 2).First();
-        var bySeries = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync($"/api/products?seriesId={seriesGroup.Key}&pageSize=100")).Content.ReadAsStreamAsync()));
-        Assert.Equal(seriesGroup.Count(), bySeries.GetProperty("totalItems").GetInt32());
-        Assert.All(bySeries.GetProperty("items").EnumerateArray(), i => Assert.Equal(seriesGroup.Key, Prop(i, "seriesId")));
-
-        // status
-        var statusGroup = all.GroupBy(p => Str(p, "productStatus")!).First(g => g.Count() >= 1);
-        var byStatus = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync($"/api/products?status={statusGroup.Key}&pageSize=100")).Content.ReadAsStreamAsync()));
-        Assert.Equal(statusGroup.Count(), byStatus.GetProperty("totalItems").GetInt32());
-        Assert.All(byStatus.GetProperty("items").EnumerateArray(), i => Assert.Equal(statusGroup.Key, Str(i, "productStatus")));
-
-        // grade — so khớp không phân biệt hoa/thường, như link từ trang chủ (?grade=dx)
-        var gradeGroup = all.Where(p => !string.IsNullOrEmpty(Str(p, "grade"))).GroupBy(p => Str(p, "grade")!).First();
-        var byGrade = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync($"/api/products?grade={gradeGroup.Key!.ToLowerInvariant()}&pageSize=100")).Content.ReadAsStreamAsync()));
-        Assert.Equal(gradeGroup.Count(), byGrade.GetProperty("totalItems").GetInt32());
-
-        // khoảng giá — dùng giá hiệu lực (salePrice nếu có, không thì price), đúng bucket "500.000đ - 1.500.000đ"
-        decimal Effective(JsonElement e) => e.TryGetProperty("salePrice", out var sp) && sp.ValueKind == JsonValueKind.Number && sp.GetDecimal() < Dec(e, "price")
-            ? sp.GetDecimal() : Dec(e, "price");
-        var midExpected = all.Count(p => Effective(p) is >= 500_000m and <= 1_500_000m);
-        var byPrice = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/products?minPrice=500000&maxPrice=1500000&pageSize=100")).Content.ReadAsStreamAsync()));
-        Assert.Equal(midExpected, byPrice.GetProperty("totalItems").GetInt32());
-
-        // sort=rating — giảm dần
-        var byRating = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/products?sort=rating&pageSize=100")).Content.ReadAsStreamAsync()));
-        var ratings = byRating.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("rating").GetDecimal()).ToList();
-        Assert.Equal(ratings.OrderByDescending(r => r), ratings);
-    }
-
-    /// <summary>Trang thứ hai (pageSize nhỏ) không lặp sản phẩm và tổng số không phụ thuộc pageSize (R10).</summary>
-    [Fact]
-    public async Task Products_Pagination_SecondPageHasNoOverlapWithFirst()
-    {
-        SetBearer(null);
-        var page1 = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/products?pageSize=6&page=1&sort=newest")).Content.ReadAsStreamAsync()));
-        var page2 = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/products?pageSize=6&page=2&sort=newest")).Content.ReadAsStreamAsync()));
-
-        var ids1 = page1.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("id").GetInt32()).ToList();
-        var ids2 = page2.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("id").GetInt32()).ToList();
-
-        Assert.Equal(6, ids1.Count);
-        Assert.NotEmpty(ids2);
-        Assert.Empty(ids1.Intersect(ids2));
-        Assert.Equal(page1.GetProperty("totalItems").GetInt32(), page2.GetProperty("totalItems").GetInt32());
-    }
-
-    /// <summary>GET /api/products/facets — chỉ liệt kê Grade/Scale THẬT có trong danh mục (Sprint B2).</summary>
-    [Fact]
-    public async Task ProductsFacets_ReturnsRealDistinctValues()
-    {
-        SetBearer(null);
-        var resp = await _client.GetAsync("/api/products/facets");
-        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
-        var data = GetData(await JsonDocument.ParseAsync(await resp.Content.ReadAsStreamAsync()));
-
-        var grades = data.GetProperty("grades").EnumerateArray().Select(g => g.GetString()).ToList();
-        var scales = data.GetProperty("scales").EnumerateArray().Select(sc => sc.GetString()).ToList();
-
-        Assert.NotEmpty(grades);
-        Assert.Equal(grades.Distinct().Count(), grades.Count);          // không lặp
-        Assert.Equal(grades.OrderBy(g => g), grades);                   // đã sắp theo alphabet
-        Assert.DoesNotContain(null, grades);
-        Assert.DoesNotContain(null, scales);
-    }
-
-    /// <summary>
-    /// Sprint B4 (ĐATN FR-07): admin tải ảnh lên, đặt ảnh chính, xóa ảnh — chạy trên IFileStorage giả lập
-    /// (ApiTestFactory.Storage), không ghi file thật vào wwwroot/uploads. Kiểm tra nguyên vẹn vòng đời qua HTTP thật.
-    /// </summary>
-    [Fact]
-    public async Task ProductImages_Admin_FullLifecycle_UploadSetPrimaryDelete()
-    {
-        SetBearer(TestTokens.Admin());
-        var created = await _client.PostAsJsonAsync("/api/products", BuildValidProduct("img"));
-        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
-        var productId = GetData(await JsonDocument.ParseAsync(await created.Content.ReadAsStreamAsync())).GetProperty("id").GetInt32();
-
-        // Ảnh đầu tiên tự động là ảnh chính.
-        var first = await UploadImageAsync(productId, "image/jpeg", "a.jpg");
-        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
-        var firstData = GetData(await JsonDocument.ParseAsync(await first.Content.ReadAsStreamAsync()));
-        Assert.True(firstData.GetProperty("isPrimary").GetBoolean());
-        var firstId = firstData.GetProperty("id").GetInt32();
-
-        // Ảnh thứ hai không tự động là ảnh chính.
-        var second = await UploadImageAsync(productId, "image/png", "b.png");
-        Assert.Equal(HttpStatusCode.Created, second.StatusCode);
-        var secondId = GetData(await JsonDocument.ParseAsync(await second.Content.ReadAsStreamAsync())).GetProperty("id").GetInt32();
-
-        var list1 = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync($"/api/products/{productId}/images")).Content.ReadAsStreamAsync()));
-        Assert.Equal(2, list1.GetArrayLength());
-
-        // Đặt ảnh thứ hai làm ảnh chính.
-        var setPrimary = await _client.PutAsync($"/api/products/{productId}/images/{secondId}/primary", null);
-        Assert.Equal(HttpStatusCode.OK, setPrimary.StatusCode);
-        var list2 = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync($"/api/products/{productId}/images")).Content.ReadAsStreamAsync()));
-        var byId = list2.EnumerateArray().ToDictionary(i => i.GetProperty("id").GetInt32(), i => i.GetProperty("isPrimary").GetBoolean());
-        Assert.True(byId[secondId]);
-        Assert.False(byId[firstId]);
-
-        // Đặt NGƯỢC lại về ảnh có Id nhỏ hơn — trước đây lỗi 500 vì index lọc duy nhất "1 ảnh chính/sản phẩm" bị
-        // vi phạm khi bật ảnh mới trước khi tắt ảnh cũ (InMemory không kiểm index lọc nên test unit không bắt được).
-        var setBack = await _client.PutAsync($"/api/products/{productId}/images/{firstId}/primary", null);
-        Assert.Equal(HttpStatusCode.OK, setBack.StatusCode);
-        var listBack = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync($"/api/products/{productId}/images")).Content.ReadAsStreamAsync()));
-        var backById = listBack.EnumerateArray().ToDictionary(i => i.GetProperty("id").GetInt32(), i => i.GetProperty("isPrimary").GetBoolean());
-        Assert.True(backById[firstId]);
-        Assert.False(backById[secondId]);
-
-        // Đặt lại ảnh thứ hai làm ảnh chính để bước xóa bên dưới kiểm việc đôn ảnh còn lại lên.
-        Assert.Equal(HttpStatusCode.OK, (await _client.PutAsync($"/api/products/{productId}/images/{secondId}/primary", null)).StatusCode);
-
-        // Xóa ảnh chính hiện tại (secondId) → ảnh còn lại (firstId) phải được đôn lên làm ảnh chính.
-        var del = await _client.DeleteAsync($"/api/products/{productId}/images/{secondId}");
-        Assert.Equal(HttpStatusCode.OK, del.StatusCode);
-        var list3 = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync($"/api/products/{productId}/images")).Content.ReadAsStreamAsync()));
-        Assert.Equal(1, list3.GetArrayLength());
-        Assert.Equal(firstId, list3[0].GetProperty("id").GetInt32());
-        Assert.True(list3[0].GetProperty("isPrimary").GetBoolean());
-
-        SetBearer(null);
-    }
-
-    [Fact]
-    public async Task ProductImages_RejectsDisallowedFileType()
-    {
-        SetBearer(TestTokens.Admin());
-        var created = await _client.PostAsJsonAsync("/api/products", BuildValidProduct("imgbad"));
-        var productId = GetData(await JsonDocument.ParseAsync(await created.Content.ReadAsStreamAsync())).GetProperty("id").GetInt32();
-
-        var resp = await UploadImageAsync(productId, "application/pdf", "not-an-image.pdf");
-
-        Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
-        SetBearer(null);
-    }
-
-    [Fact]
-    public async Task ProductImages_RequireAdminOrStaff()
-    {
-        SetBearer(TestTokens.Admin());
-        var created0 = await _client.PostAsJsonAsync("/api/products", BuildValidProduct("imgauth"));
-        var productId = GetData(await JsonDocument.ParseAsync(await created0.Content.ReadAsStreamAsync())).GetProperty("id").GetInt32();
-        SetBearer(null);
-
-        // Không token → 401
-        Assert.Equal(HttpStatusCode.Unauthorized, (await UploadImageAsync(productId, "image/jpeg", "x.jpg")).StatusCode);
-
-        // Token khách hàng → 403
-        SetBearer(TestTokens.Khach());
-        Assert.Equal(HttpStatusCode.Forbidden, (await UploadImageAsync(productId, "image/jpeg", "x.jpg")).StatusCode);
-        SetBearer(null);
-    }
-
     /// <summary>Sprint B5: quản trị banner qua HTTP thật trên SQL Server — cột IsActive có DEFAULT 1 nên kiểm thêm ở DB thật
     /// rằng banner tạo ở trạng thái tắt vẫn tắt (InMemory không áp giá trị mặc định của cột).</summary>
     [Fact]
@@ -815,23 +511,6 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         }
     }
 
-    /// <summary>File HTML đổi đuôi thành .png (Content-Type giả) bị chặn bằng kiểm magic bytes, không lưu lên đĩa.</summary>
-    [Fact]
-    public async Task UploadImage_FakeContentDisguisedAsPng_400()
-    {
-        SetBearer(TestTokens.Admin());
-        var created = await _client.PostAsJsonAsync("/api/products", BuildValidProduct("sig"));
-        var productId = GetData(await JsonDocument.ParseAsync(await created.Content.ReadAsStreamAsync())).GetProperty("id").GetInt32();
-
-        var html = System.Text.Encoding.UTF8.GetBytes("<html><script>alert(1)</script></html>");
-        var resp = await UploadImageAsync(productId, "image/png", "evil.png", html);
-        Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
-        Assert.Equal(0, (await _client.GetFromJsonAsync<JsonElement>($"/api/products/{productId}/images")).GetProperty("data").GetArrayLength());
-
-        await _client.DeleteAsync($"/api/products/{productId}");
-        SetBearer(null);
-    }
-
     /// <summary>
     /// Nhiều người cùng đặt món cuối cùng: Core nhận các đơn (không 500 — trước đây DbUpdateConcurrencyException rơi vào
     /// "lỗi hệ thống") và phát OrderPlaced cho từng đơn; chọn ai được hàng là việc của Inventory (một đơn giữ được, các đơn
@@ -840,13 +519,8 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
     [Fact]
     public async Task CreateOrder_RaceForLastItem_AllHandedToInventory_NoServerError()
     {
-        SetBearer(TestTokens.Admin());
-        var uid = Guid.NewGuid().ToString("N")[..8];
-        var created = await _client.PostAsJsonAsync("/api/products", new
-        {
-            name = $"IT-Race-{uid}", slug = $"it-race-{uid}", sKU = $"IT-RACE-{uid}", categoryId = 4, price = 100_000m, stockQuantity = 1
-        });
-        var productId = GetData(await JsonDocument.ParseAsync(await created.Content.ReadAsStreamAsync())).GetProperty("id").GetInt32();
+        // Sản phẩm còn đúng 1 món — đưa vào bản sao như khi Catalog phát sự kiện sản phẩm mới.
+        var productId = await PublishCatalogProductAsync(initialStock: 1);
         SetBearer(null);
 
         var tasks = Enumerable.Range(0, 6).Select(_ => _client.PostAsJsonAsync("/api/orders", new
@@ -861,8 +535,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         Assert.True(created1 >= 1);
         await BusWait.PublishedAsync<OrderPlaced>(_factory.Services.GetTestHarness(),
             m => m.Lines.Any(l => l.ProductId == productId), count: created1);
-        var after = await _client.GetFromJsonAsync<JsonElement>($"/api/products/{productId}");
-        Assert.Equal(1, after.GetProperty("data").GetProperty("stockQuantity").GetInt32());
+        Assert.Equal(1, (await ReplicaAsync(productId))!.StockQuantity);
     }
 
     // ─────────────────────── trang tĩnh (CNPM FR-12) ───────────────────
@@ -930,29 +603,6 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         "image/webp" => new byte[] { 0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x20 },
         _ => new byte[] { 1, 2, 3, 4 }
     };
-
-    private async Task<HttpResponseMessage> UploadImageAsync(int productId, string contentType, string fileName, byte[]? body = null)
-    {
-        using var content = new MultipartFormDataContent();
-        var bytes = new ByteArrayContent(body ?? ImageBytes(contentType));
-        bytes.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(contentType);
-        content.Add(bytes, "file", fileName);
-        return await _client.PostAsync($"/api/products/{productId}/images", content);
-    }
-
-    private static object BuildValidProduct(string prefix)
-    {
-        var uid = Guid.NewGuid().ToString("N")[..8];
-        return new
-        {
-            name = $"IT-Product-{prefix}-{uid}",
-            slug = $"it-product-{prefix}-{uid}",
-            sKU = $"IT-{prefix}-{uid}",
-            categoryId = 4,
-            price = 100_000m,
-            stockQuantity = 5
-        };
-    }
 
     // ─────────────────────── microservice G2: bản sao tài khoản ───────────────────────────
 
@@ -1143,33 +793,142 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         await harness.Bus.Publish(new ProductStockChanged { ProductId = 7, Quantity = 3, Version = 999_999, ChangedAt = DateTime.UtcNow });
         await BusWait.ConsumedAsync<ProductStockChanged>(harness, m => m.ProductId == 7 && m.Version == 999_999);
 
-        SetBearer(null);
-        var product = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/products/7")).Content.ReadAsStreamAsync()));
-        Assert.Equal(42, product.GetProperty("stockQuantity").GetInt32());
+        Assert.Equal(42, (await ReplicaAsync(7))!.StockQuantity);
     }
 
-    /// <summary>Tạo / sửa sản phẩm phát ProductCatalogChanged cho Inventory; sửa sản phẩm KHÔNG đổi tồn (tồn chỉ đổi ở Kho hàng).</summary>
+    // ─────────────────────── microservice G4: bản sao danh mục từ Catalog ───────────────────────────
+
+    private async Task<IchiEShop.Entity.Models.CatalogProduct?> ReplicaAsync(int productId)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IchiEShop.Infrastructure.Persistence.IchiEShopDbContext>();
+        return await db.CatalogProducts.IgnoreQueryFilters().AsNoTracking().Include(p => p.Variants).FirstOrDefaultAsync(p => p.Id == productId);
+    }
+
+    private static int _nextCatalogId = 900_000 + Random.Shared.Next(0, 50_000);
+
+    /// <summary>Đóng vai Catalog service: phát ProductCatalogChanged cho sản phẩm mới, chờ Core nhận xong.</summary>
+    private async Task<int> PublishCatalogProductAsync(int initialStock = 5, decimal price = 100_000m, DateTime? changedAt = null,
+        int? productId = null, int sold = 0, decimal rating = 0m, int reviews = 0, bool deleted = false, params CatalogVariant[] variants)
+    {
+        var id = productId ?? Interlocked.Increment(ref _nextCatalogId);
+        var harness = _factory.Services.GetTestHarness();
+        var at = changedAt ?? DateTime.UtcNow;
+        await harness.Bus.Publish(new ProductCatalogChanged
+        {
+            ProductId = id, Name = "IT Catalog " + id, Slug = "it-catalog-" + id, Sku = "IT-CAT-" + id, CategoryId = 4, Price = price,
+            InitialStock = initialStock, SoldCount = sold, Rating = rating, ReviewCount = reviews, IsDeleted = deleted,
+            Variants = variants.ToList(), ChangedAt = at
+        });
+        await BusWait.ConsumedAsync<ProductCatalogChanged>(harness, m => m.ProductId == id && m.ChangedAt == at);
+        return id;
+    }
+
+    /// <summary>
+    /// Sản phẩm mới từ Catalog: tạo bản sao với tồn ban đầu, lượt bán, điểm. Sự kiện sau chỉ cập nhật thông tin / giá / biến thể —
+    /// GIỮ tồn (Inventory báo riêng) và lượt bán / điểm (Core tự quản). Sự kiện cũ đến trễ bị bỏ qua; xóa thì ẩn khỏi truy vấn.
+    /// </summary>
     [Fact]
-    public async Task Catalog_CreateAndUpdate_PublishEvents_UpdateKeepsStock()
+    public async Task CatalogReplica_UpsertKeepsStockAndStats_IgnoresStaleEvents_HidesDeleted()
+    {
+        var t0 = DateTime.UtcNow;
+        var id = await PublishCatalogProductAsync(initialStock: 4, price: 200_000m, changedAt: t0, sold: 3, rating: 4.5m, reviews: 2,
+            variants: new CatalogVariant { VariantId = Interlocked.Increment(ref _nextCatalogId), Label = "Std", Edition = "Std", InitialStock = 4, IsActive = true });
+        var created = (await ReplicaAsync(id))!;
+        Assert.Equal((200_000m, 4, 3, 4.5m, 2), (created.Price, created.StockQuantity, created.SoldCount, created.Rating, created.ReviewCount));
+        var variantId = Assert.Single(created.Variants).Id;
+
+        await PublishCatalogProductAsync(initialStock: 99, price: 180_000m, changedAt: t0.AddSeconds(5), productId: id,
+            variants: new CatalogVariant { VariantId = variantId, Label = "Std", Edition = "Std", InitialStock = 99, IsActive = true });
+        var updated = (await ReplicaAsync(id))!;
+        Assert.Equal((180_000m, 4, 3, 4.5m), (updated.Price, updated.StockQuantity, updated.SoldCount, updated.Rating));
+        Assert.Equal(4, updated.Variants.Single().StockQuantity);
+
+        await PublishCatalogProductAsync(price: 1m, changedAt: t0.AddSeconds(1), productId: id);   // cũ hơn → bỏ qua
+        Assert.Equal(180_000m, (await ReplicaAsync(id))!.Price);
+
+        await PublishCatalogProductAsync(changedAt: t0.AddSeconds(10), productId: id, deleted: true);
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IchiEShop.Infrastructure.Persistence.IchiEShopDbContext>();
+        Assert.False(await db.CatalogProducts.AnyAsync(p => p.Id == id));            // bộ lọc ẩn sản phẩm đã xóa
+        Assert.True((await ReplicaAsync(id))!.IsDeleted);
+    }
+
+    /// <summary>Đặt hàng dùng bản sao: sản phẩm Catalog vừa phát là đặt được ngay; sản phẩm đã xóa ở Catalog thì không.</summary>
+    [Fact]
+    public async Task Order_UsesReplica_NewProductOrderable_DeletedRejected()
+    {
+        var id = await PublishCatalogProductAsync(initialStock: 3, price: 120_000m);
+        var (orderId, _) = await PlaceGuestOrderAsync(id, 1);
+        var placed = (await BusWait.PublishedAsync<OrderPlaced>(_factory.Services.GetTestHarness(), m => m.OrderId == orderId)).Single();
+        Assert.Equal(id, placed.Lines.Single().ProductId);
+
+        await PublishCatalogProductAsync(changedAt: DateTime.UtcNow.AddSeconds(5), productId: id, deleted: true);
+        SetBearer(null);
+        var resp = await _client.PostAsJsonAsync("/api/orders", new
+        {
+            recipientName = "IT", recipientPhone = "0909123456", shippingAddress = "1 Test Street", items = new[] { new { productId = id, quantity = 1 } }
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
+    }
+
+    /// <summary>Danh mục từ Catalog: thêm / đổi tên / xóa trên bản sao (dashboard tính tỉ trọng theo danh mục).</summary>
+    [Fact]
+    public async Task CatalogReplica_CategoryEvents()
     {
         var harness = _factory.Services.GetTestHarness();
-        SetBearer(TestTokens.Admin());
-        var uid = Guid.NewGuid().ToString("N")[..8];
-        var body = new { name = $"IT-Cat-{uid}", slug = $"it-cat-{uid}", sKU = $"IT-CAT-{uid}", categoryId = 4, price = 100_000m, stockQuantity = 7, supplierId = 2 };
-        var created = await _client.PostAsJsonAsync("/api/products", body);
-        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
-        var productId = GetData(await JsonDocument.ParseAsync(await created.Content.ReadAsStreamAsync())).GetProperty("id").GetInt32();
+        var id = Interlocked.Increment(ref _nextCatalogId);
+        var t0 = DateTime.UtcNow;
+        async Task SendAsync(CategoryCatalogChanged e)
+        {
+            await harness.Bus.Publish(e);
+            await BusWait.ConsumedAsync<CategoryCatalogChanged>(harness, m => m.CategoryId == id && m.ChangedAt == e.ChangedAt);
+        }
+        async Task<IchiEShop.Entity.Models.CatalogCategory?> GetAsync()
+        {
+            using var scope = _factory.Services.CreateScope();
+            return await scope.ServiceProvider.GetRequiredService<IchiEShop.Infrastructure.Persistence.IchiEShopDbContext>()
+                .CatalogCategories.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id);
+        }
 
-        var first = (await BusWait.PublishedAsync<ProductCatalogChanged>(harness, m => m.ProductId == productId)).Single();
-        Assert.Equal((body.sKU, 7, (int?)2, false), (first.Sku, first.InitialStock, first.SupplierId, first.IsDeleted));
+        await SendAsync(new CategoryCatalogChanged { CategoryId = id, Title = "IT Danh mục", Slug = "it-dm-" + id, Position = 9, IsActive = true, ChangedAt = t0 });
+        Assert.Equal("IT Danh mục", (await GetAsync())!.Title);
+        await SendAsync(new CategoryCatalogChanged { CategoryId = id, Title = "IT Đổi tên", Slug = "it-dm-" + id, Position = 9, IsActive = true, ChangedAt = t0.AddSeconds(1) });
+        Assert.Equal("IT Đổi tên", (await GetAsync())!.Title);
+        await SendAsync(new CategoryCatalogChanged { CategoryId = id, Title = "IT Đổi tên", Slug = "it-dm-" + id, IsDeleted = true, ChangedAt = t0.AddSeconds(2) });
+        Assert.Null(await GetAsync());
+    }
 
-        var updated = await _client.PutAsJsonAsync($"/api/products/{productId}", body with { stockQuantity = 999 });
-        Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
-        Assert.Equal(7, GetData(await JsonDocument.ParseAsync(await updated.Content.ReadAsStreamAsync())).GetProperty("stockQuantity").GetInt32());
-        await BusWait.PublishedAsync<ProductCatalogChanged>(harness, m => m.ProductId == productId, count: 2);
-
-        Assert.Equal(HttpStatusCode.OK, (await _client.DeleteAsync($"/api/products/{productId}")).StatusCode);
-        await BusWait.PublishedAsync<ProductCatalogChanged>(harness, m => m.ProductId == productId && m.IsDeleted);
+    /// <summary>Hàng cũ (Chợ 2nd đang bán) theo slug sản phẩm — công khai; MVC ghép vào trang chi tiết / giỏ hàng.</summary>
+    [Fact]
+    public async Task UsedOptions_PublicBySlug_OnlySellingItems()
+    {
         SetBearer(null);
+        var resp = await _client.GetAsync("/api/consignment/used-options?slug=blockcross-bcg-009-wing-gundam-zero");
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        var items = GetData(await JsonDocument.ParseAsync(await resp.Content.ReadAsStreamAsync())).EnumerateArray().ToList();
+        Assert.NotEmpty(items);
+        Assert.All(items, i => Assert.True(i.GetProperty("price").GetDecimal() > 0));
+
+        var none = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/consignment/used-options?slug=khong-co")).Content.ReadAsStreamAsync()));
+        Assert.Equal(0, none.GetArrayLength());
+    }
+
+    /// <summary>Hủy đơn: Core trừ lượt bán trên bản sao và báo Catalog (ProductSalesChanged với số âm).</summary>
+    [Fact]
+    public async Task CancelOrder_PublishesNegativeSales()
+    {
+        var id = await PublishCatalogProductAsync(initialStock: 5, sold: 2);
+        var (orderId, code) = await PlaceGuestOrderAsync(id, 2);
+        Assert.Equal(4, (await ReplicaAsync(id))!.SoldCount);
+        SetBearer(TestTokens.Admin());
+        Assert.Equal(HttpStatusCode.OK,
+            (await _client.PutAsJsonAsync($"/api/orders/{code}/status", new { status = "Cancelled", note = "IT" })).StatusCode);
+        SetBearer(null);
+
+        var harness = _factory.Services.GetTestHarness();
+        var sales = await BusWait.PublishedAsync<ProductSalesChanged>(harness, m => m.OrderId == orderId, count: 2);
+        Assert.Contains(sales, m => m.Items.Single().QuantityDelta == -2);
+        Assert.Equal(2, (await ReplicaAsync(id))!.SoldCount);
     }
 }

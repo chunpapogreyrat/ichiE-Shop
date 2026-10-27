@@ -15,28 +15,29 @@ public class DashboardServiceTests
         return new DashboardService(uow, revenue, new OrderService(uow, new CouponService(uow), new RecordingEvents()));
     }
 
-    private static Category SeedCategory(TestDbContext ctx, string title, int position)
+    private static CatalogCategory SeedCategory(TestDbContext ctx, string title, int position)
     {
-        var c = new Category { Title = title, Slug = title.ToLower(), Position = position, IsActive = true };
-        ctx.Set<Category>().Add(c);
+        var c = new CatalogCategory { Id = TestIds.Next(), Title = title, Slug = title.ToLower(), Position = position, IsActive = true };
+        ctx.Set<CatalogCategory>().Add(c);
         ctx.SaveChanges();
         return c;
     }
 
-    private static Product SeedProduct(TestDbContext ctx, int categoryId, int stock, bool deleted = false)
+    private static CatalogProduct SeedProduct(TestDbContext ctx, int categoryId, int stock, bool deleted = false)
     {
         var uid = Guid.NewGuid().ToString("N")[..8];
-        var p = new Product
+        var p = new CatalogProduct
         {
+            Id = TestIds.Next(),
             Name = "P-" + uid, Slug = "p-" + uid, SKU = "SKU-" + uid, CategoryId = categoryId, Price = 1000m,
-            StockQuantity = stock, IsDeleted = deleted, CreatedAt = DateTime.UtcNow, RowVersion = new byte[8]
+            StockQuantity = stock, IsDeleted = deleted, RowVersion = new byte[8]
         };
-        ctx.Set<Product>().Add(p);
+        ctx.Set<CatalogProduct>().Add(p);
         ctx.SaveChanges();
         return p;
     }
 
-    private static Order SeedOrder(TestDbContext ctx, string status, DateTime createdAt, decimal total = 100_000m, params Product[] products)
+    private static Order SeedOrder(TestDbContext ctx, string status, DateTime createdAt, decimal total = 100_000m, params CatalogProduct[] products)
     {
         var uid = Guid.NewGuid().ToString("N")[..8];
         var o = new Order

@@ -23,7 +23,7 @@ public class TestDbContext : IchiEShopDbContext
         builder.Entity<IchiEShop.Entity.Models.Order>(e =>
             e.Property(x => x.RowVersion).IsRequired(false));
 
-        builder.Entity<IchiEShop.Entity.Models.Product>(e =>
+        builder.Entity<IchiEShop.Entity.Models.CatalogProduct>(e =>
             e.Property(x => x.RowVersion).IsRequired(false));
     }
 }

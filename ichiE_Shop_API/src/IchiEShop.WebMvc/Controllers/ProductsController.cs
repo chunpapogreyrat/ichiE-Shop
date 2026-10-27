@@ -88,7 +88,7 @@ public class ProductsController : Controller
 
     public async Task<IActionResult> Detail(int id)
     {
-        var product = await _api.GetAsync<ProductDetailDto>($"api/products/{id}");
+        var product = await _api.GetDetailWithUsedAsync(id);
         if (product is null) return NotFound();
 
         var reviews = await _api.GetAsync<List<ReviewDto>>($"api/products/{id}/reviews") ?? new List<ReviewDto>();

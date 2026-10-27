@@ -28,6 +28,28 @@ public class ConsignmentService : IConsignmentService
         return list.Select(c => c.ToDto()).ToList();
     }
 
+    public async Task<IReadOnlyList<UsedOptionDto>> GetUsedOptionsAsync(string slug)
+    {
+        if (string.IsNullOrWhiteSpace(slug)) return Array.Empty<UsedOptionDto>();
+        // Hàng cũ = món Chợ 2nd đang bán gắn với sản phẩm qua BaseProductSlug (mỗi món 1 chiếc, giá riêng). Trước G4 nằm trong
+        // chi tiết sản phẩm; sản phẩm đã sang Catalog service nên MVC gọi thêm endpoint này rồi ghép vào.
+        var used = await _uow.Repository<ConsignmentItem>().Entities.AsNoTracking()
+            .Include(c => c.Images)
+            .Where(c => c.Status == "Selling" && c.UsedPrice != null && c.BaseProductSlug == slug)
+            .OrderBy(c => c.UsedPrice).ThenBy(c => c.Id)
+            .ToListAsync();
+        return used.Select(c => new UsedOptionDto
+        {
+            ConsignmentItemId = c.Id,
+            Condition = c.Condition,
+            ConditionLabel = string.IsNullOrWhiteSpace(c.ConditionLabel) ? c.Condition : c.ConditionLabel,
+            Price = c.UsedPrice!.Value,
+            OriginalPrice = c.OriginalPrice,
+            Note = c.Description,
+            ImageUrl = c.Images.OrderBy(i => i.Position).Select(i => i.ImageUrl).FirstOrDefault()
+        }).ToList();
+    }
+
     public async Task<ConsignmentItemDto> SubmitAsync(SubmitConsignmentDto dto, IReadOnlyCollection<UploadedImage>? images = null)
     {
         SubmissionImages.ValidateAll(images);
@@ -122,7 +144,7 @@ public class ConsignmentService : IConsignmentService
         {
             // Gắn món ký gửi với sản phẩm gốc → món này thành lựa chọn "Hàng cũ" trên trang chi tiết sản phẩm đó.
             var slug = baseProductSlug.Trim();
-            if (slug.Length > 0 && !await _uow.Repository<Product>().Entities.AnyAsync(p => p.Slug == slug))
+            if (slug.Length > 0 && !await _uow.Repository<CatalogProduct>().Entities.AnyAsync(p => p.Slug == slug))
                 throw new BusinessException("Không tìm thấy sản phẩm gốc đã chọn.");
             item.BaseProductSlug = slug.Length > 0 ? slug : null;
         }

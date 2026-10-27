@@ -23,8 +23,8 @@ public class WishlistService : IWishlistService
             .ToListAsync();
         if (rows.Count == 0) return new List<ProductDto>();
 
-        var products = await _uow.Repository<Product>().Entities.AsNoTracking()
-            .Include(p => p.Images)
+        // Bản sao danh mục (microservice G4) — đủ thông tin cho thẻ sản phẩm, không phải gọi Catalog service.
+        var products = await _uow.Repository<CatalogProduct>().Entities.AsNoTracking()
             .Where(p => rows.Contains(p.Id))
             .ToListAsync();
 
@@ -41,13 +41,13 @@ public class WishlistService : IWishlistService
         if (ids.Count == 0) return ids;
 
         // Chỉ trả id của sản phẩm còn tồn tại (chưa xóa mềm) để trạng thái trái tim khớp danh sách hiển thị.
-        return await _uow.Repository<Product>().Entities.AsNoTracking()
+        return await _uow.Repository<CatalogProduct>().Entities.AsNoTracking()
             .Where(p => ids.Contains(p.Id)).Select(p => p.Id).ToListAsync();
     }
 
     public async Task AddAsync(string userId, int productId)
     {
-        if (!await _uow.Repository<Product>().Entities.AnyAsync(p => p.Id == productId))
+        if (!await _uow.Repository<CatalogProduct>().Entities.AnyAsync(p => p.Id == productId))
             throw new BusinessException("Sản phẩm không tồn tại.");
 
         var repo = _uow.Repository<Wishlist>();

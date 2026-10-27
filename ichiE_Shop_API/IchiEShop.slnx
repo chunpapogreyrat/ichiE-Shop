@@ -7,12 +7,17 @@
     <Project Path="src/BuildingBlocks/IchiEShop.UserDirectory/IchiEShop.UserDirectory.csproj" />
     <Project Path="src/Gateway/IchiEShop.Gateway/IchiEShop.Gateway.csproj" />
     <Project Path="src/IchiEShop.Application/IchiEShop.Application.csproj" />
-    <Project Path="src/IchiEShop.Caching/IchiEShop.Caching.csproj" />
     <Project Path="src/IchiEShop.Entity/IchiEShop.Entity.csproj" />
     <Project Path="src/IchiEShop.Infrastructure/IchiEShop.Infrastructure.csproj" />
     <Project Path="src/IchiEShop.Services/IchiEShop.Services.csproj" />
     <Project Path="src/IchiEShop.WebApi/IchiEShop.WebApi.csproj" />
     <Project Path="src/IchiEShop.WebMvc/IchiEShop.WebMvc.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Catalog/">
+    <Project Path="src/Services/Catalog/IchiEShop.Catalog.Domain/IchiEShop.Catalog.Domain.csproj" />
+    <Project Path="src/Services/Catalog/IchiEShop.Catalog.Application/IchiEShop.Catalog.Application.csproj" />
+    <Project Path="src/Services/Catalog/IchiEShop.Catalog.Infrastructure/IchiEShop.Catalog.Infrastructure.csproj" />
+    <Project Path="src/Services/Catalog/IchiEShop.Catalog.Api/IchiEShop.Catalog.Api.csproj" />
   </Folder>
   <Folder Name="/src/Services/Identity/">
     <Project Path="src/Services/Identity/IchiEShop.Identity.Domain/IchiEShop.Identity.Domain.csproj" />
@@ -27,6 +32,7 @@
     <Project Path="src/Services/Inventory/IchiEShop.Inventory.Api/IchiEShop.Inventory.Api.csproj" />
   </Folder>
   <Folder Name="/test/">
+    <Project Path="test/IchiEShop.Catalog.Test/IchiEShop.Catalog.Test.csproj" />
     <Project Path="test/IchiEShop.Gateway.Test/IchiEShop.Gateway.Test.csproj" />
     <Project Path="test/IchiEShop.Identity.Test/IchiEShop.Identity.Test.csproj" />
     <Project Path="test/IchiEShop.Inventory.Test/IchiEShop.Inventory.Test.csproj" />

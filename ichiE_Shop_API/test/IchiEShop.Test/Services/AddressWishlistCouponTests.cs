@@ -14,15 +14,16 @@ public class AddressWishlistCouponTests
         AddressLine = "1 Test", IsDefault = isDefault
     };
 
-    private static Product SeedProduct(TestDbContext ctx, bool deleted = false)
+    private static CatalogProduct SeedProduct(TestDbContext ctx, bool deleted = false)
     {
         var uid = Guid.NewGuid().ToString("N")[..8];
-        var p = new Product
+        var p = new CatalogProduct
         {
+            Id = TestIds.Next(),
             Name = "P-" + uid, Slug = "p-" + uid, SKU = "SKU-" + uid, CategoryId = 1, Price = 1000m, StockQuantity = 5,
-            IsDeleted = deleted, CreatedAt = DateTime.UtcNow, RowVersion = new byte[8]
+            IsDeleted = deleted, RowVersion = new byte[8]
         };
-        ctx.Set<Product>().Add(p);
+        ctx.Set<CatalogProduct>().Add(p);
         ctx.SaveChanges();
         return p;
     }

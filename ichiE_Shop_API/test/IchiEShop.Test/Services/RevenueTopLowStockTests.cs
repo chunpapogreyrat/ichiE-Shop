@@ -10,20 +10,21 @@ public class RevenueTopLowStockTests
 {
     private static readonly DateTime AsOf = new(2026, 9, 15);
 
-    private static Product SeedProduct(TestDbContext ctx, string name, int stock, int sold = 0, bool deleted = false)
+    private static CatalogProduct SeedProduct(TestDbContext ctx, string name, int stock, int sold = 0, bool deleted = false)
     {
         var uid = Guid.NewGuid().ToString("N")[..8];
-        var p = new Product
+        var p = new CatalogProduct
         {
+            Id = TestIds.Next(),
             Name = name, Slug = "p-" + uid, SKU = "SKU-" + uid, CategoryId = 1, Price = 100_000m,
-            StockQuantity = stock, SoldCount = sold, IsDeleted = deleted, CreatedAt = DateTime.UtcNow, RowVersion = new byte[8]
+            StockQuantity = stock, SoldCount = sold, IsDeleted = deleted, RowVersion = new byte[8]
         };
-        ctx.Set<Product>().Add(p);
+        ctx.Set<CatalogProduct>().Add(p);
         ctx.SaveChanges();
         return p;
     }
 
-    private static void SeedOrder(TestDbContext ctx, DateTime createdAt, string status, params (Product P, int Qty, decimal Price)[] lines)
+    private static void SeedOrder(TestDbContext ctx, DateTime createdAt, string status, params (CatalogProduct P, int Qty, decimal Price)[] lines)
     {
         var uid = Guid.NewGuid().ToString("N")[..8];
         var order = new Order

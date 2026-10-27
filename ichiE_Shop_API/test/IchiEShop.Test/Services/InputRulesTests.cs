@@ -42,13 +42,14 @@ public class InputRulesTests
     {
         var (ctx, uow) = TestUnitOfWork.Create();
         var uid = Guid.NewGuid().ToString("N")[..8];
-        ctx.Set<Product>().Add(new Product
+        ctx.Set<CatalogProduct>().Add(new CatalogProduct
         {
+            Id = TestIds.Next(),
             Name = "P-" + uid, Slug = "p-" + uid, SKU = "SKU-" + uid, CategoryId = 1, Price = 100_000m,
-            StockQuantity = 5, CreatedAt = DateTime.UtcNow, RowVersion = new byte[8]
+            StockQuantity = 5, RowVersion = new byte[8]
         });
         ctx.SaveChanges();
-        var product = ctx.Set<Product>().Single();
+        var product = ctx.Set<CatalogProduct>().Single();
         var svc = new OrderService(uow, new CouponService(uow), new RecordingEvents());
 
         await Assert.ThrowsAsync<BusinessException>(() => svc.CreateAsync(new CreateOrderDto
@@ -58,6 +59,6 @@ public class InputRulesTests
         }));
 
         Assert.Empty(ctx.Set<Order>());
-        Assert.Equal(5, ctx.Set<Product>().Single().StockQuantity);
+        Assert.Equal(5, ctx.Set<CatalogProduct>().Single().StockQuantity);
     }
 }

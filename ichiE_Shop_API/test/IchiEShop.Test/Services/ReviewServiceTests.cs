@@ -9,15 +9,16 @@ namespace IchiEShop.Test.Services;
 
 public class ReviewServiceTests
 {
-    private static Product SeedProduct(TestDbContext ctx)
+    private static CatalogProduct SeedProduct(TestDbContext ctx)
     {
         var uid = Guid.NewGuid().ToString("N")[..8];
-        var p = new Product
+        var p = new CatalogProduct
         {
+            Id = TestIds.Next(),
             Name = "P-" + uid, Slug = "p-" + uid, SKU = "SKU-" + uid, CategoryId = 1, Price = 1000m, StockQuantity = 5,
-            CreatedAt = DateTime.UtcNow, RowVersion = new byte[8]
+            RowVersion = new byte[8]
         };
-        ctx.Set<Product>().Add(p);
+        ctx.Set<CatalogProduct>().Add(p);
         ctx.SaveChanges();
         return p;
     }
@@ -28,7 +29,7 @@ public class ReviewServiceTests
         ctx.SaveChanges();
     }
 
-    private static void SeedOrder(TestDbContext ctx, string userId, string status, params Product[] products)
+    private static void SeedOrder(TestDbContext ctx, string userId, string status, params CatalogProduct[] products)
     {
         var uid = Guid.NewGuid().ToString("N")[..8];
         ctx.Set<Order>().Add(new Order
@@ -50,7 +51,7 @@ public class ReviewServiceTests
         var p = SeedProduct(ctx);
         SeedUser(ctx, "u1");
         SeedOrder(ctx, "u1", "Completed", p);
-        var svc = new ReviewService(uow);
+        var svc = new ReviewService(uow, new RecordingEvents());
 
         var review = await svc.CreateAsync("u1", Input(p.Id, 4, "  Đóng gói kỹ  "));
 
@@ -69,7 +70,7 @@ public class ReviewServiceTests
         SeedUser(ctx, "u1", fullName: null);
         SeedOrder(ctx, "u1", "Completed", p);
 
-        var review = await new ReviewService(uow).CreateAsync("u1", Input(p.Id));
+        var review = await new ReviewService(uow, new RecordingEvents()).CreateAsync("u1", Input(p.Id));
 
         Assert.Equal("u1@ichie.test", review.AuthorName);
     }
@@ -85,7 +86,7 @@ public class ReviewServiceTests
         var p = SeedProduct(ctx);
         SeedUser(ctx, "u1");
         SeedOrder(ctx, "u1", status, p);
-        var svc = new ReviewService(uow);
+        var svc = new ReviewService(uow, new RecordingEvents());
 
         await Assert.ThrowsAsync<BusinessException>(() => svc.CreateAsync("u1", Input(p.Id)));
         Assert.False((await svc.CheckEligibilityAsync("u1", p.Id)).CanReview);
@@ -100,7 +101,7 @@ public class ReviewServiceTests
         SeedUser(ctx, "buyer");
         SeedUser(ctx, "stranger");
         SeedOrder(ctx, "buyer", "Completed", bought);
-        var svc = new ReviewService(uow);
+        var svc = new ReviewService(uow, new RecordingEvents());
 
         await Assert.ThrowsAsync<BusinessException>(() => svc.CreateAsync("buyer", Input(other.Id)));      // mua SP khác
         await Assert.ThrowsAsync<BusinessException>(() => svc.CreateAsync("stranger", Input(bought.Id))); // đơn của người khác
@@ -114,7 +115,7 @@ public class ReviewServiceTests
         var p = SeedProduct(ctx);
         SeedUser(ctx, "u1");
         SeedOrder(ctx, "u1", "Completed", p);
-        var svc = new ReviewService(uow);
+        var svc = new ReviewService(uow, new RecordingEvents());
         await svc.CreateAsync("u1", Input(p.Id));
 
         var eligibility = await svc.CheckEligibilityAsync("u1", p.Id);
@@ -138,7 +139,7 @@ public class ReviewServiceTests
         SeedUser(ctx, "u1");
         SeedOrder(ctx, "u1", "Completed", p);
 
-        await Assert.ThrowsAsync<BusinessException>(() => new ReviewService(uow).CreateAsync("u1", Input(p.Id, rating)));
+        await Assert.ThrowsAsync<BusinessException>(() => new ReviewService(uow, new RecordingEvents()).CreateAsync("u1", Input(p.Id, rating)));
         Assert.Empty(ctx.Set<Review>());
     }
 
@@ -149,7 +150,7 @@ public class ReviewServiceTests
         var p = SeedProduct(ctx);
         SeedUser(ctx, "u1");
         SeedOrder(ctx, "u1", "Completed", p);
-        var svc = new ReviewService(uow);
+        var svc = new ReviewService(uow, new RecordingEvents());
 
         await Assert.ThrowsAsync<BusinessException>(() => svc.CreateAsync("u1", Input(p.Id, 5, "  ")));
         await Assert.ThrowsAsync<BusinessException>(() => svc.CreateAsync("u1", Input(p.Id, 5, "ok")));
@@ -161,7 +162,7 @@ public class ReviewServiceTests
         var (ctx, uow) = TestUnitOfWork.Create();
         SeedUser(ctx, "u1");
 
-        var svc = new ReviewService(uow);
+        var svc = new ReviewService(uow, new RecordingEvents());
 
         await Assert.ThrowsAsync<BusinessException>(() => svc.CreateAsync("u1", Input(9999)));
         Assert.Equal("Sản phẩm không tồn tại.", (await svc.CheckEligibilityAsync("u1", 9999)).Reason);

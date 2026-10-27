@@ -32,7 +32,7 @@
 
 ## 2. Kiến trúc hệ thống
 
-Hệ thống đang chuyển sang **kiến trúc microservice** theo đề tài: API Gateway (YARP) đứng trước, các service tách dần khỏi phần lõi — lộ trình, ranh giới service và trạng thái ở `docs/kien-truc-microservice.md`. Bên trong mỗi service vẫn áp dụng chặt chẽ mô hình **Clean Architecture** (Onion Architecture) kết hợp các mẫu thiết kế hướng đối tượng: **Repository Pattern**, **Unit of Work**, **Service Layer** và **Decorator Caching**.
+Hệ thống đang chuyển sang **kiến trúc microservice** theo đề tài: API Gateway (YARP) đứng trước, các service tách dần khỏi phần lõi — lộ trình, ranh giới service và trạng thái ở `docs/kien-truc-microservice.md`. Bên trong mỗi service vẫn áp dụng chặt chẽ mô hình **Clean Architecture** (Onion Architecture) kết hợp các mẫu thiết kế hướng đối tượng: **Repository Pattern**, **Unit of Work**, **Service Layer** và **Event-carried state transfer** (bản sao dữ liệu cập nhật bằng sự kiện).
 
 ```
                            ┌───────────────────────────┐
@@ -46,16 +46,16 @@ Hệ thống đang chuyển sang **kiến trúc microservice** theo đề tài: 
                                          │ chuyển tiếp theo đường dẫn
                                          ▼
                            ┌───────────────────────────┐
-                           │   IchiEShop.WebApi        │ (Controllers, Filters, Serilog)
-                           └─────────────┬─────────────┘
-                                         │
-                 ┌───────────────────────┼───────────────────────┐
-                 ▼                       ▼                       ▼
-      ┌───────────────────────┐ ┌─────────────────┐ ┌──────────────────────────┐
-      │  IchiEShop.Services   │ │IchiEShop.Caching│ │IchiEShop.Infrastructure  │
-      └──────────┬────────────┘ └────────┬────────┘ └────────────┬─────────────┘
-                 │                       │                       │
-                 └───────────────────────┼───────────────────────┘
+                           │   IchiEShop.WebApi        │ (Core — Controllers, Filters, Serilog)
+                           └─────────────┬─────────────┘   Identity / Catalog / Inventory service: cùng
+                                         │                 khuôn Api → Application → Infrastructure → Domain
+                     ┌───────────────────┴───────────────────┐
+                     ▼                                       ▼
+      ┌───────────────────────┐                 ┌──────────────────────────┐
+      │  IchiEShop.Services   │                 │IchiEShop.Infrastructure  │
+      └──────────┬────────────┘                 └────────────┬─────────────┘
+                 │                                           │
+                 └───────────────────────┬───────────────────┘
                                          ▼
                            ┌───────────────────────────┐
                            │   IchiEShop.Application   │ (DTOs, Interfaces, Exceptions)
@@ -67,11 +67,11 @@ Hệ thống đang chuyển sang **kiến trúc microservice** theo đề tài: 
 ```
 
 ### Nguyên tắc độc lập & Phụ thuộc 1 chiều:
-1. **IchiEShop.Entity**: Tầng lõi chứa Domain Models thuần túy (`Product`, `Category`, `Order`, `Coupon`, `ConsignmentItem`, `ContactRequest`...), không phụ thuộc bất kỳ thư viện bên ngoài hay cơ sở dữ liệu nào.
+1. **IchiEShop.Entity**: Tầng lõi chứa Domain Models thuần túy (`Order`, bản sao danh mục `CatalogProduct`, `Coupon`, `ConsignmentItem`, `ContactRequest`...), không phụ thuộc bất kỳ thư viện bên ngoài hay cơ sở dữ liệu nào.
 2. **IchiEShop.Application**: Chứa Interfaces (`IRepository`, `IUnitOfWork`, `IProductService`...), DTOs, ViewModels và các ngoại lệ nghiệp vụ (`BusinessException`). **Tuyệt đối không tham chiếu Infrastructure**.
 3. **IchiEShop.Infrastructure**: Hiện thực hạ tầng EF Core 10 DbContext (`IchiEShopDbContext`), cấu hình Fluent API, Repository, UnitOfWork, ASP.NET Core Identity và cơ chế Seed dữ liệu.
-4. **IchiEShop.Caching**: Cung cấp lớp bọc bộ nhớ đệm (`MemoryCache`) cho các danh mục dữ liệu ít biến động (Categories, Brands, Series) nhằm giảm tải truy vấn DB.
-5. **IchiEShop.Services**: Hiện thực toàn bộ logic nghiệp vụ (ProductService, OrderService, CouponService, ConsignmentService, BlogService, ContactService...), thực hiện ánh xạ thủ công Entity ↔ DTO tại `Services/Mappings`.
+4. *(Bỏ ở microservice G4)* **IchiEShop.Caching** — bộ nhớ đệm trong tiến trình: khi chạy nhiều bản Catalog, mỗi bản giữ cache riêng sẽ trả dữ liệu cũ sau khi admin sửa ở bản khác, nên service được giữ "không trạng thái" (xem `docs/kien-truc-microservice.md`).
+5. **IchiEShop.Services**: Hiện thực toàn bộ logic nghiệp vụ của Core (OrderService, CouponService, ConsignmentService, BlogService, ContactService...), thực hiện ánh xạ thủ công Entity ↔ DTO tại `Services/Mappings`.
 6. **IchiEShop.WebApi**: Cổng giao tiếp REST API, tích hợp JWT Authentication, Global Exception Middleware, ApiResponse Envelope Wrapper, Serilog Logging và Swagger OpenAPI.
 7. **IchiEShop.WebMvc**: Ứng dụng Web Client cho khách hàng và Area Admin cho ban quản trị, giao tiếp với API thuần túy qua `ApiClient` bằng HTTP Server-to-Server (không phụ thuộc DbContext hay Service trực tiếp).
 8. **IchiEShop.Test**: Bộ kiểm thử tự động gồm Unit Tests (xUnit + EF InMemory) và Integration Tests (WebApplicationFactory + SQL Test Database).
@@ -87,7 +87,7 @@ Hệ thống đang chuyển sang **kiến trúc microservice** theo đề tài: 
 - **Giao diện Client**: ASP.NET Core MVC (Razor Views + partial view làm component), CSS thuần theo design token (port từ bản thiết kế tĩnh, không dùng Bootstrap), FontAwesome, AOS, JavaScript thuần
 - **Logging**: Serilog (`Serilog.AspNetCore`, `Serilog.Sinks.Console`, `Serilog.Sinks.File` rolling hàng ngày)
 - **Tài liệu API**: Swashbuckle Swagger UI (OpenAPI v3) tích hợp nút Authorize Bearer JWT
-- **Bộ nhớ đệm**: Microsoft Extensions Caching Memory (In-Memory Cache)
+- **Giao tiếp giữa service**: YARP (API Gateway), MassTransit 8 + RabbitMQ (Transactional Outbox / Inbox)
 - **Kiểm thử**: xUnit, `Microsoft.EntityFrameworkCore.InMemory`, `Microsoft.AspNetCore.Mvc.Testing` (WebApplicationFactory)
 
 ---
@@ -149,10 +149,10 @@ dotnet user-secrets set "Jwt:SigningKey" "$(dotnet run --no-launch-profile -- --
 
 **Quên mật khẩu (email giả lập):** Identity service không gửi email thật mà ghi mỗi thư thành một file HTML vào `src/Services/Identity/IchiEShop.Identity.Api/mail-outbox/` (thư mục đã `.gitignore`). Để thử: vào `/Auth/Login#forgot`, nhập email của một tài khoản, mở file mới nhất trong thư mục đó bằng trình duyệt rồi bấm nút "Đặt lại mật khẩu". Hai cấu hình liên quan trong `appsettings.json` của Identity: `App:PublicUrl` (địa chỉ Web MVC dùng để dựng liên kết trong thư, mặc định `http://localhost:5200` — đổi khi triển khai) và `Email:OutboxPath`.
 
-**Ảnh sản phẩm tải lên:** Web API lưu ảnh vào `src/IchiEShop.WebApi/wwwroot/uploads/` (đã `.gitignore`) và tự phục vụ qua Gateway `http://localhost:5100/uploads/...` — khác origin với Web MVC (:5200) nên URL ảnh tải lên là **tuyệt đối** (kèm host), không giống ảnh seed (đường dẫn tương đối). Cấu hình `App:SelfUrl` trong `appsettings.json` của Web API (mặc định `http://localhost:5100` — địa chỉ **Gateway**, không phải cổng riêng 5110 của Web API) dùng để dựng URL này — đổi khi triển khai. Chỉ nhận JPG/PNG/WebP, tối đa 5MB.
+**Ảnh tải lên:** ảnh sản phẩm do **Catalog service** lưu vào `src/Services/Catalog/IchiEShop.Catalog.Api/wwwroot/uploads/products/`; ảnh banner / bài viết / ký gửi do Web API (Core) lưu vào `src/IchiEShop.WebApi/wwwroot/uploads/` (đều đã `.gitignore`) và tự phục vụ qua Gateway `http://localhost:5100/uploads/...` — khác origin với Web MVC (:5200) nên URL ảnh tải lên là **tuyệt đối** (kèm host), không giống ảnh seed (đường dẫn tương đối). Cấu hình `App:SelfUrl` trong `appsettings.json` của Web API (mặc định `http://localhost:5100` — địa chỉ **Gateway**, không phải cổng riêng 5110 của Web API) dùng để dựng URL này — đổi khi triển khai. Chỉ nhận JPG/PNG/WebP, tối đa 5MB.
 
 Hệ thống đang chuyển sang **microservice** (lộ trình và trạng thái từng giai đoạn: `docs/kien-truc-microservice.md`).
-Hiện chạy 5 tiến trình, bật theo thứ tự: Identity → Inventory → Web API (Core) → API Gateway → Web MVC.
+Hiện chạy 6 tiến trình, bật theo thứ tự: Identity → Catalog → Inventory → Web API (Core) → API Gateway → Web MVC.
 
 ### Bước 1a: Khởi chạy Identity service (Port 5111, chỉ dùng nội bộ)
 ```bash
@@ -161,6 +161,15 @@ dotnet run --urls http://localhost:5111
 ```
 - CSDL riêng `IchiE_Identity` (tự tạo + tạo tài khoản mẫu lần đầu). Swagger: `http://localhost:5111/swagger`.
 - Khóa công khai: `http://localhost:5111/.well-known/jwks.json`. Nhật ký: `logs/identity-YYYYMMDD.log`.
+
+### Bước 1a2: Khởi chạy Catalog service (Port 5112, chỉ dùng nội bộ)
+```bash
+cd src/Services/Catalog/IchiEShop.Catalog.Api
+dotnet run --urls http://localhost:5112
+```
+- CSDL riêng `IchiE_Catalog` (tự tạo + nạp 40 sản phẩm mẫu lần đầu): sản phẩm, ảnh, biến thể, danh mục, thương hiệu, series.
+- Phát `ProductCatalogChanged` / `CategoryCatalogChanged` cho Core + Inventory; nhận tồn (Inventory), lượt bán và điểm đánh giá (Core).
+- **Nâng cấp từ bản trước G4** (CSDL cũ đã có sản phẩm): chép sang Catalog một lần, **trước** khi chạy Catalog lần đầu — `scripts/microservice/migrate-catalog.sql` (hướng dẫn ở đầu file).
 
 ### Bước 1b: Khởi chạy Inventory service (Port 5113, chỉ dùng nội bộ)
 ```bash
@@ -278,10 +287,10 @@ Vai trò `Staff` dùng được mọi trang Admin **trừ** Doanh thu và Tài k
 Hệ thống được trang bị bộ kiểm thử tự động toàn diện, thực thi độc lập và nhanh chóng:
 
 ```bash
-dotnet test test/IchiEShop.Test --verbosity normal
+dotnet test IchiEShop.slnx
 ```
 
-> Hiện có **320 test, 100% đạt** (19/10/2026). Số lượng đổi theo từng sprint; con số mới nhất ghi ở `docs/ban-giao-ui-mvc.md` §2. Integration test cần SQL Server tại `localhost` (tự tạo DB `IchiEShopDb_IntegrationTest`). Bên dưới là ví dụ các nhóm test tiêu biểu, không phải danh sách đầy đủ.
+> Hiện có **395 test, 100% đạt** (27/10/2026): Core 238, Catalog 71, Identity 33, Gateway 27, Inventory 26. Số lượng đổi theo từng sprint; con số mới nhất ghi ở `docs/ban-giao-ui-mvc.md` §2. Integration test cần SQL Server tại `localhost` (tự tạo DB `IchiEShopDb_IntegrationTest`). Bên dưới là ví dụ các nhóm test tiêu biểu, không phải danh sách đầy đủ.
 
 ### Ví dụ các nhóm test tiêu biểu:
 - **Unit Tests** (Tầng Service):
@@ -290,7 +299,7 @@ dotnet test test/IchiEShop.Test --verbosity normal
   - `CouponServiceTests` (13 tests): Kiểm thử kiểm tra hợp lệ coupon (chiết khấu phần trăm, chiết khấu cố định, mã không tồn tại, mã tạm dừng, mã hết hạn, mã vượt quá số lượt dùng, đơn hàng chưa đạt giá trị tối thiểu); kiểm thử tạo mới (tạo hợp lệ, trùng mã, phần trăm > 100%, loại giảm giá không hợp lệ); kiểm thử xóa (xóa thành công khi chưa dùng, ngăn chặn xóa khi đã có đơn hàng tham chiếu).
   - `ProductServiceTests` (13 tests): Lọc theo thương hiệu/series/trạng thái/grade/scale (không phân biệt hoa-thường)/khoảng giá (theo giá hiệu lực `SalePrice ?? Price`), kết hợp nhiều bộ lọc, sắp xếp theo đánh giá và theo giá hiệu lực, phân trang không lặp/không bỏ sót, loại sản phẩm đã xóa mềm, `GetFacetsAsync` trả Grade/Scale thật có trong toàn bộ danh mục.
   - `ProductImageTests` (15 tests): Ảnh đầu tiên tự động là ảnh chính, xóa ảnh chính đôn ảnh còn lại theo `Position`, chặn loại file/kích thước không hợp lệ (không lưu file khi bị chặn), không cho xóa/đổi ảnh chính của sản phẩm khác, sắp xếp ảnh chính lên đầu.
-  - `ProductVariantTests` (17 tests): giá/tồn theo biến thể, tồn sản phẩm = tổng biến thể, đặt/hủy đơn trừ/hoàn đúng biến thể và món 2nd.
+  - `ProductVariantTests` (Catalog) + `OrderVariantTests` (Core): giá/tồn theo biến thể, tồn sản phẩm = tổng biến thể, đặt/hủy đơn theo đúng biến thể và món 2nd.
   - `InventoryServiceTests`: nhập kho, điều chỉnh có lý do, sản phẩm có biến thể bắt buộc chọn biến thể, lịch sử lọc theo loại/sản phẩm.
   - `ReviewModerationTests`: ẩn/hiện đánh giá cập nhật điểm trung bình, không đếm trùng.
   - `SubmissionImageTests`: ảnh kèm bài viết/ký gửi — lưu đúng thứ tự, chặn sai định dạng/quá 6 ảnh trước khi lưu, lỗi ghi file giữa chừng thì dọn sạch.
@@ -326,12 +335,16 @@ ichiE_Shop_API/
 │   ├── IchiEShop.Entity/                  # Domain Models, AuditableEntity
 │   ├── IchiEShop.Application/             # Interfaces, DTOs, BusinessException, ApiResponse
 │   ├── IchiEShop.Infrastructure/          # DbContext, Migrations, Repositories, DbInitializer, SQL Seeds
-│   ├── IchiEShop.Caching/                 # MemoryCache Decorators
 │   ├── IchiEShop.Services/                # Business Services, Manual DTO Mappings
-│   ├── IchiEShop.WebApi/                  # ASP.NET Core Web API, Controllers, Middleware, Serilog, Swagger
+│   ├── BuildingBlocks/                    # ServiceDefaults, SharedKernel, Contracts (sự kiện), Messaging, UserDirectory
+│   ├── Gateway/IchiEShop.Gateway/         # API Gateway YARP (:5100)
+│   ├── Services/Identity|Catalog|Inventory/  # 3 service tách riêng, mỗi service một CSDL
+│   ├── IchiEShop.WebApi/                  # Core service (:5110) — Controllers, Middleware, Serilog, Swagger
 │   └── IchiEShop.WebMvc/                  # ASP.NET Core MVC Client (Public Views + Area Admin)
 ├── test/
-│   └── IchiEShop.Test/                    # xUnit Test Suite (Unit Tests & Integration Tests)
+│   ├── IchiEShop.Catalog.Test/ · IchiEShop.Identity.Test/ · IchiEShop.Inventory.Test/ · IchiEShop.Gateway.Test/
+│   ├── IchiEShop.Testing/                 # Tiện ích test dùng chung (TestTokens, BusWait)
+│   └── IchiEShop.Test/                    # Test của Core (Unit Tests & Integration Tests)
 │       ├── Services/                      # Unit tests cho Service Layer
 │       ├── Integration/                   # End-to-End API integration tests
 │       └── TestSupport/                   # TestDbContext, TestUnitOfWork, InMemory Helpers
