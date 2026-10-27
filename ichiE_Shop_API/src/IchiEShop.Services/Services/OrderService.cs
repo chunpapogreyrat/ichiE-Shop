@@ -3,6 +3,7 @@ using IchiEShop.Application.DTOs;
 using IchiEShop.Application.Interfaces.Repositories;
 using IchiEShop.Application.Interfaces.Services;
 using IchiEShop.Contracts.Ordering;
+using IchiEShop.Services.Mappings;
 using IchiEShop.Entity.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -45,7 +46,8 @@ public class OrderService : IOrderService
         await _uow.BeginTransactionAsync();
         try
         {
-            var productRepo = _uow.Repository<Product>();
+            // Bản sao danh mục (microservice G4): giá, biến thể, ảnh lấy từ CatalogProducts — dữ liệu gốc ở Catalog service.
+            var productRepo = _uow.Repository<CatalogProduct>();
             var orderItems = new List<OrderItem>();
             decimal subtotal = 0;
 
@@ -56,13 +58,11 @@ public class OrderService : IOrderService
 
                 var product = await productRepo.Entities
                     .Include(p => p.Variants)
-                    .Include(p => p.Images)
                     .FirstOrDefaultAsync(p => p.Id == line.ProductId);
                 if (product is null)
                     throw new BusinessException($"Sản phẩm #{line.ProductId} không tồn tại.");
 
-                var image = product.Images.Where(i => i.IsPrimary).Select(i => i.ImageUrl).FirstOrDefault()
-                            ?? product.Images.OrderBy(i => i.Position).Select(i => i.ImageUrl).FirstOrDefault();
+                var image = product.PrimaryImageUrl;
                 decimal unitPrice;
                 string? sku = product.SKU, variantName = null;
 
@@ -190,6 +190,7 @@ public class OrderService : IOrderService
 
             // Saga đặt hàng (microservice G3): yêu cầu Inventory giữ hàng. Ghi vào outbox trong CÙNG giao dịch với đơn —
             // đơn lưu được thì chắc chắn có sự kiện; Inventory trả StockReserved / StockReservationFailed.
+            await _events.PublishAsync(SalesEvent(order, +1));   // Catalog cộng lượt bán (sắp "Bán chạy")
             var stockLines = StockLines(order);
             if (stockLines.Count > 0)
                 await _events.PublishAsync(new OrderPlaced
@@ -416,7 +417,7 @@ public class OrderService : IOrderService
         if (productIds.Count > 0)
         {
             // IgnoreQueryFilters: sản phẩm đã xóa mềm vẫn được hoàn lượt bán.
-            var products = await _uow.Repository<Product>().Entities.IgnoreQueryFilters()
+            var products = await _uow.Repository<CatalogProduct>().Entities.IgnoreQueryFilters()
                 .Where(p => productIds.Contains(p.Id)).ToListAsync();
             foreach (var item in order.Items.Where(i => i.ProductId.HasValue))
             {
@@ -425,6 +426,8 @@ public class OrderService : IOrderService
                 product.SoldCount = Math.Max(0, product.SoldCount - item.Quantity);
             }
         }
+
+        await _events.PublishAsync(SalesEvent(order, -1));   // Catalog trừ lượt bán
 
         // Tồn kho hàng mới do Inventory trả (microservice G3) — nó biết đơn này đã được giữ hàng hay chưa.
         if (notifyInventory && StockLines(order).Count > 0)
@@ -448,6 +451,15 @@ public class OrderService : IOrderService
             if (coupon is not null) coupon.UsedCount = Math.Max(0, coupon.UsedCount - 1);
         }
     }
+
+    /// <summary>Lượt bán của đơn cho Catalog (mọi dòng có sản phẩm, kể cả hàng 2nd) — <paramref name="sign"/> +1 đặt, −1 hủy.</summary>
+    private static ProductSalesChanged SalesEvent(Order order, int sign) => new()
+    {
+        OrderId = order.Id,
+        Items = order.Items.Where(i => i.ProductId.HasValue)
+            .Select(i => new ProductSalesDelta { ProductId = i.ProductId!.Value, QuantityDelta = sign * i.Quantity }).ToList(),
+        ChangedAt = DateTime.UtcNow
+    };
 
     /// <summary>Các dòng hàng MỚI của đơn (hàng 2nd ký gửi không qua kho).</summary>
     private static List<OrderLine> StockLines(Order order) => order.Items

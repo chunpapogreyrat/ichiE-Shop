@@ -56,9 +56,10 @@ Project `src/Gateway/IchiEShop.Gateway`, dùng **YARP** (Yet Another Reverse Pro
 | `/api/inventory/**`, `/api/suppliers/**` | Inventory | 10 |
 | mọi đường dẫn còn lại | Core | 1000 |
 
-  Cluster `identity` trỏ tới Identity service (:5111) từ G2, `inventory` tới Inventory service (:5113) từ G3;
-  `catalog` **vẫn trỏ về Core** (:5110) cho tới G4. Tách service nào thì chỉ đổi `Address` của cluster đó — MVC, trình duyệt không biết gì về việc tách. Đây là lợi
-  ích chính của Gateway: thay đổi phía sau không lan ra phía trước.
+  Cluster `identity` trỏ tới Identity service (:5111) từ G2, `inventory` tới Inventory service (:5113) từ G3,
+  `catalog` tới Catalog service (:5112) từ G4. Mỗi lần tách chỉ đổi `Address` của cluster đó — MVC, trình duyệt không biết gì
+  về việc tách. Đây là lợi ích chính của Gateway: thay đổi phía sau không lan ra phía trước. Chạy nhiều bản Catalog thì thêm
+  `Destinations` vào cluster `catalog`, YARP tự chia tải (G5).
 - **Health check:** mỗi tiến trình có `/health` (còn sống — Gateway/Docker dùng để quyết định khởi động lại) và
   `/health/ready` (đủ phụ thuộc, vd RabbitMQ). RabbitMQ tắt thì `/health/ready` 503 nhưng `/health` vẫn 200: service
   vẫn phục vụ, sự kiện nằm chờ trong outbox — không được coi là chết.
@@ -140,10 +141,13 @@ RabbitMQ đang tắt) token cũ vẫn dùng được ở Core. Ở chính Identi
   | Sự kiện | Phát | Nhận | Ý nghĩa |
   |---|---|---|---|
   | `UserAccountChanged` | Identity | Core, Inventory | Bản sao tài khoản (kiểm phiên) — §4.2 |
-  | `ProductCatalogChanged` | Core (G4: Catalog) | Inventory | Tên/SKU/nhà cung cấp/biến thể + tồn ban đầu của sản phẩm mới |
+  | `ProductCatalogChanged` | Catalog | Core, Inventory | Thông tin / giá / ảnh chính / biến thể + tồn ban đầu của sản phẩm mới |
+  | `CategoryCatalogChanged` | Catalog | Core | Tên / thứ tự danh mục (dashboard tỉ trọng theo nhóm) |
   | `OrderPlaced` / `OrderCancelled` | Core | Inventory | Saga đặt hàng: giữ hàng / trả hàng |
   | `StockReserved` / `StockReservationFailed` | Inventory | Core | Kết quả giữ hàng: ghi lịch sử / đơn tự hủy |
-  | `ProductStockChanged` | Inventory | Core | Bản sao tồn (hiển thị, lọc, báo cáo) — có số phiên bản |
+  | `ProductStockChanged` | Inventory | Core, Catalog | Bản sao tồn (hiển thị, lọc, báo cáo) — có số phiên bản |
+  | `ProductSalesChanged` | Core | Catalog | Lượt bán +/− theo đơn (đặt / hủy) — Catalog sắp "Bán chạy" |
+  | `ProductRatingAdjusted` | Core | Catalog | Đánh giá được duyệt / ẩn → Catalog cập nhật điểm + số đánh giá |
 
   Cấu hình chung ở `BuildingBlocks/IchiEShop.Messaging`; hợp đồng sự kiện ở `BuildingBlocks/IchiEShop.Contracts`
   (chỉ thêm trường, không đổi/xóa). **Transactional Outbox**: sự kiện được ghi vào CSDL cùng giao dịch với dữ liệu, rồi mới gửi đi — không có
@@ -174,8 +178,9 @@ Hủy đơn (khách/admin) ─► Core: OrderCancelled → Inventory trả đún
 - **Tồn chỉ có một nơi quyết định:** sửa sản phẩm / biến thể ở Core không đổi tồn nữa (ô tồn kho chỉ dùng khi TẠO — thành
   phiếu "Tồn ban đầu" ở kho); nhập / điều chỉnh qua màn Kho hàng (Inventory). Core giữ `Products.StockQuantity` làm bản
   sao, cập nhật bằng `ProductStockChanged` (bỏ qua phiên bản cũ).
-- **Cài mới:** Core nạp danh mục mẫu xong thì phát `ProductCatalogChanged` cho mọi sản phẩm (kèm tồn ban đầu). Thiếu sản phẩm
-  ở kho (vd CSDL kho tạo sau) → Admin gọi `POST /api/products/catalog-sync` để phát lại.
+- **Cài mới:** Catalog nạp danh mục mẫu xong thì phát `ProductCatalogChanged` cho mọi sản phẩm (kèm tồn ban đầu) và
+  `CategoryCatalogChanged` cho mọi danh mục. Thiếu sản phẩm ở kho / ở Core (vd CSDL tạo sau) → Admin gọi
+  `POST /api/products/catalog-sync` (Catalog) để phát lại.
 
 Đánh đổi (ghi vào báo cáo): **nhất quán sau cùng** (eventual consistency). Trong vài trăm mili-giây giữa lúc đặt và lúc
 Inventory xử lý, hai người cùng mua món cuối thì một đơn tự hủy — đổi lại, Inventory chết thì khách vẫn đặt được đơn và
@@ -190,6 +195,37 @@ nguyên → MVC không phải sửa (chỉ thêm nhãn loại phiếu mới và 
 bản sao tài khoản của riêng nó — phần bản sao tài khoản đã được tách thành thư viện dùng chung
 `BuildingBlocks/IchiEShop.UserDirectory` (Core và Inventory cùng dùng).
 
+### Catalog service (giai đoạn 4 — ✅ đã làm)
+
+`src/Services/Catalog/` — Domain / Application / Infrastructure / Api, cổng **5112**, CSDL `IchiE_Catalog` (`Products`,
+`ProductImages`, `ProductVariants`, `Categories`, `Brands`, `Series`, `UserDirectory`, outbox/inbox). Chuyển từ Core:
+`/api/products` (lọc, facets, chi tiết, ảnh, biến thể), `/api/categories`, `/api/brands`, `/api/series` và ảnh tải lên
+`/uploads/products/**`. Route + JSON giữ nguyên → MVC chỉ đổi một chỗ (hàng cũ, xem dưới).
+
+- **Core giữ bản sao danh mục** `CatalogProducts` / `CatalogVariants` / `CatalogCategories` (`CatalogReplicaService`),
+  thay cho việc 7 service của Core đọc thẳng bảng `Products`: đặt hàng (giá, biến thể, kiểm nhanh tồn), yêu thích, đánh
+  giá, dashboard, doanh thu / sắp hết hàng, Chợ 2nd (kiểm slug). Đơn, đánh giá, yêu thích chỉ giữ `ProductId`, **không khóa
+  ngoại** sang bản sao (sự kiện có thể tới sau). Quy tắc áp sự kiện:
+  - sản phẩm mới: lấy hết, kể cả tồn ban đầu, lượt bán, điểm;
+  - sản phẩm đã có: cập nhật thông tin / giá / ảnh / biến thể nhưng **giữ** tồn (chỉ `ProductStockChanged` của Inventory đổi,
+    theo số phiên bản) và lượt bán / điểm (Core tự cập nhật vì đơn và đánh giá là dữ liệu của Core);
+  - sự kiện cũ hơn bản đang có (`ChangedAt`) bị bỏ qua; xóa ở Catalog → bản sao ẩn bằng bộ lọc `IsDeleted`.
+- **Lượt bán, điểm đánh giá đi ngược lại:** Core cộng/trừ `SoldCount` trên bản sao trong giao dịch đặt / hủy đơn rồi phát
+  `ProductSalesChanged`; duyệt / ẩn đánh giá cập nhật điểm trên bản sao rồi phát `ProductRatingAdjusted`. Catalog áp vào bản
+  gốc để lọc "đánh giá ≥ x" và sắp "Bán chạy".
+- **Hàng cũ (Chợ 2nd)** là dữ liệu của Core nên chi tiết sản phẩm của Catalog không còn kèm `UsedOptions`. Core có
+  endpoint công khai `GET /api/consignment/used-options?slug=`; MVC gọi thêm và ghép vào trang chi tiết / giỏ hàng
+  (`ProductDetailLoader`). Core lỗi thì trang sản phẩm vẫn hiện, chỉ thiếu mục hàng cũ.
+- **Không cache trong tiến trình:** bộ nhớ đệm `IchiEShop.Caching` (MemoryCache) cũ bị bỏ. Lý do: khi chạy 3 bản Catalog,
+  mỗi bản một cache riêng → admin sửa ở bản này, bản kia vẫn trả dữ liệu cũ. Catalog giữ "không trạng thái" (stateless) —
+  mọi bản đọc cùng CSDL — nên nhân bản bao nhiêu cũng nhất quán; cần cache thì đặt ở Gateway / Cloudflare (dùng chung).
+- **Ảnh sản phẩm:** `LocalFileStorage` của Catalog lưu vào `wwwroot/uploads/products` của Catalog. Chạy nhiều bản thì thư
+  mục này phải dùng chung (volume Docker ở G5).
+- **Chuyển dữ liệu:** migration `MicroserviceG4_CatalogReplica` của Core bỏ khóa ngoại tới `Products`, tạo + đổ bản sao từ
+  bảng cũ; các bảng danh mục cũ được **giữ lại** (EF không quản lý nữa) làm nguồn cho
+  `scripts/microservice/migrate-catalog.sql` (chép sang `IchiE_Catalog` giữ nguyên Id, in bảng đối chiếu 3 bên). Máy dev
+  27/10/2026: 5 danh mục, 7 thương hiệu, 10 series, 42 sản phẩm, 119 ảnh, 6 biến thể — khớp cả CSDL cũ, Catalog, bản sao.
+
 ## 6. Trạng thái các giai đoạn
 
 | Giai đoạn | Nội dung | Trạng thái |
@@ -198,7 +234,7 @@ bản sao tài khoản của riêng nó — phần bản sao tài khoản đã �
 | G1 | API Gateway YARP + mã tương quan + health check | ✅ 26/10/2026 |
 | G2 | Identity service + JWT RSA/JWKS + `UserDirectory` ở Core | ✅ 27/10/2026 — sự kiện mới kiểm bằng bus trong bộ nhớ (test); chạy RabbitMQ thật khi có Docker |
 | G3 | Inventory service + RabbitMQ + saga đặt hàng | ✅ 27/10/2026 — saga kiểm bằng bus trong bộ nhớ trên SQL Server thật; chạy RabbitMQ thật khi có Docker |
-| G4 | Catalog service + `ProductSnapshots` ở Core | ⏳ |
+| G4 | Catalog service + bản sao danh mục ở Core | ✅ 27/10/2026 — sự kiện kiểm bằng bus trong bộ nhớ; chạy RabbitMQ thật khi có Docker |
 | G5 | Docker Compose + demo `--scale catalog=3` + demo chịu lỗi | ⏳ |
 | G6 | Tài liệu bảo vệ (sơ đồ, so sánh trước/sau) | làm dần |
 
@@ -215,10 +251,15 @@ bản sao tài khoản của riêng nó — phần bản sao tài khoản đã �
 - `test/IchiEShop.Inventory.Test` (26 test): nhập/điều chỉnh/lịch sử, nhà cung cấp (chuyển từ Core), giữ hàng cả đơn hoặc
   không gì, trả hàng đúng một lần, sự kiện lệch thứ tự, đồng bộ danh mục (tồn ban đầu chỉ cho sản phẩm mới); tích hợp trên
   SQL Server: 6 đơn tranh món cuối → đúng 1 giữ được, tài khoản bị khóa qua sự kiện → 401.
-- `test/IchiEShop.Test` (297 test): test của Core; token do test tự ký (đóng vai Identity). G2: token khóa lạ → 401, bản
+- `test/IchiEShop.Catalog.Test` (71 test): lọc / sắp / phân trang, facets, ảnh, biến thể, danh mục, thương hiệu, series
+  (chuyển từ Core); sự kiện phát ra (sản phẩm, danh mục) và nhận vào (lượt bán, điểm); tích hợp trên SQL Server: CRUD +
+  phân quyền, vòng đời ảnh, khởi động CSDL trống tự nạp và phát toàn bộ danh mục.
+- `test/IchiEShop.Test` (238 test): test của Core; token do test tự ký (đóng vai Identity). G2: token khóa lạ → 401, bản
   sao tài khoản (sự kiện / token). G3: đặt hàng phát `OrderPlaced` không tự trừ tồn, kho giữ được → lịch sử (một lần dù
   trùng), kho thiếu hàng → đơn tự hủy + hoàn coupon, hủy đơn → `OrderCancelled` một lần, bản sao tồn chỉ áp phiên bản mới,
-  tạo/sửa/xóa sản phẩm phát `ProductCatalogChanged` và sửa không đổi tồn.
+  tạo/sửa/xóa sản phẩm phát `ProductCatalogChanged` và sửa không đổi tồn (G4: chuyển sang Catalog.Test). G4: bản sao danh
+  mục — sản phẩm mới / cập nhật giữ tồn + lượt bán + điểm / bỏ sự kiện cũ / ẩn khi xóa, danh mục thêm-sửa-xóa, đặt hàng
+  trên bản sao (sản phẩm mới đặt được ngay, đã xóa thì không), đặt / hủy đơn phát `ProductSalesChanged` ±, hàng cũ theo slug.
 - `test/IchiEShop.Testing`: tiện ích dùng chung — `TestTokens` (tự ký JWT), `BusWait` (chờ sự kiện; không dùng
   `harness.Published/Consumed.Any` vì trả false ngay khi bus "nhàn rỗi"). Sự kiện do consumer phát qua outbox không hiện
   trong `harness.Published` → kiểm kết quả qua CSDL.

@@ -1,7 +1,6 @@
 using IchiEShop.Application.Interfaces.Common;
 using IchiEShop.Application.Interfaces.Repositories;
 using IchiEShop.Application.Interfaces.Services;
-using IchiEShop.Caching.Extensions;
 using IchiEShop.Infrastructure.Context;
 using IchiEShop.Infrastructure.Persistence;
 using IchiEShop.Infrastructure.Repositories;
@@ -42,6 +41,9 @@ public static class ServiceCollectionExtensions
             x.AddConsumer<StockReservedConsumer>();
             x.AddConsumer<StockReservationFailedConsumer>();
             x.AddConsumer<ProductStockChangedConsumer>();
+            // Bản sao danh mục (microservice G4) — sự kiện từ Catalog service.
+            x.AddConsumer<ProductCatalogChangedConsumer>();
+            x.AddConsumer<CategoryCatalogChangedConsumer>();
         });
         services.AddScoped<IIntegrationEvents, OutboxIntegrationEvents>();
 
@@ -50,11 +52,8 @@ public static class ServiceCollectionExtensions
 
     public static IServiceCollection AddIchiEShopServices(this IServiceCollection services)
     {
-        services.AddScoped<IProductService, ProductService>();
-        services.AddCacheServices();
-        services.AddScoped<ICategoryService, CategoryService>();
-        services.AddScoped<IBrandService, BrandService>();
-        services.AddScoped<ISeriesService, SeriesService>();
+        // Sản phẩm / danh mục / thương hiệu / series đã chuyển sang Catalog service (microservice G4); Core chỉ giữ bản sao.
+        services.AddScoped<CatalogReplicaService>();
         services.AddScoped<IBannerService, BannerService>();
         services.AddScoped<IStaticPageService, StaticPageService>();
         services.AddScoped<IReviewService, ReviewService>();

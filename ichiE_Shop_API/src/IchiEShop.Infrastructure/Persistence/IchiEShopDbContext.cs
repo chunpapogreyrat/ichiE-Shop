@@ -13,12 +13,10 @@ public class IchiEShopDbContext : DbContext
     }
 
     public DbSet<Address> Addresses => Set<Address>();
-    public DbSet<Category> Categories => Set<Category>();
-    public DbSet<Brand> Brands => Set<Brand>();
-    public DbSet<Series> Series => Set<Series>();
-    public DbSet<Product> Products => Set<Product>();
-    public DbSet<ProductImage> ProductImages => Set<ProductImage>();
-    public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
+    // Bản sao danh mục từ Catalog service (microservice G4) — xem CatalogProduct.
+    public DbSet<CatalogProduct> CatalogProducts => Set<CatalogProduct>();
+    public DbSet<CatalogVariant> CatalogVariants => Set<CatalogVariant>();
+    public DbSet<CatalogCategory> CatalogCategories => Set<CatalogCategory>();
     public DbSet<Wishlist> Wishlists => Set<Wishlist>();
     public DbSet<Coupon> Coupons => Set<Coupon>();
     public DbSet<Order> Orders => Set<Order>();
@@ -57,93 +55,34 @@ public class IchiEShopDbContext : DbContext
             e.HasIndex(x => x.UserId);
         });
 
-        builder.Entity<Category>(e =>
+        // ---- Bản sao danh mục (microservice G4): sản phẩm / danh mục gốc ở Catalog service (CSDL IchiE_Catalog). Các bảng
+        // của Core (đơn, đánh giá, yêu thích) chỉ giữ ProductId, không khóa ngoại sang bản sao — sự kiện có thể tới sau.
+        builder.Entity<CatalogProduct>(e =>
         {
-            e.Property(x => x.Title).HasMaxLength(120);
-            e.Property(x => x.Slug).HasMaxLength(120).IsUnicode(false);
-            e.Property(x => x.Code).HasMaxLength(50).IsUnicode(false);
-            e.Property(x => x.Icon).HasMaxLength(100);
-            e.Property(x => x.Description).HasMaxLength(500);
-            e.Property(x => x.Position).HasDefaultValue(0);
-            e.Property(x => x.IsActive).HasDefaultValue(true);
-            e.HasIndex(x => x.Slug).IsUnique();
-            e.HasOne(x => x.Parent).WithMany(x => x.Children)
-                .HasForeignKey(x => x.ParentId).OnDelete(DeleteBehavior.Restrict);
-        });
-
-        builder.Entity<Brand>(e =>
-        {
-            e.Property(x => x.Name).HasMaxLength(120);
-            e.Property(x => x.Slug).HasMaxLength(120).IsUnicode(false);
-            e.Property(x => x.Logo).HasMaxLength(255);
-            e.Property(x => x.Position).HasDefaultValue(0);
-            e.Property(x => x.IsActive).HasDefaultValue(true);
-            e.HasIndex(x => x.Slug).IsUnique();
-        });
-
-        builder.Entity<Series>(e =>
-        {
-            e.Property(x => x.Name).HasMaxLength(120);
-            e.Property(x => x.Slug).HasMaxLength(120).IsUnicode(false);
-            e.Property(x => x.Icon).HasMaxLength(255);
-            e.Property(x => x.IsActive).HasDefaultValue(true);
-            e.HasIndex(x => x.Slug).IsUnique();
-        });
-
-        builder.Entity<Product>(e =>
-        {
+            e.ToTable("CatalogProducts");
+            e.Property(x => x.Id).ValueGeneratedNever();   // Id lấy từ Catalog
             e.Property(x => x.Name).HasMaxLength(220);
             e.Property(x => x.Slug).HasMaxLength(250).IsUnicode(false);
             e.Property(x => x.SKU).HasMaxLength(60).IsUnicode(false);
             e.Property(x => x.ShortDescription).HasMaxLength(500);
             e.Property(x => x.Grade).HasMaxLength(30);
             e.Property(x => x.Scale).HasMaxLength(30);
-            e.Property(x => x.Material).HasMaxLength(120);
-            e.Property(x => x.ProductStatus).HasMaxLength(20).HasDefaultValue("Available");
+            e.Property(x => x.ProductStatus).HasMaxLength(20);
             e.Property(x => x.Price).HasPrecision(18, 2);
             e.Property(x => x.SalePrice).HasPrecision(18, 2);
             e.Property(x => x.OldPrice).HasPrecision(18, 2);
-            e.Property(x => x.Rating).HasPrecision(3, 2).HasDefaultValue(0m);
-            e.Property(x => x.StockQuantity).HasDefaultValue(0);
-            e.Property(x => x.IsFeatured).HasDefaultValue(false);
-            e.Property(x => x.IsPreOrder).HasDefaultValue(false);
-            e.Property(x => x.ReviewCount).HasDefaultValue(0);
-            e.Property(x => x.ViewCount).HasDefaultValue(0);
-            e.Property(x => x.SoldCount).HasDefaultValue(0);
-            e.Property(x => x.IsDeleted).HasDefaultValue(false);
-            e.Property(x => x.CreatedAt).HasDefaultValueSql("sysutcdatetime()");
+            e.Property(x => x.Rating).HasPrecision(3, 2);
+            e.Property(x => x.PrimaryImageUrl).HasMaxLength(255);
             e.Property(x => x.RowVersion).IsRowVersion();
-            e.HasIndex(x => x.Slug).IsUnique();
-            e.HasIndex(x => x.SKU).IsUnique();
-            e.HasOne(x => x.Category).WithMany(c => c.Products)
-                .HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
-            e.HasOne(x => x.Brand).WithMany(b => b.Products)
-                .HasForeignKey(x => x.BrandId).OnDelete(DeleteBehavior.Restrict);
-            e.HasOne(x => x.Series).WithMany(s => s.Products)
-                .HasForeignKey(x => x.SeriesId).OnDelete(DeleteBehavior.Restrict);
-            // Nhà cung cấp thuộc Inventory service (microservice G3): chỉ giữ Id, không khóa ngoại.
-            e.HasIndex(x => x.SupplierId);
-            e.ToTable(t =>
-            {
-                t.HasCheckConstraint("CK_Products_Price", "[Price] >= 0");
-                t.HasCheckConstraint("CK_Products_Rating", "[Rating] >= 0 AND [Rating] <= 5");
-                t.HasCheckConstraint("CK_Products_Discount", "[DiscountPercent] IS NULL OR ([DiscountPercent] >= 0 AND [DiscountPercent] <= 100)");
-            });
+            e.HasIndex(x => x.Slug);
+            e.HasIndex(x => x.CategoryId);
             e.HasQueryFilter(x => !x.IsDeleted);
         });
 
-        builder.Entity<ProductImage>(e =>
+        builder.Entity<CatalogVariant>(e =>
         {
-            e.Property(x => x.ImageUrl).HasMaxLength(255);
-            e.Property(x => x.Position).HasDefaultValue(0);
-            e.Property(x => x.IsPrimary).HasDefaultValue(false);
-            e.HasOne(x => x.Product).WithMany(p => p.Images)
-                .HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Cascade);
-            e.HasIndex(x => x.ProductId).IsUnique().HasFilter("[IsPrimary] = 1");
-        });
-
-        builder.Entity<ProductVariant>(e =>
-        {
+            e.ToTable("CatalogVariants");
+            e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.Edition).HasMaxLength(60);
             e.Property(x => x.Color).HasMaxLength(60);
             e.Property(x => x.SKU).HasMaxLength(60).IsUnicode(false);
@@ -152,8 +91,14 @@ public class IchiEShopDbContext : DbContext
             e.Property(x => x.ImageUrl).HasMaxLength(255);
             e.HasOne(x => x.Product).WithMany(p => p.Variants)
                 .HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Cascade);
-            e.HasIndex(x => new { x.ProductId, x.Position });
-            e.ToTable(t => t.HasCheckConstraint("CK_ProductVariants_Stock", "[StockQuantity] >= 0"));
+        });
+
+        builder.Entity<CatalogCategory>(e =>
+        {
+            e.ToTable("CatalogCategories");
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Title).HasMaxLength(120);
+            e.Property(x => x.Slug).HasMaxLength(120).IsUnicode(false);
         });
 
         builder.Entity<Wishlist>(e =>
@@ -161,8 +106,7 @@ public class IchiEShopDbContext : DbContext
             e.HasKey(x => new { x.UserId, x.ProductId });
             e.Property(x => x.CreatedAt).HasDefaultValueSql("sysutcdatetime()");
             e.Property(x => x.UserId).HasMaxLength(450);
-            e.HasOne(x => x.Product).WithMany()
-                .HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => x.ProductId);
         });
 
         builder.Entity<Coupon>(e =>
@@ -216,8 +160,7 @@ public class IchiEShopDbContext : DbContext
                 .HasComputedColumnSql("[Quantity] * [UnitPrice]", stored: true);
             e.HasOne(x => x.Order).WithMany(o => o.Items)
                 .HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Cascade);
-            e.HasOne(x => x.Product).WithMany()
-                .HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => x.ProductId);
             e.Property(x => x.VariantName).HasMaxLength(150);
             // Không đặt FK cho VariantId/ConsignmentItemId: biến thể có thể bị xóa sau khi bán, đơn vẫn giữ tên chụp lại.
             e.HasIndex(x => x.ConsignmentItemId);
@@ -238,8 +181,7 @@ public class IchiEShopDbContext : DbContext
             e.Property(x => x.Content).HasMaxLength(1000);
             e.Property(x => x.Status).HasMaxLength(20).IsUnicode(false).HasDefaultValue("Approved");
             e.Property(x => x.CreatedAt).HasDefaultValueSql("sysutcdatetime()");
-            e.HasOne(x => x.Product).WithMany(p => p.Reviews)
-                .HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => x.ProductId);
             e.Property(x => x.UserId).HasMaxLength(450);
             e.HasIndex(x => x.UserId);
             e.ToTable(t => t.HasCheckConstraint("CK_Reviews_Rating", "[Rating] >= 1 AND [Rating] <= 5"));

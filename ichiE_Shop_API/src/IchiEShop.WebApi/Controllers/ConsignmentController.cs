@@ -16,6 +16,11 @@ public class ConsignmentController : ControllerBase
     public async Task<ActionResult<IReadOnlyList<ConsignmentItemDto>>> GetSelling()
         => Ok(await _service.GetSellingAsync());
 
+    /// <summary>Hàng cũ (Chợ 2nd đang bán) của một sản phẩm theo slug — công khai.</summary>
+    [HttpGet("used-options")]
+    public async Task<ActionResult<IReadOnlyList<UsedOptionDto>>> GetUsedOptions([FromQuery] string slug)
+        => Ok(await _service.GetUsedOptionsAsync(slug));
+
     [HttpPost("submit")]
     public async Task<ActionResult<ConsignmentItemDto>> Submit([FromBody] SubmitConsignmentDto dto)
         => Ok(await _service.SubmitAsync(dto));

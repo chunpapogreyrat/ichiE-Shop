@@ -81,12 +81,7 @@ try
 
     app.UseSerilogRequestLogging();
 
-    if (await DbInitializer.SeedAsync(app.Services))
-    {
-        // CSDL mới vừa nạp danh mục mẫu: báo Inventory service toàn bộ sản phẩm + tồn ban đầu (microservice G3).
-        using var scope = app.Services.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<IProductService>().PublishCatalogSnapshotAsync();
-    }
+    await DbInitializer.SeedAsync(app.Services);
 
     app.UseMiddleware<GlobalExceptionMiddleware>();
 

@@ -15,8 +15,8 @@
                                                                        chỉ localhost:5110) ──► SQL Server
 ```
 
-- **Ba ứng dụng**: Web MVC (giao diện khách + Admin), API Gateway (YARP — cửa vào duy nhất của các service) và Core
-  API (nghiệp vụ). MVC **không** chạm DB và **không** gọi thẳng service nào: mọi lời gọi đi qua Gateway. Lộ trình tách
+- **Các ứng dụng**: Web MVC (giao diện khách + Admin), API Gateway (YARP — cửa vào duy nhất của các service), Core
+  API (nghiệp vụ) và 3 service Identity / Catalog / Inventory (mỗi service một CSDL). MVC **không** chạm DB và **không** gọi thẳng service nào: mọi lời gọi đi qua Gateway. Lộ trình tách
   tiếp Identity / Catalog / Inventory thành service riêng: `docs/kien-truc-microservice.md`.
 - **Trình duyệt có gọi thẳng Gateway ở một chỗ**: tải ảnh người dùng tải lên (`/uploads/...` — ảnh sản phẩm, banner,
   bài viết, ký gửi). Vì vậy Gateway phải có **địa chỉ công khai**; Core API chỉ cần nghe `localhost`.
@@ -40,12 +40,13 @@ Trên máy build (cần .NET 10 SDK), từ thư mục `ichiE_Shop_API`:
 dotnet test IchiEShop.slnx
 dotnet publish src/IchiEShop.WebApi -c Release -o publish/api
 dotnet publish src/Services/Identity/IchiEShop.Identity.Api -c Release -o publish/identity
+dotnet publish src/Services/Catalog/IchiEShop.Catalog.Api -c Release -o publish/catalog
 dotnet publish src/Services/Inventory/IchiEShop.Inventory.Api -c Release -o publish/inventory
 dotnet publish src/Gateway/IchiEShop.Gateway -c Release -o publish/gateway
 dotnet publish src/IchiEShop.WebMvc -c Release -o publish/mvc
 ```
 
-Chép `publish/api` → `D:\sites\ichie-api`, `publish/identity` → `D:\sites\ichie-identity`, `publish/inventory` → `D:\sites\ichie-inventory`, `publish/gateway` → `D:\sites\ichie-gateway`, `publish/mvc` →
+Chép `publish/api` → `D:\sites\ichie-api`, `publish/identity` → `D:\sites\ichie-identity`, `publish/catalog` → `D:\sites\ichie-catalog`, `publish/inventory` → `D:\sites\ichie-inventory`, `publish/gateway` → `D:\sites\ichie-gateway`, `publish/mvc` →
 `D:\sites\ichie-mvc` trên máy chủ.
 
 > Không chép `appsettings.Development.json`, `mail-outbox/`, `logs/`, `wwwroot/uploads/` từ máy dev.
@@ -95,6 +96,24 @@ dùng đăng nhập lại một lần (token cũ ký bằng khóa đối xứng 
 cấp, lịch sử kho một lần bằng `scripts/microservice/migrate-inventory.sql` (in bảng đối chiếu tồn hai bên) — **trước** khi
 khởi động Inventory lần đầu. Thiếu sản phẩm ở kho về sau: Admin gọi `POST /api/products/catalog-sync` (qua Gateway).
 **Đơn đặt khi RabbitMQ hoặc Inventory đang tắt** vẫn được nhận (trạng thái Chờ xử lý) và được giữ hàng khi chúng chạy lại.
+
+### 4.1d. Catalog service
+
+| Khóa | Bắt buộc | Ví dụ | Ý nghĩa |
+|---|---|---|---|
+| `ASPNETCORE_ENVIRONMENT` | ✅ | `Production` | |
+| `ConnectionStrings__CatalogDb` | ✅ | `Server=.;Database=IchiE_Catalog;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True` | CSDL riêng của danh mục |
+| `Jwt__MetadataAddress` | ✅ | `http://localhost:5111/.well-known/openid-configuration` | Khóa công khai của Identity (kiểm JWT) |
+| `RabbitMq__Host` / `__Username` / `__Password` | ✅ | `localhost` | Phát sự kiện danh mục cho Core / Inventory; nhận tồn, lượt bán, điểm đánh giá |
+| `App__SelfUrl` | ✅ | `https://api.ichie.vn` | Địa chỉ công khai **của Gateway** — URL tuyệt đối cho ảnh sản phẩm tải lên |
+
+Ảnh sản phẩm tải lên nằm ở `wwwroot/uploads/products` của Catalog (Gateway chuyển `/uploads/products/**` sang Catalog).
+
+**Nâng cấp hệ thống đang chạy lên bản có Catalog service:** (1) chạy Core bản mới một lần — migration
+`MicroserviceG4_CatalogReplica` tạo + đổ bản sao danh mục ở Core, giữ lại bảng danh mục cũ; (2) tạo bảng cho
+`IchiE_Catalog` (`dotnet ef database update`); (3) chép danh mục bằng `scripts/microservice/migrate-catalog.sql` (in bảng
+đối chiếu số dòng 3 bên) — **trước** khi khởi động Catalog lần đầu, nếu không Catalog thấy CSDL trống sẽ tự nạp dữ liệu
+mẫu; (4) chép thư mục `D:\sites\ichie-api\wwwroot\uploads\products` sang `D:\sites\ichie-catalog\wwwroot\uploads\products`.
 
 ### 4.2. Web MVC
 
@@ -182,7 +201,9 @@ Hai script PowerShell ở `ichiE_Shop_API/scripts/` (lưu UTF-8 có BOM để ch
 | `backup-db.ps1` | `BACKUP DATABASE … WITH CHECKSUM` → `RESTORE VERIFYONLY` (chắc chắn đọc lại được) → nén `wwwroot/uploads` thành `.zip` → giữ `-Keep` bản mới nhất |
 | `restore-db.ps1` | Kiểm bản sao lưu → khôi phục (sang tên mới, hoặc đè khi có `-Force`) → giải nén ảnh nếu truyền `-UploadsZip` |
 
-**Phải sao lưu cả ảnh**: ảnh người dùng tải lên nằm trên đĩa của API, không nằm trong DB. Khôi phục DB mà thiếu ảnh
+**Phải sao lưu cả ảnh**: ảnh người dùng tải lên nằm trên đĩa của API, không nằm trong DB. Từ microservice G4 có hai thư
+mục: `ichie-api\wwwroot\uploads` (banner, bài viết, ký gửi) và `ichie-catalog\wwwroot\uploads` (ảnh sản phẩm); mỗi service
+cũng có CSDL riêng (`IchiEShopDb`, `IchiE_Identity`, `IchiE_Catalog`, `IchiE_Inventory`) — chạy script cho từng cặp. Khôi phục DB mà thiếu ảnh
 thì sản phẩm/bài viết sẽ trỏ tới ảnh không tồn tại.
 
 ### 7.1. Sao lưu

@@ -51,7 +51,7 @@ public class DashboardService : IDashboardService
         summary.PendingOrders = await orders.CountAsync(o => o.OrderStatus == "Pending");
         summary.OrdersToday = await orders.CountAsync(o => o.CreatedAt >= today && o.CreatedAt < today.AddDays(1));
 
-        var products = _uow.Repository<Product>().Entities.AsNoTracking();
+        var products = _uow.Repository<CatalogProduct>().Entities.AsNoTracking();   // bản sao danh mục (G4)
         summary.ProductsInStock = await products.CountAsync(p => p.StockQuantity > 0);
         summary.LowStockProducts = await products.CountAsync(p => p.StockQuantity > 0 && p.StockQuantity <= LowStockThreshold);
 
@@ -87,7 +87,7 @@ public class DashboardService : IDashboardService
 
         // IgnoreQueryFilters: dòng đơn của sản phẩm đã xóa mềm vẫn thuộc về danh mục cũ của nó.
         var productIds = lines.Select(l => l.ProductId).Distinct().ToList();
-        var categoryOf = await _uow.Repository<Product>().Entities.IgnoreQueryFilters().AsNoTracking()
+        var categoryOf = await _uow.Repository<CatalogProduct>().Entities.IgnoreQueryFilters().AsNoTracking()
             .Where(p => productIds.Contains(p.Id))
             .Select(p => new { p.Id, p.CategoryId })
             .ToDictionaryAsync(p => p.Id, p => p.CategoryId);
@@ -97,7 +97,7 @@ public class DashboardService : IDashboardService
             .GroupBy(l => categoryOf[l.ProductId])
             .ToDictionary(g => g.Key, g => g.Select(l => l.OrderId).Distinct().Count());
 
-        var categories = await _uow.Repository<Category>().Entities.AsNoTracking()
+        var categories = await _uow.Repository<CatalogCategory>().Entities.AsNoTracking()
             .OrderBy(c => c.Position).ThenBy(c => c.Id).ToListAsync();
 
         return categories

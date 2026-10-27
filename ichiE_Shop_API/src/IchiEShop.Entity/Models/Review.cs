@@ -10,5 +10,4 @@ public class Review
     public string? Content { get; set; }
     public string Status { get; set; } = "Approved";
     public DateTime CreatedAt { get; set; }
-    public Product Product { get; set; } = null!;
 }

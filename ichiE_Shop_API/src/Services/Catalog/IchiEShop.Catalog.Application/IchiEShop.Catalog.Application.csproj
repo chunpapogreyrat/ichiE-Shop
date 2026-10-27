@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\IchiEShop.Catalog.Domain\IchiEShop.Catalog.Domain.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\IchiEShop.SharedKernel\IchiEShop.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\IchiEShop.Contracts\IchiEShop.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.13" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="IchiEShop.SharedKernel" />
+  </ItemGroup>
+
+</Project>

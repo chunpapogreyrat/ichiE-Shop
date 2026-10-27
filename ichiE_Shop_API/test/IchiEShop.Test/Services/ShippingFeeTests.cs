@@ -51,15 +51,16 @@ public class ShippingFeeTests
 
     // ───────────────────────── OrderService.CreateAsync — đặt hàng thật ─────────────────────────
 
-    private static Product SeedProduct(TestDbContext ctx, decimal price)
+    private static CatalogProduct SeedProduct(TestDbContext ctx, decimal price)
     {
         var uid = Guid.NewGuid().ToString("N")[..8];
-        var p = new Product
+        var p = new CatalogProduct
         {
+            Id = TestIds.Next(),
             Name = "P-" + uid, Slug = "p-" + uid, SKU = "SKU-" + uid, CategoryId = 1,
-            Price = price, StockQuantity = 10, CreatedAt = DateTime.UtcNow, RowVersion = new byte[8]
+            Price = price, StockQuantity = 10, RowVersion = new byte[8]
         };
-        ctx.Set<Product>().Add(p);
+        ctx.Set<CatalogProduct>().Add(p);
         ctx.SaveChanges();
         return p;
     }
@@ -67,7 +68,7 @@ public class ShippingFeeTests
     private static OrderService Svc(IchiEShop.Infrastructure.Repositories.UnitOfWork uow)
         => new(uow, new CouponService(uow), new RecordingEvents());
 
-    private static CreateOrderDto Order(Product p, string? shippingMethod) => new()
+    private static CreateOrderDto Order(CatalogProduct p, string? shippingMethod) => new()
     {
         RecipientName = "Test", RecipientPhone = "0900000000", ShippingAddress = "Addr",
         ShippingMethod = shippingMethod,

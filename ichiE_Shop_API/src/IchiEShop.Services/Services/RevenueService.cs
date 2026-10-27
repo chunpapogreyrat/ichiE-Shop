@@ -103,7 +103,7 @@ public class RevenueService : IRevenueService
 
         // Tồn thấp: sản phẩm chưa xóa (query filter) có tồn ≤ ngưỡng, kể cả 0 (hết hàng) — dùng chung ngưỡng với Dashboard.
         report.LowStockThreshold = InventoryRules.LowStockThreshold;
-        report.LowStock = await _uow.Repository<Product>().Entities.AsNoTracking()
+        report.LowStock = await _uow.Repository<CatalogProduct>().Entities.AsNoTracking()   // bản sao danh mục + tồn (G3/G4)
             .Where(p => p.StockQuantity <= InventoryRules.LowStockThreshold)
             .OrderBy(p => p.StockQuantity).ThenByDescending(p => p.SoldCount).ThenBy(p => p.Name)
             .Take(LowStockCount)
@@ -112,7 +112,7 @@ public class RevenueService : IRevenueService
                 Id = p.Id,
                 Name = p.Name,
                 SKU = p.SKU,
-                ImageUrl = p.Images.Where(x => x.IsPrimary).Select(x => x.ImageUrl).FirstOrDefault(),
+                ImageUrl = p.PrimaryImageUrl,
                 StockQuantity = p.StockQuantity,
                 SoldCount = p.SoldCount
             })

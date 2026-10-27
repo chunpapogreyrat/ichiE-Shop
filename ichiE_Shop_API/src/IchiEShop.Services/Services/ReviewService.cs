@@ -3,6 +3,7 @@ using IchiEShop.Application.Common;
 using IchiEShop.Application.DTOs;
 using IchiEShop.Application.Interfaces.Repositories;
 using IchiEShop.Application.Interfaces.Services;
+using IchiEShop.Contracts.Ordering;
 using IchiEShop.Entity.Models;
 using IchiEShop.Services.Mappings;
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +13,13 @@ namespace IchiEShop.Services.Services;
 public class ReviewService : IReviewService
 {
     private readonly IUnitOfWork _uow;
-    public ReviewService(IUnitOfWork uow) => _uow = uow;
+    private readonly IIntegrationEvents _events;
+
+    public ReviewService(IUnitOfWork uow, IIntegrationEvents events)
+    {
+        _uow = uow;
+        _events = events;
+    }
 
     public async Task<IReadOnlyList<ReviewDto>> GetByProductAsync(int productId)
     {
@@ -59,7 +66,7 @@ public class ReviewService : IReviewService
     /// <returns>Lý do không được đánh giá, hoặc null nếu được.</returns>
     private async Task<string?> GetBlockingReasonAsync(string userId, int productId)
     {
-        if (!await _uow.Repository<Product>().Entities.AnyAsync(p => p.Id == productId))
+        if (!await _uow.Repository<CatalogProduct>().Entities.AnyAsync(p => p.Id == productId))
             return "Sản phẩm không tồn tại.";
 
         // Kể cả đánh giá đã bị ẩn (Status khác Approved) vẫn tính là "đã đánh giá" — không cho gửi lại để lách kiểm duyệt.
@@ -80,22 +87,26 @@ public class ReviewService : IReviewService
     {
         var page = Math.Max(1, query.Page);
         var size = Math.Clamp(query.PageSize, 1, 100);
-        var q = _uow.Repository<Review>().Entities.AsNoTracking().Include(r => r.Product).AsQueryable();
-        if (!string.IsNullOrWhiteSpace(query.Status)) q = q.Where(r => r.Status == query.Status);
-        if (query.Rating is >= 1 and <= 5) q = q.Where(r => r.Rating == query.Rating);
+        // Tên sản phẩm từ bản sao danh mục (microservice G4); IgnoreQueryFilters: đánh giá của sản phẩm đã xóa vẫn hiện.
+        var q = from r in _uow.Repository<Review>().Entities.AsNoTracking()
+                join p in _uow.Repository<CatalogProduct>().Entities.IgnoreQueryFilters().AsNoTracking() on r.ProductId equals p.Id into pj
+                from p in pj.DefaultIfEmpty()
+                select new { r, ProductName = p != null ? p.Name : null };
+        if (!string.IsNullOrWhiteSpace(query.Status)) q = q.Where(x => x.r.Status == query.Status);
+        if (query.Rating is >= 1 and <= 5) q = q.Where(x => x.r.Rating == query.Rating);
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
             var term = query.Search.Trim();
-            q = q.Where(r => (r.Content != null && r.Content.Contains(term)) || (r.AuthorName != null && r.AuthorName.Contains(term))
-                             || r.Product.Name.Contains(term));
+            q = q.Where(x => (x.r.Content != null && x.r.Content.Contains(term)) || (x.r.AuthorName != null && x.r.AuthorName.Contains(term))
+                             || (x.ProductName != null && x.ProductName.Contains(term)));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)
+        var items = await q.OrderByDescending(x => x.r.CreatedAt).ThenByDescending(x => x.r.Id)
             .Skip((page - 1) * size).Take(size)
-            .Select(r => new ReviewAdminDto
+            .Select(x => new ReviewAdminDto
             {
-                Id = r.Id, ProductId = r.ProductId, ProductName = r.Product.Name, AuthorName = r.AuthorName,
-                Rating = r.Rating, Content = r.Content, Status = r.Status, CreatedAt = r.CreatedAt
+                Id = x.r.Id, ProductId = x.r.ProductId, ProductName = x.ProductName ?? ("Sản phẩm #" + x.r.ProductId), AuthorName = x.r.AuthorName,
+                Rating = x.r.Rating, Content = x.r.Content, Status = x.r.Status, CreatedAt = x.r.CreatedAt
             }).ToListAsync();
         return new PagedResult<ReviewAdminDto> { Items = items, Page = page, PageSize = size, TotalItems = total };
     }
@@ -106,7 +117,7 @@ public class ReviewService : IReviewService
                    : string.Equals(status, Hidden, StringComparison.OrdinalIgnoreCase) ? Hidden
                    : throw new BusinessException("Trạng thái đánh giá không hợp lệ.");
 
-        var review = await _uow.Repository<Review>().Entities.Include(r => r.Product).FirstOrDefaultAsync(r => r.Id == id);
+        var review = await _uow.Repository<Review>().Entities.FirstOrDefaultAsync(r => r.Id == id);
         if (review is null) return null;
 
         if (review.Status != target)
@@ -117,9 +128,11 @@ public class ReviewService : IReviewService
             review.Status = target;
             await _uow.SaveChangesAsync();
         }
+        var productName = await _uow.Repository<CatalogProduct>().Entities.IgnoreQueryFilters().AsNoTracking()
+            .Where(p => p.Id == review.ProductId).Select(p => p.Name).FirstOrDefaultAsync();
         return new ReviewAdminDto
         {
-            Id = review.Id, ProductId = review.ProductId, ProductName = review.Product.Name, AuthorName = review.AuthorName,
+            Id = review.Id, ProductId = review.ProductId, ProductName = productName ?? ("Sản phẩm #" + review.ProductId), AuthorName = review.AuthorName,
             Rating = review.Rating, Content = review.Content, Status = review.Status, CreatedAt = review.CreatedAt
         };
     }
@@ -130,7 +143,9 @@ public class ReviewService : IReviewService
     /// </summary>
     private async Task AdjustProductStatsAsync(int productId, int rating, int delta)
     {
-        var p = await _uow.Repository<Product>().Entities.FirstOrDefaultAsync(x => x.Id == productId);
+        // Catalog service (nơi giữ điểm sản phẩm gốc) áp cùng phép cộng dồn khi nhận sự kiện; bản sao ở Core cập nhật ngay.
+        await _events.PublishAsync(new ProductRatingAdjusted { ProductId = productId, Rating = rating, CountDelta = delta, ChangedAt = DateTime.UtcNow });
+        var p = await _uow.Repository<CatalogProduct>().Entities.FirstOrDefaultAsync(x => x.Id == productId);
         if (p is null) return;
         var count = p.ReviewCount + delta;
         if (count <= 0)

@@ -9,15 +9,16 @@ namespace IchiEShop.Test.Services;
 /// <summary>Sprint B6: xác nhận thanh toán (R8) + người thao tác trong lịch sử đơn (R7).</summary>
 public class OrderPaymentTests
 {
-    private static Product SeedProduct(TestDbContext ctx)
+    private static CatalogProduct SeedProduct(TestDbContext ctx)
     {
         var uid = Guid.NewGuid().ToString("N")[..8];
-        var p = new Product
+        var p = new CatalogProduct
         {
+            Id = TestIds.Next(),
             Name = "P-" + uid, Slug = "p-" + uid, SKU = "SKU-" + uid, CategoryId = 1,
-            Price = 100_000m, StockQuantity = 10, CreatedAt = DateTime.UtcNow, RowVersion = new byte[8]
+            Price = 100_000m, StockQuantity = 10, RowVersion = new byte[8]
         };
-        ctx.Set<Product>().Add(p);
+        ctx.Set<CatalogProduct>().Add(p);
         ctx.SaveChanges();
         return p;
     }
@@ -28,7 +29,7 @@ public class OrderPaymentTests
         return (new OrderService(uow, new CouponService(uow), new RecordingEvents()), ctx);
     }
 
-    private static Task<OrderDto> PlaceAsync(OrderService svc, Product p, string? userId, string payment = "COD")
+    private static Task<OrderDto> PlaceAsync(OrderService svc, CatalogProduct p, string? userId, string payment = "COD")
         => svc.CreateAsync(new CreateOrderDto
         {
             UserId = userId, RecipientName = "Test", RecipientPhone = "0900000000", ShippingAddress = "Addr",

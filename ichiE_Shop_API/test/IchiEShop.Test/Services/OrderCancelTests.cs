@@ -13,16 +13,17 @@ namespace IchiEShop.Test.Services;
 /// </summary>
 public class OrderCancelTests
 {
-    private static Product SeedProduct(TestDbContext ctx, int stock = 10, int sold = 0)
+    private static CatalogProduct SeedProduct(TestDbContext ctx, int stock = 10, int sold = 0)
     {
         var uid = Guid.NewGuid().ToString("N")[..8];
-        var p = new Product
+        var p = new CatalogProduct
         {
+            Id = TestIds.Next(),
             Name = "P-" + uid, Slug = "p-" + uid, SKU = "SKU-" + uid, CategoryId = 1,
             Price = 100_000m, StockQuantity = stock, SoldCount = sold,
-            CreatedAt = DateTime.UtcNow, RowVersion = new byte[8]
+            RowVersion = new byte[8]
         };
-        ctx.Set<Product>().Add(p);
+        ctx.Set<CatalogProduct>().Add(p);
         ctx.SaveChanges();
         return p;
     }
@@ -45,7 +46,7 @@ public class OrderCancelTests
         return (new OrderService(uow, new CouponService(uow), events), events);
     }
 
-    private static async Task<OrderDto> PlaceAsync(OrderService svc, Product p, int qty, string? userId, string? coupon = null)
+    private static async Task<OrderDto> PlaceAsync(OrderService svc, CatalogProduct p, int qty, string? userId, string? coupon = null)
         => await svc.CreateAsync(new CreateOrderDto
         {
             UserId = userId,
@@ -68,7 +69,7 @@ public class OrderCancelTests
         var placed = Assert.Single(events.Of<OrderPlaced>());
         Assert.Equal((order.Id, order.OrderCode), (placed.OrderId, placed.OrderCode));
         Assert.Equal((product.Id, 3), (placed.Lines.Single().ProductId, placed.Lines.Single().Quantity));
-        var p = ctx.Set<Product>().Single();
+        var p = ctx.Set<CatalogProduct>().Single();
         Assert.Equal((10, 8), (p.StockQuantity, p.SoldCount));
     }
 
@@ -85,7 +86,7 @@ public class OrderCancelTests
         var result = await svc.CancelByCustomerAsync(order.OrderCode, "u1", "Đặt nhầm");
 
         Assert.Equal("Cancelled", result!.OrderStatus);
-        var p = ctx.Set<Product>().Single();
+        var p = ctx.Set<CatalogProduct>().Single();
         Assert.Equal((10, 5), (p.StockQuantity, p.SoldCount));
         Assert.Equal(0, ctx.Set<Coupon>().Single().UsedCount);
         Assert.Contains(result.Histories, h => h.Note!.Contains("Đặt nhầm"));
@@ -168,7 +169,7 @@ public class OrderCancelTests
         var saved = ctx.Set<Order>().Single();
         Assert.Equal("Cancelled", saved.OrderStatus);
         Assert.Single(ctx.Set<OrderStatusHistory>(), h => h.Note!.StartsWith("Hết hàng — đơn tự hủy"));
-        Assert.Equal((2, 0), (ctx.Set<Product>().Single().SoldCount, ctx.Set<Coupon>().Single().UsedCount));
+        Assert.Equal((2, 0), (ctx.Set<CatalogProduct>().Single().SoldCount, ctx.Set<Coupon>().Single().UsedCount));
         Assert.Empty(events.Of<OrderCancelled>());
     }
 
