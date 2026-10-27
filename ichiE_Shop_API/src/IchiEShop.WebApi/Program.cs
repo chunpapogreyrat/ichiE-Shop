@@ -1,7 +1,8 @@
+using IchiEShop.Application.Interfaces.Services;
 using IchiEShop.Infrastructure.Seed;
 using IchiEShop.ServiceDefaults;
 using IchiEShop.Services.Extensions;
-using IchiEShop.WebApi.Auth;
+using IchiEShop.UserDirectory;
 using Microsoft.OpenApi;
 using Serilog;
 
@@ -80,7 +81,12 @@ try
 
     app.UseSerilogRequestLogging();
 
-    await DbInitializer.SeedAsync(app.Services);
+    if (await DbInitializer.SeedAsync(app.Services))
+    {
+        // CSDL mới vừa nạp danh mục mẫu: báo Inventory service toàn bộ sản phẩm + tồn ban đầu (microservice G3).
+        using var scope = app.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<IProductService>().PublishCatalogSnapshotAsync();
+    }
 
     app.UseMiddleware<GlobalExceptionMiddleware>();
 
@@ -107,7 +113,7 @@ try
 
     app.Run();
 }
-catch (Exception ex)
+catch (Exception ex) when (ex is not HostAbortedException)
 {
     Log.Fatal(ex, "Application terminated unexpectedly");
     throw;

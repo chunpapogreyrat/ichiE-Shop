@@ -14,6 +14,7 @@ public class ProductVariant
     public string? SKU { get; set; }
     public decimal? Price { get; set; }
     public decimal? SalePrice { get; set; }
+    /// <summary>Bản sao tồn từ Inventory service (microservice G3) — xem Product.StockQuantity.</summary>
     public int StockQuantity { get; set; }
     public string? ImageUrl { get; set; }
     public bool IsActive { get; set; } = true;

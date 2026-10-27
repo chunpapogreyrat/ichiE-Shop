@@ -37,19 +37,6 @@ public static class LookupMappings
         IsActive = s.IsActive
     };
 
-    public static SupplierDto ToDto(this Supplier s) => new()
-    {
-        Id = s.Id,
-        Name = s.Name,
-        ContactGroup = s.ContactGroup,
-        Address = s.Address,
-        Email = s.Email,
-        Phone = s.Phone,
-        Country = s.Country,
-        ContractExpiry = s.ContractExpiry,
-        Status = s.Status
-    };
-
     public static BannerDto ToDto(this Banner b) => new()
     {
         Id = b.Id,

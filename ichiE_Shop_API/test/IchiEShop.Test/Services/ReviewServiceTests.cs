@@ -1,3 +1,4 @@
+using IchiEShop.UserDirectory;
 using IchiEShop.Application.Common;
 using IchiEShop.Application.DTOs;
 using IchiEShop.Entity.Models;

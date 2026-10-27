@@ -1,3 +1,4 @@
+using IchiEShop.UserDirectory;
 using IchiEShop.Entity.Models;
 using IchiEShop.Services.Services;
 using IchiEShop.Test.TestSupport;
@@ -11,7 +12,7 @@ public class DashboardServiceTests
     private static DashboardService Svc(IchiEShop.Infrastructure.Repositories.UnitOfWork uow)
     {
         var revenue = new RevenueService(uow);
-        return new DashboardService(uow, revenue, new OrderService(uow, new CouponService(uow)));
+        return new DashboardService(uow, revenue, new OrderService(uow, new CouponService(uow), new RecordingEvents()));
     }
 
     private static Category SeedCategory(TestDbContext ctx, string title, int position)

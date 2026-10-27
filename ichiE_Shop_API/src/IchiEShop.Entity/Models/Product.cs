@@ -21,7 +21,14 @@ public class Product : AuditableEntity
     public decimal? SalePrice { get; set; }
     public decimal? OldPrice { get; set; }
     public int? DiscountPercent { get; set; }
+    /// <summary>
+    /// Tồn kho — từ microservice G3 là BẢN SAO của Inventory service (nơi duy nhất quyết định tồn), cập nhật bằng sự kiện
+    /// ProductStockChanged. Core chỉ dùng để hiển thị / lọc / báo cáo và kiểm nhanh khi đặt hàng.
+    /// </summary>
     public int StockQuantity { get; set; }
+
+    /// <summary>Phiên bản tồn mới nhất đã áp từ Inventory — sự kiện cũ hơn đến trễ bị bỏ qua.</summary>
+    public long StockVersion { get; set; }
     public string ProductStatus { get; set; } = "Available";
     public bool IsFeatured { get; set; }
     public bool IsPreOrder { get; set; }
@@ -34,7 +41,6 @@ public class Product : AuditableEntity
     public Category Category { get; set; } = null!;
     public Brand? Brand { get; set; }
     public Series? Series { get; set; }
-    public Supplier? Supplier { get; set; }
     public ICollection<ProductImage> Images { get; set; } = new List<ProductImage>();
     public ICollection<ProductVariant> Variants { get; set; } = new List<ProductVariant>();
     public ICollection<Review> Reviews { get; set; } = new List<Review>();

@@ -1,8 +1,12 @@
+using IchiEShop.Testing;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using IchiEShop.Contracts.Catalog;
 using IchiEShop.Contracts.Identity;
+using IchiEShop.Contracts.Inventory;
+using IchiEShop.Contracts.Ordering;
 using IchiEShop.Test.TestSupport;
 using MassTransit.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -161,7 +165,8 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
     /// <summary>
     /// h) Place order for product #2:
     ///    – GrandTotal == unitPrice×2 + shippingFee
-    ///    – StockQuantity decremented by 2.
+    ///    – Core KHÔNG tự trừ tồn (microservice G3): phát OrderPlaced cho Inventory; tồn ở Core chỉ đổi khi Inventory báo
+    ///      ProductStockChanged.
     /// </summary>
     [Fact]
     public async Task CreateOrder_Public_ComputesGrandTotal()
@@ -200,11 +205,15 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
 
         Assert.Equal(expectedGrandTotal, orderData.GetProperty("grandTotal").GetDecimal());
 
-        // Verify stock decremented
+        // Saga: yêu cầu Inventory giữ đúng 2 sản phẩm #2; tồn ở Core chưa đổi (chờ Inventory).
+        var orderId = orderData.GetProperty("id").GetInt32();
+        var placed = (await BusWait.PublishedAsync<OrderPlaced>(_factory.Services.GetTestHarness(), m => m.OrderId == orderId)).Single();
+        Assert.Equal(orderData.GetProperty("orderCode").GetString(), placed.OrderCode);
+        var line = Assert.Single(placed.Lines);
+        Assert.Equal((2, qty), (line.ProductId, line.Quantity));
         var afterResp = await _client.GetAsync("/api/products/2");
-        var afterDoc = await JsonDocument.ParseAsync(await afterResp.Content.ReadAsStreamAsync());
-        var stockAfter = GetData(afterDoc).GetProperty("stockQuantity").GetInt32();
-        Assert.Equal(stockBefore - qty, stockAfter);
+        var stockAfter = GetData(await JsonDocument.ParseAsync(await afterResp.Content.ReadAsStreamAsync())).GetProperty("stockQuantity").GetInt32();
+        Assert.Equal(stockBefore, stockAfter);
     }
 
     /// <summary>
@@ -306,26 +315,6 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
 
         Assert.Equal(HttpStatusCode.OK, (await _client.DeleteAsync($"/api/categories/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await _client.DeleteAsync("/api/categories/4")).StatusCode);
-        SetBearer(null);
-    }
-
-    /// <summary>l) Suppliers: trạng thái không hợp lệ → 400; tạo/sửa/xóa hợp lệ.</summary>
-    [Fact]
-    public async Task Suppliers_Crud_AsAdmin_InvalidStatus400()
-    {
-        SetBearer(TestTokens.Admin());
-        var name = "IT Supplier " + Guid.NewGuid().ToString("N")[..6];
-
-        var bad = await _client.PostAsJsonAsync("/api/suppliers", new { name, status = "Nope" });
-        Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
-
-        var created = await _client.PostAsJsonAsync("/api/suppliers", new { name, status = "Pre-order", country = "Nhật Bản" });
-        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
-        var id = GetData(await JsonDocument.ParseAsync(await created.Content.ReadAsStreamAsync())).GetProperty("id").GetInt32();
-
-        var upd = await _client.PutAsJsonAsync($"/api/suppliers/{id}", new { name, status = "Tạm dừng" });
-        Assert.Equal(HttpStatusCode.OK, upd.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await _client.DeleteAsync($"/api/suppliers/{id}")).StatusCode);
         SetBearer(null);
     }
 
@@ -844,11 +833,12 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
     }
 
     /// <summary>
-    /// Nhiều người cùng đặt món cuối cùng: đúng 1 đơn thành công, còn lại 400 (hết hàng) hoặc 409 (xung đột ghi) —
-    /// KHÔNG được 500 (trước đây DbUpdateConcurrencyException rơi vào "lỗi hệ thống").
+    /// Nhiều người cùng đặt món cuối cùng: Core nhận các đơn (không 500 — trước đây DbUpdateConcurrencyException rơi vào
+    /// "lỗi hệ thống") và phát OrderPlaced cho từng đơn; chọn ai được hàng là việc của Inventory (một đơn giữ được, các đơn
+    /// kia tự hủy — xem InventorySagaTests của IchiEShop.Inventory.Test). Tồn ở Core không bị trừ trực tiếp.
     /// </summary>
     [Fact]
-    public async Task CreateOrder_RaceForLastItem_OneWins_NoServerError()
+    public async Task CreateOrder_RaceForLastItem_AllHandedToInventory_NoServerError()
     {
         SetBearer(TestTokens.Admin());
         var uid = Guid.NewGuid().ToString("N")[..8];
@@ -866,11 +856,13 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         }));
         var codes = (await Task.WhenAll(tasks)).Select(r => r.StatusCode).ToList();
 
-        Assert.Equal(1, codes.Count(c => c == HttpStatusCode.Created));
-        Assert.All(codes.Where(c => c != HttpStatusCode.Created),
-            c => Assert.True(c is HttpStatusCode.BadRequest or HttpStatusCode.Conflict, $"Mã trả về: {(int)c}"));
+        Assert.All(codes, c => Assert.True(c is HttpStatusCode.Created or HttpStatusCode.Conflict, $"Mã trả về: {(int)c}"));
+        var created1 = codes.Count(c => c == HttpStatusCode.Created);
+        Assert.True(created1 >= 1);
+        await BusWait.PublishedAsync<OrderPlaced>(_factory.Services.GetTestHarness(),
+            m => m.Lines.Any(l => l.ProductId == productId), count: created1);
         var after = await _client.GetFromJsonAsync<JsonElement>($"/api/products/{productId}");
-        Assert.Equal(0, after.GetProperty("data").GetProperty("stockQuantity").GetInt32());
+        Assert.Equal(1, after.GetProperty("data").GetProperty("stockQuantity").GetInt32());
     }
 
     // ─────────────────────── trang tĩnh (CNPM FR-12) ───────────────────
@@ -983,7 +975,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         }
     }
 
-    private async Task<IchiEShop.Entity.Models.UserAccount?> DirectoryAsync(string id)
+    private async Task<IchiEShop.UserDirectory.UserAccount?> DirectoryAsync(string id)
     {
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<IchiEShop.Infrastructure.Persistence.IchiEShopDbContext>();
@@ -1052,6 +1044,132 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         Assert.Equal("s3", (await DirectoryAsync(id))!.SecurityStamp);
         SetBearer(t2);
         Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/orders/mine")).StatusCode);
+        SetBearer(null);
+    }
+
+    // ─────────────────────── microservice G3: saga đặt hàng với Inventory ───────────────────────────
+
+    private async Task<(int Id, string Code)> PlaceGuestOrderAsync(int productId, int quantity, string? coupon = null)
+    {
+        SetBearer(null);
+        var resp = await _client.PostAsJsonAsync("/api/orders", new
+        {
+            recipientName = "IT saga", recipientPhone = "0909123456", shippingAddress = "1 Test Street", couponCode = coupon,
+            items = new[] { new { productId, quantity } }
+        });
+        Assert.Equal(HttpStatusCode.Created, resp.StatusCode);
+        var data = GetData(await JsonDocument.ParseAsync(await resp.Content.ReadAsStreamAsync()));
+        return (data.GetProperty("id").GetInt32(), data.GetProperty("orderCode").GetString()!);
+    }
+
+    private async Task<JsonElement> OrderAsAdminAsync(string code)
+    {
+        SetBearer(TestTokens.Admin());
+        var data = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync($"/api/orders/{code}")).Content.ReadAsStreamAsync()));
+        SetBearer(null);
+        return data;
+    }
+
+    /// <summary>Inventory giữ được hàng → đơn ghi lịch sử "Kho đã giữ hàng" (một lần, dù sự kiện tới lặp).</summary>
+    [Fact]
+    public async Task Saga_StockReserved_AddsHistoryOnce()
+    {
+        var harness = _factory.Services.GetTestHarness();
+        var (id, code) = await PlaceGuestOrderAsync(2, 1);
+        await BusWait.PublishedAsync<OrderPlaced>(harness, m => m.OrderId == id);
+
+        var reserved = new StockReserved { OrderId = id, OrderCode = code, ReservedAt = DateTime.UtcNow };
+        await harness.Bus.Publish(reserved);
+        await harness.Bus.Publish(reserved with { ReservedAt = DateTime.UtcNow.AddSeconds(1) });
+        await BusWait.ConsumedAsync<StockReserved>(harness, m => m.OrderId == id, count: 2);
+
+        var order = await OrderAsAdminAsync(code);
+        Assert.Equal("Pending", order.GetProperty("orderStatus").GetString());
+        Assert.Single(order.GetProperty("histories").EnumerateArray(), h => h.GetProperty("status").GetString() == "Kho đã giữ hàng");
+    }
+
+    /// <summary>
+    /// Inventory không đủ hàng → đơn tự hủy, ghi lý do, hoàn lượt dùng coupon; KHÔNG phát OrderCancelled (kho chưa giữ gì).
+    /// </summary>
+    [Fact]
+    public async Task Saga_StockReservationFailed_CancelsOrderWithReason_RestoresCoupon()
+    {
+        var harness = _factory.Services.GetTestHarness();
+        SetBearer(TestTokens.Admin());
+        var couponsBefore = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/coupons")).Content.ReadAsStreamAsync()))
+            .EnumerateArray().First(c => c.GetProperty("code").GetString() == "ICHIE2024").GetProperty("usedCount").GetInt32();
+
+        var (id, code) = await PlaceGuestOrderAsync(1, 1, "ICHIE2024");
+        await BusWait.PublishedAsync<OrderPlaced>(harness, m => m.OrderId == id);
+        await harness.Bus.Publish(new StockReservationFailed
+        {
+            OrderId = id, OrderCode = code, Reason = "'Sản phẩm thử' không đủ tồn kho (còn 0).", FailedAt = DateTime.UtcNow
+        });
+        await BusWait.ConsumedAsync<StockReservationFailed>(harness, m => m.OrderId == id);
+
+        var order = await OrderAsAdminAsync(code);
+        Assert.Equal("Cancelled", order.GetProperty("orderStatus").GetString());
+        Assert.Contains(order.GetProperty("histories").EnumerateArray(),
+            h => (h.GetProperty("note").GetString() ?? "").Contains("Hết hàng — đơn tự hủy") && h.GetProperty("changedBy").GetString() == "Hệ thống (kho)");
+        SetBearer(TestTokens.Admin());
+        var couponsAfter = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/coupons")).Content.ReadAsStreamAsync()))
+            .EnumerateArray().First(c => c.GetProperty("code").GetString() == "ICHIE2024").GetProperty("usedCount").GetInt32();
+        Assert.Equal(couponsBefore, couponsAfter);
+        Assert.DoesNotContain(harness.Published.Select<OrderCancelled>(), m => m.Context.Message.OrderId == id);
+        SetBearer(null);
+    }
+
+    /// <summary>Admin hủy đơn → phát OrderCancelled để Inventory trả hàng đã giữ.</summary>
+    [Fact]
+    public async Task Saga_AdminCancels_PublishesOrderCancelled()
+    {
+        var harness = _factory.Services.GetTestHarness();
+        var (id, code) = await PlaceGuestOrderAsync(2, 1);
+        SetBearer(TestTokens.Admin());
+        Assert.Equal(HttpStatusCode.OK,
+            (await _client.PutAsJsonAsync($"/api/orders/{code}/status", new { status = "Cancelled", note = "Khách đổi ý" })).StatusCode);
+        SetBearer(null);
+        var cancelled = (await BusWait.PublishedAsync<OrderCancelled>(harness, m => m.OrderId == id)).Single();
+        Assert.Equal(code, cancelled.OrderCode);
+    }
+
+    /// <summary>Bản sao tồn: ProductStockChanged mới hơn được áp (sản phẩm + biến thể); phiên bản cũ đến trễ bị bỏ qua.</summary>
+    [Fact]
+    public async Task StockReplica_AppliesNewerVersionOnly()
+    {
+        var harness = _factory.Services.GetTestHarness();
+        await harness.Bus.Publish(new ProductStockChanged { ProductId = 7, Quantity = 42, Version = 1_000_000, ChangedAt = DateTime.UtcNow });
+        await BusWait.ConsumedAsync<ProductStockChanged>(harness, m => m.ProductId == 7 && m.Version == 1_000_000);
+        await harness.Bus.Publish(new ProductStockChanged { ProductId = 7, Quantity = 3, Version = 999_999, ChangedAt = DateTime.UtcNow });
+        await BusWait.ConsumedAsync<ProductStockChanged>(harness, m => m.ProductId == 7 && m.Version == 999_999);
+
+        SetBearer(null);
+        var product = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/products/7")).Content.ReadAsStreamAsync()));
+        Assert.Equal(42, product.GetProperty("stockQuantity").GetInt32());
+    }
+
+    /// <summary>Tạo / sửa sản phẩm phát ProductCatalogChanged cho Inventory; sửa sản phẩm KHÔNG đổi tồn (tồn chỉ đổi ở Kho hàng).</summary>
+    [Fact]
+    public async Task Catalog_CreateAndUpdate_PublishEvents_UpdateKeepsStock()
+    {
+        var harness = _factory.Services.GetTestHarness();
+        SetBearer(TestTokens.Admin());
+        var uid = Guid.NewGuid().ToString("N")[..8];
+        var body = new { name = $"IT-Cat-{uid}", slug = $"it-cat-{uid}", sKU = $"IT-CAT-{uid}", categoryId = 4, price = 100_000m, stockQuantity = 7, supplierId = 2 };
+        var created = await _client.PostAsJsonAsync("/api/products", body);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var productId = GetData(await JsonDocument.ParseAsync(await created.Content.ReadAsStreamAsync())).GetProperty("id").GetInt32();
+
+        var first = (await BusWait.PublishedAsync<ProductCatalogChanged>(harness, m => m.ProductId == productId)).Single();
+        Assert.Equal((body.sKU, 7, (int?)2, false), (first.Sku, first.InitialStock, first.SupplierId, first.IsDeleted));
+
+        var updated = await _client.PutAsJsonAsync($"/api/products/{productId}", body with { stockQuantity = 999 });
+        Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
+        Assert.Equal(7, GetData(await JsonDocument.ParseAsync(await updated.Content.ReadAsStreamAsync())).GetProperty("stockQuantity").GetInt32());
+        await BusWait.PublishedAsync<ProductCatalogChanged>(harness, m => m.ProductId == productId, count: 2);
+
+        Assert.Equal(HttpStatusCode.OK, (await _client.DeleteAsync($"/api/products/{productId}")).StatusCode);
+        await BusWait.PublishedAsync<ProductCatalogChanged>(harness, m => m.ProductId == productId && m.IsDeleted);
         SetBearer(null);
     }
 }

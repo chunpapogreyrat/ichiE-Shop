@@ -25,7 +25,7 @@ public class OrderPaymentTests
     private static (OrderService Svc, TestDbContext Ctx) Create()
     {
         var (ctx, uow) = TestUnitOfWork.Create();
-        return (new OrderService(uow, new CouponService(uow)), ctx);
+        return (new OrderService(uow, new CouponService(uow), new RecordingEvents()), ctx);
     }
 
     private static Task<OrderDto> PlaceAsync(OrderService svc, Product p, string? userId, string payment = "COD")

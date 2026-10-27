@@ -123,6 +123,7 @@
     function resetVariantEditor() {
         ['variantId', 'edition', 'color', 'sku', 'price', 'salePrice'].forEach(function (n) { var f = variantField(n); if (f) f.value = ''; });
         variantField('stockQuantity').value = '0';
+        variantField('stockQuantity').readOnly = false;   // biến thể mới: nhập tồn ban đầu
         variantField('position').value = '0';
         variantField('isActive').checked = true;
         var label = document.querySelector('#variantSaveBtn span'); if (label) label.textContent = 'Thêm biến thể';
@@ -150,6 +151,8 @@
                 variantField('price').value = d.price || '';
                 variantField('salePrice').value = d.sale || '';
                 variantField('stockQuantity').value = d.stock || '0';
+                // Tồn của biến thể đã có do kho (Inventory service) quản lý — đổi ở trang Kho hàng.
+                variantField('stockQuantity').readOnly = true;
                 variantField('position').value = d.position || '0';
                 variantField('isActive').checked = d.active === '1';
                 document.querySelector('#variantSaveBtn span').textContent = 'Lưu biến thể';
@@ -166,6 +169,7 @@
                 url = '/Admin/Products/DeleteVariant';
             } else if (e.target.closest('#variantSaveBtn')) {
                 ['variantId', 'edition', 'color', 'sku', 'price', 'salePrice', 'stockQuantity', 'position'].forEach(function (n) {
+                    if (n === 'stockQuantity' && variantField(n).readOnly) return;
                     var v = variantField(n).value.trim(); if (v !== '') params.set(n, v);
                 });
                 params.set('isActive', variantField('isActive').checked ? 'true' : 'false');

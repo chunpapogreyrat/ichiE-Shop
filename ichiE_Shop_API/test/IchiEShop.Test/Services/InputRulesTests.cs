@@ -49,7 +49,7 @@ public class InputRulesTests
         });
         ctx.SaveChanges();
         var product = ctx.Set<Product>().Single();
-        var svc = new OrderService(uow, new CouponService(uow));
+        var svc = new OrderService(uow, new CouponService(uow), new RecordingEvents());
 
         await Assert.ThrowsAsync<BusinessException>(() => svc.CreateAsync(new CreateOrderDto
         {

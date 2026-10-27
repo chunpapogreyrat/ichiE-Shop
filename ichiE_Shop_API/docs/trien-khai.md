@@ -40,11 +40,12 @@ Trên máy build (cần .NET 10 SDK), từ thư mục `ichiE_Shop_API`:
 dotnet test IchiEShop.slnx
 dotnet publish src/IchiEShop.WebApi -c Release -o publish/api
 dotnet publish src/Services/Identity/IchiEShop.Identity.Api -c Release -o publish/identity
+dotnet publish src/Services/Inventory/IchiEShop.Inventory.Api -c Release -o publish/inventory
 dotnet publish src/Gateway/IchiEShop.Gateway -c Release -o publish/gateway
 dotnet publish src/IchiEShop.WebMvc -c Release -o publish/mvc
 ```
 
-Chép `publish/api` → `D:\sites\ichie-api`, `publish/identity` → `D:\sites\ichie-identity`, `publish/gateway` → `D:\sites\ichie-gateway`, `publish/mvc` →
+Chép `publish/api` → `D:\sites\ichie-api`, `publish/identity` → `D:\sites\ichie-identity`, `publish/inventory` → `D:\sites\ichie-inventory`, `publish/gateway` → `D:\sites\ichie-gateway`, `publish/mvc` →
 `D:\sites\ichie-mvc` trên máy chủ.
 
 > Không chép `appsettings.Development.json`, `mail-outbox/`, `logs/`, `wwwroot/uploads/` từ máy dev.
@@ -66,9 +67,6 @@ vừa không bị ghi đè khi cập nhật phiên bản.
 | `Cors__AllowedOrigins__0` | nên | `https://ichie.vn` | Nguồn được phép gọi API từ trình duyệt |
 | `Jwt__ExpireMinutes` | không | `120` | Thời hạn phiên đăng nhập (cookie MVC hết hạn cùng lúc) |
 
-Tạo khóa JWT: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
-hoặc PowerShell `-join ((1..48) | % { '{0:x2}' -f (Get-Random -Max 256) })`.
-
 ### 4.1b. Identity service
 
 | Khóa | Bắt buộc | Ví dụ | Ý nghĩa |
@@ -83,6 +81,20 @@ hoặc PowerShell `-join ((1..48) | % { '{0:x2}' -f (Get-Random -Max 256) })`.
 **Nâng cấp hệ thống đang chạy lên bản có Identity service:** tạo bảng cho `IchiE_Identity` rồi chép tài khoản cũ một lần
 bằng `scripts/microservice/migrate-identity.sql` (giữ nguyên mật khẩu) — **trước** khi khởi động Identity lần đầu. Báo người
 dùng đăng nhập lại một lần (token cũ ký bằng khóa đối xứng cũ không còn hợp lệ).
+
+### 4.1c. Inventory service
+
+| Khóa | Bắt buộc | Ví dụ | Ý nghĩa |
+|---|---|---|---|
+| `ASPNETCORE_ENVIRONMENT` | ✅ | `Production` | |
+| `ConnectionStrings__InventoryDb` | ✅ | `Server=.;Database=IchiE_Inventory;Trusted_Connection=True;TrustServerCertificate=True` | CSDL riêng của kho |
+| `Jwt__MetadataAddress` | ✅ | `http://localhost:5111/.well-known/openid-configuration` | Khóa công khai của Identity (kiểm JWT) |
+| `RabbitMq__Host` / `__Username` / `__Password` | ✅ | `localhost` | Saga đặt hàng + đồng bộ danh mục / tồn với Core |
+
+**Nâng cấp hệ thống đang chạy lên bản có Inventory service:** tạo bảng cho `IchiE_Inventory` rồi chép tồn kho, nhà cung
+cấp, lịch sử kho một lần bằng `scripts/microservice/migrate-inventory.sql` (in bảng đối chiếu tồn hai bên) — **trước** khi
+khởi động Inventory lần đầu. Thiếu sản phẩm ở kho về sau: Admin gọi `POST /api/products/catalog-sync` (qua Gateway).
+**Đơn đặt khi RabbitMQ hoặc Inventory đang tắt** vẫn được nhận (trạng thái Chờ xử lý) và được giữ hàng khi chúng chạy lại.
 
 ### 4.2. Web MVC
 
@@ -124,11 +136,11 @@ Riêng `Jwt__SigningKey` (Identity), mật khẩu RabbitMQ và chuỗi kết n�
 
 ## 5. Dựng site trong IIS
 
-1. Tạo 4 Application Pool `ichie-identity`, `ichie-api`, `ichie-gateway`, `ichie-mvc`: **.NET CLR version = No Managed Code**, Identity = ApplicationPoolIdentity,
+1. Tạo 5 Application Pool `ichie-identity`, `ichie-inventory`, `ichie-api`, `ichie-gateway`, `ichie-mvc`: **.NET CLR version = No Managed Code**, Identity = ApplicationPoolIdentity,
    **Load User Profile = True** (để ASP.NET Core lưu khóa Data Protection bền vững — nếu không, mỗi lần pool khởi động lại
    cookie đăng nhập và giỏ hàng cũ đều mất hiệu lực).
 2. Tạo 3 site: `D:\sites\ichie-mvc` và `D:\sites\ichie-gateway` gắn binding HTTPS + chứng chỉ (`ichie.vn`,
-   `api.ichie.vn`); `D:\sites\ichie-identity` (**chỉ** `http` `localhost:5111`) và `D:\sites\ichie-api` (Core API, **chỉ** binding `http` `localhost:5110`) — không ai ngoài máy chủ
+   `api.ichie.vn`); `D:\sites\ichie-identity` (**chỉ** `http` `localhost:5111`), `D:\sites\ichie-inventory` (**chỉ** `localhost:5113`) và `D:\sites\ichie-api` (Core API, **chỉ** binding `http` `localhost:5110`) — không ai ngoài máy chủ
    gọi thẳng được, mọi request phải qua Gateway. Gateway cần quyền ghi `logs` như API.
 3. **Quyền ghi thư mục** cho `IIS AppPool\ichie-api`: `wwwroot\uploads`, `logs`, thư mục `Email__OutboxPath`.
    ```bat

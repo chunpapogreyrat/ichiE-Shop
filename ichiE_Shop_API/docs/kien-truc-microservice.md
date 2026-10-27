@@ -56,8 +56,8 @@ Project `src/Gateway/IchiEShop.Gateway`, dùng **YARP** (Yet Another Reverse Pro
 | `/api/inventory/**`, `/api/suppliers/**` | Inventory | 10 |
 | mọi đường dẫn còn lại | Core | 1000 |
 
-  Cluster `identity` trỏ tới Identity service (:5111) từ G2; `catalog`, `inventory` **vẫn trỏ về Core** (:5110) cho tới
-  G3–G4. Tách service nào thì chỉ đổi `Address` của cluster đó — MVC, trình duyệt không biết gì về việc tách. Đây là lợi
+  Cluster `identity` trỏ tới Identity service (:5111) từ G2, `inventory` tới Inventory service (:5113) từ G3;
+  `catalog` **vẫn trỏ về Core** (:5110) cho tới G4. Tách service nào thì chỉ đổi `Address` của cluster đó — MVC, trình duyệt không biết gì về việc tách. Đây là lợi
   ích chính của Gateway: thay đổi phía sau không lan ra phía trước.
 - **Health check:** mỗi tiến trình có `/health` (còn sống — Gateway/Docker dùng để quyết định khởi động lại) và
   `/health/ready` (đủ phụ thuộc, vd RabbitMQ). RabbitMQ tắt thì `/health/ready` 503 nhưng `/health` vẫn 200: service
@@ -135,26 +135,60 @@ RabbitMQ đang tắt) token cũ vẫn dùng được ở Core. Ở chính Identi
 
 - **Đồng bộ (HTTP qua mạng nội bộ):** khi cần câu trả lời ngay, ví dụ MVC → Gateway → service.
 - **Bất đồng bộ (sự kiện qua RabbitMQ, thư viện MassTransit 8.5 — bản 8 giấy phép Apache-2.0, từ bản 9 là thương mại):**
-  khi một việc xảy ra ở service này kéo theo việc ở service khác (đang dùng: `UserAccountChanged` Identity → Core).
+  khi một việc xảy ra ở service này kéo theo việc ở service khác. Đang dùng:
+
+  | Sự kiện | Phát | Nhận | Ý nghĩa |
+  |---|---|---|---|
+  | `UserAccountChanged` | Identity | Core, Inventory | Bản sao tài khoản (kiểm phiên) — §4.2 |
+  | `ProductCatalogChanged` | Core (G4: Catalog) | Inventory | Tên/SKU/nhà cung cấp/biến thể + tồn ban đầu của sản phẩm mới |
+  | `OrderPlaced` / `OrderCancelled` | Core | Inventory | Saga đặt hàng: giữ hàng / trả hàng |
+  | `StockReserved` / `StockReservationFailed` | Inventory | Core | Kết quả giữ hàng: ghi lịch sử / đơn tự hủy |
+  | `ProductStockChanged` | Inventory | Core | Bản sao tồn (hiển thị, lọc, báo cáo) — có số phiên bản |
+
   Cấu hình chung ở `BuildingBlocks/IchiEShop.Messaging`; hợp đồng sự kiện ở `BuildingBlocks/IchiEShop.Contracts`
   (chỉ thêm trường, không đổi/xóa). **Transactional Outbox**: sự kiện được ghi vào CSDL cùng giao dịch với dữ liệu, rồi mới gửi đi — không có
   chuyện đơn đã lưu mà sự kiện bị mất (hoặc ngược lại).
 
-### Saga đặt hàng (choreography — giai đoạn 3, chưa làm)
+### Saga đặt hàng (choreography — giai đoạn 3 ✅)
 
 ```
-Khách đặt hàng ─► Core: tạo đơn Pending + ghi OrderPlaced (outbox, cùng giao dịch)
+Khách đặt hàng ─► Core: kiểm nhanh trên bản sao tồn → tạo đơn Pending + ghi OrderPlaced (outbox, CÙNG giao dịch)
                     │
-                    ▼ RabbitMQ
-               Inventory: trừ tồn (khóa lạc quan)
-                 ├─ đủ hàng  → StockReserved          → Core: lịch sử "Đã giữ hàng";  Catalog: +SoldCount
-                 └─ thiếu    → StockReservationFailed → Core: tự hủy đơn, ghi lý do "Hết hàng"
-Hủy đơn ─► Core: OrderCancelled → Inventory trả tồn; Catalog −SoldCount
+                    ▼ RabbitMQ (hàng đợi inventory-order-placed)
+               Inventory: đủ hàng cho MỌI dòng? (khóa lạc quan RowVersion, thử lại khi xung đột)
+                 ├─ đủ   → trừ tồn + phiếu "Giữ hàng cho đơn" → StockReserved          → Core: lịch sử "Kho đã giữ hàng"
+                 │                                           → ProductStockChanged    → Core: cập nhật bản sao tồn
+                 └─ thiếu → không trừ gì                     → StockReservationFailed → Core: tự hủy đơn, ghi lý do,
+                                                                                         hoàn coupon / lượt bán / món 2nd
+Hủy đơn (khách/admin) ─► Core: OrderCancelled → Inventory trả đúng phần đã giữ (phiếu "Trả hàng") → ProductStockChanged
 ```
+
+- **Mỗi đơn xử lý đúng một lần** ở kho: bảng `StockReservations` (Reserved / Failed / Released / Cancelled); inbox của
+  MassTransit chặn thông điệp giao lặp. `OrderCancelled` đến trước `OrderPlaced` (lệch thứ tự) → kho ghi dấu "đã hủy" và
+  không giữ hàng khi `OrderPlaced` tới sau.
+- **Không bán quá tồn:** đã kiểm bằng test 6 đơn cùng lúc tranh món cuối (tồn 1) trên SQL Server thật → đúng 1 đơn giữ
+  được, 5 đơn tự hủy, tồn về 0. Lúc đầu test này lộ lỗi: outbox của MassTransit mặc định giao dịch `RepeatableRead` →
+  các consumer khóa chết lẫn nhau (deadlock) mãi; chuyển sang `ReadCommitted` + RowVersion thì một bên ghi được, các bên
+  kia gặp xung đột, thử lại, thấy hết hàng.
+- **Hàng 2nd (ký gửi)** không qua kho — vẫn chuyển "Sold" trong giao dịch của Core.
+- **Tồn chỉ có một nơi quyết định:** sửa sản phẩm / biến thể ở Core không đổi tồn nữa (ô tồn kho chỉ dùng khi TẠO — thành
+  phiếu "Tồn ban đầu" ở kho); nhập / điều chỉnh qua màn Kho hàng (Inventory). Core giữ `Products.StockQuantity` làm bản
+  sao, cập nhật bằng `ProductStockChanged` (bỏ qua phiên bản cũ).
+- **Cài mới:** Core nạp danh mục mẫu xong thì phát `ProductCatalogChanged` cho mọi sản phẩm (kèm tồn ban đầu). Thiếu sản phẩm
+  ở kho (vd CSDL kho tạo sau) → Admin gọi `POST /api/products/catalog-sync` để phát lại.
 
 Đánh đổi (ghi vào báo cáo): **nhất quán sau cùng** (eventual consistency). Trong vài trăm mili-giây giữa lúc đặt và lúc
 Inventory xử lý, hai người cùng mua món cuối thì một đơn tự hủy — đổi lại, Inventory chết thì khách vẫn đặt được đơn và
 đơn được giữ hàng khi Inventory chạy lại.
+
+### Inventory service (giai đoạn 3 — ✅ đã làm)
+
+`src/Services/Inventory/` — Domain / Application / Infrastructure / Api, cổng **5113**, CSDL `IchiE_Inventory`
+(`StockProducts`, `StockVariants`, `StockMovements`, `Suppliers`, `StockReservations`, `UserDirectory`, outbox/inbox).
+Chuyển từ Core: màn Kho hàng (`/api/inventory/movements|import|adjust`), nhà cung cấp (`/api/suppliers`). Route + JSON giữ
+nguyên → MVC không phải sửa (chỉ thêm nhãn loại phiếu mới và khóa ô tồn kho khi sửa sản phẩm). Inventory kiểm phiên trên
+bản sao tài khoản của riêng nó — phần bản sao tài khoản đã được tách thành thư viện dùng chung
+`BuildingBlocks/IchiEShop.UserDirectory` (Core và Inventory cùng dùng).
 
 ## 6. Trạng thái các giai đoạn
 
@@ -163,7 +197,7 @@ Inventory xử lý, hai người cùng mua món cuối thì một đơn tự h�
 | G0 | Phần dùng chung; Docker Desktop (chủ dự án tự cài) | 🔶 `ServiceDefaults`, `SharedKernel`, `Contracts`, `Messaging` xong; Docker chưa cài (27/10/2026) |
 | G1 | API Gateway YARP + mã tương quan + health check | ✅ 26/10/2026 |
 | G2 | Identity service + JWT RSA/JWKS + `UserDirectory` ở Core | ✅ 27/10/2026 — sự kiện mới kiểm bằng bus trong bộ nhớ (test); chạy RabbitMQ thật khi có Docker |
-| G3 | Inventory service + RabbitMQ + saga đặt hàng | ⏳ |
+| G3 | Inventory service + RabbitMQ + saga đặt hàng | ✅ 27/10/2026 — saga kiểm bằng bus trong bộ nhớ trên SQL Server thật; chạy RabbitMQ thật khi có Docker |
 | G4 | Catalog service + `ProductSnapshots` ở Core | ⏳ |
 | G5 | Docker Compose + demo `--scale catalog=3` + demo chịu lỗi | ⏳ |
 | G6 | Tài liệu bảo vệ (sơ đồ, so sánh trước/sau) | làm dần |
@@ -178,5 +212,13 @@ Inventory xử lý, hai người cùng mua món cuối thì một đơn tự h�
   của MassTransit (vẫn đi qua outbox thật) — đăng ký/đăng nhập, quản lý tài khoản, thu hồi phiên, quên/đặt lại mật khẩu
   (chuyển từ Core), token kiểm được bằng JWKS công khai còn token ký khóa khác thì không, mỗi thay đổi tài khoản có sự kiện
   đúng nội dung, khóa riêng thiếu/sai/yếu → không khởi động.
-- `test/IchiEShop.Test` (300 test): test của Core; token do test tự ký (đóng vai Identity). Thêm: token khóa lạ → 401,
-  tài khoản chưa có bản sao được thêm từ token, chuỗi sự kiện khóa / đổi dấu / sự kiện cũ đến trễ / token mới hơn bản sao.
+- `test/IchiEShop.Inventory.Test` (26 test): nhập/điều chỉnh/lịch sử, nhà cung cấp (chuyển từ Core), giữ hàng cả đơn hoặc
+  không gì, trả hàng đúng một lần, sự kiện lệch thứ tự, đồng bộ danh mục (tồn ban đầu chỉ cho sản phẩm mới); tích hợp trên
+  SQL Server: 6 đơn tranh món cuối → đúng 1 giữ được, tài khoản bị khóa qua sự kiện → 401.
+- `test/IchiEShop.Test` (297 test): test của Core; token do test tự ký (đóng vai Identity). G2: token khóa lạ → 401, bản
+  sao tài khoản (sự kiện / token). G3: đặt hàng phát `OrderPlaced` không tự trừ tồn, kho giữ được → lịch sử (một lần dù
+  trùng), kho thiếu hàng → đơn tự hủy + hoàn coupon, hủy đơn → `OrderCancelled` một lần, bản sao tồn chỉ áp phiên bản mới,
+  tạo/sửa/xóa sản phẩm phát `ProductCatalogChanged` và sửa không đổi tồn.
+- `test/IchiEShop.Testing`: tiện ích dùng chung — `TestTokens` (tự ký JWT), `BusWait` (chờ sự kiện; không dùng
+  `harness.Published/Consumed.Any` vì trả false ngay khi bus "nhàn rỗi"). Sự kiện do consumer phát qua outbox không hiện
+  trong `harness.Published` → kiểm kết quả qua CSDL.

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Bản sao tài khoản (UserDirectory) cho mọi service KHÔNG phải Identity: bảng, cập nhật bằng sự kiện UserAccountChanged,
+       kiểm phiên (khóa / dấu bảo mật) ở mỗi request có JWT. Mỗi service giữ bản sao trong CSDL của chính nó. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\IchiEShop.Messaging\IchiEShop.Messaging.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.13" />
+  </ItemGroup>
+
+</Project>

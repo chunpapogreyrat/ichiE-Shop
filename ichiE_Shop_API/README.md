@@ -152,7 +152,7 @@ dotnet user-secrets set "Jwt:SigningKey" "$(dotnet run --no-launch-profile -- --
 **Ảnh sản phẩm tải lên:** Web API lưu ảnh vào `src/IchiEShop.WebApi/wwwroot/uploads/` (đã `.gitignore`) và tự phục vụ qua Gateway `http://localhost:5100/uploads/...` — khác origin với Web MVC (:5200) nên URL ảnh tải lên là **tuyệt đối** (kèm host), không giống ảnh seed (đường dẫn tương đối). Cấu hình `App:SelfUrl` trong `appsettings.json` của Web API (mặc định `http://localhost:5100` — địa chỉ **Gateway**, không phải cổng riêng 5110 của Web API) dùng để dựng URL này — đổi khi triển khai. Chỉ nhận JPG/PNG/WebP, tối đa 5MB.
 
 Hệ thống đang chuyển sang **microservice** (lộ trình và trạng thái từng giai đoạn: `docs/kien-truc-microservice.md`).
-Hiện chạy 4 tiến trình, bật theo thứ tự: Identity → Web API (Core) → API Gateway → Web MVC.
+Hiện chạy 5 tiến trình, bật theo thứ tự: Identity → Inventory → Web API (Core) → API Gateway → Web MVC.
 
 ### Bước 1a: Khởi chạy Identity service (Port 5111, chỉ dùng nội bộ)
 ```bash
@@ -162,7 +162,16 @@ dotnet run --urls http://localhost:5111
 - CSDL riêng `IchiE_Identity` (tự tạo + tạo tài khoản mẫu lần đầu). Swagger: `http://localhost:5111/swagger`.
 - Khóa công khai: `http://localhost:5111/.well-known/jwks.json`. Nhật ký: `logs/identity-YYYYMMDD.log`.
 
-### Bước 1b: Khởi chạy Web API — Core service (Port 5110, chỉ dùng nội bộ)
+### Bước 1b: Khởi chạy Inventory service (Port 5113, chỉ dùng nội bộ)
+```bash
+cd src/Services/Inventory/IchiEShop.Inventory.Api
+dotnet run --urls http://localhost:5113
+```
+- CSDL riêng `IchiE_Inventory` (tự tạo + 4 nhà cung cấp mẫu lần đầu): tồn kho, phiếu kho, nhà cung cấp, phiếu giữ hàng theo đơn.
+- Nhận `OrderPlaced` / `OrderCancelled` từ Core (saga đặt hàng), phát `StockReserved` / `StockReservationFailed` / `ProductStockChanged`.
+- **Nâng cấp từ bản trước G3** (CSDL cũ đã có tồn kho): chép sang Inventory một lần — `scripts/microservice/migrate-inventory.sql`.
+
+### Bước 1c: Khởi chạy Web API — Core service (Port 5110, chỉ dùng nội bộ)
 ```bash
 cd src/IchiEShop.WebApi
 dotnet run --urls http://localhost:5110
