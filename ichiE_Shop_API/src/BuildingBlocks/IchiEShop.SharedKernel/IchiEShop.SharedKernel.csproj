@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Kiểu dùng chung giữa các service và Web MVC, không phụ thuộc ASP.NET/EF: phong bì phản hồi API (ApiResponse),
+       lỗi nghiệp vụ (BusinessException → 400), trang kết quả (PagedResult). Mọi service trả cùng định dạng mà MVC đang đọc. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+</Project>

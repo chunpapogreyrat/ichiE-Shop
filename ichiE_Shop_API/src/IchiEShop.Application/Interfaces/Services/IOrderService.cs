@@ -1,5 +1,4 @@
 using IchiEShop.Application.DTOs;
-using IchiEShop.Application.DTOs.Common;
 
 namespace IchiEShop.Application.Interfaces.Services;
 

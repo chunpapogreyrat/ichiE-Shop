@@ -25,7 +25,6 @@ public class Order : AuditableEntity
     public string? ShippingMethod { get; set; }
     public string? Note { get; set; }
     public byte[] RowVersion { get; set; } = null!;
-    public ApplicationUser? User { get; set; }
     public Coupon? Coupon { get; set; }
     public ICollection<OrderItem> Items { get; set; } = new List<OrderItem>();
     public ICollection<OrderStatusHistory> Histories { get; set; } = new List<OrderStatusHistory>();

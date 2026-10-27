@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Hợp đồng sự kiện giữa các service (gửi qua RabbitMQ). Chỉ chứa record dữ liệu, không logic, không phụ thuộc gì —
+       service nào phát hay nhận sự kiện thì tham chiếu project này. Đổi hợp đồng: chỉ THÊM trường (có giá trị mặc định),
+       không đổi tên/xóa trường, để service chạy bản cũ vẫn đọc được. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+</Project>

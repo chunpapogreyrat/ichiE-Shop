@@ -11,5 +11,4 @@ public class Review
     public string Status { get; set; } = "Approved";
     public DateTime CreatedAt { get; set; }
     public Product Product { get; set; } = null!;
-    public ApplicationUser? User { get; set; }
 }

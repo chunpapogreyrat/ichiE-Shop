@@ -26,7 +26,7 @@ try
     app.UseIchiESecurityHeaders();
     app.UseSerilogRequestLogging();
 
-    app.MapHealthChecks("/health");   // của riêng Gateway, không chuyển tiếp
+    app.MapIchiEHealthChecks();   // /health, /health/ready của riêng Gateway, không chuyển tiếp
     app.MapReverseProxy();
 
     app.Run();

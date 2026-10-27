@@ -116,8 +116,9 @@ Chuỗi kết nối mặc định được cấu hình trong `src/IchiEShop.WebA
 > **Cơ chế Tự động Khởi tạo (Auto Migration & Seeding)**:
 > Khi khởi động ứng dụng Web API lần đầu, lớp `DbInitializer` sẽ:
 > 1. Tự động áp dụng tất cả các bản Migration EF Core chưa chạy (`db.Database.MigrateAsync()`).
-> 2. Khởi tạo sẵn các vai trò: `Admin`, `Staff`, `Warehouse`, `Customer`.
-> 3. Tạo tài khoản mẫu quản trị (`admin`) và khách hàng (`khach`).
+> 2. Thêm bản sao 2 tài khoản mẫu vào bảng `UserDirectory` (tài khoản gốc, vai trò `Admin`, `Staff`, `Warehouse`,
+>    `Customer` và mật khẩu do **Identity service** tạo khi nó chạy lần đầu — CSDL riêng `IchiE_Identity`).
+> 3. (Identity service) Tạo tài khoản mẫu quản trị (`admin`) và khách hàng (`khach`).
 > 4. Nạp dữ liệu danh mục ban đầu gồm **40 sản phẩm chuẩn**, 5 danh mục, 7 thương hiệu, banner trang chủ, coupon ưu đãi (`GUNDAM15`, `ICHIE2024`, `PREORDER5` hạn 31/12/2027; `FREESHIP` để mẫu "tạm dừng") từ tệp kịch bản `seed-catalog.sql`.
 > 5. Tài khoản mẫu chỉ được tạo khi **chưa tồn tại** — đổi mật khẩu thì giữ nguyên, nhưng xóa tài khoản thì lần khởi động sau sẽ tạo lại với mật khẩu mặc định (khi triển khai thật: đổi mật khẩu / khóa, đừng xóa — xem `docs/trien-khai.md` §6).
 > Bạn **không cần** phải chạy kịch bản SQL thủ công bằng tay.
@@ -126,34 +127,47 @@ Chuỗi kết nối mặc định được cấu hình trong `src/IchiEShop.WebA
 
 ## 6. Hướng dẫn chạy ứng dụng (Development)
 
-Hệ thống bao gồm 2 dự án độc lập, khuyến nghị mở 2 cửa sổ terminal riêng biệt:
+Hệ thống gồm nhiều tiến trình (microservice), mỗi tiến trình một cửa sổ terminal.
 
-### Bước 0: Cấu hình khóa ký JWT (bắt buộc, chỉ làm một lần trên mỗi máy)
+### Bước 0: Khóa ký JWT cho Identity service (bắt buộc, chỉ làm một lần trên mỗi máy)
 
-Khóa ký JWT là bí mật nên **không nằm trong `appsettings.json`**. Nếu chưa cấu hình, Web API sẽ từ chối khởi động và báo lỗi `Jwt:Key`.
+Chỉ **Identity service** phát token, ký bằng khóa riêng RSA (RS256). Khóa là bí mật nên **không nằm trong `appsettings.json`**;
+thiếu / sai / yếu (< 2048 bit) thì Identity từ chối khởi động và báo lỗi `Jwt:SigningKey`. Các service khác (Core…) **không
+giữ khóa**: chúng tải khóa CÔNG KHAI từ `http://localhost:5111/.well-known/jwks.json` (cấu hình `Jwt:MetadataAddress`).
 
 ```bash
-cd src/IchiEShop.WebApi
-dotnet user-secrets set "Jwt:Key" "<chuỗi ngẫu nhiên từ 32 ký tự trở lên>"
+cd src/Services/Identity/IchiEShop.Identity.Api
+dotnet user-secrets set "Jwt:SigningKey" "$(dotnet run --no-launch-profile -- --generate-signing-key)"
 ```
 
-- Tạo chuỗi ngẫu nhiên nhanh: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` (dùng dạng hex để tránh ký tự `/` bị Git Bash đổi thành đường dẫn).
-- Môi trường Production: đặt biến môi trường `Jwt__Key` (hai dấu gạch dưới).
+- Môi trường Production: biến môi trường `Jwt__SigningKey` (hai dấu gạch dưới).
 - Đổi khóa thì mọi phiên đăng nhập cũ mất hiệu lực (người dùng đăng nhập lại) — hệ thống tự đưa về trang đăng nhập.
+- **Nâng cấp từ bản trước G2** (CSDL cũ đã có tài khoản): chép tài khoản sang Identity một lần — `scripts/microservice/migrate-identity.sql` (hướng dẫn ở đầu file). Mọi người phải đăng nhập lại một lần (token cũ ký bằng khóa khác).
 
-**Quên mật khẩu (email giả lập):** Web API không gửi email thật mà ghi mỗi thư thành một file HTML vào `src/IchiEShop.WebApi/mail-outbox/` (thư mục đã `.gitignore`). Để thử: vào `/Auth/Login#forgot`, nhập email của một tài khoản, mở file mới nhất trong thư mục đó bằng trình duyệt rồi bấm nút "Đặt lại mật khẩu". Hai cấu hình liên quan trong `appsettings.json` của Web API: `App:PublicUrl` (địa chỉ Web MVC dùng để dựng liên kết trong thư, mặc định `http://localhost:5200` — đổi khi triển khai) và `Email:OutboxPath`.
+**RabbitMQ (sự kiện giữa các service):** cần Docker. Chưa có RabbitMQ thì hệ thống vẫn chạy: sự kiện nằm chờ trong bảng
+`OutboxMessage` và được gửi bù khi RabbitMQ chạy; `/health/ready` báo 503 cho tới lúc đó (`/health` vẫn 200).
+
+**Quên mật khẩu (email giả lập):** Identity service không gửi email thật mà ghi mỗi thư thành một file HTML vào `src/Services/Identity/IchiEShop.Identity.Api/mail-outbox/` (thư mục đã `.gitignore`). Để thử: vào `/Auth/Login#forgot`, nhập email của một tài khoản, mở file mới nhất trong thư mục đó bằng trình duyệt rồi bấm nút "Đặt lại mật khẩu". Hai cấu hình liên quan trong `appsettings.json` của Identity: `App:PublicUrl` (địa chỉ Web MVC dùng để dựng liên kết trong thư, mặc định `http://localhost:5200` — đổi khi triển khai) và `Email:OutboxPath`.
 
 **Ảnh sản phẩm tải lên:** Web API lưu ảnh vào `src/IchiEShop.WebApi/wwwroot/uploads/` (đã `.gitignore`) và tự phục vụ qua Gateway `http://localhost:5100/uploads/...` — khác origin với Web MVC (:5200) nên URL ảnh tải lên là **tuyệt đối** (kèm host), không giống ảnh seed (đường dẫn tương đối). Cấu hình `App:SelfUrl` trong `appsettings.json` của Web API (mặc định `http://localhost:5100` — địa chỉ **Gateway**, không phải cổng riêng 5110 của Web API) dùng để dựng URL này — đổi khi triển khai. Chỉ nhận JPG/PNG/WebP, tối đa 5MB.
 
 Hệ thống đang chuyển sang **microservice** (lộ trình và trạng thái từng giai đoạn: `docs/kien-truc-microservice.md`).
-Hiện chạy 3 tiến trình, bật theo thứ tự: Web API (Core) → API Gateway → Web MVC.
+Hiện chạy 4 tiến trình, bật theo thứ tự: Identity → Web API (Core) → API Gateway → Web MVC.
 
-### Bước 1: Khởi chạy Web API — Core service (Port 5110, chỉ dùng nội bộ)
+### Bước 1a: Khởi chạy Identity service (Port 5111, chỉ dùng nội bộ)
+```bash
+cd src/Services/Identity/IchiEShop.Identity.Api
+dotnet run --urls http://localhost:5111
+```
+- CSDL riêng `IchiE_Identity` (tự tạo + tạo tài khoản mẫu lần đầu). Swagger: `http://localhost:5111/swagger`.
+- Khóa công khai: `http://localhost:5111/.well-known/jwks.json`. Nhật ký: `logs/identity-YYYYMMDD.log`.
+
+### Bước 1b: Khởi chạy Web API — Core service (Port 5110, chỉ dùng nội bộ)
 ```bash
 cd src/IchiEShop.WebApi
 dotnet run --urls http://localhost:5110
 ```
-- **Kiểm sống**: `http://localhost:5110/health` → `Healthy`
+- **Kiểm sống**: `http://localhost:5110/health` → `Healthy` · đủ phụ thuộc (RabbitMQ): `/health/ready`
 - **File nhật ký**: sinh tự động tại thư mục `src/IchiEShop.WebApi/logs/ichie-YYYYMMDD.log` (mỗi dòng có mã `X-Correlation-Id`)
 
 ### Bước 2: Khởi chạy API Gateway (Port 5100 — cửa vào duy nhất)
@@ -240,8 +254,8 @@ Vai trò `Staff` dùng được mọi trang Admin **trừ** Doanh thu và Tài k
 - **Sẵn sàng chạy sau Cloudflare**: `ReverseProxy__Mode=Cloudflare` → IP khách lấy từ `CF-Connecting-IP`, chỉ tin khi đến từ dải IP Cloudflare/localhost (Tunnel) — giới hạn tần suất tính đúng theo từng khách, không lách được bằng header giả. Bản chạy thật: cookie luôn `Secure`. Hướng dẫn cấu hình Cloudflare (Tunnel, SSL, WAF, rate limit, Access cho /Admin, cache): `docs/trien-khai.md` §11; mẫu `deploy/cloudflared/config.example.yml`, `deploy/cloudflare-firewall.ps1`.
 - **Header bảo mật**: `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy` ở cả API và MVC.
 - **Xung đột ghi đồng thời** (`RowVersion`): trả 409 "dữ liệu vừa được cập nhật, thử lại" thay vì lỗi hệ thống.
-- **Thu hồi phiên ngay lập tức**: JWT mang security stamp (`sstamp`); mỗi request API so với DB — khóa tài khoản, đổi mật khẩu, đổi vai trò làm token cũ hết hiệu lực ngay. Cookie MVC hết hạn cùng token; gặp 401 thì tự đăng xuất về trang đăng nhập.
-- **Khóa ký JWT không nằm trong mã nguồn**: đọc từ user-secrets / biến môi trường `Jwt__Key`; API từ chối khởi động nếu thiếu, ngắn hơn 32 ký tự hoặc trùng khóa từng lộ.
+- **Thu hồi phiên ngay lập tức**: JWT mang security stamp (`sstamp`); Identity so với CSDL tài khoản, Core so với bản sao `UserDirectory` cập nhật bằng sự kiện — khóa tài khoản, đổi mật khẩu, đổi vai trò làm token cũ hết hiệu lực. Cookie MVC hết hạn cùng token; gặp 401 thì tự đăng xuất về trang đăng nhập.
+- **Chỉ Identity ký được token (RS256)**: khóa riêng RSA ≥ 2048 bit đọc từ user-secrets / biến môi trường `Jwt__SigningKey` (Identity từ chối khởi động nếu thiếu/yếu); service khác chỉ có khóa công khai (JWKS) nên không giả mạo được token.
 - **Tải ảnh an toàn**: chỉ JPG/PNG/WebP ≤ 5MB, **kiểm chữ ký nội dung (magic bytes)** chứ không chỉ tin Content-Type, tên file do server sinh (GUID), kiểm toàn bộ ảnh trước khi lưu; nội dung người dùng gửi luôn được encode (không `Html.Raw`) để chống stored XSS.
 - **Kiểm soát nguồn gốc chia sẻ tài nguyên (CORS)**: Cấu hình giới hạn chỉ các domain được phê duyệt mới được phép gọi API.
 - **Phòng chống tấn công CSRF**: Mọi form gửi dữ liệu POST trong ứng dụng WebMvc đều được xác thực với `[ValidateAntiForgeryToken]` và ASP.NET Antiforgery Token.

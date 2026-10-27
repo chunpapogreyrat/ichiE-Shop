@@ -1,6 +1,9 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/BuildingBlocks/IchiEShop.Contracts/IchiEShop.Contracts.csproj" />
+    <Project Path="src/BuildingBlocks/IchiEShop.Messaging/IchiEShop.Messaging.csproj" />
     <Project Path="src/BuildingBlocks/IchiEShop.ServiceDefaults/IchiEShop.ServiceDefaults.csproj" />
+    <Project Path="src/BuildingBlocks/IchiEShop.SharedKernel/IchiEShop.SharedKernel.csproj" />
     <Project Path="src/Gateway/IchiEShop.Gateway/IchiEShop.Gateway.csproj" />
     <Project Path="src/IchiEShop.Application/IchiEShop.Application.csproj" />
     <Project Path="src/IchiEShop.Caching/IchiEShop.Caching.csproj" />
@@ -10,8 +13,15 @@
     <Project Path="src/IchiEShop.WebApi/IchiEShop.WebApi.csproj" />
     <Project Path="src/IchiEShop.WebMvc/IchiEShop.WebMvc.csproj" />
   </Folder>
+  <Folder Name="/src/Services/Identity/">
+    <Project Path="src/Services/Identity/IchiEShop.Identity.Domain/IchiEShop.Identity.Domain.csproj" />
+    <Project Path="src/Services/Identity/IchiEShop.Identity.Application/IchiEShop.Identity.Application.csproj" />
+    <Project Path="src/Services/Identity/IchiEShop.Identity.Infrastructure/IchiEShop.Identity.Infrastructure.csproj" />
+    <Project Path="src/Services/Identity/IchiEShop.Identity.Api/IchiEShop.Identity.Api.csproj" />
+  </Folder>
   <Folder Name="/test/">
     <Project Path="test/IchiEShop.Gateway.Test/IchiEShop.Gateway.Test.csproj" />
+    <Project Path="test/IchiEShop.Identity.Test/IchiEShop.Identity.Test.csproj" />
     <Project Path="test/IchiEShop.Test/IchiEShop.Test.csproj" />
   </Folder>
 </Solution>

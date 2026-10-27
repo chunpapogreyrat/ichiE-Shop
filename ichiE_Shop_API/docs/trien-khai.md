@@ -39,11 +39,12 @@ Trên máy build (cần .NET 10 SDK), từ thư mục `ichiE_Shop_API`:
 ```bash
 dotnet test IchiEShop.slnx
 dotnet publish src/IchiEShop.WebApi -c Release -o publish/api
+dotnet publish src/Services/Identity/IchiEShop.Identity.Api -c Release -o publish/identity
 dotnet publish src/Gateway/IchiEShop.Gateway -c Release -o publish/gateway
 dotnet publish src/IchiEShop.WebMvc -c Release -o publish/mvc
 ```
 
-Chép `publish/api` → `D:\sites\ichie-api`, `publish/gateway` → `D:\sites\ichie-gateway`, `publish/mvc` →
+Chép `publish/api` → `D:\sites\ichie-api`, `publish/identity` → `D:\sites\ichie-identity`, `publish/gateway` → `D:\sites\ichie-gateway`, `publish/mvc` →
 `D:\sites\ichie-mvc` trên máy chủ.
 
 > Không chép `appsettings.Development.json`, `mail-outbox/`, `logs/`, `wwwroot/uploads/` từ máy dev.
@@ -59,15 +60,29 @@ vừa không bị ghi đè khi cập nhật phiên bản.
 |---|---|---|---|
 | `ASPNETCORE_ENVIRONMENT` | ✅ | `Production` | Tắt Swagger, bật HSTS, ẩn chi tiết lỗi |
 | `ConnectionStrings__IchiEShopDb` | ✅ | `Server=.;Database=IchiEShopDb;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True` | Chuỗi kết nối SQL |
-| `Jwt__Key` | ✅ | chuỗi ngẫu nhiên ≥ 32 ký tự | Khóa ký JWT. Thiếu / ngắn / trùng khóa từng lộ → API **từ chối khởi động** (`JwtKey.Require`). Đổi khóa = mọi người phải đăng nhập lại |
+| `Jwt__MetadataAddress` | ✅ | `http://localhost:5111/.well-known/openid-configuration` | Nơi lấy khóa CÔNG KHAI của Identity để kiểm JWT (Core không giữ khóa ký). Thiếu → từ chối khởi động |
+| `RabbitMq__Host` / `__Username` / `__Password` | ✅ | `localhost` | Nhận sự kiện tài khoản từ Identity (bản sao `UserDirectory`) |
 | `App__SelfUrl` | ✅ | `https://api.ichie.vn` | Địa chỉ công khai **của Gateway** — dựng URL tuyệt đối cho ảnh tải lên |
-| `App__PublicUrl` | ✅ | `https://ichie.vn` | Dựng liên kết trong thư "quên mật khẩu" |
 | `Cors__AllowedOrigins__0` | nên | `https://ichie.vn` | Nguồn được phép gọi API từ trình duyệt |
 | `Jwt__ExpireMinutes` | không | `120` | Thời hạn phiên đăng nhập (cookie MVC hết hạn cùng lúc) |
-| `Email__OutboxPath` | không | `D:\ichie-data\mail-outbox` | Xem giới hạn email ở §8 |
 
 Tạo khóa JWT: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
 hoặc PowerShell `-join ((1..48) | % { '{0:x2}' -f (Get-Random -Max 256) })`.
+
+### 4.1b. Identity service
+
+| Khóa | Bắt buộc | Ví dụ | Ý nghĩa |
+|---|---|---|---|
+| `ASPNETCORE_ENVIRONMENT` | ✅ | `Production` | |
+| `ConnectionStrings__IdentityDb` | ✅ | `Server=.;Database=IchiE_Identity;Trusted_Connection=True;TrustServerCertificate=True` | CSDL riêng của Identity |
+| `Jwt__SigningKey` | ✅ | khóa riêng RSA (base64 PKCS#8) | Tạo: `dotnet IchiEShop.Identity.Api.dll --generate-signing-key`. Thiếu / sai / < 2048 bit → **từ chối khởi động**. Đổi khóa = mọi người đăng nhập lại |
+| `App__PublicUrl` | ✅ | `https://ichie.vn` | Dựng liên kết trong thư "quên mật khẩu" |
+| `RabbitMq__Host` / `__Username` / `__Password` | ✅ | `localhost` | Phát sự kiện tài khoản (qua outbox — RabbitMQ tắt thì gửi bù sau) |
+| `Email__OutboxPath` | không | `D:\ichie-data\mail-outbox` | Xem giới hạn email ở §8 |
+
+**Nâng cấp hệ thống đang chạy lên bản có Identity service:** tạo bảng cho `IchiE_Identity` rồi chép tài khoản cũ một lần
+bằng `scripts/microservice/migrate-identity.sql` (giữ nguyên mật khẩu) — **trước** khi khởi động Identity lần đầu. Báo người
+dùng đăng nhập lại một lần (token cũ ký bằng khóa đối xứng cũ không còn hợp lệ).
 
 ### 4.2. Web MVC
 
@@ -101,19 +116,19 @@ Cách gọn nhất: thêm vào `web.config` (do publish sinh ra) của từng si
 </aspNetCore>
 ```
 
-Riêng `Jwt__Key` và chuỗi kết nối có mật khẩu: nên đặt ở **Application Pool** (không nằm trong file):
+Riêng `Jwt__SigningKey` (Identity), mật khẩu RabbitMQ và chuỗi kết nối có mật khẩu: nên đặt ở **Application Pool** (không nằm trong file):
 
 ```bat
-%windir%\system32\inetsrv\appcmd.exe set config -section:system.applicationHost/applicationPools /+"[name='ichie-api'].environmentVariables.[name='Jwt__Key',value='<khóa>']" /commit:apphost
+%windir%\system32\inetsrv\appcmd.exe set config -section:system.applicationHost/applicationPools /+"[name='ichie-identity'].environmentVariables.[name='Jwt__SigningKey',value='<khóa>']" /commit:apphost
 ```
 
 ## 5. Dựng site trong IIS
 
-1. Tạo 3 Application Pool `ichie-api`, `ichie-gateway`, `ichie-mvc`: **.NET CLR version = No Managed Code**, Identity = ApplicationPoolIdentity,
+1. Tạo 4 Application Pool `ichie-identity`, `ichie-api`, `ichie-gateway`, `ichie-mvc`: **.NET CLR version = No Managed Code**, Identity = ApplicationPoolIdentity,
    **Load User Profile = True** (để ASP.NET Core lưu khóa Data Protection bền vững — nếu không, mỗi lần pool khởi động lại
    cookie đăng nhập và giỏ hàng cũ đều mất hiệu lực).
 2. Tạo 3 site: `D:\sites\ichie-mvc` và `D:\sites\ichie-gateway` gắn binding HTTPS + chứng chỉ (`ichie.vn`,
-   `api.ichie.vn`); `D:\sites\ichie-api` (Core API) **chỉ** binding `http` `localhost:5110` — không ai ngoài máy chủ
+   `api.ichie.vn`); `D:\sites\ichie-identity` (**chỉ** `http` `localhost:5111`) và `D:\sites\ichie-api` (Core API, **chỉ** binding `http` `localhost:5110`) — không ai ngoài máy chủ
    gọi thẳng được, mọi request phải qua Gateway. Gateway cần quyền ghi `logs` như API.
 3. **Quyền ghi thư mục** cho `IIS AppPool\ichie-api`: `wwwroot\uploads`, `logs`, thư mục `Email__OutboxPath`.
    ```bat

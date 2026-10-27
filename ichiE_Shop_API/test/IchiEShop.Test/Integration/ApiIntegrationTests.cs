@@ -2,7 +2,11 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using IchiEShop.Contracts.Identity;
 using IchiEShop.Test.TestSupport;
+using MassTransit.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace IchiEShop.Test.Integration;
 
@@ -14,7 +18,7 @@ namespace IchiEShop.Test.Integration;
 public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
 {
     private readonly HttpClient _client;
-    private readonly CapturingMailSender _mail;
+    private readonly ApiTestFactory _factory;
 
     private static readonly JsonSerializerOptions _json = new()
     {
@@ -23,7 +27,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
 
     public ApiIntegrationTests(ApiTestFactory factory)
     {
-        _mail = factory.Mail;
+        _factory = factory;
         _client = factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
         {
             AllowAutoRedirect = false
@@ -31,14 +35,6 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
     }
 
     // ─────────────────────── helpers ───────────────────────────
-
-    private async Task<string> LoginAsync(string user, string pass)
-    {
-        var resp = await _client.PostAsJsonAsync("/api/auth/login", new { userName = user, password = pass });
-        resp.EnsureSuccessStatusCode();
-        var doc = await JsonDocument.ParseAsync(await resp.Content.ReadAsStreamAsync());
-        return doc.RootElement.GetProperty("data").GetProperty("token").GetString()!;
-    }
 
     private void SetBearer(string? token)
     {
@@ -109,7 +105,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
     [Fact]
     public async Task CreateProduct_CustomerToken_403()
     {
-        SetBearer(await LoginAsync("khach", "Khach@123"));
+        SetBearer(TestTokens.Khach());
         var resp = await _client.PostAsJsonAsync("/api/products", BuildValidProduct("cust"));
         Assert.Equal(HttpStatusCode.Forbidden, resp.StatusCode);
         SetBearer(null);
@@ -119,7 +115,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
     [Fact]
     public async Task CreateProduct_AdminToken_201_AndRetrievable()
     {
-        SetBearer(await LoginAsync("admin", "Admin@123"));
+        SetBearer(TestTokens.Admin());
         var body = BuildValidProduct("it");
         var resp = await _client.PostAsJsonAsync("/api/products", body);
         Assert.Equal(HttpStatusCode.Created, resp.StatusCode);
@@ -137,7 +133,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
     [Fact]
     public async Task CreateProduct_MissingName_400WithErrors()
     {
-        SetBearer(await LoginAsync("admin", "Admin@123"));
+        SetBearer(TestTokens.Admin());
         var body = new
         {
             // Name intentionally omitted
@@ -160,16 +156,6 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
             "Expected validation error for 'Name'");
 
         SetBearer(null);
-    }
-
-    /// <summary>g) Wrong password → not 200 (400 or 401).</summary>
-    [Fact]
-    public async Task Login_WrongPassword_Returns400or401()
-    {
-        SetBearer(null);
-        var resp = await _client.PostAsJsonAsync("/api/auth/login",
-            new { userName = "admin", password = "WRONG_PASS_XYZ" });
-        Assert.NotEqual(HttpStatusCode.OK, resp.StatusCode);
     }
 
     /// <summary>
@@ -263,7 +249,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
     [Fact]
     public async Task ValidateCoupon_ActiveCoupon_ReturnsDiscount()
     {
-        SetBearer(await LoginAsync("admin", "Admin@123"));
+        SetBearer(TestTokens.Admin());
         var code = "IT" + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
         var created = await _client.PostAsJsonAsync("/api/coupons", new
         {
@@ -291,7 +277,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         var unauth = await _client.GetAsync("/api/coupons");
         Assert.Equal(HttpStatusCode.Unauthorized, unauth.StatusCode);
 
-        SetBearer(await LoginAsync("admin", "Admin@123"));
+        SetBearer(TestTokens.Admin());
         var auth = await _client.GetAsync("/api/coupons");
         Assert.Equal(HttpStatusCode.OK, auth.StatusCode);
         SetBearer(null);
@@ -310,10 +296,10 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         var body = new { title = "IT Cat", slug = "it-cat-" + Guid.NewGuid().ToString("N")[..6], position = 9, isActive = true };
         Assert.Equal(HttpStatusCode.Unauthorized, (await _client.PostAsJsonAsync("/api/categories", body)).StatusCode);
 
-        SetBearer(await LoginAsync("khach", "Khach@123"));
+        SetBearer(TestTokens.Khach());
         Assert.Equal(HttpStatusCode.Forbidden, (await _client.PostAsJsonAsync("/api/categories", body)).StatusCode);
 
-        SetBearer(await LoginAsync("admin", "Admin@123"));
+        SetBearer(TestTokens.Admin());
         var created = await _client.PostAsJsonAsync("/api/categories", body);
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var id = GetData(await JsonDocument.ParseAsync(await created.Content.ReadAsStreamAsync())).GetProperty("id").GetInt32();
@@ -327,7 +313,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
     [Fact]
     public async Task Suppliers_Crud_AsAdmin_InvalidStatus400()
     {
-        SetBearer(await LoginAsync("admin", "Admin@123"));
+        SetBearer(TestTokens.Admin());
         var name = "IT Supplier " + Guid.NewGuid().ToString("N")[..6];
 
         var bad = await _client.PostAsJsonAsync("/api/suppliers", new { name, status = "Nope" });
@@ -343,66 +329,16 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         SetBearer(null);
     }
 
-    /// <summary>m) Users: chỉ Admin; tạo → đăng nhập được; khóa → không đăng nhập được; không tự khóa mình.</summary>
-    [Fact]
-    public async Task Users_AdminOnly_CreateLockAndSelfGuard()
-    {
-        SetBearer(null);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/users")).StatusCode);
-        SetBearer(await LoginAsync("khach", "Khach@123"));
-        Assert.Equal(HttpStatusCode.Forbidden, (await _client.GetAsync("/api/users")).StatusCode);
-
-        SetBearer(await LoginAsync("admin", "Admin@123"));
-        var list = await _client.GetAsync("/api/users?search=admin");
-        Assert.Equal(HttpStatusCode.OK, list.StatusCode);
-        var listDoc = await JsonDocument.ParseAsync(await list.Content.ReadAsStreamAsync());
-        var adminRow = GetData(listDoc).GetProperty("items").EnumerateArray().First(u => u.GetProperty("userName").GetString() == "admin");
-        Assert.Equal("Admin", adminRow.GetProperty("role").GetString());
-        var adminId = adminRow.GetProperty("id").GetString()!;
-
-        // tự khóa mình → 400
-        var selfLock = await _client.PutAsJsonAsync($"/api/users/{adminId}", new { fullName = "Admin", role = "Admin", status = "Locked" });
-        Assert.Equal(HttpStatusCode.BadRequest, selfLock.StatusCode);
-        // tự hạ quyền → 400
-        var selfDemote = await _client.PutAsJsonAsync($"/api/users/{adminId}", new { fullName = "Admin", role = "Staff", status = "Active" });
-        Assert.Equal(HttpStatusCode.BadRequest, selfDemote.StatusCode);
-
-        var email = $"it-{Guid.NewGuid().ToString("N")[..6]}@ichie.test";
-        var badRole = await _client.PostAsJsonAsync("/api/users", new { fullName = "IT", email, password = "Test@1234", role = "Root" });
-        Assert.Equal(HttpStatusCode.BadRequest, badRole.StatusCode);
-        var weak = await _client.PostAsJsonAsync("/api/users", new { fullName = "IT", email, password = "1", role = "Staff" });
-        Assert.Equal(HttpStatusCode.BadRequest, weak.StatusCode);
-
-        var created = await _client.PostAsJsonAsync("/api/users", new { fullName = "IT User", email, password = "Test@1234", role = "Staff" });
-        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
-        var newId = GetData(await JsonDocument.ParseAsync(await created.Content.ReadAsStreamAsync())).GetProperty("id").GetString()!;
-        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync("/api/users", new { fullName = "Dup", email, password = "Test@1234", role = "Staff" })).StatusCode);
-
-        // đăng nhập được, rồi khóa → bị từ chối
-        SetBearer(null);
-        await LoginAsync(email, "Test@1234");
-        SetBearer(await LoginAsync("admin", "Admin@123"));
-        var locked = await _client.PutAsJsonAsync($"/api/users/{newId}", new { fullName = "IT User", role = "Customer", status = "Locked" });
-        Assert.Equal(HttpStatusCode.OK, locked.StatusCode);
-        var lockedDoc = await JsonDocument.ParseAsync(await locked.Content.ReadAsStreamAsync());
-        Assert.Equal("Customer", GetData(lockedDoc).GetProperty("role").GetString());
-        Assert.Equal("Locked", GetData(lockedDoc).GetProperty("status").GetString());
-
-        SetBearer(null);
-        var denied = await _client.PostAsJsonAsync("/api/auth/login", new { userName = email, password = "Test@1234" });
-        Assert.Equal(HttpStatusCode.BadRequest, denied.StatusCode);
-    }
-
     /// <summary>n) Revenue: chỉ Admin; trả về đủ số tháng liên tục.</summary>
     [Fact]
     public async Task Revenue_AdminOnly_ReturnsContinuousMonths()
     {
         SetBearer(null);
         Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/revenue")).StatusCode);
-        SetBearer(await LoginAsync("khach", "Khach@123"));
+        SetBearer(TestTokens.Khach());
         Assert.Equal(HttpStatusCode.Forbidden, (await _client.GetAsync("/api/revenue")).StatusCode);
 
-        SetBearer(await LoginAsync("admin", "Admin@123"));
+        SetBearer(TestTokens.Admin());
         var resp = await _client.GetAsync("/api/revenue?months=6");
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
         var data = GetData(await JsonDocument.ParseAsync(await resp.Content.ReadAsStreamAsync()));
@@ -411,57 +347,11 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         SetBearer(null);
     }
 
-    /// <summary>Sprint C3 (R6, R13): khóa tài khoản / đổi mật khẩu / đổi vai trò làm token đang dùng hết hiệu lực ngay.</summary>
-    [Fact]
-    public async Task Sessions_LockedOrPasswordChangedOrRoleChanged_OldTokenRejected()
-    {
-        var uid = Guid.NewGuid().ToString("N")[..8];
-        var userName = "c3" + uid;
-        SetBearer(null);
-        var reg = await _client.PostAsJsonAsync("/api/auth/register", new
-        {
-            fullName = "C3 Test", userName, email = $"{userName}@test.local", password = "Test@1234"
-        });
-        Assert.True(reg.IsSuccessStatusCode, await reg.Content.ReadAsStringAsync());
-        var token = await LoginAsync(userName, "Test@1234");
-
-        SetBearer(token);
-        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/api/orders/mine")).StatusCode);
-
-        // Admin khóa → token cũ bị từ chối ngay; mở khóa → dùng lại được (stamp không đổi).
-        SetBearer(await LoginAsync("admin", "Admin@123"));
-        var list = GetData(await JsonDocument.ParseAsync(await (await _client.GetAsync($"/api/users?search={userName}")).Content.ReadAsStreamAsync()));
-        var id = list.GetProperty("items").EnumerateArray().First().GetProperty("id").GetString()!;
-        Assert.Equal(HttpStatusCode.OK, (await _client.PutAsJsonAsync($"/api/users/{id}", new { fullName = "C3 Test", role = "Customer", status = "Locked" })).StatusCode);
-        SetBearer(token);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/orders/mine")).StatusCode);
-
-        SetBearer(await LoginAsync("admin", "Admin@123"));
-        Assert.Equal(HttpStatusCode.OK, (await _client.PutAsJsonAsync($"/api/users/{id}", new { fullName = "C3 Test", role = "Customer", status = "Active" })).StatusCode);
-        SetBearer(token);
-        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/api/orders/mine")).StatusCode);
-
-        // Đổi mật khẩu → token cũ hết hiệu lực, token mới trả về dùng được.
-        var changed = await _client.PostAsJsonAsync("/api/auth/change-password", new { currentPassword = "Test@1234", newPassword = "Test@5678" });
-        Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
-        var newToken = GetData(await JsonDocument.ParseAsync(await changed.Content.ReadAsStreamAsync())).GetProperty("token").GetString()!;
-        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/orders/mine")).StatusCode);
-        SetBearer(newToken);
-        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/api/orders/mine")).StatusCode);
-
-        // Đổi vai trò (lên Staff) → token mang vai trò cũ bị từ chối, buộc đăng nhập lại để nhận vai trò mới.
-        SetBearer(await LoginAsync("admin", "Admin@123"));
-        Assert.Equal(HttpStatusCode.OK, (await _client.PutAsJsonAsync($"/api/users/{id}", new { fullName = "C3 Test", role = "Staff", status = "Active" })).StatusCode);
-        SetBearer(newToken);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/orders/mine")).StatusCode);
-        SetBearer(null);
-    }
-
     /// <summary>Sprint B6 (R7, R8): chỉ Admin/Staff xác nhận thanh toán; lịch sử ghi đúng người thao tác lấy từ token.</summary>
     [Fact]
     public async Task Orders_ConfirmPayment_AdminOnly_RecordsActorFromToken()
     {
-        SetBearer(await LoginAsync("khach", "Khach@123"));
+        SetBearer(TestTokens.Khach());
         var placed = await _client.PostAsJsonAsync("/api/orders", new
         {
             recipientName = "Khach IT pay",
@@ -478,7 +368,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         // Khách không tự xác nhận thanh toán được.
         Assert.Equal(HttpStatusCode.Forbidden, (await _client.PutAsJsonAsync($"/api/orders/{code}/payment", new { })).StatusCode);
 
-        SetBearer(await LoginAsync("admin", "Admin@123"));
+        SetBearer(TestTokens.Admin());
         var ok = await _client.PutAsJsonAsync($"/api/orders/{code}/payment", new { note = "GD IT-001" });
         Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
         var paid = GetData(await JsonDocument.ParseAsync(await ok.Content.ReadAsStreamAsync()));
@@ -497,7 +387,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
     [Fact]
     public async Task Orders_CustomerCancel_OwnPendingOnly()
     {
-        SetBearer(await LoginAsync("khach", "Khach@123"));      // đơn được gắn với khách theo TOKEN
+        SetBearer(TestTokens.Khach());      // đơn được gắn với khách theo TOKEN
         var placed = await _client.PostAsJsonAsync("/api/orders", new
         {
             recipientName = "Khach IT",
@@ -511,10 +401,10 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         SetBearer(null);
         Assert.Equal(HttpStatusCode.Unauthorized, (await _client.PutAsJsonAsync($"/api/orders/{code}/cancel", new { })).StatusCode);
 
-        SetBearer(await LoginAsync("admin", "Admin@123"));      // admin không phải chủ đơn → 404, không lộ sự tồn tại
+        SetBearer(TestTokens.Admin());      // admin không phải chủ đơn → 404, không lộ sự tồn tại
         Assert.Equal(HttpStatusCode.NotFound, (await _client.PutAsJsonAsync($"/api/orders/{code}/cancel", new { })).StatusCode);
 
-        SetBearer(await LoginAsync("khach", "Khach@123"));
+        SetBearer(TestTokens.Khach());
         var ok = await _client.PutAsJsonAsync($"/api/orders/{code}/cancel", new { reason = "Đổi ý" });
         Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
         Assert.Equal("Cancelled", GetData(await JsonDocument.ParseAsync(await ok.Content.ReadAsStreamAsync())).GetProperty("orderStatus").GetString());
@@ -528,10 +418,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
     public async Task Orders_LookupByCode_RequiresOwnerStaffOrMatchingPhone_AndUserIdBodyIgnored()
     {
         // 1) Khách vãng lai đặt đơn, cố gắn đơn vào tài khoản khách (userId trong body phải bị bỏ qua).
-        SetBearer(await LoginAsync("admin", "Admin@123"));
-        var users = await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/users?search=khach")).Content.ReadAsStreamAsync());
-        var khachId = GetData(users).GetProperty("items").EnumerateArray()
-            .First(u => u.GetProperty("userName").GetString() == "khach").GetProperty("id").GetString();
+        var khachId = "demo-user";   // Id cố định của tài khoản mẫu khach (tài khoản giờ ở Identity service)
 
         SetBearer(null);
         var placed = await _client.PostAsJsonAsync("/api/orders", new
@@ -554,26 +441,24 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync($"/api/orders/{code}?phone=%2B84977123456")).StatusCode);
 
         // 3) Đơn KHÔNG bị gắn vào khách → khách không thấy trong lịch sử, cũng không xem/hủy được.
-        SetBearer(await LoginAsync("khach", "Khach@123"));
+        SetBearer(TestTokens.Khach());
         var mine = await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/orders/mine")).Content.ReadAsStreamAsync());
         Assert.DoesNotContain(GetData(mine).EnumerateArray(), o => o.GetProperty("orderCode").GetString() == code);
         Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/orders/{code}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await _client.PutAsJsonAsync($"/api/orders/{code}/cancel", new { })).StatusCode);
 
         // 4) Staff/Admin xem được mọi đơn; đơn seed của khách: chủ đơn xem được, người lạ thì không.
-        SetBearer(await LoginAsync("admin", "Admin@123"));
+        SetBearer(TestTokens.Admin());
         Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync($"/api/orders/{code}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync("/api/orders/NOPE-000")).StatusCode);
 
-        SetBearer(await LoginAsync("khach", "Khach@123"));
+        SetBearer(TestTokens.Khach());
         var own = await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/orders/mine")).Content.ReadAsStreamAsync());
         var ownCode = GetData(own).EnumerateArray().First().GetProperty("orderCode").GetString()!;
         Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync($"/api/orders/{ownCode}")).StatusCode);
 
-        var email = $"other-{Guid.NewGuid().ToString("N")[..6]}@ichie.test";
-        var reg = await _client.PostAsJsonAsync("/api/auth/register", new { userName = email, email, fullName = "Nguoi La", password = "Test@1234" });
-        Assert.Equal(HttpStatusCode.OK, reg.StatusCode);
-        SetBearer(await LoginAsync(email, "Test@1234"));
+        // Khách khác (vừa đăng ký ở Identity — Core chưa từng thấy) → Core thêm bản sao từ token.
+        SetBearer(TestTokens.Create("other-" + Guid.NewGuid().ToString("N")[..8], "other@ichie.test", "Customer", "Nguoi La"));
         Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/orders/{ownCode}")).StatusCode);   // khách khác không xem được đơn của khach
         SetBearer(null);
     }
@@ -590,7 +475,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/products/9/reviews/eligibility")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/api/products/9/reviews")).StatusCode);     // xem đánh giá vẫn công khai
 
-        SetBearer(await LoginAsync("khach", "Khach@123"));
+        SetBearer(TestTokens.Khach());
         // Đơn còn Delivering → chưa được đánh giá SP 1; SP chưa từng mua → không được.
         Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync("/api/products/1/reviews", body)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync("/api/products/5/reviews", body)).StatusCode);
@@ -620,7 +505,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/wishlist/ids")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/coupons/available")).StatusCode);
 
-        SetBearer(await LoginAsync("khach", "Khach@123"));
+        SetBearer(TestTokens.Khach());
         var created = await _client.PostAsJsonAsync("/api/addresses", new
         {
             recipientName = "Khach IT", phone = "0909123456", province = "TP. Hồ Chí Minh", district = "Quận 1", addressLine = "1 Test"
@@ -644,7 +529,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         Assert.All(GetData(vdoc).EnumerateArray(), c => Assert.False(c.TryGetProperty("usedCount", out _)));   // không lộ số liệu nội bộ
 
         // Admin (user khác) không thấy / không sửa được dữ liệu của khách.
-        SetBearer(await LoginAsync("admin", "Admin@123"));
+        SetBearer(TestTokens.Admin());
         var adminAddrs = await JsonDocument.ParseAsync(await (await _client.GetAsync("/api/addresses")).Content.ReadAsStreamAsync());
         Assert.Empty(GetData(adminAddrs).EnumerateArray());
         Assert.Equal(HttpStatusCode.NotFound, (await _client.DeleteAsync($"/api/addresses/{addrId}")).StatusCode);
@@ -652,7 +537,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         Assert.Empty(GetData(adminIds).EnumerateArray());
 
         // Dọn dẹp bằng chính khách.
-        SetBearer(await LoginAsync("khach", "Khach@123"));
+        SetBearer(TestTokens.Khach());
         Assert.Equal(HttpStatusCode.OK, (await _client.DeleteAsync($"/api/addresses/{addrId}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await _client.DeleteAsync("/api/wishlist/2")).StatusCode);
         SetBearer(null);
@@ -664,11 +549,11 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
     {
         SetBearer(null);
         Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/dashboard")).StatusCode);
-        SetBearer(await LoginAsync("khach", "Khach@123"));
+        SetBearer(TestTokens.Khach());
         Assert.Equal(HttpStatusCode.Forbidden, (await _client.GetAsync("/api/dashboard")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await _client.GetAsync("/api/dashboard/notifications")).StatusCode);
 
-        SetBearer(await LoginAsync("admin", "Admin@123"));
+        SetBearer(TestTokens.Admin());
         var adminResp = await _client.GetAsync("/api/dashboard");
         Assert.Equal(HttpStatusCode.OK, adminResp.StatusCode);
         var adminData = GetData(await JsonDocument.ParseAsync(await adminResp.Content.ReadAsStreamAsync()));
@@ -677,86 +562,13 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         Assert.True(adminData.GetProperty("customers").GetInt32() >= 1);
         Assert.NotEmpty(adminData.GetProperty("categoryShares").EnumerateArray());
 
-        var email = $"staff-{Guid.NewGuid().ToString("N")[..6]}@ichie.test";
-        var created = await _client.PostAsJsonAsync("/api/users", new { fullName = "Staff IT", email, password = "Test@1234", role = "Staff" });
-        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
-
-        SetBearer(await LoginAsync(email, "Test@1234"));
+        SetBearer(TestTokens.Create("staff-" + Guid.NewGuid().ToString("N")[..8], "staff@ichie.test", "Staff", "Staff IT"));
         var staffResp = await _client.GetAsync("/api/dashboard");
         Assert.Equal(HttpStatusCode.OK, staffResp.StatusCode);
         var staffData = GetData(await JsonDocument.ParseAsync(await staffResp.Content.ReadAsStreamAsync()));
         Assert.Equal(JsonValueKind.Null, staffData.GetProperty("revenueThisMonth").ValueKind);
         Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/api/dashboard/notifications")).StatusCode);
         SetBearer(null);
-    }
-
-    /// <summary>
-    /// Quên mật khẩu (B1): email lạ và email thật đều nhận 200 (không dò được tài khoản) nhưng chỉ email thật có thư;
-    /// đặt lại bằng liên kết trong thư → mật khẩu mới đăng nhập được, mật khẩu cũ hỏng, liên kết dùng lần hai bị từ chối.
-    /// </summary>
-    [Fact]
-    public async Task ForgotPassword_EndToEnd_ResetsPasswordOnce()
-    {
-        SetBearer(null);
-        var email = $"forgot-{Guid.NewGuid().ToString("N")[..6]}@ichie.test";
-        var register = await _client.PostAsJsonAsync("/api/auth/register", new { fullName = "Forgot IT", userName = email, email, password = "Old@1234" });
-        Assert.Equal(HttpStatusCode.OK, register.StatusCode);
-
-        var stranger = $"nobody-{Guid.NewGuid().ToString("N")[..6]}@ichie.test";
-        var unknownResp = await _client.PostAsJsonAsync("/api/auth/forgot-password", new { email = stranger });
-        Assert.Equal(HttpStatusCode.OK, unknownResp.StatusCode);
-        Assert.Null(_mail.LastLinkTo(stranger));
-
-        var knownResp = await _client.PostAsJsonAsync("/api/auth/forgot-password", new { email });
-        Assert.Equal(HttpStatusCode.OK, knownResp.StatusCode);
-        var link = _mail.LastLinkTo(email);
-        Assert.NotNull(link);
-        var (linkEmail, token) = CapturingMailSender.ParseLink(link!);
-        Assert.Equal(email, linkEmail);
-
-        // mật khẩu yếu bị từ chối nhưng không "đốt" liên kết
-        var weak = await _client.PostAsJsonAsync("/api/auth/reset-password", new { email, token, newPassword = "abcdef" });
-        Assert.Equal(HttpStatusCode.BadRequest, weak.StatusCode);
-
-        var reset = await _client.PostAsJsonAsync("/api/auth/reset-password", new { email, token, newPassword = "New@5678" });
-        Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
-
-        Assert.False(string.IsNullOrEmpty(await LoginAsync(email, "New@5678")));
-        var oldLogin = await _client.PostAsJsonAsync("/api/auth/login", new { userName = email, password = "Old@1234" });
-        Assert.Equal(HttpStatusCode.BadRequest, oldLogin.StatusCode);
-
-        var again = await _client.PostAsJsonAsync("/api/auth/reset-password", new { email, token, newPassword = "Third@9999" });
-        Assert.Equal(HttpStatusCode.BadRequest, again.StatusCode);
-    }
-
-    [Fact]
-    public async Task ForgotPassword_MalformedEmail_Returns400()
-    {
-        SetBearer(null);
-        var resp = await _client.PostAsJsonAsync("/api/auth/forgot-password", new { email = "khong-phai-email" });
-        Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
-    }
-
-    [Fact]
-    public async Task ResetPassword_WithGarbageToken_Returns400_AndKeepsOldPassword()
-    {
-        SetBearer(null);
-        var resp = await _client.PostAsJsonAsync("/api/auth/reset-password", new { email = "khach@ichie.vn", token = "khong-hop-le", newPassword = "Hacked@123" });
-        Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
-        Assert.False(string.IsNullOrEmpty(await LoginAsync("khach", "Khach@123")));
-    }
-
-    /// <summary>Lỗi chính sách mật khẩu của Identity trả về bằng tiếng Việt (đăng ký với mật khẩu quá đơn giản).</summary>
-    [Fact]
-    public async Task Register_WeakPassword_ReturnsVietnameseMessage()
-    {
-        SetBearer(null);
-        var email = $"weak-{Guid.NewGuid().ToString("N")[..6]}@ichie.test";
-        var resp = await _client.PostAsJsonAsync("/api/auth/register", new { fullName = "Weak IT", userName = email, email, password = "abcdef" });
-        Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
-        var message = (await JsonDocument.ParseAsync(await resp.Content.ReadAsStreamAsync())).RootElement.GetProperty("message").GetString()!;
-        Assert.Contains("Mật khẩu phải", message);
-        Assert.DoesNotContain("Passwords must", message);
     }
 
     /// <summary>
@@ -855,7 +667,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
     [Fact]
     public async Task ProductImages_Admin_FullLifecycle_UploadSetPrimaryDelete()
     {
-        SetBearer(await LoginAsync("admin", "Admin@123"));
+        SetBearer(TestTokens.Admin());
         var created = await _client.PostAsJsonAsync("/api/products", BuildValidProduct("img"));
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var productId = GetData(await JsonDocument.ParseAsync(await created.Content.ReadAsStreamAsync())).GetProperty("id").GetInt32();
@@ -909,7 +721,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
     [Fact]
     public async Task ProductImages_RejectsDisallowedFileType()
     {
-        SetBearer(await LoginAsync("admin", "Admin@123"));
+        SetBearer(TestTokens.Admin());
         var created = await _client.PostAsJsonAsync("/api/products", BuildValidProduct("imgbad"));
         var productId = GetData(await JsonDocument.ParseAsync(await created.Content.ReadAsStreamAsync())).GetProperty("id").GetInt32();
 
@@ -922,7 +734,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
     [Fact]
     public async Task ProductImages_RequireAdminOrStaff()
     {
-        SetBearer(await LoginAsync("admin", "Admin@123"));
+        SetBearer(TestTokens.Admin());
         var created0 = await _client.PostAsJsonAsync("/api/products", BuildValidProduct("imgauth"));
         var productId = GetData(await JsonDocument.ParseAsync(await created0.Content.ReadAsStreamAsync())).GetProperty("id").GetInt32();
         SetBearer(null);
@@ -931,7 +743,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         Assert.Equal(HttpStatusCode.Unauthorized, (await UploadImageAsync(productId, "image/jpeg", "x.jpg")).StatusCode);
 
         // Token khách hàng → 403
-        SetBearer(await LoginAsync("khach", "Khach@123"));
+        SetBearer(TestTokens.Khach());
         Assert.Equal(HttpStatusCode.Forbidden, (await UploadImageAsync(productId, "image/jpeg", "x.jpg")).StatusCode);
         SetBearer(null);
     }
@@ -944,7 +756,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         SetBearer(null);
         Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/banners/all")).StatusCode);
 
-        SetBearer(await LoginAsync("admin", "Admin@123"));
+        SetBearer(TestTokens.Admin());
         using (var form = BannerForm("IT-banner-off", "/Products", isActive: false))
         {
             var created = await _client.PostAsync("/api/banners", form);
@@ -959,7 +771,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
             Assert.DoesNotContain(pub.EnumerateArray(), b => b.GetProperty("id").GetInt32() == id);
 
             // Link nguy hiểm bị từ chối khi sửa.
-            SetBearer(await LoginAsync("admin", "Admin@123"));
+            SetBearer(TestTokens.Admin());
             using var bad = BannerForm("x", "javascript:alert(1)", isActive: true, withFile: false);
             Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsync($"/api/banners/{id}", bad)).StatusCode);
 
@@ -971,7 +783,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
             Assert.Contains(pub2.EnumerateArray(), b => b.GetProperty("id").GetInt32() == id);
 
             // Dọn: xóa banner test.
-            SetBearer(await LoginAsync("admin", "Admin@123"));
+            SetBearer(TestTokens.Admin());
             Assert.Equal(HttpStatusCode.OK, (await _client.DeleteAsync($"/api/banners/{id}")).StatusCode);
         }
         SetBearer(null);
@@ -1004,8 +816,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         {
             await _client.PostAsJsonAsync("/api/blog/submit", new { blogCategoryId = 1, title = longText, content = "abc" }),
             await _client.PostAsJsonAsync("/api/consignment/submit", new { name = longText, condition = "good" }),
-            await _client.PostAsJsonAsync("/api/contact", new { fullName = "IT", message = "abc", email = longText + "@x.vn" }),
-            await _client.PostAsJsonAsync("/api/auth/register", new { fullName = longText, userName = "it_len_" + Guid.NewGuid().ToString("N")[..6], email = $"it{Guid.NewGuid():N}@test.local", password = "Test@1234" })
+            await _client.PostAsJsonAsync("/api/contact", new { fullName = "IT", message = "abc", email = longText + "@x.vn" })
         };
         foreach (var r in responses)
         {
@@ -1019,7 +830,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
     [Fact]
     public async Task UploadImage_FakeContentDisguisedAsPng_400()
     {
-        SetBearer(await LoginAsync("admin", "Admin@123"));
+        SetBearer(TestTokens.Admin());
         var created = await _client.PostAsJsonAsync("/api/products", BuildValidProduct("sig"));
         var productId = GetData(await JsonDocument.ParseAsync(await created.Content.ReadAsStreamAsync())).GetProperty("id").GetInt32();
 
@@ -1039,7 +850,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
     [Fact]
     public async Task CreateOrder_RaceForLastItem_OneWins_NoServerError()
     {
-        SetBearer(await LoginAsync("admin", "Admin@123"));
+        SetBearer(TestTokens.Admin());
         var uid = Guid.NewGuid().ToString("N")[..8];
         var created = await _client.PostAsJsonAsync("/api/products", new
         {
@@ -1079,10 +890,10 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         object Body(bool published) => new { title = "IT trang thử", slug, content = "## Mục\nNội dung", isPublished = published, showInFooter = false, position = 99 };
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await _client.PostAsJsonAsync("/api/pages", Body(true))).StatusCode);
-        SetBearer(await LoginAsync("khach", "Khach@123"));
+        SetBearer(TestTokens.Khach());
         Assert.Equal(HttpStatusCode.Forbidden, (await _client.PostAsJsonAsync("/api/pages", Body(true))).StatusCode);
 
-        SetBearer(await LoginAsync("admin", "Admin@123"));
+        SetBearer(TestTokens.Admin());
         var created = await _client.PostAsJsonAsync("/api/pages", Body(true));
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var id = GetData(await JsonDocument.ParseAsync(await created.Content.ReadAsStreamAsync())).GetProperty("id").GetInt32();
@@ -1091,12 +902,12 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         SetBearer(null);
         Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync($"/api/pages/{slug}")).StatusCode);
 
-        SetBearer(await LoginAsync("admin", "Admin@123"));
+        SetBearer(TestTokens.Admin());
         Assert.Equal(HttpStatusCode.OK, (await _client.PutAsJsonAsync($"/api/pages/{id}", Body(false))).StatusCode);
         SetBearer(null);
         Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/pages/{slug}")).StatusCode);
 
-        SetBearer(await LoginAsync("admin", "Admin@123"));
+        SetBearer(TestTokens.Admin());
         Assert.Equal(HttpStatusCode.OK, (await _client.DeleteAsync($"/api/pages/{id}")).StatusCode);
         SetBearer(null);
     }
@@ -1149,5 +960,98 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
             price = 100_000m,
             stockQuantity = 5
         };
+    }
+
+    // ─────────────────────── microservice G2: bản sao tài khoản ───────────────────────────
+
+    private async Task PublishAccountAsync(string id, string status, string stamp, DateTime stampChangedAt, DateTime changedAt)
+    {
+        var harness = _factory.Services.GetTestHarness();
+        await harness.Bus.Publish(new UserAccountChanged
+        {
+            UserId = id, UserName = id, Email = $"{id}@ichie.test", FullName = "G2 " + id, Role = "Customer",
+            Status = status, SecurityStamp = stamp, SecurityStampChangedAt = stampChangedAt, CreatedAt = changedAt, ChangedAt = changedAt
+        });
+        // Tự chờ (tối đa 15 giây) chứ không dùng harness.Consumed.Any(...): khi bus đã "nhàn rỗi" một lúc (các test HTTP chạy
+        // trước không gửi tin nào), Any trả false ngay lập tức dù consumer chưa kịp xử lý.
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while (!harness.Consumed.Select<UserAccountChanged>(m =>
+                   m.Context.Message.UserId == id && m.Context.Message.ChangedAt == changedAt).Any())
+        {
+            Assert.True(DateTime.UtcNow < deadline, "Core chưa nhận sự kiện UserAccountChanged sau 15 giây");
+            await Task.Delay(50);
+        }
+    }
+
+    private async Task<IchiEShop.Entity.Models.UserAccount?> DirectoryAsync(string id)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IchiEShop.Infrastructure.Persistence.IchiEShopDbContext>();
+        return await db.UserAccounts.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id);
+    }
+
+    /// <summary>Token ký bằng khóa không phải của Identity service → 401 (Core chỉ tin khóa công khai của Identity).</summary>
+    [Fact]
+    public async Task Session_TokenSignedByForeignKey_401()
+    {
+        SetBearer(TestTokens.Create("demo-user", "khach", "Customer", signWith: TestTokens.ForeignKey()));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/orders/mine")).StatusCode);
+        SetBearer(null);
+    }
+
+    /// <summary>Tài khoản mới đăng ký ở Identity gọi Core trước khi sự kiện tới → Core vẫn nhận và thêm bản sao từ token.</summary>
+    [Fact]
+    public async Task Session_UnknownAccount_AddedFromToken()
+    {
+        var id = "g2new-" + Guid.NewGuid().ToString("N")[..8];
+        SetBearer(TestTokens.Create(id, "g2new@ichie.test", "Customer", "Khach Moi G2"));
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/api/orders/mine")).StatusCode);
+
+        var row = await DirectoryAsync(id);
+        Assert.NotNull(row);
+        Assert.Equal("Khach Moi G2", row!.FullName);
+        Assert.Equal("Customer", row.Role);
+        SetBearer(null);
+    }
+
+    /// <summary>
+    /// Sprint C3 sau khi tách Identity: sự kiện UserAccountChanged (qua bus) khóa tài khoản → token bị từ chối; đổi dấu bảo
+    /// mật → token cũ bị từ chối, token mới dùng được; sự kiện cũ đến trễ bị bỏ qua; token MỚI hơn bản sao được nhận.
+    /// </summary>
+    [Fact]
+    public async Task Session_EventsFromIdentity_LockAndRevokeOldTokens()
+    {
+        var id = "g2ev-" + Guid.NewGuid().ToString("N")[..8];
+        var t0 = DateTime.UtcNow.AddMinutes(-10);
+        var t1 = TestTokens.Create(id, id, "Customer", stamp: "s1", issuedAt: t0.AddMinutes(1));
+        await PublishAccountAsync(id, "Active", "s1", t0, t0);
+        SetBearer(t1);
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/api/orders/mine")).StatusCode);
+
+        // Admin khóa ở Identity → Core nhận sự kiện → token đang dùng bị từ chối.
+        await PublishAccountAsync(id, "Locked", "s1", t0, t0.AddMinutes(2));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/orders/mine")).StatusCode);
+
+        // Mở khóa + đổi mật khẩu (dấu s2) → token cũ (s1, phát trước lúc đổi) bị từ chối, token mới (s2) dùng được.
+        var changed = t0.AddMinutes(5);
+        await PublishAccountAsync(id, "Active", "s2", changed, changed);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/orders/mine")).StatusCode);
+        var t2 = TestTokens.Create(id, id, "Customer", stamp: "s2", issuedAt: changed.AddSeconds(2));
+        SetBearer(t2);
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/api/orders/mine")).StatusCode);
+
+        // Sự kiện cũ (khóa, ChangedAt trước đó) đến trễ → bỏ qua.
+        await PublishAccountAsync(id, "Locked", "s1", t0, t0.AddMinutes(3));
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/api/orders/mine")).StatusCode);
+
+        // Token phát SAU mốc đổi dấu mà Core biết (vd vừa đổi mật khẩu, sự kiện chưa tới) → nhận, cập nhật bản sao;
+        // từ đó token s2 (cũ hơn) hết hiệu lực.
+        var t3 = TestTokens.Create(id, id, "Customer", stamp: "s3", issuedAt: changed.AddMinutes(1));
+        SetBearer(t3);
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/api/orders/mine")).StatusCode);
+        Assert.Equal("s3", (await DirectoryAsync(id))!.SecurityStamp);
+        SetBearer(t2);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/orders/mine")).StatusCode);
+        SetBearer(null);
     }
 }

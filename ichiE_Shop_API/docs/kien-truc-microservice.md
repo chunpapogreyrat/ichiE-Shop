@@ -56,10 +56,12 @@ Project `src/Gateway/IchiEShop.Gateway`, dùng **YARP** (Yet Another Reverse Pro
 | `/api/inventory/**`, `/api/suppliers/**` | Inventory | 10 |
 | mọi đường dẫn còn lại | Core | 1000 |
 
-  Ở giai đoạn 1 các cluster `identity`, `catalog`, `inventory` **vẫn trỏ về Core** (:5110). Tách service nào thì chỉ đổi
-  `Address` của cluster đó — MVC, trình duyệt không biết gì về việc tách. Đây là lợi ích chính của Gateway: thay đổi
-  phía sau không lan ra phía trước.
-- **Health check riêng** `/health` của Gateway (không chuyển tiếp); Core cũng có `/health` để Gateway/Docker kiểm.
+  Cluster `identity` trỏ tới Identity service (:5111) từ G2; `catalog`, `inventory` **vẫn trỏ về Core** (:5110) cho tới
+  G3–G4. Tách service nào thì chỉ đổi `Address` của cluster đó — MVC, trình duyệt không biết gì về việc tách. Đây là lợi
+  ích chính của Gateway: thay đổi phía sau không lan ra phía trước.
+- **Health check:** mỗi tiến trình có `/health` (còn sống — Gateway/Docker dùng để quyết định khởi động lại) và
+  `/health/ready` (đủ phụ thuộc, vd RabbitMQ). RabbitMQ tắt thì `/health/ready` 503 nhưng `/health` vẫn 200: service
+  vẫn phục vụ, sự kiện nằm chờ trong outbox — không được coi là chết.
 - **Header bảo mật** gắn cả ở phản hồi do chính Gateway tạo (404/502), không nhân đôi với phản hồi của service.
 - **Sau Cloudflare** (`ReverseProxy:Mode = Cloudflare`): Gateway sửa IP/giao thức trước khi chuyển tiếp, nên service
   phía sau thấy `https` và IP khách thật.
@@ -68,7 +70,10 @@ Project `src/Gateway/IchiEShop.Gateway`, dùng **YARP** (Yet Another Reverse Pro
 
 | Thành phần | Dùng ở | Việc |
 |---|---|---|
-| `UseIchiESerilog(service, file)` | Gateway, Core | Log console + file, mỗi dòng có tên service và mã tương quan |
+| `UseIchiESerilog(service, file)` | Gateway, Core, Identity | Log console + file, mỗi dòng có tên service và mã tương quan |
+| `AddIchiEApiControllers()` + `GlobalExceptionMiddleware` | Core, Identity | Phong bì `ApiResponse` (SharedKernel), lỗi nghiệp vụ → 400, xung đột → 409 |
+| `AddIchiEJwtAuthentication()` | Core, Identity | Kiểm JWT RS256 bằng khóa công khai (JWKS của Identity hoặc `Jwt:PublicKey`) |
+| `MapIchiEHealthChecks()` | Gateway, Core, Identity | `/health` (sống) + `/health/ready` (đủ phụ thuộc) |
 | `UseCorrelationId()` + `CorrelationIdHandler` | Gateway, Core, MVC | Mã `X-Correlation-Id` đi theo một yêu cầu qua mọi service (xem dưới) |
 | `UseIchiESecurityHeaders()` | Gateway, Core, MVC | `nosniff`, `X-Frame-Options`, `Referrer-Policy` |
 | `AddIchiEForwardedHeaders()` + `ReverseProxy` | Gateway, Core, MVC | Chạy sau Cloudflare: chỉ tin IP chuyển tiếp từ dải Cloudflare/localhost |
@@ -79,14 +84,63 @@ tiến trình. Đã kiểm trên máy dev (26/10/2026): một request vào `/api
 `logs/gateway-*.log` và `logs/ichie-*.log`; request vào trang `/Products` của MVC mang mã sang Gateway và Core.
 Mã do client gửi chỉ được nhận khi đúng dạng (chữ/số/gạch ngang, ≤ 64 ký tự), sai thì tạo mã mới.
 
-## 4. Giao tiếp giữa các service (giai đoạn 3 trở đi — chưa làm)
+## 4. Identity service (giai đoạn 2 — ✅ đã làm)
+
+`src/Services/Identity/` — 4 project theo Clean Architecture: `Domain` (AppUser, vai trò, trạng thái), `Application`
+(DTO, giao diện, quên/đặt lại mật khẩu), `Infrastructure` (CSDL `IchiE_Identity`, khóa ký, phát token, outbox, mail giả
+lập), `Api` (controller, Program). Cổng 5111, chỉ nghe nội bộ; Gateway chuyển `/api/auth/**`, `/api/users/**` tới đây.
+Route và định dạng JSON giữ nguyên như Web API cũ nên Web MVC **không phải sửa gì**.
+
+### 4.1 Token: chỉ Identity ký được (RS256 + JWKS)
+
+```
+Identity ── ký bằng KHÓA RIÊNG RSA (Jwt:SigningKey, chỉ Identity có) ──► JWT { sub, role, sstamp, iat, … }
+   │
+   └─ công bố KHÓA CÔNG KHAI: /.well-known/openid-configuration → /.well-known/jwks.json
+                                         ▲
+Core (và Catalog/Inventory sau này) ─────┘ tải, lưu đệm, tự tải lại khi Identity đổi khóa (kid lạ)
+```
+
+Trước G2 mọi phần dùng chung một khóa đối xứng (HS256): ai có khóa để kiểm token thì cũng tự phát được token. Giờ service
+khác chỉ có khóa công khai — kiểm được chữ ký nhưng **không giả được token**. Thiếu/sai/yếu (< 2048 bit) khóa riêng →
+Identity từ chối khởi động; thiếu nguồn khóa công khai → Core từ chối khởi động.
+
+### 4.2 Core giữ bản sao tài khoản (`UserDirectory`) — cập nhật bằng sự kiện
+
+Mỗi khi tài khoản được tạo/sửa (đăng ký, sửa hồ sơ, đổi/đặt lại mật khẩu, admin đổi vai trò/khóa), Identity ghi sự kiện
+`UserAccountChanged` (mang **toàn bộ** trạng thái: tên, email, vai trò, trạng thái, dấu bảo mật…) vào bảng outbox **cùng
+giao dịch** với thay đổi; MassTransit đẩy lên RabbitMQ sau khi commit. Core nhận ở hàng đợi `core-user-account-changed`
+(inbox chống xử lý lặp) và cập nhật bảng `UserDirectory` của mình. Core dùng bản sao này để kiểm phiên, ghi tên người
+đánh giá, đếm khách trên dashboard — không bao giờ đọc CSDL của Identity.
+
+Hai bảo đảm của bản sao:
+- **Sự kiện cũ đến trễ / giao lặp bị bỏ qua** (so `ChangedAt`).
+- **Không phụ thuộc thời điểm sự kiện tới:** tài khoản vừa đăng ký gọi Core ngay (sự kiện chưa tới) → Core thêm bản sao
+  từ token (token đã được Identity ký nên đáng tin). Kiểm phiên (C3 — R6, R13) phân biệt token cũ bị thu hồi với token mới
+  mà bản sao chưa biết bằng thời điểm: token phát **sau** lần đổi dấu bảo mật cuối Core biết → nhận và cập nhật; phát
+  **trước** → từ chối. Khóa tài khoản: trạng thái `Locked` tới qua sự kiện → mọi token bị từ chối.
+
+Đánh đổi: giữa lúc admin khóa/đổi mật khẩu ở Identity và lúc Core nhận sự kiện (thường vài trăm mili-giây; lâu hơn nếu
+RabbitMQ đang tắt) token cũ vẫn dùng được ở Core. Ở chính Identity, thu hồi có hiệu lực ngay.
+
+### 4.3 Chuyển dữ liệu
+
+- Core: migration `MicroserviceG2_UserDirectory` bỏ khóa ngoại tới bảng tài khoản (đơn, địa chỉ, yêu thích, đánh giá,
+  liên hệ chỉ giữ `UserId`), tạo `UserDirectory` + bảng outbox/inbox, chép tài khoản sẵn có vào bản sao. Bảng
+  `AspNet*` cũ **không bị xóa** (nguồn để chép sang Identity; xóa sau khi đã đối chiếu).
+- Identity: `scripts/microservice/migrate-identity.sql` chép tài khoản (giữ Id, mật khẩu, dấu bảo mật, trạng thái) và
+  in bảng đối chiếu. Đã chạy trên máy dev 27/10/2026: 2/2 tài khoản, 2/2 vai trò, 0 lệch mật khẩu/trạng thái.
+
+## 5. Giao tiếp giữa các service
 
 - **Đồng bộ (HTTP qua mạng nội bộ):** khi cần câu trả lời ngay, ví dụ MVC → Gateway → service.
-- **Bất đồng bộ (sự kiện qua RabbitMQ, thư viện MassTransit 8.x):** khi một việc xảy ra ở service này kéo theo việc ở
-  service khác. **Transactional Outbox**: sự kiện được ghi vào CSDL cùng giao dịch với dữ liệu, rồi mới gửi đi — không có
+- **Bất đồng bộ (sự kiện qua RabbitMQ, thư viện MassTransit 8.5 — bản 8 giấy phép Apache-2.0, từ bản 9 là thương mại):**
+  khi một việc xảy ra ở service này kéo theo việc ở service khác (đang dùng: `UserAccountChanged` Identity → Core).
+  Cấu hình chung ở `BuildingBlocks/IchiEShop.Messaging`; hợp đồng sự kiện ở `BuildingBlocks/IchiEShop.Contracts`
+  (chỉ thêm trường, không đổi/xóa). **Transactional Outbox**: sự kiện được ghi vào CSDL cùng giao dịch với dữ liệu, rồi mới gửi đi — không có
   chuyện đơn đã lưu mà sự kiện bị mất (hoặc ngược lại).
 
-### Saga đặt hàng (choreography)
+### Saga đặt hàng (choreography — giai đoạn 3, chưa làm)
 
 ```
 Khách đặt hàng ─► Core: tạo đơn Pending + ghi OrderPlaced (outbox, cùng giao dịch)
@@ -102,22 +156,27 @@ Hủy đơn ─► Core: OrderCancelled → Inventory trả tồn; Catalog −So
 Inventory xử lý, hai người cùng mua món cuối thì một đơn tự hủy — đổi lại, Inventory chết thì khách vẫn đặt được đơn và
 đơn được giữ hàng khi Inventory chạy lại.
 
-## 5. Trạng thái các giai đoạn
+## 6. Trạng thái các giai đoạn
 
 | Giai đoạn | Nội dung | Trạng thái |
 |---|---|---|
-| G0 | Phần dùng chung `ServiceDefaults`; Docker Desktop (chủ dự án tự cài) | 🔶 `ServiceDefaults` xong cùng G1; Docker chưa cài |
+| G0 | Phần dùng chung; Docker Desktop (chủ dự án tự cài) | 🔶 `ServiceDefaults`, `SharedKernel`, `Contracts`, `Messaging` xong; Docker chưa cài (27/10/2026) |
 | G1 | API Gateway YARP + mã tương quan + health check | ✅ 26/10/2026 |
-| G2 | Identity service + JWT RSA/JWKS + `UserDirectory` ở Core | ⏳ |
+| G2 | Identity service + JWT RSA/JWKS + `UserDirectory` ở Core | ✅ 27/10/2026 — sự kiện mới kiểm bằng bus trong bộ nhớ (test); chạy RabbitMQ thật khi có Docker |
 | G3 | Inventory service + RabbitMQ + saga đặt hàng | ⏳ |
 | G4 | Catalog service + `ProductSnapshots` ở Core | ⏳ |
 | G5 | Docker Compose + demo `--scale catalog=3` + demo chịu lỗi | ⏳ |
 | G6 | Tài liệu bảo vệ (sơ đồ, so sánh trước/sau) | làm dần |
 
-## 6. Kiểm thử
+## 7. Kiểm thử
 
 - `test/IchiEShop.Gateway.Test` (27 test): Gateway chạy thật với bảng route trong `appsettings.json`, HttpClient chuyển
   tiếp được thay bằng "service giả" trả về tên cluster — kiểm từng đường dẫn đi đúng service (kể cả
   `/api/products/{id}/reviews` về Core, `/api/productsx` không bị nhầm thành Catalog), query giữ nguyên, `/health` do
   Gateway tự trả, mã tương quan được tạo / giữ / thay khi sai dạng, header bảo mật.
-- `test/IchiEShop.Test`: toàn bộ test cũ của Core + test `/health` và mã tương quan.
+- `test/IchiEShop.Identity.Test` (33 test): API Identity chạy thật trên SQL Server, RabbitMQ thay bằng bus trong bộ nhớ
+  của MassTransit (vẫn đi qua outbox thật) — đăng ký/đăng nhập, quản lý tài khoản, thu hồi phiên, quên/đặt lại mật khẩu
+  (chuyển từ Core), token kiểm được bằng JWKS công khai còn token ký khóa khác thì không, mỗi thay đổi tài khoản có sự kiện
+  đúng nội dung, khóa riêng thiếu/sai/yếu → không khởi động.
+- `test/IchiEShop.Test` (300 test): test của Core; token do test tự ký (đóng vai Identity). Thêm: token khóa lạ → 401,
+  tài khoản chưa có bản sao được thêm từ token, chuỗi sự kiện khóa / đổi dấu / sự kiện cũ đến trễ / token mới hơn bản sao.

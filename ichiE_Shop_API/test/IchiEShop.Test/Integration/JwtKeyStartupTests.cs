@@ -1,25 +1,24 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.Configuration;
 
 namespace IchiEShop.Test.Integration;
 
 /// <summary>
-/// Khóa ký JWT không được phép thiếu / quá ngắn / là khóa cũ đã lộ: API phải từ chối khởi động
-/// (thay vì chạy với khóa đoán được). Các ca này dừng ở bước cấu hình nên không chạm CSDL.
-/// Cùng collection với ApiIntegrationTests để hai bên không dựng host song song: Serilog bootstrap logger chỉ "đóng băng" được một lần
-/// (khi chạy song song thỉnh thoảng nổ "The logger is already frozen").
+/// Core không giữ khóa ký JWT (microservice G2) nhưng phải biết lấy khóa CÔNG KHAI của Identity ở đâu: thiếu cả
+/// <c>Jwt:MetadataAddress</c> lẫn <c>Jwt:PublicKey</c>, hoặc khóa công khai sai định dạng → từ chối khởi động (không chạy
+/// mà không kiểm được token). Dừng ở bước cấu hình nên không chạm CSDL.
+/// Cùng collection với ApiIntegrationTests để hai bên không dựng host song song: Serilog bootstrap logger chỉ "đóng băng" được một lần.
 /// </summary>
 [Collection("Integration")]
 public class JwtKeyStartupTests
 {
-    private static Exception StartWithKey(string? key)
+    private static Exception Start(string metadataAddress, string publicKey)
     {
         using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Development");
-            builder.ConfigureAppConfiguration((_, cfg) =>
-                cfg.AddInMemoryCollection(new Dictionary<string, string?> { ["Jwt:Key"] = key }));
+            builder.UseSetting("Jwt:MetadataAddress", metadataAddress);
+            builder.UseSetting("Jwt:PublicKey", publicKey);
         });
         return Assert.ThrowsAny<Exception>(() => factory.CreateClient());
     }
@@ -27,18 +26,21 @@ public class JwtKeyStartupTests
     private static string Flatten(Exception ex)
     {
         var text = new System.Text.StringBuilder();
-        for (var e = ex; e is not null; e = e.InnerException!) { text.AppendLine(e.Message); if (e.InnerException is null) break; }
+        for (Exception? e = ex; e is not null; e = e.InnerException) text.AppendLine(e.Message);
         return text.ToString();
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("too-short-key")]
-    [InlineData("ichiE_Shop_Super_Secret_Dev_Key_2026_ChangeMe_9f3b1a7c8d2e")]   // khóa cũ đã bị commit lên GitHub
-    public void Startup_RejectsMissingWeakOrLeakedJwtKey(string key)
+    [Fact]
+    public void Startup_RejectsMissingKeySource()
     {
-        var ex = StartWithKey(key);
+        Assert.Contains("Jwt:MetadataAddress", Flatten(Start("", "")));
+    }
 
-        Assert.Contains("Jwt:Key", Flatten(ex));
+    [Theory]
+    [InlineData("khong-phai-base64!")]
+    [InlineData("AAAA")]
+    public void Startup_RejectsMalformedPublicKey(string key)
+    {
+        Assert.Contains("Jwt:PublicKey", Flatten(Start("", key)));
     }
 }

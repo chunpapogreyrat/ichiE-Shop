@@ -1,5 +1,4 @@
 using IchiEShop.Application.DTOs;
-using IchiEShop.Application.DTOs.Common;
 using IchiEShop.WebMvc.Models;
 using IchiEShop.WebMvc.Services;
 using Microsoft.AspNetCore.Authorization;

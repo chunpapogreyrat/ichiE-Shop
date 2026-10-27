@@ -55,6 +55,22 @@ public static class ServiceDefaultsExtensions
     }
 
     /// <summary>
+    /// Hai địa chỉ kiểm sức khỏe:
+    /// <list type="bullet">
+    /// <item><c>/health</c> — tiến trình còn sống, trả lời được (không chạy kiểm tra phụ thuộc). Gateway/Docker dùng địa chỉ
+    /// này để quyết định có khởi động lại service không: RabbitMQ tạm tắt thì service vẫn phục vụ (sự kiện nằm chờ trong
+    /// outbox) nên không được coi là chết.</item>
+    /// <item><c>/health/ready</c> — chạy mọi kiểm tra (vd kết nối RabbitMQ của MassTransit): 503 khi thiếu phụ thuộc.</item>
+    /// </list>
+    /// </summary>
+    public static WebApplication MapIchiEHealthChecks(this WebApplication app)
+    {
+        app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions { Predicate = _ => false });
+        app.MapHealthChecks("/health/ready");
+        return app;
+    }
+
+    /// <summary>
     /// Gắn <see cref="SecurityHeaders"/> vào phản hồi lúc bắt đầu gửi, chỉ khi phản hồi chưa có — ở Gateway, phản hồi
     /// chuyển về từ service phía sau đã có sẵn các header này nên không bị nhân đôi.
     /// </summary>
