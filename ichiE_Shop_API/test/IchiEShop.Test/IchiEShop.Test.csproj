@@ -28,4 +28,8 @@
     <ProjectReference Include="..\..\src\IchiEShop.WebApi\IchiEShop.WebApi.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Using Include="IchiEShop.SharedKernel" />
+  </ItemGroup>
+
 </Project>

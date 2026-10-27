@@ -1,7 +1,7 @@
 @* Lưới sản phẩm + phân trang của trang /Products — tách riêng để dùng chung cho lần tải đầu (Index.cshtml)
    và mỗi lần đổi bộ lọc (ProductsController.Grid, gọi bằng fetch, xem @section Scripts ở Index.cshtml).
    Model = trang kết quả hiện tại (đã lọc/sắp/phân trang thật trên API — Sprint B2, R10), KHÔNG phải toàn bộ danh mục. *@
-@model IchiEShop.Application.DTOs.Common.PagedResult<IchiEShop.Application.DTOs.ProductDto>
+@model PagedResult<IchiEShop.Application.DTOs.ProductDto>
 @{
     var cats = ViewData["Categories"] as List<IchiEShop.Application.DTOs.CategoryDto> ?? new();
     var catSlug = cats.GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.First().Slug);

@@ -1,16 +1,7 @@
-using System.Text;
-using System.Text.Encodings.Web;
-using IchiEShop.Application.Common;
-using IchiEShop.Application.Interfaces.Services;
 using IchiEShop.Infrastructure.Seed;
 using IchiEShop.ServiceDefaults;
 using IchiEShop.Services.Extensions;
 using IchiEShop.WebApi.Auth;
-using IchiEShop.WebApi.Filters;
-using IchiEShop.WebApi.Middleware;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Serilog;
 
@@ -25,25 +16,8 @@ try
     // Core service (phần lõi còn lại sau khi tách microservice) — log logs/ichie-*.log, mỗi dòng có mã tương quan.
     builder.UseIchiESerilog("core", "ichie");
 
-    builder.Services.AddControllers(options =>
-    {
-        options.Filters.Add<ApiResponseWrapperFilter>();
-    })
-    .AddJsonOptions(options =>
-    {
-        options.JsonSerializerOptions.Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
-    });
-
-    builder.Services.Configure<ApiBehaviorOptions>(options =>
-    {
-        options.InvalidModelStateResponseFactory = context =>
-        {
-            var errors = context.ModelState
-                .Where(e => e.Value?.Errors.Count > 0)
-                .ToDictionary(e => e.Key, e => e.Value!.Errors.Select(x => x.ErrorMessage).ToArray());
-            return new BadRequestObjectResult(ApiResponse<object>.Fail("Dữ liệu không hợp lệ.", errors));
-        };
-    });
+    // Controller trả phong bì ApiResponse, lỗi kiểm dữ liệu → 400 có danh sách lỗi (ServiceDefaults, dùng chung các service).
+    builder.Services.AddIchiEApiControllers();
 
     var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
     builder.Services.AddCors(options =>
@@ -52,33 +26,10 @@ try
             policy.WithOrigins(corsOrigins).AllowAnyHeader().AllowAnyMethod());
     });
 
-    var jwt = builder.Configuration.GetSection("Jwt");
-    builder.Services.AddAuthentication(options =>
-    {
-        options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-        options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-    })
-    .AddJwtBearer(options =>
-    {
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidateAudience = true,
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true,
-            ValidIssuer = jwt["Issuer"],
-            ValidAudience = jwt["Audience"],
-            // IssuerSigningKey đặt bên dưới, đọc khóa từ cấu hình cuối cùng (user-secrets / biến môi trường), không đọc sớm.
-        };
-        // Sprint C3: kiểm tài khoản còn tồn tại, chưa bị khóa, security stamp còn khớp (vá R6, R13).
-        options.Events = new JwtBearerEvents { OnTokenValidated = SessionValidator.ValidateAsync };
-    });
-    builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
-        .Configure<IConfiguration>((options, config) =>
-            options.TokenValidationParameters.IssuerSigningKey =
-                new SymmetricSecurityKey(Encoding.UTF8.GetBytes(JwtKey.Require(config))));
+    // JWT do Identity service phát (RS256) — Core chỉ giữ khóa CÔNG KHAI, tải qua Jwt:MetadataAddress (JWKS của Identity),
+    // không tự phát được token. Sprint C3: SessionValidator kiểm tài khoản khóa / dấu bảo mật trên bản sao UserDirectory.
+    builder.Services.AddIchiEJwtAuthentication(builder.Configuration, SessionValidator.ValidateAsync);
     builder.Services.AddAuthorization();
-    builder.Services.AddScoped<ITokenService, JwtTokenService>();
 
     builder.Services.AddEndpointsApiExplorer();
     builder.Services.AddSwaggerGen(options =>
@@ -119,7 +70,6 @@ try
     var app = builder.Build();
     app.UseForwardedHeaders();   // đầu pipeline: log + HTTPS redirect thấy IP/giao thức thật khi chạy sau Cloudflare
     app.UseCorrelationId();      // cùng mã X-Correlation-Id với Gateway/MVC → tra log cả chuỗi xử lý
-    JwtKey.Require(app.Configuration);   // fail-fast: thiếu/yếu khóa JWT thì không khởi động
 
     // Sprint B4: ảnh sản phẩm/bài viết/ký gửi do người dùng tải lên được lưu và phục vụ tĩnh ngay tại API
     // (WebMvc chạy khác origin :5200 nên không dùng chung wwwroot được) — xem LocalFileStorage.
@@ -153,7 +103,7 @@ try
     app.UseAuthentication();
     app.UseAuthorization();
     app.MapControllers();
-    app.MapHealthChecks("/health");
+    app.MapIchiEHealthChecks();
 
     app.Run();
 }

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Phần dùng chung cho mọi service (Gateway, Core, MVC, sau này Identity/Catalog/Inventory):
-       log, header bảo mật, chạy sau Cloudflare, mã tương quan X-Correlation-Id, health check. -->
+  <!-- Phần dùng chung cho mọi service (Gateway, Core, Identity, MVC, sau này Catalog/Inventory):
+       log, header bảo mật, chạy sau Cloudflare, mã tương quan X-Correlation-Id, phong bì phản hồi API, kiểm JWT. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
@@ -13,7 +13,16 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\IchiEShop.SharedKernel\IchiEShop.SharedKernel.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.13" />
     <PackageReference Include="Serilog.AspNetCore" Version="9.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="IchiEShop.SharedKernel" />
   </ItemGroup>
 
 </Project>

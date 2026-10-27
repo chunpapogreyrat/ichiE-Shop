@@ -1,5 +1,4 @@
 using IchiEShop.Application.DTOs;
-using IchiEShop.Application.DTOs.Common;
 using IchiEShop.WebMvc.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -42,7 +41,7 @@ public class ConsignmentController : AdminBaseController
         if (item is null) return NotFound();
 
         ViewBag.StatusOptions = StatusOptions;
-        var products = await _api.GetAsync<IchiEShop.Application.DTOs.Common.PagedResult<ProductDto>>("api/products?pageSize=100&sort=name");
+        var products = await _api.GetAsync<PagedResult<ProductDto>>("api/products?pageSize=100&sort=name");
         ViewBag.Products = products?.Items.OrderBy(p => p.Name).ToList() ?? new List<ProductDto>();
         return View(item);
     }

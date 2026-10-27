@@ -23,7 +23,7 @@ public class ReviewServiceTests
 
     private static void SeedUser(TestDbContext ctx, string id, string? fullName = "Nguyễn Văn Khách")
     {
-        ctx.Set<ApplicationUser>().Add(new ApplicationUser { Id = id, UserName = id + "@ichie.test", FullName = fullName, CreatedAt = DateTime.UtcNow });
+        ctx.Set<UserAccount>().Add(new UserAccount { Id = id, UserName = id + "@ichie.test", FullName = fullName, CreatedAt = DateTime.UtcNow });
         ctx.SaveChanges();
     }
 

@@ -2,6 +2,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\IchiEShop.Entity\IchiEShop.Entity.csproj" />
+    <ProjectReference Include="..\BuildingBlocks\IchiEShop.SharedKernel\IchiEShop.SharedKernel.csproj" />
+    <ProjectReference Include="..\BuildingBlocks\IchiEShop.Contracts\IchiEShop.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -13,5 +15,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="IchiEShop.SharedKernel" />
+  </ItemGroup>
 
 </Project>

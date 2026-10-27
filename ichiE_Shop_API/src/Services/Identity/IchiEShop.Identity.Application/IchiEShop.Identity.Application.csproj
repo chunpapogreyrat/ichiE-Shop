@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- UserManager, IMemoryCache, cấu hình, log -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\IchiEShop.Identity.Domain\IchiEShop.Identity.Domain.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\IchiEShop.SharedKernel\IchiEShop.SharedKernel.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="IchiEShop.SharedKernel" />
+  </ItemGroup>
+
+</Project>

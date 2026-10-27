@@ -1,24 +1,26 @@
 using IchiEShop.Application.Interfaces.Services;
 using IchiEShop.Infrastructure.Persistence;
 using IchiEShop.Test.TestSupport;
+using MassTransit;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace IchiEShop.Test.Integration;
 
+/// <summary>
+/// Core API chạy thật trên SQL Server (CSDL test riêng, xóa trắng mỗi lần chạy). Từ microservice G2 Core không còn
+/// đăng nhập: test tự ký token bằng <see cref="TestTokens"/> (đóng vai Identity service), Core kiểm bằng khóa công khai.
+/// RabbitMQ thay bằng bộ test trong bộ nhớ của MassTransit — gửi được sự kiện UserAccountChanged vào Core như thật.
+/// </summary>
 public class ApiTestFactory : WebApplicationFactory<Program>
 {
     public const string TestConn =
         "Server=localhost;Database=IchiEShopDb_IntegrationTest;Trusted_Connection=True;" +
         "TrustServerCertificate=True;MultipleActiveResultSets=True";
-
-    /// <summary>Thư hệ thống gửi ra trong lúc chạy test (thay cho FileMailSender — không ghi file vào mail-outbox).</summary>
-    public CapturingMailSender Mail { get; } = new();
 
     /// <summary>Ảnh tải lên trong lúc chạy test (thay cho LocalFileStorage — không ghi file thật vào wwwroot/uploads).</summary>
     public FakeFileStorage Storage { get; } = new();
@@ -36,23 +38,16 @@ public class ApiTestFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
+        // UseSetting: có hiệu lực ngay lúc Program đăng ký xác thực JWT (đọc cấu hình trước builder.Build()).
+        builder.UseSetting("ConnectionStrings:IchiEShopDb", TestConn);
+        builder.UseSetting("Jwt:PublicKey", TestTokens.PublicKeyBase64);
+        builder.UseSetting("Jwt:MetadataAddress", "");
 
         builder.ConfigureTestServices(services =>
         {
-            services.RemoveAll<IMailSender>();
-            services.AddSingleton<IMailSender>(Mail);
             services.RemoveAll<IFileStorage>();
             services.AddSingleton<IFileStorage>(Storage);
-        });
-
-        builder.ConfigureAppConfiguration((_, cfg) =>
-        {
-            cfg.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["ConnectionStrings:IchiEShopDb"] = TestConn,
-                // Khóa JWT không còn nằm trong appsettings.json → bài test tự cấp khóa riêng (chỉ dùng cho test).
-                ["Jwt:Key"] = "integration-tests-only-jwt-signing-key-0123456789abcdef"
-            });
+            services.AddMassTransitTestHarness();
         });
     }
 }

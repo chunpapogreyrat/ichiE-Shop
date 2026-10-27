@@ -2,15 +2,13 @@ using IchiEShop.Application.Interfaces.Common;
 using IchiEShop.Application.Interfaces.Repositories;
 using IchiEShop.Application.Interfaces.Services;
 using IchiEShop.Caching.Extensions;
-using IchiEShop.Entity.Models;
 using IchiEShop.Infrastructure.Context;
 using IchiEShop.Infrastructure.Persistence;
 using IchiEShop.Infrastructure.Repositories;
-using IchiEShop.Services.Identity;
-using IchiEShop.Services.Mail;
+using IchiEShop.Messaging;
+using IchiEShop.Services.Messaging;
 using IchiEShop.Services.Services;
 using IchiEShop.Services.Storage;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,19 +32,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IApplicationDbContext, ApplicationDbContext>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
-        services.AddIdentityCore<ApplicationUser>(options =>
-        {
-            options.Lockout.MaxFailedAccessAttempts = 5;
-            options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
-            options.Lockout.AllowedForNewUsers = true;
-            options.User.RequireUniqueEmail = true;
-        })
-            .AddRoles<IdentityRole>()
-            .AddEntityFrameworkStores<IchiEShopDbContext>()
-            .AddErrorDescriber<VietnameseIdentityErrorDescriber>()
-            .AddDefaultTokenProviders();   // cần cho token đặt lại mật khẩu
-
-        services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = AccountRecoveryService.TokenLifetime);
+        // Tài khoản / đăng nhập đã chuyển sang Identity service (microservice G2). Core nhận sự kiện tài khoản qua RabbitMQ
+        // (hàng đợi core-*) để giữ bản sao UserDirectory; outbox sẵn cho sự kiện Core phát ở các giai đoạn sau.
+        services.AddIchiEMessaging<IchiEShopDbContext>(configuration, "core",
+            x => x.AddConsumer<UserAccountChangedConsumer>());
 
         return services;
     }
@@ -72,8 +61,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IBlogService, BlogService>();
         services.AddScoped<IConsignmentService, ConsignmentService>();
         services.AddScoped<IContactService, ContactService>();
-        services.AddSingleton<IMailSender, FileMailSender>();
-        services.AddScoped<IAccountRecoveryService, AccountRecoveryService>();
+        services.AddScoped<IUserDirectoryService, UserDirectoryService>();
         services.AddScoped<IFileStorage, LocalFileStorage>();
         return services;
     }

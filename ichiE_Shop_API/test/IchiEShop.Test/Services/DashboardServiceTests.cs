@@ -1,7 +1,6 @@
 using IchiEShop.Entity.Models;
 using IchiEShop.Services.Services;
 using IchiEShop.Test.TestSupport;
-using Microsoft.AspNetCore.Identity;
 
 namespace IchiEShop.Test.Services;
 
@@ -105,16 +104,10 @@ public class DashboardServiceTests
     public async Task Summary_Customers_CountsOnlyCustomerRole_AndNewInLast30Days()
     {
         var (ctx, uow) = TestUnitOfWork.Create();
-        var customerRole = new IdentityRole("Customer") { Id = "r-customer", NormalizedName = "CUSTOMER" };
-        var adminRole = new IdentityRole("Admin") { Id = "r-admin", NormalizedName = "ADMIN" };
-        ctx.Set<IdentityRole>().AddRange(customerRole, adminRole);
-        ApplicationUser U(string id, DateTime created) => new() { Id = id, UserName = id, CreatedAt = created };
-        ctx.Set<ApplicationUser>().AddRange(U("c1", Now.AddDays(-5)), U("c2", Now.AddDays(-40)), U("c3", Now.AddDays(-1)), U("a1", Now.AddDays(-2)));
-        ctx.Set<IdentityUserRole<string>>().AddRange(
-            new IdentityUserRole<string> { UserId = "c1", RoleId = customerRole.Id },
-            new IdentityUserRole<string> { UserId = "c2", RoleId = customerRole.Id },
-            new IdentityUserRole<string> { UserId = "c3", RoleId = customerRole.Id },
-            new IdentityUserRole<string> { UserId = "a1", RoleId = adminRole.Id });
+        // Tài khoản ở Identity service; dashboard đếm trên bản sao UserDirectory của Core (microservice G2).
+        UserAccount U(string id, string role, DateTime created) => new() { Id = id, UserName = id, Role = role, CreatedAt = created };
+        ctx.Set<UserAccount>().AddRange(U("c1", "Customer", Now.AddDays(-5)), U("c2", "Customer", Now.AddDays(-40)),
+            U("c3", "Customer", Now.AddDays(-1)), U("a1", "Admin", Now.AddDays(-2)));
         ctx.SaveChanges();
 
         var s = await Svc(uow).GetSummaryAsync(false, Now);

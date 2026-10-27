@@ -13,5 +13,4 @@ public class ContactRequest
     public string? AssignedTo { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? ResolvedAt { get; set; }
-    public ApplicationUser? AssignedUser { get; set; }
 }

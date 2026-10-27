@@ -1,6 +1,5 @@
 using IchiEShop.Application.Common;
 using IchiEShop.Application.DTOs;
-using IchiEShop.Application.DTOs.Common;
 using IchiEShop.WebMvc.Services;
 using Microsoft.AspNetCore.Mvc;
 

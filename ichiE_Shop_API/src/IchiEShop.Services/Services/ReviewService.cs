@@ -1,6 +1,5 @@
 using IchiEShop.Application.Common;
 using IchiEShop.Application.DTOs;
-using IchiEShop.Application.DTOs.Common;
 using IchiEShop.Application.Interfaces.Repositories;
 using IchiEShop.Application.Interfaces.Services;
 using IchiEShop.Entity.Models;
@@ -38,7 +37,8 @@ public class ReviewService : IReviewService
         var reason = await GetBlockingReasonAsync(userId, dto.ProductId);
         if (reason is not null) throw new BusinessException(reason);
 
-        var user = await _uow.Repository<ApplicationUser>().Entities.AsNoTracking().FirstAsync(u => u.Id == userId);
+        // Bản sao tài khoản ở Core luôn có người đang đăng nhập (SessionValidator thêm từ token nếu sự kiện chưa tới).
+        var user = await _uow.Repository<UserAccount>().Entities.AsNoTracking().FirstAsync(u => u.Id == userId);
         var review = new Review
         {
             ProductId = dto.ProductId,

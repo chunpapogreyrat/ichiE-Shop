@@ -11,5 +11,4 @@ public class Address
     public string? Ward { get; set; }
     public string AddressLine { get; set; } = null!;
     public bool IsDefault { get; set; }
-    public ApplicationUser? User { get; set; }
 }

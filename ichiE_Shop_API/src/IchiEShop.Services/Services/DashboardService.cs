@@ -2,7 +2,6 @@ using IchiEShop.Application.DTOs;
 using IchiEShop.Application.Interfaces.Repositories;
 using IchiEShop.Application.Interfaces.Services;
 using IchiEShop.Entity.Models;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace IchiEShop.Services.Services;
@@ -64,17 +63,11 @@ public class DashboardService : IDashboardService
 
     private async Task FillCustomersAsync(DashboardSummaryDto summary, DateTime now)
     {
-        var roleId = await _uow.Repository<IdentityRole>().Entities.AsNoTracking()
-            .Where(r => r.Name == CustomerRole).Select(r => r.Id).FirstOrDefaultAsync();
-        if (roleId is null) return;
-
-        var customerIds = _uow.Repository<IdentityUserRole<string>>().Entities.AsNoTracking()
-            .Where(ur => ur.RoleId == roleId).Select(ur => ur.UserId);
-
-        summary.Customers = await customerIds.CountAsync();
+        // Tài khoản ở Identity service; Core đếm trên bản sao UserDirectory (cập nhật bằng sự kiện — microservice G2).
+        var customers = _uow.Repository<UserAccount>().Entities.AsNoTracking().Where(u => u.Role == CustomerRole);
+        summary.Customers = await customers.CountAsync();
         var since = now.AddDays(-30);
-        summary.NewCustomers30Days = await _uow.Repository<ApplicationUser>().Entities.AsNoTracking()
-            .CountAsync(u => customerIds.Contains(u.Id) && u.CreatedAt >= since);
+        summary.NewCustomers30Days = await customers.CountAsync(u => u.CreatedAt >= since);
     }
 
     /// <summary>

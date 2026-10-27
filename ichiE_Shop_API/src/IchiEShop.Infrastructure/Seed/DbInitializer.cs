@@ -2,7 +2,6 @@ using System.Data.Common;
 using System.Text.RegularExpressions;
 using IchiEShop.Entity.Models;
 using IchiEShop.Infrastructure.Persistence;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -15,22 +14,14 @@ public static class DbInitializer
         using var scope = services.CreateScope();
         var sp = scope.ServiceProvider;
         var db = sp.GetRequiredService<IchiEShopDbContext>();
-        var roleManager = sp.GetRequiredService<RoleManager<IdentityRole>>();
-        var userManager = sp.GetRequiredService<UserManager<ApplicationUser>>();
 
         await db.Database.MigrateAsync();
 
-        // 1. Roles
-        var roles = new[] { "Admin", "Staff", "Warehouse", "Customer" };
-        foreach (var name in roles)
-        {
-            if (!await roleManager.RoleExistsAsync(name))
-                await roleManager.CreateAsync(new IdentityRole(name) { Id = $"role-{name.ToLower()}" });
-        }
-
-        // 2. Accounts (Id cố định để khớp FK trong seed-catalog.sql)
-        await EnsureUserAsync(userManager, "admin-user", "admin", "admin@ichie.vn", "Admin ichiE", "Admin@123", "Admin");
-        await EnsureUserAsync(userManager, "demo-user", "khach", "khach@ichie.vn", "Nguyễn Văn Khách", "Khach@123", "Customer");
+        // 1–2. Vai trò + tài khoản mẫu do Identity service tạo (microservice G2). Ở đây chỉ thêm BẢN SAO của 2 tài khoản
+        // mẫu (Id cố định khớp seed-catalog.sql) để dashboard / đánh giá có tên ngay cả trước khi sự kiện từ Identity tới.
+        // Dấu bảo mật để trống: token thật đầu tiên của tài khoản sẽ cập nhật (xem UserDirectoryService).
+        await EnsureDirectoryEntryAsync(db, "admin-user", "admin", "admin@ichie.vn", "Admin ichiE", "Admin");
+        await EnsureDirectoryEntryAsync(db, "demo-user", "khach", "khach@ichie.vn", "Nguyễn Văn Khách", "Customer");
 
         // 3. Catalog + content (chỉ khi chưa có sản phẩm)
         if (!await db.Products.AnyAsync())
@@ -44,24 +35,22 @@ public static class DbInitializer
         }
     }
 
-    private static async Task EnsureUserAsync(UserManager<ApplicationUser> userManager,
-        string id, string userName, string email, string fullName, string password, string role)
+    private static async Task EnsureDirectoryEntryAsync(IchiEShopDbContext db,
+        string id, string userName, string email, string fullName, string role)
     {
-        if (await userManager.FindByNameAsync(userName) is not null) return;
-
-        var user = new ApplicationUser
+        if (await db.UserAccounts.AnyAsync(u => u.Id == id)) return;
+        db.UserAccounts.Add(new UserAccount
         {
             Id = id,
             UserName = userName,
             Email = email,
-            EmailConfirmed = true,
             FullName = fullName,
+            Role = role,
             Status = "Active",
-            CreatedAt = DateTime.UtcNow
-        };
-        var result = await userManager.CreateAsync(user, password);
-        if (result.Succeeded)
-            await userManager.AddToRoleAsync(user, role);
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.MinValue   // sự kiện thật từ Identity luôn ghi đè
+        });
+        await db.SaveChangesAsync();
     }
 
     private static async Task RunSeedScriptAsync(IchiEShopDbContext db)
