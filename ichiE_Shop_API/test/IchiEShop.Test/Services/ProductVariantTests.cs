@@ -12,9 +12,9 @@ namespace IchiEShop.Test.Services;
 public class ProductVariantTests
 {
     private static ProductService ProductSvc(IchiEShop.Infrastructure.Repositories.UnitOfWork uow) =>
-        new(uow, new DataCached(new MemoryCache(new MemoryCacheOptions())), new FakeFileStorage());
+        new(uow, new DataCached(new MemoryCache(new MemoryCacheOptions())), new FakeFileStorage(), new RecordingEvents());
 
-    private static OrderService OrderSvc(IchiEShop.Infrastructure.Repositories.UnitOfWork uow) => new(uow, new CouponService(uow));
+    private static OrderService OrderSvc(IchiEShop.Infrastructure.Repositories.UnitOfWork uow) => new(uow, new CouponService(uow), new RecordingEvents());
 
     private static Product SeedProduct(TestDbContext ctx, decimal price = 100_000m, decimal? sale = null, int stock = 10)
     {
@@ -117,6 +117,7 @@ public class ProductVariantTests
     }
 
     [Fact]
+    /// <summary>Tồn ban đầu của biến thể mới được nhận; sửa biến thể KHÔNG đổi tồn (tồn đổi ở Kho hàng — Inventory, G3).</summary>
     public async Task UpdateAndDeleteVariant_RecalculateStock()
     {
         var (ctx, uow) = TestUnitOfWork.Create();
@@ -124,12 +125,14 @@ public class ProductVariantTests
         var svc = ProductSvc(uow);
         var a = await svc.AddVariantAsync(p.Id, V("A", stock: 3));
         var b = await svc.AddVariantAsync(p.Id, V("B", stock: 4));
+        Assert.Equal(7, ctx.Set<Product>().Single().StockQuantity);
 
         await svc.UpdateVariantAsync(p.Id, a.Id, V("A", stock: 10));
-        Assert.Equal(14, ctx.Set<Product>().Single().StockQuantity);
+        Assert.Equal(3, ctx.Set<ProductVariant>().Single(x => x.Id == a.Id).StockQuantity);
+        Assert.Equal(7, ctx.Set<Product>().Single().StockQuantity);
 
         Assert.True(await svc.DeleteVariantAsync(p.Id, b.Id));
-        Assert.Equal(10, ctx.Set<Product>().Single().StockQuantity);
+        Assert.Equal(3, ctx.Set<Product>().Single().StockQuantity);
         Assert.False(await svc.DeleteVariantAsync(p.Id, b.Id));
     }
 
@@ -156,20 +159,23 @@ public class ProductVariantTests
     // ───────────── Đặt hàng theo biến thể ─────────────
 
     [Fact]
-    public async Task Order_WithVariant_UsesVariantPrice_DecrementsVariantAndProductStock_SnapshotsName()
+    public async Task Order_WithVariant_UsesVariantPrice_AsksInventoryForVariant_SnapshotsName()
     {
         var (ctx, uow) = TestUnitOfWork.Create();
         var p = SeedProduct(ctx);
         var v = await ProductSvc(uow).AddVariantAsync(p.Id, V("Limited", "Clear", stock: 5, price: 150_000m));
 
-        var order = await Place(OrderSvc(uow), p.Id, 2, v.Id);
+        var events = new RecordingEvents();
+        var order = await Place(new OrderService(uow, new CouponService(uow), events), p.Id, 2, v.Id);
 
         var item = order.Items.Single();
         Assert.Equal(150_000m, item.UnitPrice);
         Assert.Equal("Limited · Clear", item.VariantName);
         Assert.Equal(v.Id, item.VariantId);
-        Assert.Equal(3, ctx.Set<ProductVariant>().Single().StockQuantity);
-        Assert.Equal(3, ctx.Set<Product>().Single().StockQuantity);
+        // Tồn do Inventory trừ (saga, microservice G3): Core chỉ yêu cầu giữ đúng biến thể.
+        var line = events.Of<IchiEShop.Contracts.Ordering.OrderPlaced>().Single().Lines.Single();
+        Assert.Equal((p.Id, (int?)v.Id, 2), (line.ProductId, line.VariantId, line.Quantity));
+        Assert.Equal(5, ctx.Set<ProductVariant>().Single().StockQuantity);
     }
 
     [Fact]

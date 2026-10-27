@@ -1007,6 +1007,9 @@ namespace IchiEShop.Infrastructure.Migrations
                         .HasColumnType("int")
                         .HasDefaultValue(0);
 
+                    b.Property<long>("StockVersion")
+                        .HasColumnType("bigint");
+
                     b.Property<int?>("SupplierId")
                         .HasColumnType("int");
 
@@ -1282,111 +1285,28 @@ namespace IchiEShop.Infrastructure.Migrations
                     b.ToTable("StaticPages");
                 });
 
-            modelBuilder.Entity("IchiEShop.Entity.Models.StockMovement", b =>
+            modelBuilder.Entity("IchiEShop.Entity.Models.Wishlist", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("CreatedBy")
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.Property<string>("Note")
-                        .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<int>("ProductId")
                         .HasColumnType("int");
 
-                    b.Property<int>("Quantity")
-                        .HasColumnType("int");
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("sysutcdatetime()");
 
-                    b.Property<int>("StockAfter")
-                        .HasColumnType("int");
+                    b.HasKey("UserId", "ProductId");
 
-                    b.Property<int>("StockBefore")
-                        .HasColumnType("int");
+                    b.HasIndex("ProductId");
 
-                    b.Property<int?>("SupplierId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Type")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(20)");
-
-                    b.Property<decimal?>("UnitCost")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<int?>("VariantId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("SupplierId");
-
-                    b.HasIndex("ProductId", "CreatedAt");
-
-                    b.ToTable("StockMovements");
+                    b.ToTable("Wishlists");
                 });
 
-            modelBuilder.Entity("IchiEShop.Entity.Models.Supplier", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Address")
-                        .HasMaxLength(255)
-                        .HasColumnType("nvarchar(255)");
-
-                    b.Property<string>("ContactGroup")
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.Property<DateTime?>("ContractExpiry")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Country")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("Email")
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.Property<string>("Phone")
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)")
-                        .HasDefaultValue("Active");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("Suppliers");
-                });
-
-            modelBuilder.Entity("IchiEShop.Entity.Models.UserAccount", b =>
+            modelBuilder.Entity("IchiEShop.UserDirectory.UserAccount", b =>
                 {
                     b.Property<string>("Id")
                         .HasMaxLength(450)
@@ -1436,27 +1356,6 @@ namespace IchiEShop.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("UserDirectory", (string)null);
-                });
-
-            modelBuilder.Entity("IchiEShop.Entity.Models.Wishlist", b =>
-                {
-                    b.Property<string>("UserId")
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<int>("ProductId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2")
-                        .HasDefaultValueSql("sysutcdatetime()");
-
-                    b.HasKey("UserId", "ProductId");
-
-                    b.HasIndex("ProductId");
-
-                    b.ToTable("Wishlists");
                 });
 
             modelBuilder.Entity("MassTransit.EntityFrameworkCoreIntegration.InboxState", b =>
@@ -1729,18 +1628,11 @@ namespace IchiEShop.Infrastructure.Migrations
                         .HasForeignKey("SeriesId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("IchiEShop.Entity.Models.Supplier", "Supplier")
-                        .WithMany("Products")
-                        .HasForeignKey("SupplierId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.Navigation("Brand");
 
                     b.Navigation("Category");
 
                     b.Navigation("Series");
-
-                    b.Navigation("Supplier");
                 });
 
             modelBuilder.Entity("IchiEShop.Entity.Models.ProductImage", b =>
@@ -1774,24 +1666,6 @@ namespace IchiEShop.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Product");
-                });
-
-            modelBuilder.Entity("IchiEShop.Entity.Models.StockMovement", b =>
-                {
-                    b.HasOne("IchiEShop.Entity.Models.Product", "Product")
-                        .WithMany()
-                        .HasForeignKey("ProductId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("IchiEShop.Entity.Models.Supplier", "Supplier")
-                        .WithMany()
-                        .HasForeignKey("SupplierId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.Navigation("Product");
-
-                    b.Navigation("Supplier");
                 });
 
             modelBuilder.Entity("IchiEShop.Entity.Models.Wishlist", b =>
@@ -1866,11 +1740,6 @@ namespace IchiEShop.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("IchiEShop.Entity.Models.Series", b =>
-                {
-                    b.Navigation("Products");
-                });
-
-            modelBuilder.Entity("IchiEShop.Entity.Models.Supplier", b =>
                 {
                     b.Navigation("Products");
                 });

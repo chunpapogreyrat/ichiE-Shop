@@ -106,7 +106,7 @@
                 <div class="admin-field"><span class="admin-field__label">Màu</span><input class="admin-input" data-v-field="color" maxlength="60" placeholder="Đỏ / Trắng / Clear" /></div>
                 <div class="admin-field"><span class="admin-field__label">Giá riêng (trống = giá SP)</span><input class="admin-input" data-v-field="price" type="number" min="0" step="1000" /></div>
                 <div class="admin-field"><span class="admin-field__label">Giá khuyến mãi</span><input class="admin-input" data-v-field="salePrice" type="number" min="0" step="1000" /></div>
-                <div class="admin-field"><span class="admin-field__label">Tồn kho *</span><input class="admin-input" data-v-field="stockQuantity" type="number" min="0" value="0" /></div>
+                <div class="admin-field"><span class="admin-field__label">Tồn kho ban đầu</span><input class="admin-input" data-v-field="stockQuantity" type="number" min="0" value="0" title="Chỉ dùng khi thêm biến thể mới — sau đó đổi tồn ở trang Kho hàng" /></div>
                 <div class="admin-field"><span class="admin-field__label">SKU</span><input class="admin-input" data-v-field="sku" maxlength="60" /></div>
                 <div class="admin-field"><span class="admin-field__label">Thứ tự</span><input class="admin-input" data-v-field="position" type="number" min="0" value="0" /></div>
                 <div class="admin-field"><span class="admin-field__label">Trạng thái</span><div class="admin-permission-grid"><label><input type="checkbox" data-v-field="isActive" checked /> Đang bán</label></div></div>
@@ -204,8 +204,15 @@
         <input asp-for="Price" type="number" step="any" class="admin-input" placeholder="0" />
     </div>
     <div class="admin-field">
-        <label asp-for="StockQuantity" class="admin-field__label">Số lượng tồn kho *</label>
-        <input asp-for="StockQuantity" type="number" min="0" class="admin-input" placeholder="0" readonly="@(variants.Count > 0 ? "readonly" : null)" title="@(variants.Count > 0 ? "Tự tính = tổng tồn các biến thể đang bán" : null)" />
+        @* Microservice G3: tồn kho do Inventory service quản lý — chỉ nhập tồn BAN ĐẦU khi tạo sản phẩm; sau đó đổi ở trang
+           Kho hàng (nhập / điều chỉnh) để có phiếu và lịch sử. *@
+        @{
+            var stockHint = !Model.Id.HasValue ? "Kho sẽ ghi phiếu “Tồn ban đầu”"
+                : variants.Count > 0 ? "Tổng tồn các biến thể đang bán — đổi tồn ở trang Kho hàng"
+                : "Đổi tồn ở trang Kho hàng (nhập / điều chỉnh)";
+        }
+        <label asp-for="StockQuantity" class="admin-field__label">@(Model.Id.HasValue ? "Số lượng tồn kho" : "Tồn kho ban đầu *")</label>
+        <input asp-for="StockQuantity" type="number" min="0" class="admin-input" placeholder="0" readonly="@(Model.Id.HasValue ? "readonly" : null)" title="@stockHint" />
     </div>
 
     <div class="admin-field">

@@ -87,6 +87,9 @@
         <option value="">-- Mọi loại phiếu --</option>
         <option value="Import" selected="@(currentType == "Import" ? "selected" : null)">Nhập kho</option>
         <option value="Adjust" selected="@(currentType == "Adjust" ? "selected" : null)">Điều chỉnh</option>
+        <option value="Order" selected="@(currentType == "Order" ? "selected" : null)">Giữ hàng cho đơn</option>
+        <option value="OrderCancel" selected="@(currentType == "OrderCancel" ? "selected" : null)">Trả hàng (đơn hủy)</option>
+        <option value="Initial" selected="@(currentType == "Initial" ? "selected" : null)">Tồn ban đầu</option>
     </select>
     <div class="admin-toolbar__spacer"></div>
 </form>
@@ -107,7 +110,18 @@
                     {
                         <tr>
                             <td>@VnTime.Format(m.CreatedAt)</td>
-                            <td><span class="admin-badge admin-badge--@(m.Type == "Import" ? "green" : "amber")">@(m.Type == "Import" ? "Nhập kho" : "Điều chỉnh")</span></td>
+                            @{
+                                var (badge, typeLabel) = m.Type switch
+                                {
+                                    "Import" => ("green", "Nhập kho"),
+                                    "Adjust" => ("amber", "Điều chỉnh"),
+                                    "Order" => ("blue", "Giữ hàng cho đơn"),
+                                    "OrderCancel" => ("gray", "Trả hàng (đơn hủy)"),
+                                    "Initial" => ("gray", "Tồn ban đầu"),
+                                    _ => ("gray", m.Type)
+                                };
+                            }
+                            <td><span class="admin-badge admin-badge--@badge">@typeLabel</span></td>
                             <td><div class="admin-table__name">@m.ProductName</div>@if (m.VariantName is not null) { <div class="admin-table__muted">@m.VariantName</div> }</td>
                             <td class="@(m.Quantity >= 0 ? "admin-accent" : "")">@(m.Quantity >= 0 ? "+" : "")@m.Quantity</td>
                             <td>@m.StockBefore → <strong>@m.StockAfter</strong></td>

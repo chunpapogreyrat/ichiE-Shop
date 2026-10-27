@@ -1,3 +1,4 @@
+using IchiEShop.UserDirectory;
 using System.Data.Common;
 using System.Text.RegularExpressions;
 using IchiEShop.Entity.Models;
@@ -9,7 +10,8 @@ namespace IchiEShop.Infrastructure.Seed;
 
 public static class DbInitializer
 {
-    public static async Task SeedAsync(IServiceProvider services)
+    /// <returns>true nếu vừa nạp danh mục mẫu (CSDL mới) — Program khi đó phát toàn bộ danh mục cho Inventory service.</returns>
+    public static async Task<bool> SeedAsync(IServiceProvider services)
     {
         using var scope = services.CreateScope();
         var sp = scope.ServiceProvider;
@@ -24,8 +26,12 @@ public static class DbInitializer
         await EnsureDirectoryEntryAsync(db, "demo-user", "khach", "khach@ichie.vn", "Nguyễn Văn Khách", "Customer");
 
         // 3. Catalog + content (chỉ khi chưa có sản phẩm)
+        var catalogSeeded = false;
         if (!await db.Products.AnyAsync())
+        {
             await RunSeedScriptAsync(db);
+            catalogSeeded = true;
+        }
 
         // 4. Trang tĩnh mẫu (chính sách, hướng dẫn) — chạy cả với DB đã có dữ liệu trước khi có bảng này.
         if (!await db.StaticPages.AnyAsync())
@@ -33,6 +39,7 @@ public static class DbInitializer
             db.StaticPages.AddRange(StaticPageDefaults.All(DateTime.UtcNow));
             await db.SaveChangesAsync();
         }
+        return catalogSeeded;
     }
 
     private static async Task EnsureDirectoryEntryAsync(IchiEShopDbContext db,

@@ -34,6 +34,10 @@ public static class MessagingExtensions
                 o.UseSqlServer();
                 o.UseBusOutbox();
                 o.QueryDelay = TimeSpan.FromSeconds(1);
+                // Mặc định RepeatableRead: nhiều consumer cùng ĐỌC rồi GHI một dòng (vd 6 đơn tranh món cuối) giữ khóa đọc tới
+                // cuối giao dịch → khóa chết lẫn nhau, thử lại vẫn khóa chết. ReadCommitted + khóa lạc quan (RowVersion) của
+                // entity: một bên ghi được, các bên kia lỗi xung đột → thử lại với dữ liệu mới. Inbox vẫn khóa bằng UPDLOCK.
+                o.IsolationLevel = System.Data.IsolationLevel.ReadCommitted;
             });
 
             x.AddConfigureEndpointsCallback((context, _, endpoint) =>

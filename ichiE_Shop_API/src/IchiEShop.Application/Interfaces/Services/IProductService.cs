@@ -23,4 +23,13 @@ public interface IProductService : IDataService<Product>
     Task<ProductVariantDto> AddVariantAsync(int productId, UpsertProductVariantDto dto);
     Task<ProductVariantDto?> UpdateVariantAsync(int productId, int variantId, UpsertProductVariantDto dto);
     Task<bool> DeleteVariantAsync(int productId, int variantId);
+
+    /// <summary>
+    /// Bản sao tồn kho (G3): Inventory báo tồn của một sản phẩm vừa đổi → cập nhật StockQuantity của sản phẩm và biến thể.
+    /// Chỉ áp khi <paramref name="version"/> mới hơn bản đang có.
+    /// </summary>
+    Task ApplyStockAsync(int productId, int quantity, IReadOnlyDictionary<int, int> variantQuantities, long version);
+
+    /// <summary>Phát lại thông tin MỌI sản phẩm cho Inventory (cài mới / đồng bộ lại). Trả số sản phẩm đã phát.</summary>
+    Task<int> PublishCatalogSnapshotAsync();
 }

@@ -26,6 +26,7 @@
     <ProjectReference Include="..\..\src\IchiEShop.Application\IchiEShop.Application.csproj" />
     <ProjectReference Include="..\..\src\IchiEShop.Entity\IchiEShop.Entity.csproj" />
     <ProjectReference Include="..\..\src\IchiEShop.WebApi\IchiEShop.WebApi.csproj" />
+    <ProjectReference Include="..\IchiEShop.Testing\IchiEShop.Testing.csproj" />
   </ItemGroup>
 
   <ItemGroup>

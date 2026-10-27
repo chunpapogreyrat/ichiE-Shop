@@ -19,7 +19,7 @@ public class OrderAccessTests
         return o;
     }
 
-    private static OrderService Svc(IchiEShop.Infrastructure.Repositories.UnitOfWork uow) => new(uow, new CouponService(uow));
+    private static OrderService Svc(IchiEShop.Infrastructure.Repositories.UnitOfWork uow) => new(uow, new CouponService(uow), new RecordingEvents());
 
     [Fact]
     public async Task Staff_SeesAnyOrder()

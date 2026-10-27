@@ -8,6 +8,7 @@ using IchiEShop.Caching.Common;
 using IchiEShop.Entity.Models;
 using IchiEShop.Services.BaseServices;
 using IchiEShop.Services.Mappings;
+using IchiEShop.Services.Messaging;
 using Microsoft.EntityFrameworkCore;
 
 namespace IchiEShop.Services.Services;
@@ -16,12 +17,17 @@ public class ProductService : DataServiceBase<Product>, IProductService
 {
     private readonly IDataCached _cache;
     private readonly IFileStorage _storage;
+    private readonly IIntegrationEvents _events;
 
-    public ProductService(IUnitOfWork unitOfWork, IDataCached cache, IFileStorage storage) : base(unitOfWork)
+    public ProductService(IUnitOfWork unitOfWork, IDataCached cache, IFileStorage storage, IIntegrationEvents events) : base(unitOfWork)
     {
         _cache = cache;
         _storage = storage;
+        _events = events;
     }
+
+    /// <summary>Báo Inventory thông tin mới của sản phẩm (ghi outbox — gọi trước SaveChanges). <paramref name="product"/> phải đã nạp Variants.</summary>
+    private Task PublishCatalogAsync(Product product) => _events.PublishAsync(CatalogEvents.From(product));
 
     private IRepository<Product> Repo => UnitOfWork.Repository<Product>();
     private IRepository<ProductImage> ImageRepo => UnitOfWork.Repository<ProductImage>();
@@ -209,14 +215,27 @@ public class ProductService : DataServiceBase<Product>, IProductService
         var entity = dto.ToEntity();
         entity.CreatedAt = DateTime.UtcNow;
 
-        await AddAsync(entity);
+        // Ô "Số lượng tồn kho" lúc tạo = tồn ban đầu: Inventory nhận qua sự kiện và tạo phiếu "Nhập ban đầu".
+        try
+        {
+            await UnitOfWork.BeginTransactionAsync();
+            await Repo.InsertAsync(entity, saveChanges: false);
+            await UnitOfWork.SaveChangesAsync();
+            await PublishCatalogAsync(entity);
+            await UnitOfWork.CommitTransactionAsync();
+        }
+        catch
+        {
+            await UnitOfWork.RollbackTransactionAsync();
+            throw;
+        }
 
         return entity.ToDto();
     }
 
     public async Task<ProductDto?> UpdateAsync(int id, UpdateProductDto dto)
     {
-        var entity = await Repo.Entities.Include(p => p.Images).FirstOrDefaultAsync(p => p.Id == id);
+        var entity = await Repo.Entities.Include(p => p.Images).Include(p => p.Variants).FirstOrDefaultAsync(p => p.Id == id);
         if (entity is null) return null;
 
         if (await Repo.Entities.AnyAsync(p => p.Slug == dto.Slug && p.Id != id))
@@ -225,14 +244,10 @@ public class ProductService : DataServiceBase<Product>, IProductService
         if (await Repo.Entities.AnyAsync(p => p.SKU == dto.SKU && p.Id != id))
             throw new BusinessException("Mã SKU đã tồn tại.");
 
-        dto.ApplyTo(entity);
+        dto.ApplyTo(entity);   // không đổi tồn kho — xem ProductMappings.ApplyTo
         entity.UpdatedAt = DateTime.UtcNow;
 
-        // Sản phẩm có biến thể: tồn kho = tổng tồn các biến thể đang bán (ô tồn kho của sản phẩm bị bỏ qua).
-        var variantStock = await VariantRepo.Entities.Where(v => v.ProductId == id && v.IsActive).Select(v => (int?)v.StockQuantity).ToListAsync();
-        if (await VariantRepo.Entities.AnyAsync(v => v.ProductId == id))
-            entity.StockQuantity = variantStock.Sum() ?? 0;
-
+        await PublishCatalogAsync(entity);
         await Repo.UpdateAsync(entity);
         _cache.Remove(CacheKey(id));
 
@@ -241,10 +256,11 @@ public class ProductService : DataServiceBase<Product>, IProductService
 
     public async Task<bool> SoftDeleteAsync(int id)
     {
-        var entity = await Repo.Entities.FirstOrDefaultAsync(p => p.Id == id);
+        var entity = await Repo.Entities.Include(p => p.Variants).FirstOrDefaultAsync(p => p.Id == id);
         if (entity is null) return false;
 
         entity.IsDeleted = true;
+        await PublishCatalogAsync(entity);   // Inventory ngừng nhận giữ hàng cho sản phẩm này
         await Repo.UpdateAsync(entity);
         _cache.Remove(CacheKey(id));
 
@@ -330,11 +346,23 @@ public class ProductService : DataServiceBase<Product>, IProductService
 
         var variant = new ProductVariant { ProductId = productId };
         ApplyVariant(variant, dto);
+        variant.StockQuantity = dto.StockQuantity;   // tồn ban đầu của biến thể mới → Inventory tạo phiếu "Nhập ban đầu"
         if (variant.Position == 0 && product.Variants.Count > 0) variant.Position = product.Variants.Max(v => v.Position) + 1;
         product.Variants.Add(variant);
         product.StockQuantity = product.Variants.Where(v => v.IsActive).Sum(v => v.StockQuantity);
         product.UpdatedAt = DateTime.UtcNow;
-        await UnitOfWork.SaveChangesAsync();
+        try
+        {
+            await UnitOfWork.BeginTransactionAsync();
+            await UnitOfWork.SaveChangesAsync();   // cần Id biến thể cho sự kiện
+            await PublishCatalogAsync(product);
+            await UnitOfWork.CommitTransactionAsync();
+        }
+        catch
+        {
+            await UnitOfWork.RollbackTransactionAsync();
+            throw;
+        }
         _cache.Remove(CacheKey(productId));
         return variant.ToDto(product);
     }
@@ -346,9 +374,10 @@ public class ProductService : DataServiceBase<Product>, IProductService
         if (product is null || variant is null) return null;
         ValidateVariant(product, dto, exceptId: variantId);
 
-        ApplyVariant(variant, dto);
+        ApplyVariant(variant, dto);   // không đổi tồn — tồn biến thể đổi ở màn Kho hàng
         product.StockQuantity = product.Variants.Where(v => v.IsActive).Sum(v => v.StockQuantity);
         product.UpdatedAt = DateTime.UtcNow;
+        await PublishCatalogAsync(product);
         await UnitOfWork.SaveChangesAsync();
         _cache.Remove(CacheKey(productId));
         return variant.ToDto(product);
@@ -366,6 +395,7 @@ public class ProductService : DataServiceBase<Product>, IProductService
         if (product.Variants.Count > 0)
             product.StockQuantity = product.Variants.Where(v => v.IsActive).Sum(v => v.StockQuantity);
         product.UpdatedAt = DateTime.UtcNow;
+        await PublishCatalogAsync(product);   // biến thể vắng mặt → Inventory tắt biến thể đó
         await UnitOfWork.SaveChangesAsync();
         _cache.Remove(CacheKey(productId));
         return true;
@@ -391,10 +421,31 @@ public class ProductService : DataServiceBase<Product>, IProductService
         v.SKU = Clean(dto.SKU);
         v.Price = dto.Price;
         v.SalePrice = dto.SalePrice;
-        v.StockQuantity = dto.StockQuantity;
         v.ImageUrl = Clean(dto.ImageUrl);
         v.IsActive = dto.IsActive;
         v.Position = dto.Position;
+    }
+
+    // ---- Tồn kho: bản sao từ Inventory service (microservice G3) ----
+
+    public async Task ApplyStockAsync(int productId, int quantity, IReadOnlyDictionary<int, int> variantQuantities, long version)
+    {
+        var product = await Repo.Entities.IgnoreQueryFilters().Include(p => p.Variants).FirstOrDefaultAsync(p => p.Id == productId);
+        if (product is null || version <= product.StockVersion) return;   // sự kiện cũ / lặp
+        product.StockQuantity = quantity;
+        foreach (var v in product.Variants)
+            if (variantQuantities.TryGetValue(v.Id, out var q)) v.StockQuantity = q;
+        product.StockVersion = version;
+        await UnitOfWork.SaveChangesAsync();
+        _cache.Remove(CacheKey(productId));
+    }
+
+    public async Task<int> PublishCatalogSnapshotAsync()
+    {
+        var products = await Repo.Entities.IgnoreQueryFilters().Include(p => p.Variants).AsNoTracking().ToListAsync();
+        foreach (var product in products) await PublishCatalogAsync(product);
+        await UnitOfWork.SaveChangesAsync();   // lưu các bản ghi outbox
+        return products.Count;
     }
 
     public async Task SetPrimaryImageAsync(int productId, int imageId)

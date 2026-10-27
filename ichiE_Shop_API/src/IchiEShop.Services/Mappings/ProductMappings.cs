@@ -126,7 +126,7 @@ public static class ProductMappings
         p.SalePrice = d.SalePrice;
         p.OldPrice = d.OldPrice;
         p.DiscountPercent = d.DiscountPercent;
-        p.StockQuantity = d.StockQuantity;
+        // StockQuantity KHÔNG đổi khi sửa sản phẩm: tồn do Inventory service quản lý (nhập / điều chỉnh ở màn Kho hàng).
         p.ProductStatus = string.IsNullOrWhiteSpace(d.ProductStatus) ? "Available" : d.ProductStatus;
         p.IsFeatured = d.IsFeatured;
         p.IsPreOrder = d.IsPreOrder;

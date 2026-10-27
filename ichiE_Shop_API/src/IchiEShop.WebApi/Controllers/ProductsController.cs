@@ -109,6 +109,15 @@ public class ProductsController : ControllerBase
         return Ok();
     }
 
+    /// <summary>
+    /// Phát lại thông tin mọi sản phẩm cho Inventory service (microservice G3) — dùng khi kho bị thiếu sản phẩm (vd CSDL kho
+    /// tạo sau danh mục). Sản phẩm kho đã có chỉ được cập nhật tên/SKU; tồn không đổi.
+    /// </summary>
+    [Authorize(Roles = "Admin")]
+    [HttpPost("catalog-sync")]
+    public async Task<ActionResult<object>> CatalogSync() =>
+        Ok(new { published = await _productService.PublishCatalogSnapshotAsync() });
+
     // ---- Biến thể hàng mới (Phiên bản × Màu) ----
 
     /// <summary>Biến thể của sản phẩm. Khách chỉ thấy biến thể đang bật; Admin/Staff thêm ?all=true để thấy cả biến thể tắt.</summary>

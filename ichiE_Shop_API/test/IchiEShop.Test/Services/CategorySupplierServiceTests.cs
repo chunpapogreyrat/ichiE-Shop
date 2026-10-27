@@ -6,16 +6,12 @@ using IchiEShop.Test.TestSupport;
 
 namespace IchiEShop.Test.Services;
 
+/// <summary>Danh mục. (Nhà cung cấp chuyển sang Inventory service ở microservice G3 — xem IchiEShop.Inventory.Test.)</summary>
 public class CategorySupplierServiceTests
 {
     private static SaveCategoryDto Cat(string slug = "figure", string title = "Figure") => new()
     {
         Title = title, Slug = slug, Code = slug, Icon = "fa-child", Position = 2, IsActive = true
-    };
-
-    private static SaveSupplierDto Sup(string name = "Bandai", string? status = null) => new()
-    {
-        Name = name, ContactGroup = "Gunpla", Country = "Nhật Bản", Status = status
     };
 
     private static Product SeedProduct(TestDbContext ctx, int categoryId, int? supplierId = null, bool deleted = false)
@@ -113,67 +109,5 @@ public class CategorySupplierServiceTests
 
         Assert.True(await svc.DeleteAsync(c.Id));
         Assert.False(await svc.DeleteAsync(c.Id));
-    }
-
-    // ───────────── Supplier ─────────────
-
-    [Fact]
-    public async Task Supplier_Create_DefaultsStatus_AndPersists()
-    {
-        var (_, uow) = TestUnitOfWork.Create();
-        var svc = new SupplierService(uow);
-
-        var created = await svc.CreateAsync(Sup());
-
-        Assert.Equal("Đang nhập", created.Status);
-        Assert.Single(await svc.GetAllAsync());
-    }
-
-    [Fact]
-    public async Task Supplier_Create_InvalidStatus_Throws()
-    {
-        var (_, uow) = TestUnitOfWork.Create();
-        await Assert.ThrowsAsync<BusinessException>(() => new SupplierService(uow).CreateAsync(Sup(status: "Whatever")));
-    }
-
-    [Fact]
-    public async Task Supplier_Create_DuplicateName_Throws()
-    {
-        var (_, uow) = TestUnitOfWork.Create();
-        var svc = new SupplierService(uow);
-        await svc.CreateAsync(Sup());
-
-        await Assert.ThrowsAsync<BusinessException>(() => svc.CreateAsync(Sup()));
-    }
-
-    [Fact]
-    public async Task Supplier_Update_ChangesFields()
-    {
-        var (_, uow) = TestUnitOfWork.Create();
-        var svc = new SupplierService(uow);
-        var s = await svc.CreateAsync(Sup());
-
-        var dto = Sup("Bandai Namco", "Tạm dừng");
-        dto.Email = "a@b.vn";
-        var updated = await svc.UpdateAsync(s.Id, dto);
-
-        Assert.Equal("Bandai Namco", updated!.Name);
-        Assert.Equal("Tạm dừng", updated.Status);
-        Assert.Equal("a@b.vn", updated.Email);
-    }
-
-    [Fact]
-    public async Task Supplier_Delete_WithProducts_Throws_Otherwise_True()
-    {
-        var (ctx, uow) = TestUnitOfWork.Create();
-        var cat = await new CategoryService(uow).CreateAsync(Cat());
-        var svc = new SupplierService(uow);
-        var used = await svc.CreateAsync(Sup("Used"));
-        var free = await svc.CreateAsync(Sup("Free"));
-        SeedProduct(ctx, cat.Id, used.Id);
-
-        await Assert.ThrowsAsync<BusinessException>(() => svc.DeleteAsync(used.Id));
-        Assert.True(await svc.DeleteAsync(free.Id));
-        Assert.False(await svc.DeleteAsync(free.Id));
     }
 }

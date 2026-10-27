@@ -1,3 +1,4 @@
+using IchiEShop.Testing;
 using IchiEShop.Application.Interfaces.Services;
 using IchiEShop.Infrastructure.Persistence;
 using IchiEShop.Test.TestSupport;

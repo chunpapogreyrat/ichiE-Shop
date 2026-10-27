@@ -1,3 +1,4 @@
+using IchiEShop.UserDirectory;
 using IchiEShop.Application.DTOs;
 using IchiEShop.Application.Interfaces.Repositories;
 using IchiEShop.Application.Interfaces.Services;

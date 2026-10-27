@@ -65,7 +65,7 @@ public class ShippingFeeTests
     }
 
     private static OrderService Svc(IchiEShop.Infrastructure.Repositories.UnitOfWork uow)
-        => new(uow, new CouponService(uow));
+        => new(uow, new CouponService(uow), new RecordingEvents());
 
     private static CreateOrderDto Order(Product p, string? shippingMethod) => new()
     {

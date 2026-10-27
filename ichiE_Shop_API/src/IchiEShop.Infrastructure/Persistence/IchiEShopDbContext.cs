@@ -1,5 +1,6 @@
 using IchiEShop.Entity.Models;
 using IchiEShop.Messaging;
+using IchiEShop.UserDirectory;
 using Microsoft.EntityFrameworkCore;
 
 namespace IchiEShop.Infrastructure.Persistence;
@@ -15,11 +16,9 @@ public class IchiEShopDbContext : DbContext
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Brand> Brands => Set<Brand>();
     public DbSet<Series> Series => Set<Series>();
-    public DbSet<Supplier> Suppliers => Set<Supplier>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductImage> ProductImages => Set<ProductImage>();
     public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
-    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
     public DbSet<Wishlist> Wishlists => Set<Wishlist>();
     public DbSet<Coupon> Coupons => Set<Coupon>();
     public DbSet<Order> Orders => Set<Order>();
@@ -41,20 +40,9 @@ public class IchiEShopDbContext : DbContext
         base.OnModelCreating(builder);
         builder.UseCollation("Vietnamese_CI_AS");
 
-        // Bản sao tài khoản từ Identity service (microservice G2) — xem UserAccount. Các bảng khác chỉ giữ UserId dạng
-        // nvarchar(450) như trước (không khóa ngoại, vì tài khoản gốc nằm ở CSDL khác).
-        builder.Entity<UserAccount>(e =>
-        {
-            e.ToTable("UserDirectory");
-            e.Property(x => x.Id).HasMaxLength(450);
-            e.Property(x => x.UserName).HasMaxLength(256);
-            e.Property(x => x.Email).HasMaxLength(256);
-            e.Property(x => x.FullName).HasMaxLength(100);
-            e.Property(x => x.Phone).HasMaxLength(30);
-            e.Property(x => x.Role).HasMaxLength(30);
-            e.Property(x => x.Status).HasMaxLength(30);
-            e.Property(x => x.SecurityStamp).HasMaxLength(256);
-        });
+        // Bản sao tài khoản từ Identity service (microservice G2) — BuildingBlocks/IchiEShop.UserDirectory. Các bảng khác chỉ
+        // giữ UserId dạng nvarchar(450) như trước (không khóa ngoại, vì tài khoản gốc nằm ở CSDL khác).
+        builder.AddUserDirectory();
 
         builder.Entity<Address>(e =>
         {
@@ -102,17 +90,6 @@ public class IchiEShopDbContext : DbContext
             e.HasIndex(x => x.Slug).IsUnique();
         });
 
-        builder.Entity<Supplier>(e =>
-        {
-            e.Property(x => x.Name).HasMaxLength(150);
-            e.Property(x => x.ContactGroup).HasMaxLength(150);
-            e.Property(x => x.Address).HasMaxLength(255);
-            e.Property(x => x.Email).HasMaxLength(150);
-            e.Property(x => x.Phone).HasMaxLength(30);
-            e.Property(x => x.Country).HasMaxLength(100);
-            e.Property(x => x.Status).HasMaxLength(30).HasDefaultValue("Active");
-        });
-
         builder.Entity<Product>(e =>
         {
             e.Property(x => x.Name).HasMaxLength(220);
@@ -144,8 +121,8 @@ public class IchiEShopDbContext : DbContext
                 .HasForeignKey(x => x.BrandId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.Series).WithMany(s => s.Products)
                 .HasForeignKey(x => x.SeriesId).OnDelete(DeleteBehavior.Restrict);
-            e.HasOne(x => x.Supplier).WithMany(s => s.Products)
-                .HasForeignKey(x => x.SupplierId).OnDelete(DeleteBehavior.Restrict);
+            // Nhà cung cấp thuộc Inventory service (microservice G3): chỉ giữ Id, không khóa ngoại.
+            e.HasIndex(x => x.SupplierId);
             e.ToTable(t =>
             {
                 t.HasCheckConstraint("CK_Products_Price", "[Price] >= 0");
@@ -177,19 +154,6 @@ public class IchiEShopDbContext : DbContext
                 .HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(x => new { x.ProductId, x.Position });
             e.ToTable(t => t.HasCheckConstraint("CK_ProductVariants_Stock", "[StockQuantity] >= 0"));
-        });
-
-        builder.Entity<StockMovement>(e =>
-        {
-            e.Property(x => x.Type).HasMaxLength(20).IsUnicode(false);
-            e.Property(x => x.UnitCost).HasPrecision(18, 2);
-            e.Property(x => x.Note).HasMaxLength(300);
-            e.Property(x => x.CreatedBy).HasMaxLength(150);
-            e.HasOne(x => x.Product).WithMany()
-                .HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Cascade);
-            e.HasOne(x => x.Supplier).WithMany()
-                .HasForeignKey(x => x.SupplierId).OnDelete(DeleteBehavior.SetNull);
-            e.HasIndex(x => new { x.ProductId, x.CreatedAt });
         });
 
         builder.Entity<Wishlist>(e =>

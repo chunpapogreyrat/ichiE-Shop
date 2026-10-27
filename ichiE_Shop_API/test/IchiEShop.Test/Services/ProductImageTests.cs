@@ -14,7 +14,7 @@ public class ProductImageTests
     private static (ProductService Svc, FakeFileStorage Storage) Svc(IchiEShop.Infrastructure.Repositories.UnitOfWork uow)
     {
         var storage = new FakeFileStorage();
-        return (new ProductService(uow, new DataCached(new MemoryCache(new MemoryCacheOptions())), storage), storage);
+        return (new ProductService(uow, new DataCached(new MemoryCache(new MemoryCacheOptions())), storage, new RecordingEvents()), storage);
     }
 
     private static Product SeedProduct(TestDbContext ctx)

@@ -2,6 +2,7 @@ using IchiEShop.Application.Common;
 using IchiEShop.Application.DTOs;
 using IchiEShop.Application.Interfaces.Repositories;
 using IchiEShop.Application.Interfaces.Services;
+using IchiEShop.Contracts.Ordering;
 using IchiEShop.Entity.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,13 +19,19 @@ public class OrderService : IOrderService
         ["Cancelled"]  = "Đã hủy"
     };
 
+    /// <summary>Ghi lịch sử khi kho đã giữ hàng cho đơn (saga đặt hàng — microservice G3).</summary>
+    public const string StockReservedLabel = "Kho đã giữ hàng";
+    private const string InventoryActor = "Hệ thống (kho)";
+
     private readonly IUnitOfWork _uow;
     private readonly ICouponService _couponService;
+    private readonly IIntegrationEvents _events;
 
-    public OrderService(IUnitOfWork uow, ICouponService couponService)
+    public OrderService(IUnitOfWork uow, ICouponService couponService, IIntegrationEvents events)
     {
         _uow = uow;
         _couponService = couponService;
+        _events = events;
     }
 
     public async Task<OrderDto> CreateAsync(CreateOrderDto dto)
@@ -84,12 +91,12 @@ public class OrderService : IOrderService
                         var variant = activeVariants.FirstOrDefault(v => v.Id == line.VariantId.Value)
                             ?? throw new BusinessException($"Phiên bản đã chọn của '{product.Name}' không còn bán.");
                         variantName = VariantPricing.Label(variant.Edition, variant.Color);
+                        // Kiểm nhanh trên bản sao tồn (báo lỗi ngay cho khách); Inventory mới là nơi quyết định và trừ tồn.
                         if (variant.StockQuantity < line.Quantity)
                             throw new BusinessException($"'{product.Name} — {variantName}' không đủ tồn kho.");
                         unitPrice = VariantPricing.Effective(variant.Price, variant.SalePrice, product.Price, product.SalePrice);
                         sku = variant.SKU ?? product.SKU;
                         image = variant.ImageUrl ?? image;
-                        variant.StockQuantity -= line.Quantity;
                     }
                     else
                     {
@@ -99,7 +106,6 @@ public class OrderService : IOrderService
                             throw new BusinessException($"Sản phẩm '{product.Name}' không đủ tồn kho.");
                         unitPrice = product.SalePrice ?? product.Price;
                     }
-                    product.StockQuantity -= line.Quantity;
                     product.SoldCount += line.Quantity;
                 }
 
@@ -180,6 +186,16 @@ public class OrderService : IOrderService
             };
 
             await _uow.Repository<Order>().InsertAsync(order, saveChanges: false);
+            await _uow.SaveChangesAsync();   // cần Id đơn cho sự kiện
+
+            // Saga đặt hàng (microservice G3): yêu cầu Inventory giữ hàng. Ghi vào outbox trong CÙNG giao dịch với đơn —
+            // đơn lưu được thì chắc chắn có sự kiện; Inventory trả StockReserved / StockReservationFailed.
+            var stockLines = StockLines(order);
+            if (stockLines.Count > 0)
+                await _events.PublishAsync(new OrderPlaced
+                {
+                    OrderId = order.Id, OrderCode = order.OrderCode, Lines = stockLines, PlacedAt = order.CreatedAt
+                });
             await _uow.CommitTransactionAsync();
 
             return MapToDto(order);
@@ -289,7 +305,7 @@ public class OrderService : IOrderService
 
         var wasCancelled = order.OrderStatus == "Cancelled";
         if (wasCancelled && newStatus != "Cancelled")
-            throw new BusinessException("Đơn đã hủy không thể mở lại (tồn kho đã được hoàn trả). Hãy tạo đơn mới.");
+            throw new BusinessException("Đơn đã hủy không thể mở lại (hàng đã được trả về kho). Hãy tạo đơn mới.");
         if (wasCancelled) return MapToDto(order);
 
         if (newStatus == "Cancelled")
@@ -390,31 +406,29 @@ public class OrderService : IOrderService
     }
 
     /// <summary>
-    /// Hoàn tồn kho / lượt bán / lượt dùng coupon mà <see cref="CreateAsync"/> đã trừ. Chỉ sửa entity đang được theo dõi;
-    /// người gọi phải SaveChanges một lần (cùng thay đổi trạng thái đơn) để việc hoàn kho là nguyên tử.
+    /// Hoàn lượt bán / món 2nd / lượt dùng coupon mà <see cref="CreateAsync"/> đã dùng, và (nếu <paramref name="notifyInventory"/>)
+    /// phát <c>OrderCancelled</c> để Inventory trả phần hàng đã giữ. Chỉ sửa entity đang được theo dõi + ghi outbox; người gọi
+    /// phải SaveChanges một lần (cùng thay đổi trạng thái đơn) để việc hoàn là nguyên tử.
     /// </summary>
-    private async Task ReleaseInventoryAsync(Order order)
+    private async Task ReleaseInventoryAsync(Order order, bool notifyInventory = true)
     {
         var productIds = order.Items.Where(i => i.ProductId.HasValue).Select(i => i.ProductId!.Value).Distinct().ToList();
         if (productIds.Count > 0)
         {
-            // IgnoreQueryFilters: sản phẩm đã xóa mềm vẫn được hoàn số lượng.
+            // IgnoreQueryFilters: sản phẩm đã xóa mềm vẫn được hoàn lượt bán.
             var products = await _uow.Repository<Product>().Entities.IgnoreQueryFilters()
-                .Include(p => p.Variants)
                 .Where(p => productIds.Contains(p.Id)).ToListAsync();
             foreach (var item in order.Items.Where(i => i.ProductId.HasValue))
             {
                 var product = products.FirstOrDefault(p => p.Id == item.ProductId);
                 if (product is null) continue;
                 product.SoldCount = Math.Max(0, product.SoldCount - item.Quantity);
-                if (item.ConsignmentItemId.HasValue) continue;   // hàng 2nd: không đụng tồn kho hàng mới (trả món ở dưới)
-
-                product.StockQuantity += item.Quantity;
-                // Biến thể đã bị xóa sau khi bán thì chỉ hoàn vào tồn của sản phẩm.
-                var variant = item.VariantId.HasValue ? product.Variants.FirstOrDefault(v => v.Id == item.VariantId.Value) : null;
-                if (variant is not null) variant.StockQuantity += item.Quantity;
             }
         }
+
+        // Tồn kho hàng mới do Inventory trả (microservice G3) — nó biết đơn này đã được giữ hàng hay chưa.
+        if (notifyInventory && StockLines(order).Count > 0)
+            await _events.PublishAsync(new OrderCancelled { OrderId = order.Id, OrderCode = order.OrderCode, CancelledAt = DateTime.UtcNow });
 
         // Món Chợ 2nd của đơn bị hủy quay lại trạng thái đang bán.
         var usedIds = order.Items.Where(i => i.ConsignmentItemId.HasValue).Select(i => i.ConsignmentItemId!.Value).ToList();
@@ -433,6 +447,59 @@ public class OrderService : IOrderService
             var coupon = await _uow.Repository<Coupon>().Entities.FirstOrDefaultAsync(c => c.Id == order.CouponId.Value);
             if (coupon is not null) coupon.UsedCount = Math.Max(0, coupon.UsedCount - 1);
         }
+    }
+
+    /// <summary>Các dòng hàng MỚI của đơn (hàng 2nd ký gửi không qua kho).</summary>
+    private static List<OrderLine> StockLines(Order order) => order.Items
+        .Where(i => i.ProductId.HasValue && !i.ConsignmentItemId.HasValue)
+        .Select(i => new OrderLine
+        {
+            ProductId = i.ProductId!.Value,
+            VariantId = i.VariantId,
+            Quantity = i.Quantity,
+            DisplayName = string.IsNullOrWhiteSpace(i.VariantName) ? i.ProductName : $"{i.ProductName} — {i.VariantName}"
+        }).ToList();
+
+    public async Task OnStockReservedAsync(int orderId)
+    {
+        var order = await _uow.Repository<Order>().Entities.Include(o => o.Histories).FirstOrDefaultAsync(o => o.Id == orderId);
+        if (order is null || order.OrderStatus == "Cancelled") return;   // đã hủy: Inventory nhận OrderCancelled và tự trả hàng
+        if (order.Histories.Any(h => h.Status == StockReservedLabel)) return;
+        // Sửa cả dòng đơn (có RowVersion): hai thông điệp trùng xử lý cùng lúc → bên sau lỗi xung đột, được MassTransit thử
+        // lại và thấy lịch sử đã có. Chỉ thêm dòng lịch sử thì không chạm khóa lạc quan của đơn → ghi trùng.
+        order.UpdatedAt = DateTime.UtcNow;
+        order.Histories.Add(new OrderStatusHistory
+        {
+            Status = StockReservedLabel,
+            Note = "Kho đã trừ tồn cho toàn bộ sản phẩm của đơn",
+            IsEstimated = false,
+            ChangedAt = DateTime.UtcNow,
+            ChangedBy = InventoryActor
+        });
+        await _uow.SaveChangesAsync();
+    }
+
+    public async Task OnStockReservationFailedAsync(int orderId, string reason)
+    {
+        var order = await _uow.Repository<Order>().Entities
+            .Include(o => o.Items)
+            .Include(o => o.Histories)
+            .FirstOrDefaultAsync(o => o.Id == orderId);
+        if (order is null || order.OrderStatus is "Cancelled" or "Completed") return;
+
+        // Kho không giữ được gì cho đơn này → không cần báo Inventory trả hàng.
+        await ReleaseInventoryAsync(order, notifyInventory: false);
+        order.OrderStatus = "Cancelled";
+        order.UpdatedAt = DateTime.UtcNow;
+        order.Histories.Add(new OrderStatusHistory
+        {
+            Status = AllowedStatuses["Cancelled"],
+            Note = "Hết hàng — đơn tự hủy: " + reason,
+            IsEstimated = false,
+            ChangedAt = DateTime.UtcNow,
+            ChangedBy = InventoryActor
+        });
+        await _uow.SaveChangesAsync();
     }
 
     private async Task<string> GenerateOrderCodeAsync()

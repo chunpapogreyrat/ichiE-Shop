@@ -23,4 +23,10 @@ public interface IOrderService
     /// (không phân biệt "không tồn tại" và "của người khác" để không lộ thông tin).
     /// </summary>
     Task<OrderDto?> CancelByCustomerAsync(string orderCode, string userId, string? reason);
+
+    /// <summary>Saga đặt hàng (G3): Inventory đã giữ hàng cho đơn → ghi lịch sử. Gọi lặp cũng chỉ ghi một lần.</summary>
+    Task OnStockReservedAsync(int orderId);
+
+    /// <summary>Saga đặt hàng (G3): Inventory không đủ hàng → tự hủy đơn (hoàn coupon, lượt bán, món 2nd) và ghi lý do.</summary>
+    Task OnStockReservationFailedAsync(int orderId, string reason);
 }
