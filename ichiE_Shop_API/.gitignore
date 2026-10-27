@@ -48,3 +48,9 @@ src/IchiEShop.WebApi/wwwroot/uploads/
 # ---- Bản sao lưu (scripts/backup-db.ps1) ----
 backups/
 *.bak
+
+# ---- Docker Compose (microservice G5): bí mật sinh bởi scripts/docker/init-env.ps1 ----
+.env
+
+# ---- Ảnh sản phẩm tải lên ở Catalog service (G4) ----
+src/Services/Catalog/IchiEShop.Catalog.Api/wwwroot/uploads/

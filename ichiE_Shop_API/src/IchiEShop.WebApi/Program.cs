@@ -71,6 +71,7 @@ try
     var app = builder.Build();
     app.UseForwardedHeaders();   // đầu pipeline: log + HTTPS redirect thấy IP/giao thức thật khi chạy sau Cloudflare
     app.UseCorrelationId();      // cùng mã X-Correlation-Id với Gateway/MVC → tra log cả chuỗi xử lý
+    app.UseIchiEInstanceHeader();   // X-Instance khi chạy nhiều bản (Docker) — demo chia tải
 
     // Sprint B4: ảnh sản phẩm/bài viết/ký gửi do người dùng tải lên được lưu và phục vụ tĩnh ngay tại API
     // (WebMvc chạy khác origin :5200 nên không dùng chung wwwroot được) — xem LocalFileStorage.

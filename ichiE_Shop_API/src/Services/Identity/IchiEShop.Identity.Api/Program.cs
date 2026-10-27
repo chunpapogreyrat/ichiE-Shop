@@ -41,6 +41,7 @@ try
     var app = builder.Build();
     app.UseForwardedHeaders();
     app.UseCorrelationId();
+    app.UseIchiEInstanceHeader();   // X-Instance khi chạy nhiều bản (Docker) — demo chia tải
     app.UseIchiESecurityHeaders();
     app.UseSerilogRequestLogging();
 

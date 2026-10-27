@@ -24,6 +24,7 @@ builder.Services.AddScoped<IchiEShop.WebMvc.Services.CartLineBuilder>();
 builder.Services.AddScoped<CookieSignInService>();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<IchiEShop.WebMvc.Services.NavDataService>();
+builder.Services.AddHealthChecks();   // /health cho Docker Compose (G5)
 builder.Services.AddIchiERateLimits();   // giới hạn tần suất form công khai / đăng nhập (RateLimits)
 
 // ApiBaseUrl = API Gateway (cổng 5100) — MVC không gọi thẳng service nào. Mỗi lời gọi mang theo X-Correlation-Id
@@ -83,6 +84,7 @@ app.UseRateLimiter();
 app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
+app.MapIchiEHealthChecks();
 app.MapControllerRoute(
     name: "areas",
     pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}");

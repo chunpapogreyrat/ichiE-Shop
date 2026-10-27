@@ -15,8 +15,17 @@ try
     builder.AddIchiEForwardedHeaders();
 
     builder.Services.AddHealthChecks();
-    builder.Services.AddReverseProxy()
+    var proxy = builder.Services.AddReverseProxy()
         .LoadFromConfig(builder.Configuration.GetSection("Yarp"));
+    // Docker Compose (G5): địa chỉ "http://catalog:8080/" là TÊN service; chạy "--scale catalog=3" thì DNS nội bộ của Docker
+    // trả 3 IP. Bộ phân giải DNS của YARP tách một địa chỉ thành mọi IP (làm mới 10 giây/lần — bản mới bật lên / bản tắt
+    // đi đều được nhận ra) để Gateway chia tải giữa các bản. Chạy dev thường (localhost) thì tắt.
+    if (builder.Configuration.GetValue<bool>("Gateway:DnsDiscovery"))
+        proxy.AddDnsDestinationResolver(o =>
+        {
+            o.RefreshPeriod = TimeSpan.FromSeconds(10);
+            o.AddressFamily = System.Net.Sockets.AddressFamily.InterNetwork;
+        });
 
     var app = builder.Build();
     // Sau Cloudflare: sửa IP/giao thức trước khi chuyển tiếp — YARP gửi X-Forwarded-For/Proto theo giá trị đã sửa,

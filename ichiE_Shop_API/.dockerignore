@@ -1,0 +1,17 @@
+# Chỉ cần src/ để build — bỏ kết quả build, log, ảnh tải lên, bí mật của máy dev.
+**/bin/
+**/obj/
+**/logs/
+**/mail-outbox/
+**/wwwroot/uploads/
+**/*.user
+**/appsettings.Development.json
+**/secrets.json
+.env
+.vs/
+.idea/
+test/
+docs/
+deploy/
+artifacts/
+TestResults/

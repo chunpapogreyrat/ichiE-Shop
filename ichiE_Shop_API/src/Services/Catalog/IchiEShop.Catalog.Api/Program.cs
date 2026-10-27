@@ -30,6 +30,7 @@ try
     var app = builder.Build();
     app.UseForwardedHeaders();
     app.UseCorrelationId();
+    app.UseIchiEInstanceHeader();   // X-Instance khi chạy nhiều bản (Docker) — demo chia tải
 
     // Ảnh sản phẩm do admin tải lên: lưu và phục vụ tĩnh tại Catalog (wwwroot/uploads/products/...). URL lưu trong CSDL dùng
     // địa chỉ Gateway (App:SelfUrl) — Gateway chuyển /uploads/products/** về đây.
