@@ -1,7 +1,8 @@
 # Kịch bản & biên bản kiểm thử thủ công — ichiE Shop
 
-> Sprint D2. Bổ sung cho 320 test tự động (`dotnet test`): các ca dưới đây kiểm **qua giao diện thật** (trình duyệt →
-> Web MVC :5200 → API Gateway :5100 → Identity :5111 / Web API :5110 → SQL Server), đối chiếu kết quả bằng màn hình và truy vấn CSDL.
+> Bổ sung cho 398 test tự động (`dotnet test`): các ca dưới đây kiểm **qua giao diện thật** (trình duyệt → Web MVC :5200
+> → API Gateway :5100 → Identity :5111 / Catalog :5112 / Inventory :5113 / Core :5110 → SQL Server), đối chiếu kết quả
+> bằng màn hình và truy vấn CSDL. Chạy cả cụm bằng Docker: `kien-truc-microservice.md` §8 (kết quả đo ở §8.1).
 >
 > **Môi trường**: Windows 11, .NET 10, SQL Server 2019 (`IchiEShopDb_Code`, dữ liệu seed), Chromium (khung trình duyệt
 > của Claude desktop), kích thước 1024–1280px và giả lập 375/768px.
