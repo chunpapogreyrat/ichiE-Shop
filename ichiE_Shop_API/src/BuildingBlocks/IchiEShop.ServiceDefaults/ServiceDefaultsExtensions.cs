@@ -71,6 +71,27 @@ public static class ServiceDefaultsExtensions
     }
 
     /// <summary>
+    /// Header <c>X-Instance</c> = tên máy / container đang trả lời (trong Docker là mã container). Chỉ bật khi
+    /// <c>App:InstanceHeader = true</c> (Docker Compose) — để demo Gateway chia tải giữa nhiều bản của một service
+    /// (<c>docker compose up --scale catalog=3</c>); tắt mặc định vì không cần lộ tên máy ra ngoài.
+    /// </summary>
+    public static WebApplication UseIchiEInstanceHeader(this WebApplication app)
+    {
+        if (!app.Configuration.GetValue<bool>("App:InstanceHeader")) return app;
+        var instance = Environment.MachineName;
+        app.Use((ctx, next) =>
+        {
+            ctx.Response.OnStarting(() =>
+            {
+                ctx.Response.Headers["X-Instance"] = instance;
+                return Task.CompletedTask;
+            });
+            return next(ctx);
+        });
+        return app;
+    }
+
+    /// <summary>
     /// Gắn <see cref="SecurityHeaders"/> vào phản hồi lúc bắt đầu gửi, chỉ khi phản hồi chưa có — ở Gateway, phản hồi
     /// chuyển về từ service phía sau đã có sẵn các header này nên không bị nhân đôi.
     /// </summary>

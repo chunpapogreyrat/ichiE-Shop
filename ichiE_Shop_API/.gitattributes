@@ -1,0 +1,5 @@
+# Tệp được Docker (Linux) đọc: luôn xuống dòng LF, kể cả khi lấy mã về Windows với core.autocrlf.
+Dockerfile text eol=lf
+.dockerignore text eol=lf
+docker-compose*.yml text eol=lf
+*.sh text eol=lf

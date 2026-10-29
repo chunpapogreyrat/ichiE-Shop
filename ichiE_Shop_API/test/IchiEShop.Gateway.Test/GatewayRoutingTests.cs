@@ -32,6 +32,7 @@ public class GatewayFactory : WebApplicationFactory<Program>
             var resp = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("ok") };
             resp.Headers.Add("X-Test-Cluster", cluster);
             resp.Headers.Add("X-Test-Path", request.RequestUri!.PathAndQuery);
+            resp.Headers.Add("X-Test-Destination", request.RequestUri!.Authority);
             if (request.Headers.TryGetValues(CorrelationId.HeaderName, out var ids))
                 resp.Headers.Add("X-Test-Correlation", ids);
             return Task.FromResult(resp);
@@ -128,5 +129,35 @@ public class GatewayRoutingTests(GatewayFactory factory) : IClassFixture<Gateway
         var resp = await _client.GetAsync("/health");
         Assert.Equal("nosniff", Header(resp, "X-Content-Type-Options"));
         Assert.Equal("SAMEORIGIN", Header(resp, "X-Frame-Options"));
+    }
+
+    /// <summary>
+    /// Nhiều bản Catalog (G5 — docker compose --scale catalog=3): cluster "catalog" chia lần lượt (RoundRobin) cho từng bản,
+    /// mỗi bản nhận số yêu cầu như nhau. Trong Docker các bản do DNS tìm ra; ở đây khai báo thẳng 3 địa chỉ.
+    /// </summary>
+    [Fact]
+    public async Task Catalog_ManyInstances_RoundRobinEvenly()
+    {
+        using var scaled = factory.WithWebHostBuilder(b =>
+        {
+            b.UseSetting("Yarp:Clusters:catalog:Destinations:catalog-1:Address", "http://catalog-a:8080/");
+            b.UseSetting("Yarp:Clusters:catalog:Destinations:catalog-2:Address", "http://catalog-b:8080/");
+            b.UseSetting("Yarp:Clusters:catalog:Destinations:catalog-3:Address", "http://catalog-c:8080/");
+        });
+        var client = scaled.CreateClient();
+
+        var hits = new List<string>();
+        for (var i = 0; i < 30; i++)
+        {
+            var resp = await client.GetAsync("/api/products?page=" + i);
+            Assert.Equal("catalog", Header(resp, "X-Test-Cluster"));
+            hits.Add(Header(resp, "X-Test-Destination"));
+        }
+
+        var perInstance = hits.GroupBy(h => h).ToDictionary(g => g.Key, g => g.Count());
+        Assert.Equal(new[] { "catalog-a:8080", "catalog-b:8080", "catalog-c:8080" }, perInstance.Keys.Order().ToArray());
+        Assert.All(perInstance.Values, n => Assert.Equal(10, n));
+        // Đánh giá sản phẩm vẫn về Core, không bị chia sang Catalog.
+        Assert.Equal("core", Header(await client.GetAsync("/api/products/1/reviews"), "X-Test-Cluster"));
     }
 }

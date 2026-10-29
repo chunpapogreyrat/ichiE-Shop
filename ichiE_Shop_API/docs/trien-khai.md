@@ -22,6 +22,8 @@
   bài viết, ký gửi). Vì vậy Gateway phải có **địa chỉ công khai**; Core API chỉ cần nghe `localhost`.
   `App:SelfUrl` của Core API là địa chỉ công khai **của Gateway** (URL ảnh lưu trong CSDL dùng địa chỉ này).
 - Một máy chủ duy nhất. Muốn chạy nhiều máy (web farm) thì phải làm thêm, xem §8.
+- **Docker Compose** (`docker-compose.yml`, giai đoạn G5) là bản chạy thử cả cụm trên một máy (môi trường Development, http) —
+  dùng để demo nhân bản / chịu lỗi, không thay cho hướng dẫn triển khai IIS ở tài liệu này. Xem `docs/kien-truc-microservice.md` §8.
 
 ## 2. Chuẩn bị máy chủ
 

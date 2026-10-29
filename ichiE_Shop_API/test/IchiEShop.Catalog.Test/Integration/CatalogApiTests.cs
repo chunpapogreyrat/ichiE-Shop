@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using IchiEShop.Catalog.Application.Interfaces;
+using IchiEShop.Catalog.Infrastructure;
 using IchiEShop.Catalog.Infrastructure.Persistence;
 using IchiEShop.Catalog.Test.TestSupport;
 using IchiEShop.Contracts.Catalog;
@@ -69,6 +70,52 @@ public class CatalogApiTests : IClassFixture<CatalogTestFactory>
 
     private static JsonElement GetData(JsonDocument doc) => doc.RootElement.GetProperty("data");
     private static bool GetSuccess(JsonDocument doc) => doc.RootElement.GetProperty("success").GetBoolean();
+
+    /// <summary>X-Instance (tên máy / container trả lời) chỉ có khi bật App:InstanceHeader — dùng cho demo chia tải G5.</summary>
+    [Fact]
+    public async Task InstanceHeader_OnlyWhenEnabled()
+    {
+        Assert.False((await _client.GetAsync("/health")).Headers.Contains("X-Instance"));
+
+        using var withHeader = _factory.WithWebHostBuilder(b => b.UseSetting("App:InstanceHeader", "true"));
+        var resp = await withHeader.CreateClient().GetAsync("/api/categories");
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        Assert.Equal(Environment.MachineName, resp.Headers.GetValues("X-Instance").Single());
+    }
+
+    /// <summary>
+    /// 3 bản Catalog khởi động CÙNG LÚC trên CSDL trống (docker compose --scale catalog=3 lần đầu): khóa sp_getapplock cho
+    /// đúng một bản tạo CSDL + nạp mẫu; các bản kia chờ rồi bỏ qua — không lỗi trùng khóa, không nạp 2 lần.
+    /// </summary>
+    [Fact]
+    public async Task ThreeInstances_StartTogether_OnEmptyDb_SeedOnce()
+    {
+        var conn = CatalogTestFactory.TestConn.Replace("IchiE_Catalog_IntegrationTest", "IchiE_Catalog_ScaleTest");
+        var options = new DbContextOptionsBuilder<CatalogDbContext>().UseSqlServer(conn).Options;
+        using (var ctx = new CatalogDbContext(options)) ctx.Database.EnsureDeleted();
+
+        // Một host (khởi động đã nạp CSDL riêng này) → xóa trắng CSDL → 3 lời gọi nạp CÙNG LÚC, mỗi lời gọi một scope /
+        // DbContext / kết nối riêng như 3 container. (Không dựng 3 host trong cùng tiến trình test: logger Serilog dùng chung.)
+        await using var host = _factory.WithWebHostBuilder(b => b.UseSetting("ConnectionStrings:CatalogDb", conn));
+        host.CreateClient();
+        try
+        {
+            using (var ctx = new CatalogDbContext(options)) ctx.Database.EnsureDeleted();
+            Microsoft.Data.SqlClient.SqlConnection.ClearAllPools();
+
+            await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => Task.Run(() => host.Services.SeedCatalogAsync())));
+
+            using var check = new CatalogDbContext(options);
+            Assert.Equal(40, await check.Products.IgnoreQueryFilters().CountAsync());
+            Assert.Equal(5, await check.Categories.CountAsync());
+        }
+        finally
+        {
+            Microsoft.Data.SqlClient.SqlConnection.ClearAllPools();
+            using var ctx = new CatalogDbContext(options);
+            ctx.Database.EnsureDeleted();
+        }
+    }
 
     /// <summary>Khởi động trên CSDL trống: tự nạp danh mục mẫu và phát toàn bộ cho Core / Inventory dựng bản sao.</summary>
     [Fact]

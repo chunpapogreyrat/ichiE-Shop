@@ -235,12 +235,12 @@ bản sao tài khoản của riêng nó — phần bản sao tài khoản đã �
 | G2 | Identity service + JWT RSA/JWKS + `UserDirectory` ở Core | ✅ 27/10/2026 — sự kiện mới kiểm bằng bus trong bộ nhớ (test); chạy RabbitMQ thật khi có Docker |
 | G3 | Inventory service + RabbitMQ + saga đặt hàng | ✅ 27/10/2026 — saga kiểm bằng bus trong bộ nhớ trên SQL Server thật; chạy RabbitMQ thật khi có Docker |
 | G4 | Catalog service + bản sao danh mục ở Core | ✅ 27/10/2026 — sự kiện kiểm bằng bus trong bộ nhớ; chạy RabbitMQ thật khi có Docker |
-| G5 | Docker Compose + demo `--scale catalog=3` + demo chịu lỗi | ⏳ |
+| G5 | Docker Compose + demo `--scale catalog=3` + demo chịu lỗi | ✅ 30/10/2026 — đã chạy thật trên Docker Desktop: 8 container khỏe, 3 bản Catalog chia tải 20/20/20, demo chịu lỗi đạt (§8) |
 | G6 | Tài liệu bảo vệ (sơ đồ, so sánh trước/sau) | làm dần |
 
 ## 7. Kiểm thử
 
-- `test/IchiEShop.Gateway.Test` (27 test): Gateway chạy thật với bảng route trong `appsettings.json`, HttpClient chuyển
+- `test/IchiEShop.Gateway.Test` (28 test): Gateway chạy thật với bảng route trong `appsettings.json`, HttpClient chuyển
   tiếp được thay bằng "service giả" trả về tên cluster — kiểm từng đường dẫn đi đúng service (kể cả
   `/api/products/{id}/reviews` về Core, `/api/productsx` không bị nhầm thành Catalog), query giữ nguyên, `/health` do
   Gateway tự trả, mã tương quan được tạo / giữ / thay khi sai dạng, header bảo mật.
@@ -251,7 +251,7 @@ bản sao tài khoản của riêng nó — phần bản sao tài khoản đã �
 - `test/IchiEShop.Inventory.Test` (26 test): nhập/điều chỉnh/lịch sử, nhà cung cấp (chuyển từ Core), giữ hàng cả đơn hoặc
   không gì, trả hàng đúng một lần, sự kiện lệch thứ tự, đồng bộ danh mục (tồn ban đầu chỉ cho sản phẩm mới); tích hợp trên
   SQL Server: 6 đơn tranh món cuối → đúng 1 giữ được, tài khoản bị khóa qua sự kiện → 401.
-- `test/IchiEShop.Catalog.Test` (71 test): lọc / sắp / phân trang, facets, ảnh, biến thể, danh mục, thương hiệu, series
+- `test/IchiEShop.Catalog.Test` (73 test): lọc / sắp / phân trang, facets, ảnh, biến thể, danh mục, thương hiệu, series
   (chuyển từ Core); sự kiện phát ra (sản phẩm, danh mục) và nhận vào (lượt bán, điểm); tích hợp trên SQL Server: CRUD +
   phân quyền, vòng đời ảnh, khởi động CSDL trống tự nạp và phát toàn bộ danh mục.
 - `test/IchiEShop.Test` (238 test): test của Core; token do test tự ký (đóng vai Identity). G2: token khóa lạ → 401, bản
@@ -263,3 +263,80 @@ bản sao tài khoản của riêng nó — phần bản sao tài khoản đã �
 - `test/IchiEShop.Testing`: tiện ích dùng chung — `TestTokens` (tự ký JWT), `BusWait` (chờ sự kiện; không dùng
   `harness.Published/Consumed.Any` vì trả false ngay khi bus "nhàn rỗi"). Sự kiện do consumer phát qua outbox không hiện
   trong `harness.Published` → kiểm kết quả qua CSDL.
+
+- G5 (test mới): Gateway chia đều 30 yêu cầu cho 3 bản Catalog (10/10/10, đánh giá vẫn về Core); 3 lời gọi nạp dữ liệu cùng lúc trên
+  CSDL trống chỉ nạp một lần (40 sản phẩm); header `X-Instance` chỉ có khi bật cấu hình. Chạy thật trong Docker: §8.1.
+
+## 8. Chạy cả cụm bằng Docker Compose (giai đoạn 5)
+
+```
+                      ┌──────────── mạng nội bộ của Compose (tên service = tên máy) ─────────────┐
+ Trình duyệt ─:5200─► mvc ──► gateway ─┬─► identity ─┐                                          │
+ Trình duyệt ─:5100─────────► (YARP)   ├─► catalog ×3 ┼─► sqlserver (4 CSDL)   rabbitmq ◄─ mọi service
+                                       ├─► inventory ─┤        :14333 (SSMS)    :15672 (trang quản lý)
+                                       └─► core ──────┘                                          │
+                      └──────────────────────────────────────────────────────────────────────────┘
+```
+
+Tệp: `Dockerfile` (một file cho mọi tiến trình .NET — Compose truyền `PROJECT` / `APP_DLL`), `docker-compose.yml`,
+`.dockerignore`, `scripts/docker/{init-env,demo-scale,demo-fault}.ps1`.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/docker/init-env.ps1   # một lần: sinh .env (mật khẩu sa, RabbitMQ, khóa ký JWT)
+docker compose up -d --build                                           # cả cụm: ~3–5 phút lần đầu (tải image, build)
+docker compose ps                                                      # đợi mọi service "healthy"
+docker compose up -d --scale catalog=3                                 # nhân bản Catalog
+powershell -ExecutionPolicy Bypass -File scripts/docker/demo-scale.ps1 -Requests 30
+powershell -ExecutionPolicy Bypass -File scripts/docker/demo-fault.ps1
+docker compose down            # dừng (giữ dữ liệu)   ·   docker compose down -v   # dừng + xóa sạch dữ liệu
+```
+
+- **Bí mật** chỉ nằm trong `.env` (đã `.gitignore`, `.dockerignore`) — Compose báo lỗi rõ nếu thiếu biến. Image không chứa
+  bí mật nào; container chạy bằng người dùng thường (không phải root).
+- **Chỉ Gateway (5100) và MVC (5200) mở ra máy** (kèm SQL Server 14333 và trang RabbitMQ 15672 để quan sát khi demo);
+  Core / Identity / Catalog / Inventory chỉ nằm trong mạng nội bộ → mọi lời gọi từ ngoài bắt buộc qua Gateway.
+- **Khởi động theo thứ tự nhờ health check:** sqlserver + rabbitmq khỏe → 4 service (mỗi service tự tạo CSDL riêng và nạp
+  mẫu) → gateway → mvc. Mỗi container có `/health` (curl) và `restart: unless-stopped`.
+- **Nhân bản Catalog:** service `catalog` không đặt tên container / cổng cố định nên Compose tạo được nhiều bản. Địa chỉ
+  `http://catalog:8080/` trong Gateway là TÊN; bật `Gateway:DnsDiscovery` thì bộ phân giải DNS của YARP tách tên đó thành
+  mọi IP (làm mới 10 giây/lần), chia `RoundRobin`, kiểm chủ động `/health` mỗi 5 giây để loại bản hỏng. Mỗi phản hồi có
+  `X-Instance` (mã container — chỉ bật khi `App:InstanceHeader=true`) để `demo-scale.ps1` đếm bản nào trả lời.
+- **Vì sao nhân bản được an toàn:** Catalog không giữ trạng thái trong tiến trình (bỏ cache ở G4); ảnh tải lên nằm trên volume
+  dùng chung `catalog-uploads`; các bản cùng đọc / ghi một CSDL; consumer RabbitMQ của 3 bản là "competing consumers" trên
+  cùng hàng đợi (mỗi sự kiện chỉ một bản xử lý); outbox của MassTransit chạy được nhiều bản. Lần đầu cả 3 bản cùng gặp CSDL
+  trống: khóa `sp_getapplock` (đặt trên `master`, kết nối không dùng pool) cho đúng một bản tạo CSDL + nạp mẫu — test
+  phát hiện lỗi khi kết nối khóa trả về pool thì phiên SQL không kết thúc, khóa không được nhả.
+- **Demo chịu lỗi (`demo-fault.ps1`):** dừng `inventory` → khách vẫn đặt được đơn (Core không gọi trực tiếp kho; `OrderPlaced`
+  nằm chờ ở hàng đợi `inventory-order-placed`, xem trên trang RabbitMQ) → bật lại → kho xử lý bù, đơn có lịch sử "Kho đã
+  giữ hàng". Script tạo một đơn thử thật — hủy ở trang Admin sau demo.
+- **Môi trường `Development` (http, Swagger bật, tài khoản mẫu) — đây là bản demo trên máy. Triển khai thật: `docs/trien-khai.md`.
+
+### 8.1 Kết quả chạy thật (30/10/2026, Docker Desktop 29.9.2 + WSL 3.0.3)
+
+Cụm lên đủ 8 container (trạng thái *healthy*), mỗi service tự tạo CSDL riêng và nạp dữ liệu mẫu; Gateway định tuyến đúng:
+sản phẩm / danh mục → Catalog, đánh giá / hàng cũ / banner → Core, route cần đăng nhập trả 401 (tới được service).
+
+**Chia tải với `--scale catalog=3`** (`demo-scale.ps1`, đếm theo header `X-Instance`):
+
+| Bản Catalog | 30 yêu cầu | 60 yêu cầu | Tỉ lệ |
+|---|---|---|---|
+| ichie-catalog-1 | 10 | 20 | 33,3% |
+| ichie-catalog-2 | 10 | 20 | 33,3% |
+| ichie-catalog-3 | 10 | 20 | 33,3% |
+
+**Chịu lỗi** (`demo-fault.ps1`): tắt Inventory → khách vẫn đặt được đơn `ICE261029702081` (trạng thái *Chờ xử lý*, sự kiện
+`OrderPlaced` nằm trong hàng đợi) → bật lại Inventory → đơn tự có thêm lịch sử **"Kho đã giữ hàng"** mà không phải đặt lại.
+
+**Ghi chú:** trong lúc một service tắt, Gateway ghi một dòng lỗi `Failed to reload config … Failed to resolve host 'inventory'`
+— bộ phân giải DNS không tìm thấy tên của container đã tắt. Gateway vẫn chạy bằng cấu hình đang có và tự nhận lại khi
+service lên (đã kiểm: sau demo, mọi route trở lại bình thường). Đây là cảnh báo, không phải hỏng.
+
+**Ba lỗi tìm ra khi chạy thật và đã sửa:**
+1. 6 image build song song dùng chung bộ đệm gói NuGet → giẫm chân nhau, build hỏng
+   (`Could not find file … /root/.nuget/packages/…`). Sửa: thêm `sharing=locked` cho bộ đệm.
+2. **Mọi route trả 502.** Container khởi động qua `sh -c`, mà shell Linux (dash) **loại bỏ biến môi trường có tên chứa dấu
+   gạch ngang** — đúng 4 biến địa chỉ `Yarp__Clusters__*__Destinations__*-1__Address`. Gateway không thấy chúng nên dùng
+   `localhost:5110/5112/5113` trong `appsettings.json` và tự gọi vào chính container của nó. Sửa: `ENTRYPOINT ["dotnet"]`
+   (dạng exec, không qua shell), tên file `.dll` truyền bằng `command` trong `docker-compose.yml`. Kiểm chứng bằng
+   `/proc/1/environ`: trước sửa 5 biến `Yarp__*` tới nơi, sau sửa đủ 9.
+3. `demo-scale.ps1` đọc header `X-Instance`: PowerShell 5.1 trả về mảng nên khóa đếm sai; đã lấy phần tử đầu.

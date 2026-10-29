@@ -7,6 +7,7 @@ using IchiEShop.Catalog.Infrastructure.Persistence;
 using IchiEShop.Catalog.Infrastructure.Storage;
 using IchiEShop.Messaging;
 using IchiEShop.UserDirectory;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -48,6 +49,9 @@ public static class CatalogInfrastructureExtensions
         using var scope = services.CreateScope();
         var sp = scope.ServiceProvider;
         var db = sp.GetRequiredService<CatalogDbContext>();
+        // Chạy nhiều bản cùng lúc (docker compose --scale catalog=3) trên CSDL trống: chỉ một bản được tạo CSDL + nạp mẫu,
+        // các bản kia chờ rồi thấy đã có sản phẩm → bỏ qua (không nạp trùng, không phát sự kiện trùng).
+        await using var seedLock = await AcquireSeedLockAsync(db.Database.GetConnectionString());
         await db.Database.MigrateAsync();
         if (await db.Products.IgnoreQueryFilters().AnyAsync()) return;
 
@@ -57,6 +61,29 @@ public static class CatalogInfrastructureExtensions
             await events.PublishAsync(CatalogEvents.From(c));
         await db.SaveChangesAsync();
         await sp.GetRequiredService<IProductService>().PublishCatalogSnapshotAsync();
+    }
+
+    /// <summary>
+    /// Khóa ứng dụng SQL Server (<c>sp_getapplock</c>, phạm vi phiên) đặt trên CSDL <c>master</c> — có được cả khi CSDL Catalog
+    /// chưa tồn tại. Giữ tới khi đóng kết nối; tiến trình chết thì SQL Server tự nhả khóa. KHÔNG dùng pool: kết nối trả về pool
+    /// thì phiên SQL vẫn sống và khóa phiên không được nhả — các bản khác chờ tới hết hạn.
+    /// </summary>
+    private static async Task<SqlConnection> AcquireSeedLockAsync(string? connectionString)
+    {
+        var master = new SqlConnectionStringBuilder(connectionString) { InitialCatalog = "master", Pooling = false }.ConnectionString;
+        var conn = new SqlConnection(master);
+        await conn.OpenAsync();
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = "DECLARE @r int; EXEC @r = sp_getapplock @Resource = N'ichie-catalog-seed', @LockMode = N'Exclusive', " +
+                          "@LockOwner = N'Session', @LockTimeout = 120000; SELECT @r;";
+        cmd.CommandTimeout = 130;
+        var result = Convert.ToInt32(await cmd.ExecuteScalarAsync());
+        if (result < 0)
+        {
+            await conn.DisposeAsync();
+            throw new InvalidOperationException($"Không lấy được khóa nạp dữ liệu Catalog (sp_getapplock = {result}).");
+        }
+        return conn;
     }
 
     private static async Task RunSeedScriptAsync(CatalogDbContext db)

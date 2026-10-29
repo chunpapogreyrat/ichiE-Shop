@@ -207,6 +207,15 @@ dotnet run --urls http://localhost:5200
 
 *(Lưu ý: `ApiBaseUrl` trong `src/IchiEShop.WebMvc/appsettings.json` trỏ về **Gateway** `http://localhost:5100/` — MVC không gọi thẳng Web API ở 5110)*
 
+### Cách khác: chạy cả cụm bằng Docker Compose (cần Docker Desktop)
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/docker/init-env.ps1   # một lần: sinh .env chứa bí mật (không đưa lên git)
+docker compose up -d --build                                           # SQL Server, RabbitMQ, 4 service, Gateway, MVC
+docker compose up -d --scale catalog=3                                 # demo mở rộng: 3 bản Catalog
+powershell -ExecutionPolicy Bypass -File scripts/docker/demo-scale.ps1 # đếm mỗi bản nhận bao nhiêu yêu cầu
+```
+Mở `http://localhost:5200` (cửa hàng) · `http://localhost:15672` (RabbitMQ). Chi tiết, demo chịu lỗi và kết quả đo thật: `docs/kien-truc-microservice.md` §8.
+
 ---
 
 ## 7. Tài khoản demo
@@ -290,7 +299,7 @@ Hệ thống được trang bị bộ kiểm thử tự động toàn diện, th
 dotnet test IchiEShop.slnx
 ```
 
-> Hiện có **395 test, 100% đạt** (27/10/2026): Core 238, Catalog 71, Identity 33, Gateway 27, Inventory 26. Số lượng đổi theo từng sprint; con số mới nhất ghi ở `docs/ban-giao-ui-mvc.md` §2. Integration test cần SQL Server tại `localhost` (tự tạo DB `IchiEShopDb_IntegrationTest`). Bên dưới là ví dụ các nhóm test tiêu biểu, không phải danh sách đầy đủ.
+> Hiện có **398 test, 100% đạt** (27/10/2026): Core 238, Catalog 73, Identity 33, Gateway 28, Inventory 26. Số lượng đổi theo từng sprint; con số mới nhất ghi ở `docs/ban-giao-ui-mvc.md` §2. Integration test cần SQL Server tại `localhost` (tự tạo DB `IchiEShopDb_IntegrationTest`). Bên dưới là ví dụ các nhóm test tiêu biểu, không phải danh sách đầy đủ.
 
 ### Ví dụ các nhóm test tiêu biểu:
 - **Unit Tests** (Tầng Service):
@@ -329,7 +338,8 @@ ichiE_Shop_API/
 │   ├── trien-khai.md
 │   ├── so-do.md
 │   └── kiem-thu-thu-cong.md
-├── scripts/                               # backup-db.ps1, restore-db.ps1
+├── scripts/                               # backup-db.ps1, restore-db.ps1, microservice/ (chép dữ liệu), docker/ (init-env, demo)
+├── Dockerfile · docker-compose.yml        # chạy cả cụm bằng Docker (G5)
 ├── deploy/                                # cloudflared/config.example.yml, cloudflare-firewall.ps1
 ├── src/
 │   ├── IchiEShop.Entity/                  # Domain Models, AuditableEntity

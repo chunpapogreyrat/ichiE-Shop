@@ -1,0 +1,189 @@
+# ichiE Shop — cả cụm microservice trong Docker (giai đoạn G5). Hướng dẫn: docs/kien-truc-microservice.md §8.
+#
+#   1. Tạo file .env một lần:            powershell -File scripts/docker/init-env.ps1
+#   2. Chạy cả cụm:                     docker compose up -d --build
+#   3. Nhân bản Catalog (demo mở rộng): docker compose up -d --scale catalog=3
+#   4. Đo chia tải:                     powershell -File scripts/docker/demo-scale.ps1
+#   5. Demo chịu lỗi (tắt Inventory):   powershell -File scripts/docker/demo-fault.ps1
+#
+# Cửa vào từ máy: Web MVC http://localhost:5200 · Gateway http://localhost:5100 · RabbitMQ http://localhost:15672
+# Các service còn lại chỉ nằm trong mạng nội bộ của Compose (không mở cổng ra ngoài) — chỉ đi qua Gateway.
+# Môi trường "Development": bản demo chạy trên máy (http, Swagger bật). Triển khai thật xem docs/trien-khai.md.
+name: ichie
+
+x-dotnet: &dotnet
+  restart: unless-stopped
+  build: &dotnet-build
+    context: .
+    dockerfile: Dockerfile
+  healthcheck:
+    test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+    interval: 10s
+    timeout: 3s
+    retries: 12
+    start_period: 20s
+  depends_on:
+    sqlserver:
+      condition: service_healthy
+    rabbitmq:
+      condition: service_healthy
+
+x-service-env: &service-env
+  ASPNETCORE_ENVIRONMENT: Development
+  App__InstanceHeader: "true"
+  RabbitMq__Host: rabbitmq
+  RabbitMq__Username: ${RABBITMQ_USER:-ichie}
+  RabbitMq__Password: ${RABBITMQ_PASSWORD:?Thiếu RABBITMQ_PASSWORD trong .env — chạy scripts/docker/init-env.ps1}
+  Jwt__MetadataAddress: http://identity:8080/.well-known/openid-configuration
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${SQL_SA_PASSWORD:?Thiếu SQL_SA_PASSWORD trong .env — chạy scripts/docker/init-env.ps1}
+    ports:
+      - "14333:1433"   # để mở bằng SSMS: localhost,14333 (không đụng SQL Server cài sẵn trên máy ở cổng 1433)
+    volumes:
+      - sqldata:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q \"SELECT 1\" -b -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-ichie}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Thiếu RABBITMQ_PASSWORD trong .env — chạy scripts/docker/init-env.ps1}
+    ports:
+      - "15672:15672"  # trang quản lý: xem hàng đợi, thông điệp chờ khi một service tắt
+    volumes:
+      - rabbitdata:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  identity:
+    <<: *dotnet
+    build:
+      <<: *dotnet-build
+      args:
+        PROJECT: src/Services/Identity/IchiEShop.Identity.Api/IchiEShop.Identity.Api.csproj
+    command: ["IchiEShop.Identity.Api.dll"]
+    environment:
+      <<: *service-env
+      ConnectionStrings__IdentityDb: Server=sqlserver;Database=IchiE_Identity;User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=True
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Thiếu JWT_SIGNING_KEY trong .env — chạy scripts/docker/init-env.ps1}
+      App__PublicUrl: http://localhost:5200
+    volumes:
+      - identity-mail:/app/mail-outbox
+      - identity-keys:/home/app/.aspnet/DataProtection-Keys
+
+  # Catalog không giữ trạng thái trong tiến trình (không cache) → nhân bản được: docker compose up -d --scale catalog=3.
+  # Không đặt container_name / cổng riêng để Compose tạo được nhiều bản; Gateway tìm các bản qua DNS tên "catalog".
+  catalog:
+    <<: *dotnet
+    build:
+      <<: *dotnet-build
+      args:
+        PROJECT: src/Services/Catalog/IchiEShop.Catalog.Api/IchiEShop.Catalog.Api.csproj
+    command: ["IchiEShop.Catalog.Api.dll"]
+    environment:
+      <<: *service-env
+      ConnectionStrings__CatalogDb: Server=sqlserver;Database=IchiE_Catalog;User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=True
+      App__SelfUrl: http://localhost:5100
+    volumes:
+      - catalog-uploads:/app/wwwroot/uploads   # dùng chung giữa các bản — ảnh tải lên ở bản nào cũng xem được ở bản khác
+
+  inventory:
+    <<: *dotnet
+    build:
+      <<: *dotnet-build
+      args:
+        PROJECT: src/Services/Inventory/IchiEShop.Inventory.Api/IchiEShop.Inventory.Api.csproj
+    command: ["IchiEShop.Inventory.Api.dll"]
+    environment:
+      <<: *service-env
+      ConnectionStrings__InventoryDb: Server=sqlserver;Database=IchiE_Inventory;User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=True
+
+  core:
+    <<: *dotnet
+    build:
+      <<: *dotnet-build
+      args:
+        PROJECT: src/IchiEShop.WebApi/IchiEShop.WebApi.csproj
+    command: ["IchiEShop.WebApi.dll"]
+    environment:
+      <<: *service-env
+      ConnectionStrings__IchiEShopDb: Server=sqlserver;Database=IchiEShopDb;User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=True
+      App__SelfUrl: http://localhost:5100
+    volumes:
+      - core-uploads:/app/wwwroot/uploads
+
+  gateway:
+    <<: *dotnet
+    build:
+      <<: *dotnet-build
+      args:
+        PROJECT: src/Gateway/IchiEShop.Gateway/IchiEShop.Gateway.csproj
+    command: ["IchiEShop.Gateway.dll"]
+    depends_on:
+      core:
+        condition: service_healthy
+      identity:
+        condition: service_healthy
+      catalog:
+        condition: service_healthy
+      inventory:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Gateway__DnsDiscovery: "true"
+      Yarp__Clusters__core__Destinations__core-1__Address: http://core:8080/
+      Yarp__Clusters__identity__Destinations__identity-1__Address: http://identity:8080/
+      Yarp__Clusters__catalog__Destinations__catalog-1__Address: http://catalog:8080/
+      Yarp__Clusters__inventory__Destinations__inventory-1__Address: http://inventory:8080/
+      # Bản Catalog bị tắt / chưa sẵn sàng: kiểm chủ động /health mỗi 5 giây, bản hỏng bị loại khỏi vòng chia tải.
+      Yarp__Clusters__catalog__HealthCheck__Active__Enabled: "true"
+      Yarp__Clusters__catalog__HealthCheck__Active__Interval: "00:00:05"
+      Yarp__Clusters__catalog__HealthCheck__Active__Timeout: "00:00:03"
+      Yarp__Clusters__catalog__HealthCheck__Active__Policy: ConsecutiveFailures
+      Yarp__Clusters__catalog__HealthCheck__Active__Path: /health
+    ports:
+      - "5100:8080"
+
+  mvc:
+    <<: *dotnet
+    build:
+      <<: *dotnet-build
+      args:
+        PROJECT: src/IchiEShop.WebMvc/IchiEShop.WebMvc.csproj
+    command: ["IchiEShop.WebMvc.dll"]
+    depends_on:
+      gateway:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ApiBaseUrl: http://gateway:8080
+    volumes:
+      - mvc-keys:/home/app/.aspnet/DataProtection-Keys   # giữ phiên đăng nhập / giỏ hàng khi khởi động lại container
+    ports:
+      - "5200:8080"
+
+volumes:
+  sqldata:
+  rabbitdata:
+  identity-mail:
+  identity-keys:
+  catalog-uploads:
+  core-uploads:
+  mvc-keys:
