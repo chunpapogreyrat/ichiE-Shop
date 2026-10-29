@@ -1,13 +1,18 @@
 # Sơ đồ phân tích & thiết kế — ichiE Shop
 
-> Sprint D5. Các sơ đồ dùng cho chương 3–4 của báo cáo, **vẽ theo code hiện tại** (15/10/2026, sau PR #31).
+> Các sơ đồ dùng cho chương 3–4 của báo cáo, **vẽ theo code hiện tại** (30/10/2026, sau PR #44 — đã tách microservice).
 > Viết bằng [Mermaid](https://mermaid.js.org/) — GitHub và VS Code (extension Markdown Preview Mermaid) tự vẽ.
 > Cần ảnh cho Word: dán từng khối vào <https://mermaid.live> → *Actions → PNG/SVG*.
 
 Mục lục: [1. Use case tổng quát](#1-use-case-tổng-quát) · [2. Activity — đặt hàng](#2-activity--khách-đặt-hàng) ·
-[3. Activity — xử lý đơn](#3-activity--admin-xử-lý-đơn) · [4. Sequence — đặt hàng](#4-sequence--đặt-hàng) ·
+[3. Activity — xử lý đơn](#3-activity--admin-xử-lý-đơn) · [4. Sequence — đặt hàng (saga)](#4-sequence--đặt-hàng-saga-qua-sự-kiện) ·
 [5. Sequence — đăng nhập & thu hồi phiên](#5-sequence--đăng-nhập--thu-hồi-phiên) · [6. ERD](#6-erd--cơ-sở-dữ-liệu) ·
-[7. Trạng thái](#7-máy-trạng-thái)
+[7. Trạng thái](#7-máy-trạng-thái) · [8. Triển khai](#8-sơ-đồ-triển-khai-deployment) ·
+[9. Trước / sau khi tách](#9-kiến-trúc-trước-và-sau-khi-tách)
+
+> **Sơ đồ nào dùng cho phần nào của báo cáo:** §1–§3 và §7 mô tả nghiệp vụ (không đổi khi tách microservice);
+> §4–§6 là phần kiến trúc microservice (saga, JWT/JWKS, ranh giới dữ liệu); §8–§9 dùng cho chương triển khai và
+> phần kết luận "tối ưu mở rộng".
 
 ---
 
@@ -116,82 +121,161 @@ Hệ thống **không ép** admin đi đúng thứ tự trên (để sửa đư�
 
 ---
 
-## 4. Sequence — đặt hàng
+## 4. Sequence — đặt hàng (saga qua sự kiện)
+
+Từ microservice G3, đặt hàng **không còn nằm trong một giao dịch duy nhất**. Core tạo đơn và ghi sự kiện `OrderPlaced`
+trong **cùng một giao dịch** (Transactional Outbox) rồi trả kết quả ngay cho khách; Inventory giữ hàng sau đó và báo lại.
+Khách không phải chờ kho, và kho tắt thì đơn vẫn nhận được.
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor K as Khách
     participant MVC as Web MVC<br/>CheckoutController
-    participant AC as ApiClient
-    participant API as Web API<br/>OrdersController
-    participant OS as OrderService
-    participant DB as SQL Server
+    participant GW as API Gateway<br/>(YARP :5100)
+    participant CO as Core :5110<br/>OrderService
+    participant DBC as CSDL Core
+    participant MQ as RabbitMQ
+    participant IV as Inventory :5113
+    participant CA as Catalog :5112
 
     K->>MVC: POST /Checkout/Place (form + CSRF token)
-    MVC->>MVC: Kiểm ModelState, dựng dòng hàng từ giỏ (cookie mã hóa)
-    MVC->>AC: PostAsync("api/orders", body)
-    AC->>API: POST api/orders [Bearer JWT nếu đã đăng nhập]
-    API->>API: UserId lấy từ token (bỏ qua giá trị client gửi)
-    API->>OS: CreateAsync(dto, userId)
-    OS->>DB: BEGIN TRANSACTION
+    MVC->>GW: POST /api/orders [Bearer JWT nếu đã đăng nhập]
+    GW->>CO: chuyển tiếp (route catch-all)
+    CO->>CO: UserId lấy từ token (bỏ qua giá trị client gửi)
+    CO->>DBC: BEGIN TRANSACTION
     loop Mỗi dòng hàng
-        OS->>DB: Đọc Product / ProductVariant / ConsignmentItem
-        alt Không đủ hàng, biến thể sai, món 2nd đã bán
-            OS-->>API: BusinessException
-            API-->>AC: 400 { success:false, message }
-            AC-->>MVC: (ok=false, error)
+        CO->>DBC: Đọc BẢN SAO danh mục (CatalogProducts/Variants) + ConsignmentItems
+        alt Hết hàng theo bản sao, biến thể sai, món 2nd đã bán
+            CO-->>MVC: 400 { success:false, message }
             MVC-->>K: Hiện lỗi trên form
         end
-        OS->>DB: Trừ tồn biến thể + sản phẩm / đánh dấu món 2nd Sold
     end
-    OS->>DB: Kiểm voucher, tăng UsedCount
-    OS->>OS: Phí ship = ShippingMethods.CalculateFee(method, subtotal)
-    OS->>DB: INSERT Order, OrderItems (snapshot tên/giá/SKU), OrderStatusHistory(Pending)
-    OS->>DB: COMMIT
-    OS-->>API: OrderDto
-    API-->>AC: 200 { success:true, data }
-    AC-->>MVC: (ok=true, OrderDto)
-    MVC->>MVC: Lưu "mã đơn|SĐT" vào Session, xóa giỏ
-    MVC-->>K: 302 → /Checkout/Success?code=ICE…
+    CO->>DBC: Kiểm voucher, tăng UsedCount, cộng SoldCount trên bản sao
+    CO->>DBC: INSERT Order + OrderItems (chụp lại tên/giá/SKU) + lịch sử Đã đặt hàng
+    CO->>DBC: Ghi OrderPlaced + ProductSalesChanged vào OUTBOX (cùng giao dịch)
+    CO->>DBC: COMMIT
+    CO-->>MVC: 201 { success:true, data: OrderDto }
+    MVC-->>K: 302 → /Checkout/Success?code=ICE… (không chờ kho)
+
+    Note over DBC,MQ: Outbox gửi sự kiện sau khi giao dịch commit — đơn đã lưu thì sự kiện chắc chắn được gửi
+    DBC->>MQ: OrderPlaced
+    MQ->>IV: hàng đợi inventory-order-placed
+    IV->>IV: Giữ hàng cho CẢ đơn hoặc không gì (RowVersion, ghi StockReservations)
+    alt Đủ hàng
+        IV-->>MQ: StockReserved + ProductStockChanged
+        MQ->>CO: Core ghi lịch sử "Kho đã giữ hàng"
+        MQ->>CA: Catalog + Core cập nhật tồn bản sao
+    else Thiếu hàng
+        IV-->>MQ: StockReservationFailed (kèm lý do)
+        MQ->>CO: Core tự hủy đơn, ghi "Hết hàng — đơn tự hủy",<br/>hoàn voucher / lượt bán / món 2nd
+    end
+    MQ->>CA: ProductSalesChanged → Catalog cập nhật lượt bán
 ```
+
+**Hủy đơn** đi ngược lại: Core phát `OrderCancelled` → Inventory trả đúng phần đã giữ (phiếu "Trả hàng") →
+`ProductStockChanged` về Core và Catalog; Core phát thêm `ProductSalesChanged` với số âm.
 
 ---
 
 ## 5. Sequence — đăng nhập & thu hồi phiên
+
+Từ microservice G2, **chỉ Identity service ký được token** (RSA RS256, khóa riêng nằm ngoài mã nguồn). Các service khác
+không giữ khóa: chúng tải **khóa công khai** qua JWKS và chỉ kiểm chữ ký. Mỗi service giữ **bản sao tài khoản**
+(`UserDirectory`) cập nhật bằng sự kiện, nên khóa tài khoản vẫn đẩy được phiên cũ ra ngoài mà không phải gọi chéo service.
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor U as Người dùng
     participant MVC as Web MVC
-    participant API as Web API
-    participant ID as ASP.NET Identity
+    participant GW as API Gateway
+    participant ID as Identity :5111
+    participant MQ as RabbitMQ
+    participant CO as Core :5110
     actor AD as Admin
 
     U->>MVC: POST /Auth/Login
-    MVC->>API: POST api/auth/login
-    API->>ID: CheckPasswordSignIn (lockout khi sai nhiều lần)
-    API-->>MVC: JWT (sub, roles, sstamp = SecurityStamp), hạn 120'
+    MVC->>GW: POST /api/auth/login
+    GW->>ID: chuyển tiếp (route identity)
+    ID->>ID: CheckPasswordSignIn (khóa tạm khi sai nhiều lần)
+    ID-->>MVC: JWT ký RS256 (sub, roles, sstamp), hạn 120'
     MVC-->>U: Cookie đăng nhập (hết hạn cùng JWT)
 
-    AD->>API: Khóa tài khoản / đổi vai trò
-    API->>ID: UpdateSecurityStamp(user)
+    Note over CO,ID: Lần đầu kiểm token, Core tải khóa CÔNG KHAI<br/>từ /.well-known/jwks.json rồi nhớ lại
+    CO->>ID: GET /.well-known/jwks.json
+
+    AD->>ID: Khóa tài khoản / đổi vai trò
+    ID->>ID: UpdateSecurityStamp(user)
+    ID-->>MQ: UserAccountChanged (stamp mới, trạng thái)
+    MQ->>CO: Core cập nhật bản sao UserDirectory
 
     U->>MVC: Mở trang Tài khoản
-    MVC->>API: GET api/orders/mine [Bearer JWT cũ]
-    API->>ID: OnTokenValidated: so sstamp với DB
-    API-->>MVC: 401 (stamp đã đổi)
+    MVC->>GW: GET /api/orders/mine [Bearer JWT cũ]
+    GW->>CO: chuyển tiếp
+    CO->>CO: Kiểm chữ ký bằng khóa công khai → so sstamp với UserDirectory
+    CO-->>MVC: 401 (stamp đã đổi)
     MVC->>MVC: ExpiredSessionFilter: đăng xuất cookie
     MVC-->>U: 302 → /Auth/Login?expired=1
 ```
+
+Đánh đổi: việc đẩy phiên cũ ra ngoài chậm hơn monolith đúng bằng thời gian truyền sự kiện (thường dưới một giây), vì
+Core đọc bản sao chứ không đọc thẳng bảng tài khoản của Identity.
 
 ---
 
 ## 6. ERD — cơ sở dữ liệu
 
-24 bảng nghiệp vụ (tính cả `AspNetUsers`; chưa tính các bảng `AspNet*` khác của Identity). Kiểu dữ liệu rút gọn; cột audit
-(`CreatedAt/UpdatedAt`) chỉ ghi ở bảng cần cho nghiệp vụ.
+### 6.1 Ranh giới dữ liệu sau khi tách (4 CSDL riêng)
+
+Mỗi service **sở hữu riêng** CSDL của mình; service khác không đọc thẳng mà nhận **bản sao** qua sự kiện. Nhờ vậy mỗi
+service đổi cấu trúc bảng mà không làm hỏng service khác — đây là điều kiện để nhân bản và triển khai độc lập.
+
+```mermaid
+flowchart TB
+    subgraph ID["IchiE_Identity — Identity service"]
+        I1["AspNetUsers, AspNetRoles,<br/>AspNetUserRoles…"]
+    end
+    subgraph CA["IchiE_Catalog — Catalog service"]
+        C1["Products, ProductImages, ProductVariants,<br/>Categories, Brands, Series"]
+        C2["UserDirectory (bản sao)"]
+    end
+    subgraph IV["IchiE_Inventory — Inventory service"]
+        V1["StockProducts, StockVariants, StockMovements,<br/>Suppliers, StockReservations"]
+        V2["UserDirectory (bản sao)"]
+    end
+    subgraph CO["IchiEShopDb — Core service"]
+        O1["Orders, OrderItems, OrderStatusHistories,<br/>Coupons, Addresses, Wishlists, Reviews,<br/>BlogPosts, ConsignmentItems, Banners, StaticPages…"]
+        O2["CatalogProducts / CatalogVariants /<br/>CatalogCategories (bản sao)"]
+        O3["UserDirectory (bản sao)"]
+    end
+
+    I1 -- "UserAccountChanged" --> O3
+    I1 -- "UserAccountChanged" --> C2
+    I1 -- "UserAccountChanged" --> V2
+    C1 -- "ProductCatalogChanged<br/>CategoryCatalogChanged" --> O2
+    C1 -- "ProductCatalogChanged" --> V1
+    V1 -- "ProductStockChanged" --> O2
+    V1 -- "ProductStockChanged" --> C1
+    O1 -- "ProductSalesChanged<br/>ProductRatingAdjusted" --> C1
+```
+
+Bảng nào là **bản gốc**, bảng nào là **bản sao chỉ-đọc**:
+
+| Dữ liệu | Bản gốc ở | Bản sao ở | Cập nhật bằng |
+|---|---|---|---|
+| Tài khoản, vai trò, mật khẩu | Identity | Core, Catalog, Inventory (`UserDirectory`) | `UserAccountChanged` |
+| Sản phẩm, danh mục, ảnh, biến thể | Catalog | Core (`CatalogProducts`…), Inventory (`StockProducts`…) | `ProductCatalogChanged`, `CategoryCatalogChanged` |
+| Tồn kho | Inventory | Core, Catalog (cột `StockQuantity`) | `ProductStockChanged` (có số phiên bản) |
+| Đơn hàng, đánh giá, lượt bán | Core | Catalog (`SoldCount`, `Rating`) | `ProductSalesChanged`, `ProductRatingAdjusted` |
+
+### 6.2 ERD nghiệp vụ chi tiết
+
+Sơ đồ dưới vẽ **toàn bộ quan hệ nghiệp vụ** như người dùng nhìn thấy, không phân biệt service. Lưu ý khi đọc: sau khi
+tách, các quan hệ **đi xuyên qua ranh giới service** không còn khóa ngoại trong CSDL nữa — chỉ còn lưu Id và được nối
+bằng sự kiện (xem bảng ở §6.1). Cụ thể: `Orders.UserId`, `Reviews.UserId`, `Wishlists.UserId`, `Addresses.UserId` trỏ
+sang Identity; `OrderItems.ProductId`, `Reviews.ProductId`, `Wishlists.ProductId` trỏ sang Catalog; `Products.SupplierId`
+trỏ sang Inventory. Kiểu dữ liệu rút gọn; cột audit (`CreatedAt/UpdatedAt`) chỉ ghi ở bảng cần cho nghiệp vụ.
 
 ```mermaid
 erDiagram
@@ -429,7 +513,10 @@ erDiagram
 ```
 
 Quan hệ không có khóa ngoại cứng (cố ý, để giữ lịch sử khi bản ghi gốc bị xóa): `OrderItems.VariantId`,
-`OrderItems.ConsignmentItemId`, `StockMovements.VariantId`, `ConsignmentItems.BaseProductSlug` (theo slug).
+`OrderItems.ConsignmentItemId`, `StockMovements.VariantId`, `ConsignmentItems.BaseProductSlug` (theo slug) — cộng thêm
+mọi quan hệ đi xuyên service đã nêu ở đầu §6.2. Đơn hàng còn **chụp lại** tên / giá / SKU tại thời điểm mua
+(`OrderItems`), nên sản phẩm sau này đổi giá hay bị xóa thì hóa đơn cũ vẫn đọc đúng — đây cũng là lý do các quan hệ đó
+bỏ được khóa ngoại.
 
 ---
 
@@ -465,3 +552,109 @@ stateDiagram-v2
         Selling --> Rejected
     }
 ```
+
+---
+
+## 8. Sơ đồ triển khai (deployment)
+
+### 8.1 Chạy bằng Docker Compose — bản demo trên một máy
+
+`docker compose up -d` dựng toàn bộ cụm; `--scale catalog=3` thêm bản Catalog mà không phải sửa cấu hình gì.
+
+```mermaid
+flowchart TB
+    B["Trình duyệt"]
+
+    subgraph HOST["Máy chạy demo (Docker Desktop)"]
+        subgraph NET["Mạng nội bộ của Compose — tên service = tên máy"]
+            MVC["mvc<br/>:5200 → 8080"]
+            GW["gateway (YARP)<br/>:5100 → 8080"]
+            ID["identity"]
+            CA1["catalog #1"]
+            CA2["catalog #2"]
+            CA3["catalog #3"]
+            IV["inventory"]
+            CO["core"]
+            SQL[("sqlserver<br/>:14333 → 1433<br/>4 CSDL")]
+            MQ(["rabbitmq<br/>:15672 trang quản lý"])
+        end
+    end
+
+    B -->|"HTTP :5200"| MVC
+    B -->|"ảnh /uploads :5100"| GW
+    MVC -->|"ApiBaseUrl → gateway:8080"| GW
+    GW --> ID
+    GW -->|"RoundRobin,<br/>tìm bản qua DNS"| CA1
+    GW --> CA2
+    GW --> CA3
+    GW --> IV
+    GW --> CO
+    ID --- SQL
+    CA1 --- SQL
+    IV --- SQL
+    CO --- SQL
+    ID -.-> MQ
+    CA1 -.-> MQ
+    IV -.-> MQ
+    CO -.-> MQ
+```
+
+Chỉ **Gateway (5100)** và **Web MVC (5200)** mở ra ngoài; 4 service nằm trong mạng nội bộ nên mọi lời gọi từ ngoài bắt
+buộc đi qua Gateway. Cổng 14333 (SQL Server) và 15672 (trang quản lý RabbitMQ) chỉ mở để quan sát khi demo.
+
+### 8.2 Triển khai thật trên một máy chủ Windows + IIS
+
+```mermaid
+flowchart LR
+    U["Khách"] -->|HTTPS| CF["Cloudflare<br/>(tùy chọn — R42)"]
+    CF -->|HTTPS| S1["Site 1: ichie.vn<br/>Web MVC"]
+    CF -->|"HTTPS (ảnh /uploads)"| S2["Site 2: api.ichie.vn<br/>API Gateway"]
+    S1 -->|HTTP nội bộ| S2
+    S2 --> S3["identity :5111"]
+    S2 --> S4["catalog :5112"]
+    S2 --> S5["inventory :5113"]
+    S2 --> S6["core :5110"]
+    S3 --> DB[("SQL Server<br/>IchiE_Identity · IchiE_Catalog<br/>IchiE_Inventory · IchiEShopDb")]
+    S4 --> DB
+    S5 --> DB
+    S6 --> DB
+    S3 -.-> MQ(["RabbitMQ"])
+    S4 -.-> MQ
+    S5 -.-> MQ
+    S6 -.-> MQ
+```
+
+Các bước dựng site, biến môi trường, sao lưu: `trien-khai.md`.
+
+---
+
+## 9. Kiến trúc trước và sau khi tách
+
+```mermaid
+flowchart LR
+    subgraph TRUOC["TRƯỚC (phân lớp, 1 tiến trình, 1 CSDL)"]
+        direction TB
+        T1["Web MVC :5200"] --> T2["Web API :5000<br/>21 controller"]
+        T2 --> T3["Services (Order, Product,<br/>Inventory, Review…)"]
+        T3 --> T4[("IchiEShopDb<br/>23 bảng")]
+    end
+
+    subgraph SAU["SAU (microservice, 6 tiến trình, 4 CSDL)"]
+        direction TB
+        S1["Web MVC :5200"] --> S2["API Gateway :5100"]
+        S2 --> S3["Identity :5111"]
+        S2 --> S4["Catalog :5112 (nhân bản)"]
+        S2 --> S5["Inventory :5113"]
+        S2 --> S6["Core :5110"]
+        S3 --> D1[("IchiE_Identity")]
+        S4 --> D2[("IchiE_Catalog")]
+        S5 --> D3[("IchiE_Inventory")]
+        S6 --> D4[("IchiEShopDb")]
+        S3 -.-> MQ(["RabbitMQ<br/>sự kiện"])
+        S4 -.-> MQ
+        S5 -.-> MQ
+        S6 -.-> MQ
+    end
+```
+
+Bảng so sánh và các đánh đổi: `kien-truc-microservice.md` §9.

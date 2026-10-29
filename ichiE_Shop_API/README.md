@@ -370,6 +370,7 @@ ichiE_Shop_API/
 | [`docs/doi-chieu-de-cuong.md`](docs/doi-chieu-de-cuong.md) | Từng mã FR/NFR của đề cương ĐATN và báo cáo CNPM ↔ route/màn hình đã làm |
 | [`docs/trien-khai.md`](docs/trien-khai.md) | Đưa lên Windows Server + IIS + SQL Server: cấu hình bằng biến môi trường, quyền thư mục/SQL, việc phải làm sau lần chạy đầu, cập nhật phiên bản |
 | [`scripts/backup-db.ps1`](scripts/backup-db.ps1), [`scripts/restore-db.ps1`](scripts/restore-db.ps1) | Sao lưu CSDL + ảnh tải lên (kiểm `VERIFYONLY`), khôi phục sang tên mới để thử hoặc đè khi có sự cố |
-| [`docs/so-do.md`](docs/so-do.md) | Sơ đồ use case, activity (đặt hàng, xử lý đơn), sequence (đặt hàng), ERD — dạng Mermaid, khớp code hiện tại |
+| [`docs/so-do.md`](docs/so-do.md) | Sơ đồ use case, activity, sequence (saga đặt hàng, đăng nhập), ERD theo service, **sơ đồ triển khai**, **trước/sau khi tách** — dạng Mermaid, khớp code hiện tại |
+| [`docs/kien-truc-microservice.md`](docs/kien-truc-microservice.md) | Kiến trúc microservice: vì sao tách, ranh giới service, sự kiện + saga, Docker Compose, kết quả đo nhân bản/chịu lỗi, so sánh trước-sau và các đánh đổi |
 | [`docs/kiem-thu-thu-cong.md`](docs/kiem-thu-thu-cong.md) | Kịch bản kiểm thử thủ công theo FR + kết quả chạy |
 | `../docs/ban-giao-ui-mvc.md` | Văn bản bàn giao: nhật ký từng PR, rủi ro đã xử lý, bẫy kỹ thuật đã gặp |

@@ -36,7 +36,7 @@ Trình duyệt → Web MVC :5200 → API Gateway (YARP) :5100 ─┬─ Identity
 
 **Nguyên tắc:** mỗi service **một CSDL riêng**, không service nào đọc thẳng bảng của service khác. Cần dữ liệu của nhau
 thì: (1) gọi API qua mạng nội bộ khi cần câu trả lời ngay, hoặc (2) giữ **bản sao chỉ-đọc** (read model) được cập nhật
-bằng sự kiện — ví dụ Core giữ `ProductSnapshots` (tên, giá, ảnh của sản phẩm) để dựng trang yêu thích, dashboard mà không
+bằng sự kiện — ví dụ Core giữ `CatalogProducts` (tên, giá, ảnh của sản phẩm) để dựng trang yêu thích, dashboard mà không
 phải gọi Catalog cho từng dòng.
 
 ## 3. API Gateway (giai đoạn 1 — ✅ đã làm)
@@ -236,7 +236,7 @@ bản sao tài khoản của riêng nó — phần bản sao tài khoản đã �
 | G3 | Inventory service + RabbitMQ + saga đặt hàng | ✅ 27/10/2026 — saga kiểm bằng bus trong bộ nhớ trên SQL Server thật; chạy RabbitMQ thật khi có Docker |
 | G4 | Catalog service + bản sao danh mục ở Core | ✅ 27/10/2026 — sự kiện kiểm bằng bus trong bộ nhớ; chạy RabbitMQ thật khi có Docker |
 | G5 | Docker Compose + demo `--scale catalog=3` + demo chịu lỗi | ✅ 30/10/2026 — đã chạy thật trên Docker Desktop: 8 container khỏe, 3 bản Catalog chia tải 20/20/20, demo chịu lỗi đạt (§8) |
-| G6 | Tài liệu bảo vệ (sơ đồ, so sánh trước/sau) | làm dần |
+| G6 | Tài liệu bảo vệ (sơ đồ, so sánh trước/sau) | ✅ 30/10/2026 — `so-do.md` vẽ lại theo microservice (saga, JWKS, ERD theo service, triển khai, trước/sau), §9 so sánh + đánh đổi, `doi-chieu-de-cuong.md` cập nhật theo tên đề tài. 12/12 sơ đồ Mermaid đã kiểm vẽ được |
 
 ## 7. Kiểm thử
 
@@ -340,3 +340,50 @@ service lên (đã kiểm: sau demo, mọi route trở lại bình thường). �
    (dạng exec, không qua shell), tên file `.dll` truyền bằng `command` trong `docker-compose.yml`. Kiểm chứng bằng
    `/proc/1/environ`: trước sửa 5 biến `Yarp__*` tới nơi, sau sửa đủ 9.
 3. `demo-scale.ps1` đọc header `X-Instance`: PowerShell 5.1 trả về mảng nên khóa đếm sai; đã lấy phần tử đầu.
+
+## 9. Trước và sau khi tách — so sánh, đánh đổi
+
+Sơ đồ hai bên cạnh nhau: `so-do.md` §9. Sơ đồ triển khai: `so-do.md` §8.
+
+### 9.1 Bảng so sánh
+
+| Tiêu chí | Trước (một khối) | Sau (microservice) |
+|---|---|---|
+| Số tiến trình chạy | 2 (Web API, Web MVC) | 6 (Gateway, Identity, Catalog, Inventory, Core, MVC) |
+| Cơ sở dữ liệu | 1 (`IchiEShopDb`, 23 bảng) | 4, mỗi service một CSDL riêng |
+| Mở rộng phần đọc nhiều | Phải nhân cả khối | `--scale catalog=3`, đo được chia đều 20/20/20 (§8.1) |
+| Kho lỗi / tắt | Không đặt được hàng | Vẫn đặt được, kho xử lý bù khi chạy lại (§8.1) |
+| Đổi một cột của `Products` | Phải sửa 8 chỗ dùng chung CSDL | Chỉ sửa trong Catalog; nơi khác nhận bản sao qua sự kiện |
+| Ai phát được token đăng nhập | Bất kỳ phần nào giữ khóa đối xứng | Chỉ Identity (khóa riêng RSA); nơi khác chỉ kiểm bằng khóa công khai |
+| Đặt hàng | 1 giao dịch duy nhất, trừ tồn tại chỗ | Saga qua sự kiện: tạo đơn → kho giữ hàng → báo lại |
+| Triển khai một thay đổi nhỏ | Dừng và cập nhật cả khối | Chỉ dựng lại service liên quan |
+| Số test tự động | 320 (một bộ) | 398, chia theo service (Core 238, Catalog 73, Identity 33, Gateway 28, Inventory 26) |
+| Thứ phải vận hành thêm | SQL Server | + RabbitMQ, + Gateway, + 3 tiến trình, + Docker |
+
+### 9.2 Những thứ phải trả giá
+
+| Đánh đổi | Biểu hiện trong dự án này | Cách đã xử lý |
+|---|---|---|
+| **Nhất quán sau cùng** | Hai người cùng mua món cuối: cả hai đều đặt được, vài trăm mili-giây sau một đơn tự hủy | Kho là nơi quyết định cuối cùng nên **không bán quá tồn**; đơn tự hủy ghi rõ lý do cho khách |
+| Dữ liệu trùng (bản sao) | Tên sản phẩm nằm ở Catalog, Core, Inventory | Bản sao **chỉ-đọc**, chỉ sửa qua sự kiện; sự kiện cũ đến trễ bị bỏ theo `ChangedAt` / số phiên bản |
+| Khóa tài khoản chậm hơn | Phiên cũ bị đẩy ra chậm hơn monolith đúng bằng thời gian truyền sự kiện | Chấp nhận (dưới một giây); vẫn giữ được yêu cầu R6/R13 |
+| Vận hành phức tạp hơn | Phải chạy 6 tiến trình + RabbitMQ thay vì 2 | `docker compose up -d` một lệnh; health check và tự khởi động lại |
+| Khó lần theo lỗi | Một yêu cầu đi qua nhiều tiến trình | `X-Correlation-Id` xuyên suốt, cùng một mã trong log của mọi service |
+| Mất sự kiện khi lỗi nửa chừng | Đơn đã lưu nhưng sự kiện chưa gửi | **Transactional Outbox**: ghi sự kiện cùng giao dịch với dữ liệu, gửi sau khi commit |
+| Xử lý lặp | RabbitMQ có thể giao một thông điệp nhiều lần | Inbox của MassTransit + khóa lạc quan (RowVersion) + bảng `StockReservations` mỗi đơn một lần |
+
+### 9.3 Những gì KHÔNG đổi
+
+Giao diện và nghiệp vụ giữ nguyên với người dùng: đường dẫn API, hình dạng JSON (`ApiResponse<T>`), mọi trang của khách
+và admin, và 13/13 chức năng theo báo cáo CNPM. Web MVC chỉ đổi hai chỗ nhỏ: địa chỉ gọi API trỏ về Gateway, và trang chi
+tiết sản phẩm gọi thêm một lời gọi để lấy hàng cũ (Chợ 2nd) vì phần này ở lại Core. Ô "tồn kho" trong form sản phẩm của
+admin chuyển thành chỉ dùng khi tạo mới — đây là thay đổi giao diện duy nhất, và là chủ ý: tồn kho chỉ có một nơi quyết
+định.
+
+### 9.4 Nếu làm tiếp
+
+- Tách nốt **Ordering** (đơn hàng) và **Review** khỏi Core; Core còn lại nội dung (blog, trang tĩnh, banner).
+- **Gộp log tập trung** (Seq / ELK) thay vì đọc file log từng service.
+- **Theo dõi phân tán** (OpenTelemetry) để xem một yêu cầu đi qua các service hết bao lâu ở đâu.
+- Chạy nhiều máy thật: thay Docker Compose bằng Kubernetes, bộ nhớ đệm dùng chung (Redis), lưu ảnh ở nơi dùng chung (S3/Blob).
+- Giới hạn tần suất ở Gateway theo IP thật (quyết định R42, đang chờ chủ dự án).
