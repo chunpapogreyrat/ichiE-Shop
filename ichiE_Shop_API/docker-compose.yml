@@ -78,7 +78,7 @@ services:
       <<: *dotnet-build
       args:
         PROJECT: src/Services/Identity/IchiEShop.Identity.Api/IchiEShop.Identity.Api.csproj
-        APP_DLL: IchiEShop.Identity.Api.dll
+    command: ["IchiEShop.Identity.Api.dll"]
     environment:
       <<: *service-env
       ConnectionStrings__IdentityDb: Server=sqlserver;Database=IchiE_Identity;User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=True
@@ -96,7 +96,7 @@ services:
       <<: *dotnet-build
       args:
         PROJECT: src/Services/Catalog/IchiEShop.Catalog.Api/IchiEShop.Catalog.Api.csproj
-        APP_DLL: IchiEShop.Catalog.Api.dll
+    command: ["IchiEShop.Catalog.Api.dll"]
     environment:
       <<: *service-env
       ConnectionStrings__CatalogDb: Server=sqlserver;Database=IchiE_Catalog;User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=True
@@ -110,7 +110,7 @@ services:
       <<: *dotnet-build
       args:
         PROJECT: src/Services/Inventory/IchiEShop.Inventory.Api/IchiEShop.Inventory.Api.csproj
-        APP_DLL: IchiEShop.Inventory.Api.dll
+    command: ["IchiEShop.Inventory.Api.dll"]
     environment:
       <<: *service-env
       ConnectionStrings__InventoryDb: Server=sqlserver;Database=IchiE_Inventory;User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=True
@@ -121,7 +121,7 @@ services:
       <<: *dotnet-build
       args:
         PROJECT: src/IchiEShop.WebApi/IchiEShop.WebApi.csproj
-        APP_DLL: IchiEShop.WebApi.dll
+    command: ["IchiEShop.WebApi.dll"]
     environment:
       <<: *service-env
       ConnectionStrings__IchiEShopDb: Server=sqlserver;Database=IchiEShopDb;User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=True
@@ -135,7 +135,7 @@ services:
       <<: *dotnet-build
       args:
         PROJECT: src/Gateway/IchiEShop.Gateway/IchiEShop.Gateway.csproj
-        APP_DLL: IchiEShop.Gateway.dll
+    command: ["IchiEShop.Gateway.dll"]
     depends_on:
       core:
         condition: service_healthy
@@ -167,7 +167,7 @@ services:
       <<: *dotnet-build
       args:
         PROJECT: src/IchiEShop.WebMvc/IchiEShop.WebMvc.csproj
-        APP_DLL: IchiEShop.WebMvc.dll
+    command: ["IchiEShop.WebMvc.dll"]
     depends_on:
       gateway:
         condition: service_healthy

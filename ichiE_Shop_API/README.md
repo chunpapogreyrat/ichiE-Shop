@@ -214,7 +214,7 @@ docker compose up -d --build                                           # SQL Ser
 docker compose up -d --scale catalog=3                                 # demo mở rộng: 3 bản Catalog
 powershell -ExecutionPolicy Bypass -File scripts/docker/demo-scale.ps1 # đếm mỗi bản nhận bao nhiêu yêu cầu
 ```
-Mở `http://localhost:5200` (cửa hàng) · `http://localhost:15672` (RabbitMQ). Chi tiết + demo chịu lỗi: `docs/kien-truc-microservice.md` §8.
+Mở `http://localhost:5200` (cửa hàng) · `http://localhost:15672` (RabbitMQ). Chi tiết, demo chịu lỗi và kết quả đo thật: `docs/kien-truc-microservice.md` §8.
 
 ---
 

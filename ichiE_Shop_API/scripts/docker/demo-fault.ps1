@@ -25,7 +25,7 @@ try {
     }
 
     Write-Host '1) Tắt Inventory service...'
-    docker compose stop inventory | Out-Null
+    docker compose stop inventory 2>&1 | Out-Null
 
     Write-Host "2) Khách đặt sản phẩm #$ProductId trong lúc kho đang tắt..."
     $body = @{
@@ -40,7 +40,7 @@ try {
     Write-Host '   Hàng đợi inventory-order-placed đang giữ sự kiện — xem http://localhost:15672 (Queues).'
 
     Write-Host '3) Bật lại Inventory service...'
-    docker compose start inventory | Out-Null
+    docker compose start inventory 2>&1 | Out-Null
 
     Write-Host "4) Chờ kho xử lý sự kiện còn tồn (tối đa $WaitSeconds giây)..."
     $deadline = (Get-Date).AddSeconds($WaitSeconds)

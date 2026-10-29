@@ -25,7 +25,8 @@ $counts = @{}
 $sw = [System.Diagnostics.Stopwatch]::StartNew()
 for ($i = 1; $i -le $Requests; $i++) {
     $r = Invoke-WebRequest -Uri $Url -UseBasicParsing -TimeoutSec 15
-    $inst = $r.Headers['X-Instance']
+    # PowerShell 5.1 trả header dạng mảng → lấy phần tử đầu để làm khóa đếm.
+    $inst = @($r.Headers['X-Instance'])[0]
     if (-not $inst) { $inst = '(không có X-Instance)' }
     $counts[$inst] = 1 + [int]$counts[$inst]
 }

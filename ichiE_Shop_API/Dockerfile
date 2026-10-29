@@ -8,7 +8,10 @@ ARG PROJECT
 WORKDIR /src
 COPY src/ src/
 # Bộ đệm gói NuGet dùng chung giữa 6 image (BuildKit) — chỉ tải gói một lần thay vì 6 lần.
-RUN --mount=type=cache,id=ichie-nuget,target=/root/.nuget/packages \
+# sharing=locked: 6 image build song song, nếu cùng ghi vào một bộ đệm thì giẫm chân nhau (gói đang giải nén bị bên kia
+# dọn → "Could not find file ... .nuget/packages/..."). Khóa này cho chúng xếp hàng ở bước restore; bản đầu tải gói,
+# các bản sau dùng lại nên vẫn nhanh.
+RUN --mount=type=cache,id=ichie-nuget,target=/root/.nuget/packages,sharing=locked \
     dotnet publish "$PROJECT" -c Release -o /app -p:UseAppHost=false
 
 # ---- chạy ----
@@ -23,9 +26,11 @@ COPY --from=build /app .
 # Identity). Tạo sẵn để volume Docker gắn vào nhận đúng quyền sở hữu.
 RUN mkdir -p /app/wwwroot/uploads /app/logs /app/mail-outbox /home/app/.aspnet/DataProtection-Keys \
     && chown -R $APP_UID /app/wwwroot /app/logs /app/mail-outbox /home/app/.aspnet
-ARG APP_DLL
-ENV APP_DLL=$APP_DLL \
-    ASPNETCORE_HTTP_PORTS=8080
+ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
 USER $APP_UID
-ENTRYPOINT ["sh", "-c", "exec dotnet \"$APP_DLL\""]
+# Chạy THẲNG dotnet, KHÔNG qua shell: shell của Linux (dash) loại bỏ mọi biến môi trường có tên không hợp lệ với nó —
+# tên chứa dấu gạch ngang như Yarp__Clusters__catalog__Destinations__catalog-1__Address sẽ biến mất trước khi tới ứng
+# dụng (Gateway khi đó dùng địa chỉ localhost trong appsettings.json → mọi route trả 502).
+# Tên file .dll của từng service do docker-compose.yml truyền vào bằng "command".
+ENTRYPOINT ["dotnet"]
