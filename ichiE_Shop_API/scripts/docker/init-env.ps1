@@ -39,5 +39,6 @@ RABBITMQ_USER=ichie
 RABBITMQ_PASSWORD=$(New-Secret 24)
 JWT_SIGNING_KEY=$signingKey
 "@
-[System.IO.File]::WriteAllText($envFile, $content, (New-Object System.Text.UTF8Encoding $false))
+# Xuống dòng kiểu Linux (LF) — file được Docker (Linux) đọc.
+[System.IO.File]::WriteAllText($envFile, ($content -replace "`r`n", "`n") + "`n", (New-Object System.Text.UTF8Encoding $false))
 Write-Host "Đã tạo $envFile (mật khẩu sa, RabbitMQ, khóa ký JWT). Tiếp theo: docker compose up -d --build"
