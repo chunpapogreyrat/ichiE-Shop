@@ -233,18 +233,18 @@ service đổi cấu trúc bảng mà không làm hỏng service khác — đây
 
 ```mermaid
 flowchart TB
-    subgraph ID["IchiE_Identity — Identity service"]
+    subgraph ID["IchiE_Identity (Identity)"]
         I1["AspNetUsers, AspNetRoles,<br/>AspNetUserRoles…"]
     end
-    subgraph CA["IchiE_Catalog — Catalog service"]
+    subgraph CA["IchiE_Catalog (Catalog)"]
         C1["Products, ProductImages, ProductVariants,<br/>Categories, Brands, Series"]
         C2["UserDirectory (bản sao)"]
     end
-    subgraph IV["IchiE_Inventory — Inventory service"]
+    subgraph IV["IchiE_Inventory (Inventory)"]
         V1["StockProducts, StockVariants, StockMovements,<br/>Suppliers, StockReservations"]
         V2["UserDirectory (bản sao)"]
     end
-    subgraph CO["IchiEShopDb — Core service"]
+    subgraph CO["IchiEShopDb (Core)"]
         O1["Orders, OrderItems, OrderStatusHistories,<br/>Coupons, Addresses, Wishlists, Reviews,<br/>BlogPosts, ConsignmentItems, Banners, StaticPages…"]
         O2["CatalogProducts / CatalogVariants /<br/>CatalogCategories (bản sao)"]
         O3["UserDirectory (bản sao)"]
@@ -632,14 +632,14 @@ Các bước dựng site, biến môi trường, sao lưu: `trien-khai.md`.
 
 ```mermaid
 flowchart LR
-    subgraph TRUOC["TRƯỚC (phân lớp, 1 tiến trình, 1 CSDL)"]
+    subgraph TRUOC["TRƯỚC: 1 khối, 1 CSDL"]
         direction TB
         T1["Web MVC :5200"] --> T2["Web API :5000<br/>21 controller"]
         T2 --> T3["Services (Order, Product,<br/>Inventory, Review…)"]
         T3 --> T4[("IchiEShopDb<br/>23 bảng")]
     end
 
-    subgraph SAU["SAU (microservice, 6 tiến trình, 4 CSDL)"]
+    subgraph SAU["SAU: 6 tiến trình, 4 CSDL"]
         direction TB
         S1["Web MVC :5200"] --> S2["API Gateway :5100"]
         S2 --> S3["Identity :5111"]
@@ -655,6 +655,8 @@ flowchart LR
         S5 -.-> MQ
         S6 -.-> MQ
     end
+
+    T4 ~~~ S1
 ```
 
 Bảng so sánh và các đánh đổi: `kien-truc-microservice.md` §9.
