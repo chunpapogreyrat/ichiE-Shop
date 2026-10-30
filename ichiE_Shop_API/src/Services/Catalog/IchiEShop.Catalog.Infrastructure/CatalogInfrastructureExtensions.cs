@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using System.Data.Common;
 using System.Text.RegularExpressions;
 using IchiEShop.Catalog.Application.Interfaces;
@@ -52,7 +53,7 @@ public static class CatalogInfrastructureExtensions
         // Chạy nhiều bản cùng lúc (docker compose --scale catalog=3) trên CSDL trống: chỉ một bản được tạo CSDL + nạp mẫu,
         // các bản kia chờ rồi thấy đã có sản phẩm → bỏ qua (không nạp trùng, không phát sự kiện trùng).
         await using var seedLock = await AcquireSeedLockAsync(db.Database.GetConnectionString());
-        await db.Database.MigrateAsync();
+        await db.Database.MigrateWithRetryAsync("catalog", sp.GetService<ILoggerFactory>()?.CreateLogger("Catalog.Startup"));
         if (await db.Products.IgnoreQueryFilters().AnyAsync()) return;
 
         await RunSeedScriptAsync(db);

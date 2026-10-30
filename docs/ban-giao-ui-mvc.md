@@ -1,6 +1,6 @@
 # BÀN GIAO — ichiE Shop (Web API .NET 10 + MVC)
 
-> Cập nhật: **2026-10-27** · `main` = sau khi merge **PR #45** (microservice G6 — tài liệu bảo vệ; PR #44 G5 — Docker Compose, đã chạy thật 30/10; PR #43 G4 — Catalog service + bản sao danh mục ở Core; PR #42 G3 — Inventory service + saga đặt hàng; PR #41 G2 — Identity service; PR #40 G1 — API Gateway YARP; PR #39 chạy thử công khai qua Cloudflare Quick Tunnel + sửa chuyển hướng HTTPS; PR #38 quyết định R42; PR #37 giỏ hàng lưu cookie — R28; PR #36 sẵn sàng Cloudflare; PR #35 trang tĩnh; PR #34 rà soát toàn dự án) · **Không còn việc dở** — Sprint A, B, C, D (D1–D6) và biến thể sản phẩm đều đã merge · Test: **398/398** (Core 238 + Catalog 73 + Identity 33 + Gateway 28 + Inventory 26) · Build: 0 lỗi, 0 cảnh báo · Người bàn giao: 01 (Claude)
+> Cập nhật: **2026-10-27** · `main` = sau khi merge **PR #45** (microservice G6 — tài liệu bảo vệ; PR #44 G5 — Docker Compose, đã chạy thật 30/10; PR #43 G4 — Catalog service + bản sao danh mục ở Core; PR #42 G3 — Inventory service + saga đặt hàng; PR #41 G2 — Identity service; PR #40 G1 — API Gateway YARP; PR #39 chạy thử công khai qua Cloudflare Quick Tunnel + sửa chuyển hướng HTTPS; PR #38 quyết định R42; PR #37 giỏ hàng lưu cookie — R28; PR #36 sẵn sàng Cloudflare; PR #35 trang tĩnh; PR #34 rà soát toàn dự án) · **Không còn việc dở** — Sprint A, B, C, D (D1–D6) và biến thể sản phẩm đều đã merge · Test: **407/407** (Core 247 + Catalog 73 + Identity 33 + Gateway 28 + Inventory 26) · Build: 0 lỗi, 0 cảnh báo · Người bàn giao: 01 (Claude)
 > Đọc kèm: `docs/hien-phap-code.md` (Mục 6/7/8/9) · Đề cương ĐATN `docs/de-cuong/De_Cuong_Do_An_Tot_Nghiep_ichiE_Shop.docx` · Báo cáo ĐA CNPM `docs/de-cuong/DoAnMonHoc_ichiE_Shop.docx` · `ichiE_Shop_API/README.md` · `ichiE_Shop_API/docs/doi-chieu-de-cuong.md`
 
 ---
@@ -664,6 +664,14 @@ Cách làm: nhánh `fix/known-issues-2026-10-14`, mỗi lỗi một commit, ch�
 - **Đã kiểm 12/12 sơ đồ Mermaid vẽ được** bằng Mermaid 11 chạy thật trong trình duyệt (parse + render). Bắt được 2 lỗi: dấu `;` trong câu thoại của sequence làm Mermaid hiểu là hết câu, và nhãn chứa `http://` bị hiểu thành link markdown ("Unsupported markdown: link") — đã sửa cả hai.
 - README + `kiem-thu-thu-cong.md` cập nhật số test (398) và bảng tài liệu.
 
+### 4.36 Rà soát toàn hệ thống sau microservice (PR #47, 2026-10-30)
+
+- **Phạm vi:** build + 407 test + quét lỗ hổng; giao diện khách (85 liên kết, 77 tệp tĩnh, lỗi JavaScript, tràn ngang ở 375px); 27 trang quản trị; 4 luồng xuyên service chạy bằng dữ liệu thật; log của cả 6 tiến trình.
+- **LỖI THẬT tìm ra — service chết khi khởi động lại cụm.** SQL Server báo "khỏe" (trả lời được trên `master`) trước khi các CSDL người dùng khôi phục xong → EF tưởng CSDL chưa có, phát lệnh `CREATE DATABASE`, tới lúc chạy thì CSDL đã online → lỗi 1801 *"Database ... already exists"* và **cả 4 service cùng chết một lần**. Docker tự chạy lại nên che mất; trên IIS service sẽ nằm im. Sửa: `DatabaseStartup.MigrateWithRetryAsync` (`BuildingBlocks/IchiEShop.Messaging`) — thử lại khi gặp mã lỗi "CSDL chưa sẵn sàng" (1801, 4060, 18401, hết giờ…), chờ tăng dần tối đa 10 giây, tối đa 12 lần; dùng ở cả 4 service. **Kiểm chứng:** khởi động lại cụm, số lần container phải chạy lại **1 → 0**, không còn dòng lỗi. Thêm 9 test (`DatabaseStartupTests`).
+- **Kết quả các luồng xuyên service** (chạy thật rồi trả lại nguyên trạng): sửa sản phẩm ở Catalog → bản sao Core cập nhật sau ~5 giây; nhập kho 27 → 34 khớp ở cả 3 nơi; đặt hàng → lịch sử "Đã đặt hàng" + "Kho đã giữ hàng", tồn 34 → 32 khớp 3 nơi, lượt bán đồng bộ; hủy đơn → tồn hoàn 34, lượt bán về 0; outbox của cả 4 CSDL rỗng.
+- **Giao diện:** không có liên kết hỏng, không thiếu ảnh/CSS/JS, không lỗi JavaScript của hệ thống (4 cảnh báo 404 trên console là do môi trường kiểm thử chặn CDN ngoài — Google Fonts và Font Awesome, không phải lỗi hệ thống); không trang nào tràn ngang ở 375px, kể cả các trang quản trị nhiều cột.
+- **Hai việc nên làm nhưng CHƯA làm** (chờ chủ dự án quyết, xem §8): dọn 9,5 MB thư viện không dùng trong `wwwroot/lib`; giới hạn tần suất ở Gateway (R42).
+
 ## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24, bổ sung đến R31 ngày 2026-10-15) — trạng thái xử lý
 
 | # | Mức | Vấn đề (đã kiểm trong code) | Đề xuất |
@@ -896,6 +904,7 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 81. **Không dựng nhiều host WebApplicationFactory song song trong một tiến trình test** — logger Serilog khởi động dùng chung ("The logger is already frozen"). Muốn giả nhiều bản: gọi hàm cần thử song song trên các scope riêng.
 82. **ENTRYPOINT của container phải ở dạng exec (`["dotnet", …]`), đừng bọc `sh -c`**: shell Linux loại bỏ mọi biến môi trường có tên không hợp lệ với nó (chứa dấu gạch ngang, vd `Yarp__Clusters__catalog__Destinations__catalog-1__Address`) → ứng dụng im lặng dùng giá trị trong `appsettings.json`. Nghi ngờ thì soi `docker compose exec <svc> sh -c "tr '\0' '\n' < /proc/1/environ"`.
 83. **Bộ đệm BuildKit dùng chung giữa nhiều image build song song phải có `sharing=locked`** — nếu không, chúng dọn file tạm của nhau và build hỏng ngẫu nhiên.
+85. **Chạy migration lúc khởi động phải có thử lại.** SQL Server trả lời được trên `master` trước khi CSDL người dùng khôi phục xong → EF tưởng CSDL chưa có, phát `CREATE DATABASE` rồi chết với lỗi 1801. Dùng `MigrateWithRetryAsync`, đừng gọi thẳng `MigrateAsync`. Health check kiểu `SELECT 1` trên `master` KHÔNG bảo đảm CSDL của service đã dùng được.
 84. **Sơ đồ Mermaid: tránh dấu `;` trong câu thoại của sequence** (Mermaid hiểu là hết câu → lỗi parse) và **đừng để `http://` trong nhãn** (bị hiểu thành link markdown, hiện chữ "Unsupported markdown: link" ngay trên hình). Sửa xong nên render thử thật, đừng chỉ nhìn code.
 
 ---
@@ -907,7 +916,7 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 3. Kiểm DTO/API có đủ field; kiểm dữ liệu thật trong DB (`sqlcmd -I`) — tránh lọc ra rỗng.
 4. Backend: DTO ở `Application/DTOs`, interface ở `Application/Interfaces/Services`, service ở `Services/Services`, đăng ký DI ở `Services/Extensions/ServiceCollectionExtensions.cs`; lỗi nghiệp vụ ném `BusinessException`; API luôn lọc theo `UserId` trong token khi là dữ liệu cá nhân.
 5. View bám nguyên markup, đổi id nguy hiểm, JS riêng trong `@section Scripts`; grep `style="` = 0.
-6. Dừng server → `dotnet build` (0 warning — riêng cảnh báo NuGet audit xem R20) → `dotnet test` (hiện 398/398: Core 238 + Catalog 73 + Identity 33 + Gateway 28 + Inventory 26).
+6. Dừng server → `dotnet build` (0 warning — riêng cảnh báo NuGet audit xem R20) → `dotnet test` (hiện 407/407: Core 247 + Catalog 73 + Identity 33 + Gateway 28 + Inventory 26).
 7. Chạy 2 app, kiểm bằng DOM/console + chụp ảnh; test luồng ghi thật rồi **dọn dữ liệu test**.
 8. **Git:** tạo nhánh `feature/<việc>` từ `main` → commit phạm vi `ichiE_Shop_API/` + `docs/ban-giao-ui-mvc.md` (không kéo file tĩnh ở root) → push → PR vào `main` → merge (merge commit) → kéo `main` → xóa nhánh local + remote.
 9. Cập nhật README, `doi-chieu-de-cuong.md`, `kiem-thu-thu-cong.md` (nếu thêm/đổi chức năng), văn bản này (Definition of Done §7.1).

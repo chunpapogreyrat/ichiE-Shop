@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+using IchiEShop.Messaging;
 using IchiEShop.UserDirectory;
 using System.Data.Common;
 using System.Text.RegularExpressions;
@@ -16,7 +18,7 @@ public static class DbInitializer
         var sp = scope.ServiceProvider;
         var db = sp.GetRequiredService<IchiEShopDbContext>();
 
-        await db.Database.MigrateAsync();
+        await db.Database.MigrateWithRetryAsync("core", sp.GetService<ILoggerFactory>()?.CreateLogger(typeof(DbInitializer)));
 
         // 1–2. Vai trò + tài khoản mẫu do Identity service tạo (microservice G2). Ở đây chỉ thêm BẢN SAO của 2 tài khoản
         // mẫu (Id cố định khớp seed-catalog.sql) để dashboard / đánh giá có tên ngay cả trước khi sự kiện từ Identity tới.

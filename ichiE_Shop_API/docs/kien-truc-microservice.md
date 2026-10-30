@@ -341,6 +341,29 @@ service lên (đã kiểm: sau demo, mọi route trở lại bình thường). �
    `/proc/1/environ`: trước sửa 5 biến `Yarp__*` tới nơi, sau sửa đủ 9.
 3. `demo-scale.ps1` đọc header `X-Instance`: PowerShell 5.1 trả về mảng nên khóa đếm sai; đã lấy phần tử đầu.
 
+### 8.2 Rà soát toàn hệ thống (30/10/2026)
+
+Chạy lại cả cụm và đi qua mọi luồng. Kết quả: build 0 lỗi 0 cảnh báo, **407 test xanh**, không gói nào có lỗ hổng; 85 liên
+kết và 77 tệp tĩnh của giao diện khách đều trả 200; 27 trang quản trị đều mở được; không trang nào tràn ngang ở 375px.
+
+Các luồng xuyên service được kiểm bằng dữ liệu thật rồi trả lại nguyên trạng:
+
+| Luồng | Kết quả |
+|---|---|
+| Sửa sản phẩm ở Catalog | Bản sao ở Core cập nhật tên và giá sau khoảng 5 giây |
+| Nhập kho ở Inventory | Tồn 27 → 34 khớp ở cả Inventory, Catalog và Core |
+| Đặt hàng (saga) | Lịch sử "Đã đặt hàng" → "Kho đã giữ hàng"; tồn 34 → 32 ở cả ba nơi; lượt bán đồng bộ sang Catalog |
+| Hủy đơn | Tồn hoàn về 34, lượt bán về 0 ở cả hai nơi |
+| Hàng đợi | Outbox của cả 4 CSDL đều rỗng — không sự kiện nào kẹt |
+
+**Lỗi tìm ra và đã sửa — service chết khi khởi động lại cụm.** SQL Server trả lời được trên `master` (health check báo
+"khỏe") **trước khi** các CSDL người dùng khôi phục xong. EF mở thử CSDL của service không được nên tưởng chưa có và phát
+lệnh `CREATE DATABASE`; tới lúc lệnh chạy thì CSDL đã online → lỗi 1801 *"Database ... already exists"* và service
+**chết**. Cả 4 service đều chết một lần (Docker tự chạy lại nên lần hai mới lên; trên IIS sẽ nằm im). Sửa bằng
+`DatabaseStartup.MigrateWithRetryAsync` ở `BuildingBlocks/IchiEShop.Messaging`: thử lại khi gặp mã lỗi "CSDL chưa sẵn sàng"
+(1801, 4060, 18401, hết giờ…), chờ tăng dần tối đa 10 giây, tối đa 12 lần. Kiểm chứng: khởi động lại cả cụm, số lần
+container phải chạy lại **1 → 0** và không còn dòng lỗi nào. Thêm 9 test cho phần này.
+
 ## 9. Trước và sau khi tách — so sánh, đánh đổi
 
 Sơ đồ hai bên cạnh nhau: `so-do.md` §9. Sơ đồ triển khai: `so-do.md` §8.
