@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+using IchiEShop.Messaging;
 using IchiEShop.Identity.Application.Interfaces;
 using IchiEShop.Identity.Domain;
 using Microsoft.AspNetCore.Identity;
@@ -19,7 +21,7 @@ public static class IdentitySeeder
         using var scope = services.CreateScope();
         var sp = scope.ServiceProvider;
         var db = sp.GetRequiredService<IdentityServiceDbContext>();
-        await db.Database.MigrateAsync();
+        await db.Database.MigrateWithRetryAsync("identity", sp.GetService<ILoggerFactory>()?.CreateLogger(typeof(IdentitySeeder)));
 
         var roles = sp.GetRequiredService<RoleManager<IdentityRole>>();
         foreach (var name in AccountRoles.All)

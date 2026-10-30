@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using System.Data.Common;
 using IchiEShop.Inventory.Application.Interfaces;
 using IchiEShop.Inventory.Application.Services;
@@ -39,7 +40,7 @@ public static class InventoryInfrastructureExtensions
     {
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<InventoryDbContext>();
-        await db.Database.MigrateAsync();
+        await db.Database.MigrateWithRetryAsync("inventory", scope.ServiceProvider.GetService<ILoggerFactory>()?.CreateLogger("Inventory.Startup"));
         if (await db.Suppliers.AnyAsync()) return;
 
         var assembly = typeof(InventoryDbContext).Assembly;
