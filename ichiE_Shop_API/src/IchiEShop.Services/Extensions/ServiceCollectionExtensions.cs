@@ -4,6 +4,7 @@ using IchiEShop.Application.Interfaces.Services;
 using IchiEShop.Infrastructure.Context;
 using IchiEShop.Infrastructure.Persistence;
 using IchiEShop.Infrastructure.Repositories;
+using IchiEShop.Mail;
 using IchiEShop.Messaging;
 using IchiEShop.Services.Messaging;
 using IchiEShop.UserDirectory;
@@ -44,8 +45,12 @@ public static class ServiceCollectionExtensions
             // Bản sao danh mục (microservice G4) — sự kiện từ Catalog service.
             x.AddConsumer<ProductCatalogChangedConsumer>();
             x.AddConsumer<CategoryCatalogChangedConsumer>();
+            // Thư về đơn hàng (gửi qua outbox nên khách không phải chờ máy chủ thư).
+            x.AddConsumer<OrderMailRequestedConsumer>();
         });
         services.AddScoped<IIntegrationEvents, OutboxIntegrationEvents>();
+        services.AddIchiEMail(configuration);
+        services.AddScoped<OrderMailService>();
 
         return services;
     }

@@ -186,9 +186,10 @@ Hủy đơn (khách/admin) ─► Core: OrderCancelled → Inventory trả đún
 Inventory xử lý, hai người cùng mua món cuối thì một đơn tự hủy — đổi lại, Inventory chết thì khách vẫn đặt được đơn và
 đơn được giữ hàng khi Inventory chạy lại.
 
-### Gửi thư (Identity service)
+### Gửi thư (dùng chung)
 
-Chỉ **Identity** gửi thư (hiện có thư "quên mật khẩu"). Hệ thống tự chọn cách gửi theo cấu hình:
+Phần gửi thư nằm ở thư viện dùng chung `BuildingBlocks/IchiEShop.Mail`. Hai service dùng nó:
+**Identity** (thư quên mật khẩu) và **Core** (thư đơn hàng). Hệ thống tự chọn cách gửi theo cấu hình:
 
 | Khai báo `Email:Smtp:Host` | Cách gửi | Dùng khi |
 |---|---|---|
@@ -198,6 +199,15 @@ Chỉ **Identity** gửi thư (hiện có thư "quên mật khẩu"). Hệ thố
 Cụm Docker có sẵn **máy chủ thư thử** (Mailpit): nhận thư thật qua SMTP rồi giữ lại cho xem ở
 <http://localhost:5080>, không gửi ra internet. Nhờ vậy demo được luồng gửi thư thật mà không cần tài khoản mail thật.
 Mật khẩu máy chủ thư (khi dùng máy chủ thật) chỉ đặt ở biến môi trường / user-secrets — xem `trien-khai.md` §4.1b.
+
+**Thư đơn hàng đi qua outbox, không gửi thẳng.** Khi khách đặt hàng hoặc đơn đổi trạng thái, Core ghi sự kiện
+`OrderMailRequested` vào outbox **trong cùng giao dịch với đơn**, rồi một consumer của chính Core nhận và gửi thư. Lý do:
+máy chủ thư có thể chậm hoặc lỗi — khách không nên phải chờ, và nếu gửi thẳng mà lỗi thì mất luôn thư. Đi qua outbox thì
+đơn đã lưu là thư chắc chắn được gửi (gửi bù khi máy chủ thư sống lại). Sự kiện chỉ mang mã đơn và loại thư; nội dung
+được đọc lại từ CSDL lúc gửi nên luôn khớp trạng thái mới nhất.
+
+Các thư đơn hàng: *đã nhận đơn* (khi đặt), *đã xác nhận*, *đang giao*, *đã giao thành công*, *đã hủy*. Trạng thái khác
+không gửi thư. Khách vãng lai không để email thì bỏ qua, không coi là lỗi.
 
 ### Inventory service (giai đoạn 3 — ✅ đã làm)
 

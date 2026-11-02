@@ -1,6 +1,6 @@
+using IchiEShop.Mail;
 using System.Net;
 using System.Text.RegularExpressions;
-using IchiEShop.Identity.Application.Interfaces;
 
 namespace IchiEShop.Identity.Test.TestSupport;
 

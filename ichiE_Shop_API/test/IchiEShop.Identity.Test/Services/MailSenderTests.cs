@@ -1,6 +1,5 @@
-using IchiEShop.Identity.Application.Interfaces;
 using IchiEShop.Identity.Infrastructure;
-using IchiEShop.Identity.Infrastructure.Mail;
+using IchiEShop.Mail;
 using MailKit.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

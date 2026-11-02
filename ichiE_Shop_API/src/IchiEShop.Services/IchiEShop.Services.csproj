@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <ProjectReference Include="..\BuildingBlocks\IchiEShop.Mail\IchiEShop.Mail.csproj" />
     <ProjectReference Include="..\IchiEShop.Application\IchiEShop.Application.csproj" />
     <ProjectReference Include="..\IchiEShop.Infrastructure\IchiEShop.Infrastructure.csproj" />
   </ItemGroup>

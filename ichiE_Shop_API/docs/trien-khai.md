@@ -68,6 +68,7 @@ vừa không bị ghi đè khi cập nhật phiên bản.
 | `RabbitMq__Host` / `__Username` / `__Password` | ✅ | `localhost` | Nhận sự kiện tài khoản từ Identity (bản sao `UserDirectory`) |
 | `App__SelfUrl` | ✅ | `https://api.ichie.vn` | Địa chỉ công khai **của Gateway** — dựng URL tuyệt đối cho ảnh tải lên |
 | `Cors__AllowedOrigins__0` | nên | `https://ichie.vn` | Nguồn được phép gọi API từ trình duyệt |
+| `Email__Smtp__Host` và các khóa `Email__*` | để gửi thư đơn hàng | `smtp.gmail.com` | Giống Identity (§4.1b) — Core gửi thư xác nhận đơn và thư báo đổi trạng thái. Để trống thì ghi thư ra file |
 | `Jwt__ExpireMinutes` | không | `120` | Thời hạn phiên đăng nhập (cookie MVC hết hạn cùng lúc) |
 
 ### 4.1b. Identity service

@@ -1,4 +1,4 @@
-namespace IchiEShop.Identity.Infrastructure.Mail;
+namespace IchiEShop.Mail;
 
 /// <summary>
 /// Cấu hình gửi thư (mục <c>Email</c> trong appsettings). <b>Mật khẩu KHÔNG để trong appsettings</b> — đặt ở user-secrets

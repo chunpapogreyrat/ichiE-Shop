@@ -2,6 +2,7 @@ using IchiEShop.Application.Common;
 using IchiEShop.Application.DTOs;
 using IchiEShop.Application.Interfaces.Repositories;
 using IchiEShop.Application.Interfaces.Services;
+using IchiEShop.Contracts.Notifications;
 using IchiEShop.Contracts.Ordering;
 using IchiEShop.Services.Mappings;
 using IchiEShop.Entity.Models;
@@ -197,6 +198,11 @@ public class OrderService : IOrderService
                 {
                     OrderId = order.Id, OrderCode = order.OrderCode, Lines = stockLines, PlacedAt = order.CreatedAt
                 });
+            // Thư xác nhận đơn — cũng qua outbox để khách không phải chờ máy chủ thư.
+            await _events.PublishAsync(new OrderMailRequested
+            {
+                OrderId = order.Id, Kind = OrderMailRequested.Placed, RequestedAt = order.CreatedAt
+            });
             await _uow.CommitTransactionAsync();
 
             return MapToDto(order);
@@ -338,6 +344,12 @@ public class OrderService : IOrderService
             });
         }
 
+        // Thư báo đổi trạng thái (xác nhận, đang giao, hoàn tất, đã hủy) — ghi vào outbox cùng giao dịch với đơn.
+        await _events.PublishAsync(new OrderMailRequested
+        {
+            OrderId = order.Id, Kind = OrderMailRequested.StatusChanged,
+            OrderStatus = newStatus, RequestedAt = DateTime.UtcNow
+        });
         await _uow.SaveChangesAsync();
         return MapToDto(order);
     }

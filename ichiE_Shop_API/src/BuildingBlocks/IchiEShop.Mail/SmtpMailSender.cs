@@ -1,11 +1,10 @@
-using IchiEShop.Identity.Application.Interfaces;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MimeKit;
 
-namespace IchiEShop.Identity.Infrastructure.Mail;
+namespace IchiEShop.Mail;
 
 /// <summary>
 /// Gửi thư THẬT qua máy chủ SMTP (MailKit). Dùng khi <c>Email:Smtp:Host</c> có giá trị; không khai báo thì hệ thống
@@ -30,6 +29,8 @@ public class SmtpMailSender : IMailSender
     public async Task SendAsync(string to, string subject, string htmlBody, CancellationToken cancellationToken = default)
     {
         var smtp = _options.Smtp;
+        if (!smtp.IsConfigured)
+            throw new InvalidOperationException("Chưa khai báo Email:Smtp:Host — không gửi thư thật được.");
         var message = new MimeMessage();
         message.From.Add(MailboxAddress.Parse(_options.From));
         message.To.Add(MailboxAddress.Parse(to));
@@ -37,7 +38,7 @@ public class SmtpMailSender : IMailSender
         message.Body = new BodyBuilder { HtmlBody = htmlBody }.ToMessageBody();
 
         using var client = new SmtpClient { Timeout = smtp.TimeoutSeconds * 1000 };
-        await client.ConnectAsync(smtp.Host, smtp.Port, SecurityFor(smtp), cancellationToken);
+        await client.ConnectAsync(smtp.Host!, smtp.Port, SecurityFor(smtp), cancellationToken);
         if (!string.IsNullOrWhiteSpace(smtp.User))
             await client.AuthenticateAsync(smtp.User, smtp.Password ?? string.Empty, cancellationToken);
         await client.SendAsync(message, cancellationToken);

@@ -1,10 +1,9 @@
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
-using IchiEShop.Identity.Application.Interfaces;
 using Microsoft.Extensions.Options;
 
-namespace IchiEShop.Identity.Infrastructure.Mail;
+namespace IchiEShop.Mail;
 
 /// <summary>
 /// Giả lập gửi email: ghi mỗi thư thành một file .html trong thư mục <c>Email:OutboxPath</c> (mặc định <c>mail-outbox</c>,

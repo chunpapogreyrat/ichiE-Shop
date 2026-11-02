@@ -1,3 +1,4 @@
+using IchiEShop.Mail;
 using System.Net;
 using IchiEShop.Identity.Application.DTOs;
 using IchiEShop.Identity.Application.Interfaces;

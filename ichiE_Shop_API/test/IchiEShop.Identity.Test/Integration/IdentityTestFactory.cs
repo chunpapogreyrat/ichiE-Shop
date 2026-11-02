@@ -1,3 +1,4 @@
+using IchiEShop.Mail;
 using IchiEShop.Identity.Application.Interfaces;
 using IchiEShop.Identity.Infrastructure.Persistence;
 using IchiEShop.Identity.Infrastructure.Security;

@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/BuildingBlocks/IchiEShop.Contracts/IchiEShop.Contracts.csproj" />
+    <Project Path="src/BuildingBlocks/IchiEShop.Mail/IchiEShop.Mail.csproj" />
     <Project Path="src/BuildingBlocks/IchiEShop.Messaging/IchiEShop.Messaging.csproj" />
     <Project Path="src/BuildingBlocks/IchiEShop.ServiceDefaults/IchiEShop.ServiceDefaults.csproj" />
     <Project Path="src/BuildingBlocks/IchiEShop.SharedKernel/IchiEShop.SharedKernel.csproj" />

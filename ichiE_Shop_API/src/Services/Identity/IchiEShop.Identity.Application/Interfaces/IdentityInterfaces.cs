@@ -1,3 +1,4 @@
+using IchiEShop.Mail;
 using IchiEShop.Identity.Application.DTOs;
 using IchiEShop.Identity.Domain;
 
@@ -7,12 +8,6 @@ public interface ITokenService
 {
     /// <summary>JWT ký RS256 bằng khóa riêng của Identity; service khác kiểm bằng khóa công khai (JWKS).</summary>
     (string token, DateTime expiresAt) CreateToken(AppUser user, IEnumerable<string> roles);
-}
-
-/// <summary>Gửi email hệ thống (đặt lại mật khẩu…). Bản hiện tại ghi ra file (mail-outbox/) thay vì gửi thật; đổi bản cài đặt là đủ để gửi SMTP.</summary>
-public interface IMailSender
-{
-    Task SendAsync(string to, string subject, string htmlBody, CancellationToken cancellationToken = default);
 }
 
 public interface IAccountRecoveryService
