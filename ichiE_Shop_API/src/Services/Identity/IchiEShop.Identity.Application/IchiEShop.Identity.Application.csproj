@@ -12,6 +12,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\IchiEShop.Mail\IchiEShop.Mail.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\IchiEShop.Identity.Domain\IchiEShop.Identity.Domain.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\IchiEShop.SharedKernel\IchiEShop.SharedKernel.csproj" />
   </ItemGroup>

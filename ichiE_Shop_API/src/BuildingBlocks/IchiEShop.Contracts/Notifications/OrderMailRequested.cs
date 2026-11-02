@@ -1,0 +1,26 @@
+namespace IchiEShop.Contracts.Notifications;
+
+/// <summary>
+/// Yêu cầu gửi thư về một đơn hàng. Core ghi sự kiện này vào outbox **trong cùng giao dịch** với đơn, rồi một consumer
+/// của chính Core nhận và gửi thư.
+/// </summary>
+/// <remarks>
+/// Vì sao không gửi thẳng trong lúc đặt hàng: máy chủ thư có thể chậm hoặc lỗi, khách không nên phải chờ — và nếu gửi
+/// thẳng mà lỗi thì mất luôn thư. Đi qua outbox thì đơn đã lưu là thư chắc chắn được gửi (gửi bù khi máy chủ thư sống lại).
+/// Sự kiện chỉ mang mã đơn và loại thư; nội dung được đọc lại từ CSDL lúc gửi nên luôn khớp trạng thái mới nhất.
+/// </remarks>
+public record OrderMailRequested
+{
+    public int OrderId { get; init; }
+
+    /// <summary><c>Placed</c> — đơn vừa đặt; <c>StatusChanged</c> — đơn đổi trạng thái.</summary>
+    public string Kind { get; init; } = Placed;
+
+    /// <summary>Trạng thái đơn tại thời điểm yêu cầu (chỉ dùng cho <c>StatusChanged</c>).</summary>
+    public string? OrderStatus { get; init; }
+
+    public DateTime RequestedAt { get; init; }
+
+    public const string Placed = "Placed";
+    public const string StatusChanged = "StatusChanged";
+}

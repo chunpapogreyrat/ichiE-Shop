@@ -1,5 +1,6 @@
 using IchiEShop.Application.Interfaces.Services;
 using IchiEShop.Contracts.Catalog;
+using IchiEShop.Contracts.Notifications;
 using IchiEShop.Contracts.Inventory;
 using IchiEShop.Services.Services;
 using MassTransit;
@@ -58,4 +59,13 @@ public class CategoryCatalogChangedConsumer : IConsumer<CategoryCatalogChanged>
     private readonly CatalogReplicaService _replica;
     public CategoryCatalogChangedConsumer(CatalogReplicaService replica) => _replica = replica;
     public Task Consume(ConsumeContext<CategoryCatalogChanged> context) => _replica.ApplyCategoryAsync(context.Message);
+}
+
+/// <summary>Gửi thư về đơn hàng (hàng đợi <c>core-order-mail-requested</c>) — xem <see cref="OrderMailService"/>.</summary>
+public class OrderMailRequestedConsumer : IConsumer<OrderMailRequested>
+{
+    private readonly OrderMailService _mail;
+    public OrderMailRequestedConsumer(OrderMailService mail) => _mail = mail;
+    public Task Consume(ConsumeContext<OrderMailRequested> context) =>
+        _mail.SendAsync(context.Message, context.CancellationToken);
 }

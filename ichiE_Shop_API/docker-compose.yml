@@ -149,6 +149,10 @@ services:
     environment:
       <<: *service-env
       ConnectionStrings__IchiEShopDb: Server=sqlserver;Database=IchiEShopDb;User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=True
+      # Thư xác nhận đơn hàng — gửi qua máy chủ thư thử (xem tại http://localhost:5080)
+      Email__Smtp__Host: mailserver
+      Email__Smtp__Port: "1025"
+      Email__Smtp__Security: None
       App__SelfUrl: http://localhost:5100
     volumes:
       - core-uploads:/app/wwwroot/uploads

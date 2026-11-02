@@ -299,7 +299,7 @@ Hệ thống được trang bị bộ kiểm thử tự động toàn diện, th
 dotnet test IchiEShop.slnx
 ```
 
-> Hiện có **418 test, 100% đạt** (02/11/2026): Core 247, Catalog 73, Identity 44, Gateway 28, Inventory 26. Số lượng đổi theo từng sprint; con số mới nhất ghi ở `docs/ban-giao-ui-mvc.md` §2. Integration test cần SQL Server tại `localhost` (tự tạo DB `IchiEShopDb_IntegrationTest`). Bên dưới là ví dụ các nhóm test tiêu biểu, không phải danh sách đầy đủ.
+> Hiện có **427 test, 100% đạt** (02/11/2026): Core 256, Catalog 73, Identity 44, Gateway 28, Inventory 26. Số lượng đổi theo từng sprint; con số mới nhất ghi ở `docs/ban-giao-ui-mvc.md` §2. Integration test cần SQL Server tại `localhost` (tự tạo DB `IchiEShopDb_IntegrationTest`). Bên dưới là ví dụ các nhóm test tiêu biểu, không phải danh sách đầy đủ.
 
 ### Ví dụ các nhóm test tiêu biểu:
 - **Unit Tests** (Tầng Service):

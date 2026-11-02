@@ -1,6 +1,6 @@
 # BÀN GIAO — ichiE Shop (Web API .NET 10 + MVC)
 
-> Cập nhật: **2026-10-27** · `main` = sau khi merge **PR #45** (microservice G6 — tài liệu bảo vệ; PR #44 G5 — Docker Compose, đã chạy thật 30/10; PR #43 G4 — Catalog service + bản sao danh mục ở Core; PR #42 G3 — Inventory service + saga đặt hàng; PR #41 G2 — Identity service; PR #40 G1 — API Gateway YARP; PR #39 chạy thử công khai qua Cloudflare Quick Tunnel + sửa chuyển hướng HTTPS; PR #38 quyết định R42; PR #37 giỏ hàng lưu cookie — R28; PR #36 sẵn sàng Cloudflare; PR #35 trang tĩnh; PR #34 rà soát toàn dự án) · **Không còn việc dở** — Sprint A, B, C, D (D1–D6) và biến thể sản phẩm đều đã merge · Test: **418/418** (Core 247 + Catalog 73 + Identity 44 + Gateway 28 + Inventory 26) · Build: 0 lỗi, 0 cảnh báo · Người bàn giao: 01 (Claude)
+> Cập nhật: **2026-10-27** · `main` = sau khi merge **PR #45** (microservice G6 — tài liệu bảo vệ; PR #44 G5 — Docker Compose, đã chạy thật 30/10; PR #43 G4 — Catalog service + bản sao danh mục ở Core; PR #42 G3 — Inventory service + saga đặt hàng; PR #41 G2 — Identity service; PR #40 G1 — API Gateway YARP; PR #39 chạy thử công khai qua Cloudflare Quick Tunnel + sửa chuyển hướng HTTPS; PR #38 quyết định R42; PR #37 giỏ hàng lưu cookie — R28; PR #36 sẵn sàng Cloudflare; PR #35 trang tĩnh; PR #34 rà soát toàn dự án) · **Không còn việc dở** — Sprint A, B, C, D (D1–D6) và biến thể sản phẩm đều đã merge · Test: **427/427** (Core 256 + Catalog 73 + Identity 44 + Gateway 28 + Inventory 26) · Build: 0 lỗi, 0 cảnh báo · Người bàn giao: 01 (Claude)
 > Đọc kèm: `docs/hien-phap-code.md` (Mục 6/7/8/9) · Đề cương ĐATN `docs/de-cuong/De_Cuong_Do_An_Tot_Nghiep_ichiE_Shop.docx` · Báo cáo ĐA CNPM `docs/de-cuong/DoAnMonHoc_ichiE_Shop.docx` · `ichiE_Shop_API/README.md` · `ichiE_Shop_API/docs/doi-chieu-de-cuong.md`
 
 ---
@@ -681,7 +681,16 @@ Cách làm: nhánh `fix/known-issues-2026-10-14`, mỗi lỗi một commit, ch�
 - **Máy chủ thư thử trong Docker (Mailpit `v1.33.0`):** nhận thư thật qua SMTP rồi giữ lại cho xem ở <http://localhost:5080>, không gửi ra internet — nhờ vậy demo được luồng gửi thư thật mà không cần tài khoản mail thật.
 - **Đã kiểm chạy thật:** gọi quên mật khẩu qua Gateway → thư tới hộp thư thử, người gửi `no-reply@ichie.vn`, tiêu đề và nội dung tiếng Việt hiển thị đúng, nút "Đặt lại mật khẩu" mở ra biểu mẫu với token còn hiệu lực. Thêm 11 test (`MailSenderTests`) → Identity 44, tổng 418.
 - **Hai bẫy gặp khi kiểm:** (1) `docker compose up -d` KHÔNG dựng lại image — phải `docker compose build <service>` hoặc thêm `--build`, nếu không vẫn chạy mã cũ (mất 20 phút mới nhận ra); (2) tiếng Việt trong PowerShell 5.1 hiện ra chữ rác dù thư hoàn toàn đúng — phải mở bằng trình duyệt mới đánh giá được.
-- **Chưa làm:** thư xác nhận đơn hàng (Core chưa gửi thư nào; đơn có sẵn trường `RecipientEmail` nhưng chưa dùng).
+- **Thư đơn hàng:** làm tiếp ở PR #51 (§4.38).
+
+### 4.38 Thư đơn hàng (PR #51, 2026-11-02)
+
+- **Tách phần gửi thư thành thư viện dùng chung** `BuildingBlocks/IchiEShop.Mail` (`IMailSender`, `MailOptions`, `FileMailSender`, `SmtpMailSender`, `AddIchiEMail`) — trước đó nằm trong Identity. Nay Identity và Core cùng dùng, không lặp mã.
+- **Khách nhận 5 loại thư:** *đã nhận đơn* (khi đặt), *đã xác nhận*, *đang giao*, *đã giao thành công*, *đã hủy*. Trạng thái khác không gửi. Khách vãng lai không để email thì bỏ qua, không coi là lỗi.
+- **Thư đi qua outbox, không gửi thẳng:** Core ghi sự kiện `OrderMailRequested` vào outbox **trong cùng giao dịch với đơn**, một consumer của chính Core nhận rồi gửi. Nhờ vậy khách không phải chờ máy chủ thư, và máy chủ thư lỗi thì thư được gửi bù chứ không mất. Sự kiện chỉ mang mã đơn + loại thư; nội dung đọc lại từ CSDL lúc gửi nên luôn khớp trạng thái mới nhất.
+- **Nội dung thư:** bảng sản phẩm (tên, biến thể, số lượng, thành tiền), tạm tính, phí vận chuyển, giảm giá, tổng cộng theo định dạng tiền Việt; mã đơn, người nhận, địa chỉ, phương thức thanh toán. Mọi dữ liệu người dùng đều được mã hóa HTML (có test chèn `<script>`).
+- **Đã kiểm chạy thật trong Docker:** đặt một đơn qua Gateway → thư "Đã nhận đơn hàng" tới ngay, nội dung và tiếng Việt đúng; đổi trạng thái Confirmed → Delivering → Completed thì nhận thêm 3 thư tương ứng; hủy đơn thử xong tồn hoàn đúng (9 ở cả 3 nơi), outbox rỗng.
+- **Test:** 9 test mới (`OrderMailServiceTests`) → Core 256, tổng **427**.
 
 ## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24, bổ sung đến R31 ngày 2026-10-15) — trạng thái xử lý
 
@@ -929,7 +938,7 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 3. Kiểm DTO/API có đủ field; kiểm dữ liệu thật trong DB (`sqlcmd -I`) — tránh lọc ra rỗng.
 4. Backend: DTO ở `Application/DTOs`, interface ở `Application/Interfaces/Services`, service ở `Services/Services`, đăng ký DI ở `Services/Extensions/ServiceCollectionExtensions.cs`; lỗi nghiệp vụ ném `BusinessException`; API luôn lọc theo `UserId` trong token khi là dữ liệu cá nhân.
 5. View bám nguyên markup, đổi id nguy hiểm, JS riêng trong `@section Scripts`; grep `style="` = 0.
-6. Dừng server → `dotnet build` (0 warning — riêng cảnh báo NuGet audit xem R20) → `dotnet test` (hiện 418/418: Core 247 + Catalog 73 + Identity 44 + Gateway 28 + Inventory 26).
+6. Dừng server → `dotnet build` (0 warning — riêng cảnh báo NuGet audit xem R20) → `dotnet test` (hiện 427/427: Core 256 + Catalog 73 + Identity 44 + Gateway 28 + Inventory 26).
 7. Chạy 2 app, kiểm bằng DOM/console + chụp ảnh; test luồng ghi thật rồi **dọn dữ liệu test**.
 8. **Git:** tạo nhánh `feature/<việc>` từ `main` → commit phạm vi `ichiE_Shop_API/` + `docs/ban-giao-ui-mvc.md` (không kéo file tĩnh ở root) → push → PR vào `main` → merge (merge commit) → kéo `main` → xóa nhánh local + remote.
 9. Cập nhật README, `doi-chieu-de-cuong.md`, `kiem-thu-thu-cong.md` (nếu thêm/đổi chức năng), văn bản này (Definition of Done §7.1).
