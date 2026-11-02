@@ -2,23 +2,23 @@ using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 using IchiEShop.Identity.Application.Interfaces;
-using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 
 namespace IchiEShop.Identity.Infrastructure.Mail;
 
 /// <summary>
 /// Giả lập gửi email: ghi mỗi thư thành một file .html trong thư mục <c>Email:OutboxPath</c> (mặc định <c>mail-outbox</c>,
 /// tính từ thư mục chạy của Identity service). Mở file bằng trình duyệt để bấm liên kết như khi nhận thư thật.
-/// Muốn gửi thật: viết một <see cref="IMailSender"/> dùng SMTP rồi đổi dòng đăng ký trong IdentityInfrastructureExtensions.
+/// Dùng khi KHÔNG khai báo <c>Email:Smtp:Host</c>; khai báo rồi thì hệ thống chuyển sang <see cref="SmtpMailSender"/>.
 /// </summary>
 public class FileMailSender : IMailSender
 {
     private static readonly Regex UnsafeFileChars = new("[^a-z0-9._-]", RegexOptions.Compiled);
     private readonly string _outbox;
 
-    public FileMailSender(IConfiguration config)
+    public FileMailSender(IOptions<MailOptions> options)
     {
-        var path = config["Email:OutboxPath"];
+        var path = options.Value.OutboxPath;
         _outbox = Path.GetFullPath(string.IsNullOrWhiteSpace(path) ? "mail-outbox" : path);
     }
 

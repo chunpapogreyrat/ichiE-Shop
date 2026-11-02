@@ -1,6 +1,6 @@
 # BÀN GIAO — ichiE Shop (Web API .NET 10 + MVC)
 
-> Cập nhật: **2026-10-27** · `main` = sau khi merge **PR #45** (microservice G6 — tài liệu bảo vệ; PR #44 G5 — Docker Compose, đã chạy thật 30/10; PR #43 G4 — Catalog service + bản sao danh mục ở Core; PR #42 G3 — Inventory service + saga đặt hàng; PR #41 G2 — Identity service; PR #40 G1 — API Gateway YARP; PR #39 chạy thử công khai qua Cloudflare Quick Tunnel + sửa chuyển hướng HTTPS; PR #38 quyết định R42; PR #37 giỏ hàng lưu cookie — R28; PR #36 sẵn sàng Cloudflare; PR #35 trang tĩnh; PR #34 rà soát toàn dự án) · **Không còn việc dở** — Sprint A, B, C, D (D1–D6) và biến thể sản phẩm đều đã merge · Test: **407/407** (Core 247 + Catalog 73 + Identity 33 + Gateway 28 + Inventory 26) · Build: 0 lỗi, 0 cảnh báo · Người bàn giao: 01 (Claude)
+> Cập nhật: **2026-10-27** · `main` = sau khi merge **PR #45** (microservice G6 — tài liệu bảo vệ; PR #44 G5 — Docker Compose, đã chạy thật 30/10; PR #43 G4 — Catalog service + bản sao danh mục ở Core; PR #42 G3 — Inventory service + saga đặt hàng; PR #41 G2 — Identity service; PR #40 G1 — API Gateway YARP; PR #39 chạy thử công khai qua Cloudflare Quick Tunnel + sửa chuyển hướng HTTPS; PR #38 quyết định R42; PR #37 giỏ hàng lưu cookie — R28; PR #36 sẵn sàng Cloudflare; PR #35 trang tĩnh; PR #34 rà soát toàn dự án) · **Không còn việc dở** — Sprint A, B, C, D (D1–D6) và biến thể sản phẩm đều đã merge · Test: **418/418** (Core 247 + Catalog 73 + Identity 44 + Gateway 28 + Inventory 26) · Build: 0 lỗi, 0 cảnh báo · Người bàn giao: 01 (Claude)
 > Đọc kèm: `docs/hien-phap-code.md` (Mục 6/7/8/9) · Đề cương ĐATN `docs/de-cuong/De_Cuong_Do_An_Tot_Nghiep_ichiE_Shop.docx` · Báo cáo ĐA CNPM `docs/de-cuong/DoAnMonHoc_ichiE_Shop.docx` · `ichiE_Shop_API/README.md` · `ichiE_Shop_API/docs/doi-chieu-de-cuong.md`
 
 ---
@@ -673,6 +673,16 @@ Cách làm: nhánh `fix/known-issues-2026-10-14`, mỗi lỗi một commit, ch�
 - **Đã dọn 9,5 MB thư viện không dùng** (PR #48): `wwwroot/lib` (Bootstrap, jQuery, jQuery Validation — rác từ khuôn mẫu mặc định của ASP.NET Core) và `Views/Shared/_ValidationScriptsPartial.cshtml` (tệp mồ côi, chỉ nó trỏ tới `/lib/` nhưng không view nào gọi). Kiểm trước khi xóa bằng 7 cách: 39 trang HTML không có chuỗi `/lib/`·`bootstrap`·`jquery`; lúc chạy `window.jQuery` và `window.bootstrap` đều `undefined`; chỉ 3 tệp JS được nạp (aos, main, enhance); không `@import` CSS; không có libman/bundleconfig; `$` trong `main.js` là hàm rút gọn tự viết cho `querySelector` (dòng 4) chứ không phải jQuery. Sau khi xóa: build sạch, 407 test xanh, 38 trang vẫn 200, không tài nguyên nào lỗi, giao diện và icon nguyên vẹn. **Hệ quả cần biết:** các biểu mẫu chỉ kiểm dữ liệu ở máy chủ, không kiểm tại trình duyệt (vốn đã vậy từ trước, không phải do xóa).
 - **Việc CHƯA làm, chờ chủ dự án quyết:** giới hạn tần suất ở Gateway (R42) — hiện chỉ chặn ở lớp giao diện MVC, gọi thẳng Gateway thì chưa bị chặn.
 
+### 4.37 Gửi thư thật qua SMTP (PR #50, 2026-11-02)
+
+- **Trước:** chỉ có thư "quên mật khẩu", và nó được ghi ra file HTML trong `mail-outbox/` chứ không gửi đi đâu.
+- **Nay:** khai báo `Email:Smtp:Host` thì gửi **THẬT** qua SMTP (thư viện **MailKit 4.18.2**); để trống thì vẫn ghi ra file như cũ — không khai báo gì thì hệ thống chạy y hệt trước, không ảnh hưởng ai đang dùng.
+- **Cấu hình:** `Email:From` và `Email:Smtp` (`Host`, `Port`, `User`, `Password`, `Security`). `Security` mặc định là `Auto`: cổng 465 dùng SSL ngay từ đầu, cổng khác dùng STARTTLS nếu máy chủ hỗ trợ — chạy được với cả Gmail lẫn máy chủ thư thử không mã hóa. **Mật khẩu chỉ đặt ở user-secrets / biến môi trường**, appsettings để trống.
+- **Máy chủ thư thử trong Docker (Mailpit `v1.33.0`):** nhận thư thật qua SMTP rồi giữ lại cho xem ở <http://localhost:5080>, không gửi ra internet — nhờ vậy demo được luồng gửi thư thật mà không cần tài khoản mail thật.
+- **Đã kiểm chạy thật:** gọi quên mật khẩu qua Gateway → thư tới hộp thư thử, người gửi `no-reply@ichie.vn`, tiêu đề và nội dung tiếng Việt hiển thị đúng, nút "Đặt lại mật khẩu" mở ra biểu mẫu với token còn hiệu lực. Thêm 11 test (`MailSenderTests`) → Identity 44, tổng 418.
+- **Hai bẫy gặp khi kiểm:** (1) `docker compose up -d` KHÔNG dựng lại image — phải `docker compose build <service>` hoặc thêm `--build`, nếu không vẫn chạy mã cũ (mất 20 phút mới nhận ra); (2) tiếng Việt trong PowerShell 5.1 hiện ra chữ rác dù thư hoàn toàn đúng — phải mở bằng trình duyệt mới đánh giá được.
+- **Chưa làm:** thư xác nhận đơn hàng (Core chưa gửi thư nào; đơn có sẵn trường `RecipientEmail` nhưng chưa dùng).
+
 ## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24, bổ sung đến R31 ngày 2026-10-15) — trạng thái xử lý
 
 | # | Mức | Vấn đề (đã kiểm trong code) | Đề xuất |
@@ -906,6 +916,8 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 82. **ENTRYPOINT của container phải ở dạng exec (`["dotnet", …]`), đừng bọc `sh -c`**: shell Linux loại bỏ mọi biến môi trường có tên không hợp lệ với nó (chứa dấu gạch ngang, vd `Yarp__Clusters__catalog__Destinations__catalog-1__Address`) → ứng dụng im lặng dùng giá trị trong `appsettings.json`. Nghi ngờ thì soi `docker compose exec <svc> sh -c "tr '\0' '\n' < /proc/1/environ"`.
 83. **Bộ đệm BuildKit dùng chung giữa nhiều image build song song phải có `sharing=locked`** — nếu không, chúng dọn file tạm của nhau và build hỏng ngẫu nhiên.
 85. **Chạy migration lúc khởi động phải có thử lại.** SQL Server trả lời được trên `master` trước khi CSDL người dùng khôi phục xong → EF tưởng CSDL chưa có, phát `CREATE DATABASE` rồi chết với lỗi 1801. Dùng `MigrateWithRetryAsync`, đừng gọi thẳng `MigrateAsync`. Health check kiểu `SELECT 1` trên `master` KHÔNG bảo đảm CSDL của service đã dùng được.
+86. **`docker compose up -d` không dựng lại image.** Sửa mã xong phải `docker compose build <service>` (hoặc `up -d --build`), nếu không container vẫn chạy mã cũ và bạn sẽ đi tìm lỗi ở chỗ không có lỗi.
+87. **Đừng đánh giá tiếng Việt qua PowerShell 5.1** — nó hiện chữ rác (mojibake) dù dữ liệu hoàn toàn đúng. Mở bằng trình duyệt hoặc ghi ra file UTF-8 rồi xem.
 84. **Sơ đồ Mermaid: tránh dấu `;` trong câu thoại của sequence** (Mermaid hiểu là hết câu → lỗi parse) và **đừng để `http://` trong nhãn** (bị hiểu thành link markdown, hiện chữ "Unsupported markdown: link" ngay trên hình). Sửa xong nên render thử thật, đừng chỉ nhìn code.
 
 ---
@@ -917,7 +929,7 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 3. Kiểm DTO/API có đủ field; kiểm dữ liệu thật trong DB (`sqlcmd -I`) — tránh lọc ra rỗng.
 4. Backend: DTO ở `Application/DTOs`, interface ở `Application/Interfaces/Services`, service ở `Services/Services`, đăng ký DI ở `Services/Extensions/ServiceCollectionExtensions.cs`; lỗi nghiệp vụ ném `BusinessException`; API luôn lọc theo `UserId` trong token khi là dữ liệu cá nhân.
 5. View bám nguyên markup, đổi id nguy hiểm, JS riêng trong `@section Scripts`; grep `style="` = 0.
-6. Dừng server → `dotnet build` (0 warning — riêng cảnh báo NuGet audit xem R20) → `dotnet test` (hiện 407/407: Core 247 + Catalog 73 + Identity 33 + Gateway 28 + Inventory 26).
+6. Dừng server → `dotnet build` (0 warning — riêng cảnh báo NuGet audit xem R20) → `dotnet test` (hiện 418/418: Core 247 + Catalog 73 + Identity 44 + Gateway 28 + Inventory 26).
 7. Chạy 2 app, kiểm bằng DOM/console + chụp ảnh; test luồng ghi thật rồi **dọn dữ liệu test**.
 8. **Git:** tạo nhánh `feature/<việc>` từ `main` → commit phạm vi `ichiE_Shop_API/` + `docs/ban-giao-ui-mvc.md` (không kéo file tĩnh ở root) → push → PR vào `main` → merge (merge commit) → kéo `main` → xóa nhánh local + remote.
 9. Cập nhật README, `doi-chieu-de-cuong.md`, `kiem-thu-thu-cong.md` (nếu thêm/đổi chức năng), văn bản này (Definition of Done §7.1).

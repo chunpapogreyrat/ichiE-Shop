@@ -72,6 +72,25 @@ services:
       retries: 12
       start_period: 20s
 
+  # Máy chủ thư THỬ: nhận thư thật qua SMTP rồi giữ lại để xem trên web, không gửi ra ngoài internet.
+  # Nhờ nó demo được luồng gửi thư thật mà không cần tài khoản mail thật. Hộp thư: http://localhost:5080
+  mailserver:
+    image: axllent/mailpit:v1.33.0
+    restart: unless-stopped
+    environment:
+      MP_MAX_MESSAGES: "500"
+      MP_DATABASE: /data/mailpit.db
+    ports:
+      - "5080:8025"
+    volumes:
+      - maildata:/data
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 10s
+
   identity:
     <<: *dotnet
     build:
@@ -82,6 +101,11 @@ services:
     environment:
       <<: *service-env
       ConnectionStrings__IdentityDb: Server=sqlserver;Database=IchiE_Identity;User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=True
+      # Gửi thư thật qua máy chủ thư thử ở trên (xem thư tại http://localhost:5080).
+      # Dùng máy chủ thư thật: đổi 3 dòng này + đặt Email__Smtp__Password trong .env
+      Email__Smtp__Host: mailserver
+      Email__Smtp__Port: "1025"
+      Email__Smtp__Security: None
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Thiếu JWT_SIGNING_KEY trong .env — chạy scripts/docker/init-env.ps1}
       App__PublicUrl: http://localhost:5200
     volumes:
@@ -180,6 +204,7 @@ services:
       - "5200:8080"
 
 volumes:
+  maildata:
   sqldata:
   rabbitdata:
   identity-mail:

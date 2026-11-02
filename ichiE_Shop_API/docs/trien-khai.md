@@ -79,7 +79,32 @@ vừa không bị ghi đè khi cập nhật phiên bản.
 | `Jwt__SigningKey` | ✅ | khóa riêng RSA (base64 PKCS#8) | Tạo: `dotnet IchiEShop.Identity.Api.dll --generate-signing-key`. Thiếu / sai / < 2048 bit → **từ chối khởi động**. Đổi khóa = mọi người đăng nhập lại |
 | `App__PublicUrl` | ✅ | `https://ichie.vn` | Dựng liên kết trong thư "quên mật khẩu" |
 | `RabbitMq__Host` / `__Username` / `__Password` | ✅ | `localhost` | Phát sự kiện tài khoản (qua outbox — RabbitMQ tắt thì gửi bù sau) |
-| `Email__OutboxPath` | không | `D:\ichie-data\mail-outbox` | Xem giới hạn email ở §8 |
+| `Email__OutboxPath` | không | `D:\ichie-data\mail-outbox` | Thư mục ghi thư khi CHƯA khai báo máy chủ SMTP |
+| `Email__From` | nên | `ichiE Shop <no-reply@ichie.vn>` | Người gửi hiện trên thư |
+| `Email__Smtp__Host` | để gửi thư thật | `smtp.gmail.com` | **Để trống = không gửi thật**, chỉ ghi thư ra file |
+| `Email__Smtp__Port` | không | `587` | 587 (STARTTLS) hoặc 465 (SSL) |
+| `Email__Smtp__User` | nếu máy chủ yêu cầu | `shop@ichie.vn` | Tài khoản đăng nhập máy chủ thư |
+| `Email__Smtp__Password` | nếu máy chủ yêu cầu | — | **Mật khẩu — chỉ đặt bằng biến môi trường / user-secrets, KHÔNG ghi vào appsettings** |
+| `Email__Smtp__Security` | không | `Auto` | `Auto` (mặc định), `None`, `StartTls`, `SslOnConnect` |
+
+**Gửi thư thật — cách làm:**
+
+1. Chuẩn bị một hộp thư để gửi. Với Gmail phải bật xác minh 2 bước rồi tạo **mật khẩu ứng dụng** (App password) —
+   mật khẩu đăng nhập thường không dùng được cho SMTP.
+2. Đặt cấu hình (ví dụ Gmail):
+   ```
+   Email__Smtp__Host=smtp.gmail.com
+   Email__Smtp__Port=587
+   Email__Smtp__User=tên-hộp-thư@gmail.com
+   Email__From=ichiE Shop <tên-hộp-thư@gmail.com>
+   ```
+3. Mật khẩu đặt riêng, **không vào git**:
+   - Máy mình: `dotnet user-secrets set "Email:Smtp:Password" "<mật khẩu ứng dụng>"` (chạy trong thư mục `IchiEShop.Identity.Api`)
+   - Máy chủ: biến môi trường `Email__Smtp__Password`
+4. Khởi động lại Identity service. Thư gửi xong được ghi vào nhật ký: *"Đã gửi thư tới … qua …"*.
+
+Chưa khai báo `Email__Smtp__Host` thì hệ thống **vẫn chạy bình thường**, chỉ ghi thư thành file HTML trong
+`Email__OutboxPath` để mở bằng trình duyệt — đủ cho demo và chấm đồ án.
 
 **Nâng cấp hệ thống đang chạy lên bản có Identity service:** tạo bảng cho `IchiE_Identity` rồi chép tài khoản cũ một lần
 bằng `scripts/microservice/migrate-identity.sql` (giữ nguyên mật khẩu) — **trước** khi khởi động Identity lần đầu. Báo người
