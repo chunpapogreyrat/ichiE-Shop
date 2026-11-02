@@ -186,6 +186,19 @@ Hủy đơn (khách/admin) ─► Core: OrderCancelled → Inventory trả đún
 Inventory xử lý, hai người cùng mua món cuối thì một đơn tự hủy — đổi lại, Inventory chết thì khách vẫn đặt được đơn và
 đơn được giữ hàng khi Inventory chạy lại.
 
+### Gửi thư (Identity service)
+
+Chỉ **Identity** gửi thư (hiện có thư "quên mật khẩu"). Hệ thống tự chọn cách gửi theo cấu hình:
+
+| Khai báo `Email:Smtp:Host` | Cách gửi | Dùng khi |
+|---|---|---|
+| Để trống | Ghi thư thành file HTML trong `mail-outbox/`, mở bằng trình duyệt | Chạy máy mình, chấm đồ án |
+| Có giá trị | Gửi THẬT qua SMTP (thư viện MailKit) | Chạy thật, hoặc demo với máy chủ thư thử |
+
+Cụm Docker có sẵn **máy chủ thư thử** (Mailpit): nhận thư thật qua SMTP rồi giữ lại cho xem ở
+<http://localhost:5080>, không gửi ra internet. Nhờ vậy demo được luồng gửi thư thật mà không cần tài khoản mail thật.
+Mật khẩu máy chủ thư (khi dùng máy chủ thật) chỉ đặt ở biến môi trường / user-secrets — xem `trien-khai.md` §4.1b.
+
 ### Inventory service (giai đoạn 3 — ✅ đã làm)
 
 `src/Services/Inventory/` — Domain / Application / Infrastructure / Api, cổng **5113**, CSDL `IchiE_Inventory`

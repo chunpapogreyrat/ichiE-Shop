@@ -36,12 +36,27 @@ public static class IdentityInfrastructureExtensions
         services.AddMemoryCache();
         services.TryAddSingleton<JwtSigningKey>();   // Program đăng ký sẵn bản đã nạp (để kiểm token của chính mình)
         services.AddScoped<ITokenService, JwtTokenService>();
-        services.AddSingleton<IMailSender, FileMailSender>();
+        services.AddIchiEMail(config);
         services.AddScoped<IAccountTransaction, AccountTransaction>();
         services.AddScoped<IAccountRecoveryService, AccountRecoveryService>();
 
         // Identity chỉ PHÁT sự kiện (UserAccountChanged), chưa nhận sự kiện nào.
         services.AddIchiEMessaging<IdentityServiceDbContext>(config, "identity");
+        return services;
+    }
+
+    /// <summary>
+    /// Chọn cách gửi thư: khai báo <c>Email:Smtp:Host</c> thì gửi THẬT qua SMTP, để trống thì ghi thư ra file
+    /// (tiện chạy máy mình và chấm đồ án). Mật khẩu SMTP đặt ở user-secrets / biến môi trường, không vào appsettings.
+    /// </summary>
+    public static IServiceCollection AddIchiEMail(this IServiceCollection services, IConfiguration config)
+    {
+        services.Configure<MailOptions>(config.GetSection(MailOptions.SectionName));
+        var host = config[$"{MailOptions.SectionName}:Smtp:Host"];
+        if (string.IsNullOrWhiteSpace(host))
+            services.AddSingleton<IMailSender, FileMailSender>();
+        else
+            services.AddSingleton<IMailSender, SmtpMailSender>();
         return services;
     }
 }
