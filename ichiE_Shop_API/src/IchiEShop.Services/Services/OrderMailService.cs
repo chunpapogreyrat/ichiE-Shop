@@ -53,11 +53,16 @@ public class OrderMailService
         if (string.IsNullOrWhiteSpace(order.RecipientEmail))
             return;
 
-        var (subject, lead) = request.Kind == OrderMailRequested.Placed
-            ? ($"Đã nhận đơn hàng {order.OrderCode}", "Shop đã nhận đơn của bạn và sẽ xác nhận trong thời gian sớm nhất.")
-            : StatusMails.TryGetValue(request.OrderStatus ?? string.Empty, out var m)
+        var (subject, lead) = request.Kind switch
+        {
+            OrderMailRequested.Placed =>
+                ($"Đã nhận đơn hàng {order.OrderCode}", "Shop đã nhận đơn của bạn và sẽ xác nhận trong thời gian sớm nhất."),
+            OrderMailRequested.PaymentReceived =>
+                ($"Đã nhận thanh toán đơn {order.OrderCode}", $"Shop đã nhận được thanh toán qua {PaymentMethods.Label(order.PaymentMethod)}. Đơn sẽ sớm được đóng gói."),
+            _ => StatusMails.TryGetValue(request.OrderStatus ?? string.Empty, out var m)
                 ? (string.Format(m.Subject, order.OrderCode), m.Lead)
-                : default;
+                : default
+        };
 
         if (subject is null) return;   // trạng thái không cần báo cho khách (vd quay lại "Pending")
 

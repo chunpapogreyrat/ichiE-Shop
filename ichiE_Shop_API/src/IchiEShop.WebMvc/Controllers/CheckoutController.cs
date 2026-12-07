@@ -110,7 +110,84 @@ public class CheckoutController : Controller
         _cart.Clear();
         // Nhớ đơn vừa đặt (mã + SĐT người nhận) trong session để khách vãng lai xem lại trang thành công.
         HttpContext.Session.SetString(LastOrderSessionKey, $"{data.OrderCode}|{vm.RecipientPhone}");
+
+        // Chọn VNPay: chuyển thẳng sang trang thanh toán. Không tạo được đường dẫn (cổng chưa cấu hình, lỗi mạng) thì đơn
+        // vẫn giữ, khách thấy lý do + nút "Thanh toán lại" ở trang thành công.
+        if (string.Equals(data.PaymentMethod, VnPay, StringComparison.OrdinalIgnoreCase))
+        {
+            var (url, payError) = await StartVnPayAsync(data.OrderCode, vm.RecipientPhone);
+            if (url is not null) return Redirect(url);
+            TempData[PaymentFlashError] = payError;
+        }
         return RedirectToAction("Success", new { code = data.OrderCode });
+    }
+
+    private const string VnPay = "VNPAY";
+    private const string PaymentFlashOk = "PaymentOk";
+    private const string PaymentFlashError = "PaymentError";
+
+    /// <summary>SĐT người nhận của đơn vừa đặt trong phiên này (khách vãng lai dùng để chứng minh là chủ đơn).</summary>
+    private string? SessionPhoneFor(string code)
+    {
+        var last = HttpContext.Session.GetString(LastOrderSessionKey)?.Split('|', 2);
+        return last is { Length: 2 } && last[0] == code ? last[1] : null;
+    }
+
+    /// <summary>Xin Core đường dẫn thanh toán VNPay (Core giữ chuỗi bí mật và ký). Trả (url, null) hoặc (null, lý do).</summary>
+    private async Task<(string? Url, string? Error)> StartVnPayAsync(string code, string? phone)
+    {
+        var (ok, pay, error) = await _api.PostAsync<VnPayPaymentUrlDto>($"api/payments/vnpay/{Uri.EscapeDataString(code)}",
+            new { phone, clientIp = HttpContext.Connection.RemoteIpAddress?.ToString() });
+        if (ok && pay is not null && Uri.TryCreate(pay.PaymentUrl, UriKind.Absolute, out var u)
+            && (u.Scheme == Uri.UriSchemeHttps || u.Scheme == Uri.UriSchemeHttp))
+            return (pay.PaymentUrl, null);
+        return (null, error ?? "Chưa chuyển được sang cổng VNPay. Vui lòng thử lại sau.");
+    }
+
+    /// <summary>Thanh toán lại một đơn VNPay chưa trả tiền (từ trang thành công hoặc chi tiết đơn).</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> PayVnPay(string code)
+    {
+        if (string.IsNullOrWhiteSpace(code)) return RedirectToAction("Index", "Home");
+        var phone = SessionPhoneFor(code);
+        if (phone is null && User.Identity?.IsAuthenticated != true) return RedirectToAction("Index", "Home");
+
+        var (url, error) = await StartVnPayAsync(code, phone);
+        if (url is not null) return Redirect(url);
+        TempData[PaymentFlashError] = error;
+        return RedirectToAction("Success", new { code });
+    }
+
+    /// <summary>
+    /// VNPay đưa khách quay về đây kèm kết quả đã ký. Core kiểm chữ ký, số tiền rồi cập nhật đơn; trang này chỉ hiện kết quả.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> VnPayReturn()
+    {
+        if (!Request.Query.ContainsKey("vnp_TxnRef")) return RedirectToAction("Index", "Home");
+        var result = await _api.GetAsync<VnPayResultDto>("api/payments/vnpay/return" + Request.QueryString.Value);
+        if (result?.OrderCode is null)
+            return View("VnPayError");   // chữ ký sai / không thấy giao dịch — không tin, không cập nhật gì
+
+        if (result.Success || result.PaymentStatus == "Paid")
+            TempData[PaymentFlashOk] = "Thanh toán VNPay thành công" + (result.TransactionNo is null ? "." : $" (mã giao dịch {result.TransactionNo}).");
+        else
+            TempData[PaymentFlashError] = "Thanh toán chưa thành công: " + (result.Reason ?? "không rõ lý do") + ". Bạn có thể thanh toán lại.";
+        return RedirectToAction("Success", new { code = result.OrderCode });
+    }
+
+    /// <summary>
+    /// IPN của VNPay đi qua Web MVC (địa chỉ công khai duy nhất khi mở bằng Cloudflare Tunnel) rồi chuyển nguyên sang Core.
+    /// Khai báo trong trang quản lý sandbox: https://&lt;tên-miền&gt;/Checkout/VnPayIpn
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> VnPayIpn()
+    {
+        // Cùng hàm xử lý với trang quay về ở Core (endpoint "return" trả kèm phong bì nên ApiClient đọc được); ở đây chỉ
+        // rút lại đúng 2 khóa VNPay chờ.
+        var r = await _api.GetAsync<VnPayResultDto>("api/payments/vnpay/return" + Request.QueryString.Value);
+        return Json(new VnPayIpnResponse { RspCode = r?.RspCode ?? "99", Message = r?.Message ?? "Unknown error" });
     }
 
     // Dựng lại đúng model + ViewBag của Index (giỏ hàng, phí ship theo phương thức đã chọn, sổ địa chỉ) khi Place
@@ -135,9 +212,7 @@ public class CheckoutController : Controller
 
         // API chỉ trả đơn cho chủ đơn (token) hoặc người biết SĐT người nhận — không đủ điều kiện thì API trả 404.
         // Khách vãng lai chỉ xem được đơn mình vừa đặt trong phiên này, không thể dò mã đơn của người khác.
-        string? phone = null;
-        var last = HttpContext.Session.GetString(LastOrderSessionKey)?.Split('|', 2);
-        if (last is { Length: 2 } && last[0] == code) phone = last[1];
+        var phone = SessionPhoneFor(code);
         if (phone is null && User.Identity?.IsAuthenticated != true) return RedirectToAction("Index", "Home");
 
         var url = $"api/orders/{Uri.EscapeDataString(code)}" + (phone is null ? "" : $"?phone={Uri.EscapeDataString(phone)}");

@@ -106,6 +106,15 @@
         <section class="account-card payment-method">
             <span><i class="fa-regular fa-credit-card"></i> Phương thức</span>
             <strong>@paymentLabel(Model.PaymentMethod) · @(Model.PaymentStatus == "Paid" ? "Đã thanh toán" : "Chưa thanh toán")</strong>
+            @if (string.Equals(Model.PaymentMethod, "VNPAY", StringComparison.OrdinalIgnoreCase)
+                 && Model.PaymentStatus != "Paid" && Model.OrderStatus != "Cancelled")
+            {
+                <form method="post" action="/Checkout/PayVnPay" class="payment-method__pay">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="code" value="@Model.OrderCode" />
+                    <button class="btn btn--primary" type="submit"><i class="fa-solid fa-credit-card"></i> Thanh toán qua VNPay</button>
+                </form>
+            }
         </section>
         @if (Model.OrderStatus == "Pending")
         {

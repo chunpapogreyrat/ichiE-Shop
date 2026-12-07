@@ -13,7 +13,7 @@ public record OrderMailRequested
 {
     public int OrderId { get; init; }
 
-    /// <summary><c>Placed</c> — đơn vừa đặt; <c>StatusChanged</c> — đơn đổi trạng thái.</summary>
+    /// <summary><c>Placed</c> — đơn vừa đặt; <c>StatusChanged</c> — đơn đổi trạng thái; <c>PaymentReceived</c> — cổng thanh toán báo đã nhận tiền.</summary>
     public string Kind { get; init; } = Placed;
 
     /// <summary>Trạng thái đơn tại thời điểm yêu cầu (chỉ dùng cho <c>StatusChanged</c>).</summary>
@@ -23,4 +23,5 @@ public record OrderMailRequested
 
     public const string Placed = "Placed";
     public const string StatusChanged = "StatusChanged";
+    public const string PaymentReceived = "PaymentReceived";
 }

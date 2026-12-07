@@ -154,6 +154,11 @@ services:
       Email__Smtp__Port: "1025"
       Email__Smtp__Security: None
       App__SelfUrl: http://localhost:5100
+      # Cổng VNPay (sandbox): đặt VNPAY_TMN_CODE và VNPAY_HASH_SECRET trong .env (email VNPay gửi khi đăng ký) — để trống thì
+      # nút thanh toán VNPay báo "chưa cấu hình". Xem docs/trien-khai.md §4.1e.
+      VnPay__TmnCode: ${VNPAY_TMN_CODE:-}
+      VnPay__HashSecret: ${VNPAY_HASH_SECRET:-}
+      VnPay__ReturnUrl: ${VNPAY_RETURN_URL:-http://localhost:5200/Checkout/VnPayReturn}
     volumes:
       - core-uploads:/app/wwwroot/uploads
 
