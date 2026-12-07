@@ -22,6 +22,7 @@ public class IchiEShopDbContext : DbContext
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<OrderStatusHistory> OrderStatusHistories => Set<OrderStatusHistory>();
+    public DbSet<PaymentTransaction> PaymentTransactions => Set<PaymentTransaction>();
     public DbSet<Review> Reviews => Set<Review>();
     public DbSet<BlogCategory> BlogCategories => Set<BlogCategory>();
     public DbSet<BlogPost> BlogPosts => Set<BlogPost>();
@@ -148,6 +149,25 @@ public class IchiEShopDbContext : DbContext
                 .HasForeignKey(x => x.CouponId).OnDelete(DeleteBehavior.Restrict);
             e.ToTable(t => t.HasCheckConstraint("CK_Orders_Total", "[GrandTotal] = [Subtotal] + [ShippingFee] - [DiscountAmount]"));
             e.HasQueryFilter(x => !x.IsDeleted);
+        });
+
+        // Giao dịch thanh toán trực tuyến (VNPay) — mỗi lần khách bấm thanh toán một dòng, TxnRef là mã gửi sang cổng.
+        builder.Entity<PaymentTransaction>(e =>
+        {
+            e.Property(x => x.Provider).HasMaxLength(20).IsUnicode(false);
+            e.Property(x => x.TxnRef).HasMaxLength(40).IsUnicode(false);
+            e.Property(x => x.Amount).HasPrecision(18, 2);
+            e.Property(x => x.Status).HasMaxLength(20).IsUnicode(false).HasDefaultValue(PaymentTransaction.StatusPending);
+            e.Property(x => x.ResponseCode).HasMaxLength(10).IsUnicode(false);
+            e.Property(x => x.TransactionStatus).HasMaxLength(10).IsUnicode(false);
+            e.Property(x => x.ProviderTransactionNo).HasMaxLength(40).IsUnicode(false);
+            e.Property(x => x.BankCode).HasMaxLength(20).IsUnicode(false);
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("sysutcdatetime()");
+            e.HasIndex(x => x.TxnRef).IsUnique();
+            e.HasIndex(x => x.OrderId);
+            e.HasOne(x => x.Order).WithMany()
+                .HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => !x.Order.IsDeleted);   // đi cùng bộ lọc xóa mềm của Order
         });
 
         builder.Entity<OrderItem>(e =>

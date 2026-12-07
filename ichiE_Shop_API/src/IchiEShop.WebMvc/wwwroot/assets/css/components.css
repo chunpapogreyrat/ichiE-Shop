@@ -1581,6 +1581,20 @@ button.order-cancel-btn:disabled{opacity:.6;cursor:not-allowed;}
 .order-success-hero p{max-width:760px;margin:0;color:var(--c-text-muted);font-size:1.08rem;font-weight:700;}
 .order-success-notice{display:flex;align-items:center;justify-content:center;gap:14px;background:var(--c-amber-pale);color:#6b3d08;border-radius:var(--radius-lg);padding:18px 24px;font-size:1.05rem;box-shadow:var(--shadow-sm);}
 .order-success-notice i{font-size:1.5rem;color:#9b5c0a;}
+/* Thanh toán VNPay: kết quả quay về từ cổng + nút thanh toán lại */
+.payment-banner{width:min(100%,980px);display:flex;align-items:center;gap:16px;flex-wrap:wrap;border-radius:var(--radius-lg);padding:18px 24px;box-shadow:var(--shadow-sm);text-align:left;}
+.payment-banner>i{font-size:1.6rem;}
+.payment-banner>div{display:flex;flex-direction:column;gap:4px;flex:1 1 320px;}
+.payment-banner strong{font-size:1.05rem;}
+.payment-banner span{font-size:.95rem;opacity:.9;}
+.payment-banner form{margin-left:auto;}
+.payment-banner--ok{background:#E3F5EE;color:#0F5C43;}
+.payment-banner--ok>i{color:var(--c-green);}
+.payment-banner--warn{background:var(--c-amber-pale);color:#6b3d08;}
+.payment-banner--warn>i{color:#9b5c0a;}
+.order-success-hero__icon.payment-hero--error{background:linear-gradient(180deg,var(--c-red),var(--c-red-dark));box-shadow:0 18px 42px rgba(163,45,45,.22);}
+.payment-method__pay{margin-top:12px;}
+.payment-method__pay .btn{width:100%;justify-content:center;}
 .order-tracker{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);padding:34px 44px;display:grid;grid-template-columns:auto 1fr auto 1fr auto 1fr auto;align-items:center;text-align:center;}
 .order-tracker__step{display:grid;place-items:center;gap:10px;color:var(--c-text-muted);font-weight:800;min-width:108px;}
 .order-tracker__step span{width:52px;height:52px;border-radius:50%;background:#E4E9F1;color:var(--c-text-muted);display:grid;place-items:center;font-size:1.25rem;}

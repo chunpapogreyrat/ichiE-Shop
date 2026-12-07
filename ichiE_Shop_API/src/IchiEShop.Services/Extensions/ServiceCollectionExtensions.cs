@@ -51,6 +51,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IIntegrationEvents, OutboxIntegrationEvents>();
         services.AddIchiEMail(configuration);
         services.AddScoped<OrderMailService>();
+        // Cổng VNPay: mã website + chuỗi bí mật từ VnPay__TmnCode / VnPay__HashSecret (user-secrets hoặc biến môi trường).
+        services.Configure<IchiEShop.Application.Common.VnPayOptions>(configuration.GetSection(IchiEShop.Application.Common.VnPayOptions.Section));
 
         return services;
     }
@@ -68,6 +70,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAddressService, AddressService>();
         services.AddScoped<IWishlistService, WishlistService>();
         services.AddScoped<IOrderService, OrderService>();
+        services.AddScoped<IVnPayService, VnPayService>();
         services.AddScoped<IBlogService, BlogService>();
         services.AddScoped<IConsignmentService, ConsignmentService>();
         services.AddScoped<IContactService, ContactService>();

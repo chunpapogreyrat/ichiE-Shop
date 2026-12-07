@@ -224,7 +224,8 @@ public class OrderService : IOrderService
         return MapToDto(order);
     }
 
-    private static bool CanView(Order order, OrderViewer viewer)
+    /// <summary>Ai được xem/thao tác trên đơn: nhân viên, chủ đơn đăng nhập, hoặc người biết đúng SĐT người nhận (dùng chung với VnPayService).</summary>
+    internal static bool CanView(Order order, OrderViewer viewer)
     {
         if (viewer.IsStaff) return true;
         if (viewer.UserId is not null && order.UserId == viewer.UserId) return true;

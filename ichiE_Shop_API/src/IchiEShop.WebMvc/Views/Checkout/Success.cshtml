@@ -23,6 +23,12 @@
     // Icon từng mốc: done → dấu check, chưa done → icon riêng của mốc đó (bám order-success.html)
     string stepIcon(int step, string pendingIconClass) =>
         isDone(step) ? "<i class=\"fa-solid fa-check\"></i>" : $"<i class=\"{pendingIconClass}\"></i>";
+
+    // Thanh toán VNPay: thông báo kết quả vừa quay về từ cổng + nút thanh toán lại khi đơn còn chờ trả tiền.
+    var payOk = TempData["PaymentOk"] as string;
+    var payError = TempData["PaymentError"] as string;
+    var awaitingVnPay = string.Equals(Model.PaymentMethod, "VNPAY", StringComparison.OrdinalIgnoreCase)
+                        && Model.PaymentStatus != "Paid" && Model.OrderStatus != "Cancelled";
 }
 
 <!-- #region ORDER-SUCCESS-HERO -->
@@ -30,8 +36,46 @@
     <div class="order-success-hero__icon"><i class="fa-solid fa-check"></i></div>
     <span class="order-success-hero__code">#@Model.OrderCode</span>
     <h1>Đặt hàng thành công!</h1>
-    <p>Cảm ơn bạn đã tin tưởng ichiE Shop. Đơn hàng của bạn đang được xử lý và sẽ sớm được bàn giao cho đơn vị vận chuyển.</p>
+    @if (awaitingVnPay)
+    {
+        <p>Cảm ơn bạn đã tin tưởng ichiE Shop. Đơn hàng đã được ghi nhận và đang chờ bạn thanh toán qua VNPay.</p>
+    }
+    else
+    {
+        <p>Cảm ơn bạn đã tin tưởng ichiE Shop. Đơn hàng của bạn đang được xử lý và sẽ sớm được bàn giao cho đơn vị vận chuyển.</p>
+    }
 </section>
+<!-- #endregion -->
+
+<!-- #region ORDER-SUCCESS-PAYMENT -->
+@if (payOk is not null)
+{
+    <div class="payment-banner payment-banner--ok" role="status">
+        <i class="fa-solid fa-circle-check"></i>
+        <div><strong>@payOk</strong></div>
+    </div>
+}
+@if (payError is not null || awaitingVnPay)
+{
+    <div class="payment-banner payment-banner--warn" role="alert">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <div>
+            <strong>@(payError ?? "Đơn đang chờ thanh toán qua VNPay.")</strong>
+            @if (awaitingVnPay)
+            {
+                <span>Đơn vẫn được giữ — bạn có thể thanh toán lại ngay bây giờ hoặc từ trang chi tiết đơn hàng.</span>
+            }
+        </div>
+        @if (awaitingVnPay)
+        {
+            <form method="post" action="/Checkout/PayVnPay">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="code" value="@Model.OrderCode" />
+                <button class="btn btn--primary" type="submit"><i class="fa-solid fa-credit-card"></i> Thanh toán qua VNPay</button>
+            </form>
+        }
+    </div>
+}
 <!-- #endregion -->
 
 <!-- #region ORDER-SUCCESS-NOTICE -->
@@ -77,7 +121,7 @@
     </div>
     <div>
         <span>Phương thức thanh toán</span>
-        <strong>@paymentLabel(Model.PaymentMethod)</strong>
+        <strong>@paymentLabel(Model.PaymentMethod)@(Model.PaymentStatus == "Paid" ? " · Đã thanh toán" : "")</strong>
     </div>
     <div>
         <span>Tổng thanh toán</span>

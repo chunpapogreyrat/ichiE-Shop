@@ -143,6 +143,45 @@ khởi động Inventory lần đầu. Thiếu sản phẩm ở kho về sau: Ad
 đối chiếu số dòng 3 bên) — **trước** khi khởi động Catalog lần đầu, nếu không Catalog thấy CSDL trống sẽ tự nạp dữ liệu
 mẫu; (4) chép thư mục `D:\sites\ichie-api\wwwroot\uploads\products` sang `D:\sites\ichie-catalog\wwwroot\uploads\products`.
 
+### 4.1e. Cổng thanh toán VNPay (Core)
+
+**Luồng:** khách chọn "Cổng VNPay" ở trang Thanh toán → Web MVC xin Core đường dẫn đã ký → khách trả tiền trên trang
+VNPay → VNPay gọi **IPN** (máy chủ tới máy chủ) và đưa khách về `/Checkout/VnPayReturn` → Core kiểm chữ ký HMAC-SHA512,
+mã website, số tiền rồi mới đánh dấu đơn **đã thanh toán**, ghi lịch sử "Cổng VNPay" và gửi thư "Đã nhận thanh toán".
+Mỗi lần bấm thanh toán là một dòng trong bảng `PaymentTransactions` (mã `vnp_TxnRef` riêng) — khách hủy hoặc thất bại thì
+bấm "Thanh toán qua VNPay" ở trang đơn để thử lại, lần cũ vẫn giữ để đối soát. IPN và trang quay về đến cùng lúc chỉ
+được ghi một lần.
+
+| Khóa | Bắt buộc | Ví dụ | Ý nghĩa |
+|---|---|---|---|
+| `VnPay__TmnCode` | để bật VNPay | (trong email VNPay) | Mã website (Terminal ID) |
+| `VnPay__HashSecret` | để bật VNPay | — | Chuỗi bí mật ký dữ liệu — **chỉ đặt bằng biến môi trường / user-secrets** |
+| `VnPay__ReturnUrl` | ✅ khi triển khai | `https://ichie.vn/Checkout/VnPayReturn` | Trang của Web MVC mà VNPay đưa khách quay về |
+| `VnPay__PaymentUrl` | không | `https://sandbox.vnpayment.vn/paymentv2/vpcpay.html` | Đổi sang địa chỉ chính thức khi ký hợp đồng với VNPay |
+| `VnPay__ExpireMinutes` | không | `15` | Thời gian trang thanh toán còn hiệu lực (5–60) |
+
+Để trống mã website/chuỗi bí mật thì hệ thống vẫn chạy: đơn chọn VNPay được ghi nhận, trang thành công báo "cổng chưa
+được cấu hình" và admin xác nhận tiền bằng tay như trước.
+
+**Đăng ký môi trường thử (sandbox) — chủ dự án tự làm:**
+1. Vào `https://sandbox.vnpayment.vn/devreg/`, đăng ký bằng email. VNPay gửi về email: **mã website** (`vnp_TmnCode`),
+   **chuỗi bí mật** (`vnp_HashSecret`) và tài khoản vào trang quản lý merchant sandbox. **Không gửi chuỗi bí mật qua chat/email.**
+2. Đặt khóa:
+   - Chạy bằng `dotnet run`: trong thư mục `src/IchiEShop.WebApi` chạy
+     `dotnet user-secrets set "VnPay:TmnCode" "<mã website>"` và `dotnet user-secrets set "VnPay:HashSecret" "<chuỗi bí mật>"`.
+   - Chạy bằng Docker: thêm hai dòng `VNPAY_TMN_CODE=<mã website>` và `VNPAY_HASH_SECRET=<chuỗi bí mật>` vào `.env`
+     (file đã có trong `.gitignore`), rồi `docker compose up -d core`.
+3. Khởi động lại Core. Thanh toán thử bằng thẻ test VNPay cung cấp (ngân hàng NCB) trong email/tài liệu sandbox.
+
+**IPN khi chạy máy cá nhân:** VNPay chỉ gọi được địa chỉ công khai, nên trên `localhost` sẽ không có IPN. Trang quay về
+mang cùng bộ dữ liệu đã ký nên vẫn xác nhận được đơn — đủ để demo. Muốn có IPN thật: mở Web MVC qua Cloudflare Quick
+Tunnel (§11.3b), rồi trong trang quản lý merchant sandbox khai báo IPN URL `https://<địa-chỉ-tunnel>/Checkout/VnPayIpn`
+(Web MVC chuyển tiếp vào Core). Nếu API được mở công khai thì dùng thẳng `https://<api>/api/payments/vnpay/ipn`.
+
+**Đối soát:** bảng `PaymentTransactions` (Core) lưu mỗi lần thanh toán: `TxnRef`, số tiền, trạng thái
+(`Pending`/`Succeeded`/`Failed`), mã phản hồi VNPay, mã giao dịch VNPay (`ProviderTransactionNo`), ngân hàng, giờ trả tiền.
+Khách trả tiền cho đơn đã hủy thì lịch sử đơn ghi "cần hoàn tiền cho khách" — hoàn tiền làm tay trên trang merchant.
+
 ### 4.2. Web MVC
 
 | Khóa | Bắt buộc | Ví dụ |
@@ -288,11 +327,11 @@ tài khoản khớp bản gốc; file vật lý được đổi tên, không gi�
 
 | Vấn đề | Ảnh hưởng | Hướng làm nếu cần |
 |---|---|---|
-| Email "quên mật khẩu" chỉ ghi file HTML vào `mail-outbox` | Khách không nhận thư thật | Viết bản cài đặt `IMailSender` gửi SMTP (Gmail/SendGrid…) thay `FileMailSender` |
+| Thư chỉ gửi thật khi khai báo máy chủ SMTP | Để trống `Email__Smtp__Host` thì thư (đơn hàng, quên mật khẩu) chỉ ghi file HTML vào `mail-outbox` | Khai báo SMTP theo §4.1b (vd Gmail + mật khẩu ứng dụng) |
 | Giỏ hàng lưu trong cookie mã hóa bằng khóa Data Protection của MVC | Mất/đổi khóa (pool không "Load User Profile", chuyển máy) → giỏ đang có của khách thành trống (cũng như phải đăng nhập lại) | Bật **Load User Profile** (§5); nhiều máy MVC thì `AddDataProtection().PersistKeysTo…` vào nơi dùng chung |
 | Ảnh tải lên lưu trên đĩa API | Không chạy được nhiều máy API | Đổi `IFileStorage` sang Azure Blob/S3 |
 | Khóa Data Protection theo profile pool | Nhiều máy MVC không dùng chung cookie | `AddDataProtection().PersistKeysTo…` vào thư mục/Redis dùng chung |
-| Thanh toán MoMo/VNPay chỉ ghi nhận tay | Admin xác nhận "đã thanh toán" ở chi tiết đơn | Tích hợp cổng thanh toán (IPN) |
+| VNPay mới chạy môi trường thử (sandbox); MoMo vẫn ghi nhận tay | Chưa nhận tiền thật; đơn MoMo do admin xác nhận "đã thanh toán" | Ký hợp đồng với VNPay rồi đổi `VnPay__PaymentUrl` + khóa thật (§4.1e); MoMo tích hợp khi có tài khoản thử nghiệm |
 | Giới hạn tần suất (rate limit) đặt ở MVC — gọi thẳng `/api/...` công khai không bị giới hạn **(xử lý bằng Cloudflare §11: Tunnel chỉ mở `/uploads` của API)** | Có thể bị spam form ký gửi/gửi bài/liên hệ bằng cách gọi thẳng API | Chỉ mở công khai `https://api.ichie.vn/uploads/*` (ảnh); chặn `/api/*` từ Internet bằng IIS IP and Domain Restrictions / URL Rewrite, chỉ cho máy MVC gọi (`ApiBaseUrl` dùng địa chỉ nội bộ) |
 
 ## 9. Cập nhật phiên bản mới

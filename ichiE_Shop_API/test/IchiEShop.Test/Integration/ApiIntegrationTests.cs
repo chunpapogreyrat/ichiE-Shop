@@ -245,6 +245,80 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         SetBearer(null);
     }
 
+    /// <summary>
+    /// Thanh toán VNPay đi hết đường thật qua HTTP: khách vãng lai đặt đơn → xin đường dẫn (sai SĐT 404) → "VNPay" gọi IPN
+    /// bằng query đã ký (khoảng trắng mã hóa "+") → đơn Paid, IPN trả đúng JSON {"RspCode","Message"} không bị bọc →
+    /// trang quay về gọi lần 2 không ghi trùng → không xin đường dẫn được nữa.
+    /// </summary>
+    [Fact]
+    public async Task VnPay_GuestPaysThroughIpn_EndToEnd()
+    {
+        SetBearer(null);
+        const string phone = "0909555666";
+        var placed = await _client.PostAsJsonAsync("/api/orders", new
+        {
+            recipientName = "Khach IT vnpay", recipientPhone = phone, shippingAddress = "1 Test Street",
+            paymentMethod = "VNPAY", items = new[] { new { productId = 3, quantity = 1 } }
+        });
+        Assert.Equal(HttpStatusCode.Created, placed.StatusCode);
+        var order = GetData(await JsonDocument.ParseAsync(await placed.Content.ReadAsStreamAsync()));
+        var code = order.GetProperty("orderCode").GetString()!;
+        var total = order.GetProperty("grandTotal").GetDecimal();
+
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await _client.PostAsJsonAsync($"/api/payments/vnpay/{code}", new { phone = "0911000000" })).StatusCode);
+        var created = await _client.PostAsJsonAsync($"/api/payments/vnpay/{code}", new { phone, clientIp = "203.0.113.9" });
+        Assert.Equal(HttpStatusCode.OK, created.StatusCode);
+        var pay = GetData(await JsonDocument.ParseAsync(await created.Content.ReadAsStreamAsync()));
+        var url = pay.GetProperty("paymentUrl").GetString()!;
+        var txnRef = pay.GetProperty("txnRef").GetString()!;
+
+        var sent = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(url).Query)
+            .ToDictionary(k => k.Key, k => (string?)k.Value.ToString());
+        Assert.True(IchiEShop.Application.Common.VnPaySigner.Verify(sent, ApiTestFactory.VnPaySecret));
+        Assert.Equal(((long)total * 100).ToString(), sent["vnp_Amount"]);
+        Assert.Equal(ApiTestFactory.VnPayTmnCode, sent["vnp_TmnCode"]);
+
+        // Dữ liệu "VNPay gửi về" — ký đúng như cổng làm (query đã URL-encode, khoảng trắng thành "+").
+        var back = new Dictionary<string, string?>
+        {
+            ["vnp_Amount"] = sent["vnp_Amount"], ["vnp_BankCode"] = "NCB", ["vnp_CardType"] = "ATM",
+            ["vnp_OrderInfo"] = "Thanh toan don hang " + code, ["vnp_PayDate"] = "20261207143015",
+            ["vnp_ResponseCode"] = "00", ["vnp_TmnCode"] = ApiTestFactory.VnPayTmnCode, ["vnp_TransactionNo"] = "14226112",
+            ["vnp_TransactionStatus"] = "00", ["vnp_TxnRef"] = txnRef,
+        };
+        var data = IchiEShop.Application.Common.VnPaySigner.BuildData(back);
+        Assert.Contains("vnp_OrderInfo=Thanh+toan+don+hang+", data);
+        var qs = data + "&vnp_SecureHash=" + IchiEShop.Application.Common.VnPaySigner.HmacSha512(ApiTestFactory.VnPaySecret, data);
+
+        var ipn = await _client.GetAsync("/api/payments/vnpay/ipn?" + qs);
+        Assert.Equal(HttpStatusCode.OK, ipn.StatusCode);
+        Assert.Equal("{\"RspCode\":\"00\",\"Message\":\"Confirm Success\"}", await ipn.Content.ReadAsStringAsync());
+
+        var ret = await _client.GetAsync("/api/payments/vnpay/return?" + qs);
+        var retData = GetData(await JsonDocument.ParseAsync(await ret.Content.ReadAsStreamAsync()));
+        Assert.Equal("02", retData.GetProperty("rspCode").GetString());   // IPN đã xử lý trước
+        Assert.True(retData.GetProperty("success").GetBoolean());
+        Assert.Equal("Paid", retData.GetProperty("paymentStatus").GetString());
+
+        var view = await _client.GetAsync($"/api/orders/{code}?phone={phone}");
+        var viewed = GetData(await JsonDocument.ParseAsync(await view.Content.ReadAsStreamAsync()));
+        Assert.Equal("Paid", viewed.GetProperty("paymentStatus").GetString());
+        Assert.Single(viewed.GetProperty("histories").EnumerateArray(),
+            h => h.GetProperty("changedBy").GetString() == "Cổng VNPay");
+
+        // Đã trả tiền → không xin đường dẫn được nữa; IPN không chữ ký → 97.
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await _client.PostAsJsonAsync($"/api/payments/vnpay/{code}", new { phone })).StatusCode);
+        Assert.Equal("{\"RspCode\":\"97\",\"Message\":\"Invalid signature\"}",
+            await (await _client.GetAsync("/api/payments/vnpay/ipn")).Content.ReadAsStringAsync());
+
+        // Dọn: hủy đơn để hoàn kho
+        SetBearer(TestTokens.Admin());
+        Assert.Equal(HttpStatusCode.OK, (await _client.PutAsJsonAsync($"/api/orders/{code}/status", new { status = "Cancelled" })).StatusCode);
+        SetBearer(null);
+    }
+
     /// <summary>o) Khách tự hủy đơn của mình: 401 khi chưa đăng nhập, 404 với đơn người khác, 200 rồi 400 khi hủy lại.</summary>
     [Fact]
     public async Task Orders_CustomerCancel_OwnPendingOnly()

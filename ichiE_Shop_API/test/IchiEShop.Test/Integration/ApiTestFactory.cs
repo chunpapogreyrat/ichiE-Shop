@@ -23,6 +23,9 @@ public class ApiTestFactory : WebApplicationFactory<Program>
         "Server=localhost;Database=IchiEShopDb_IntegrationTest;Trusted_Connection=True;" +
         "TrustServerCertificate=True;MultipleActiveResultSets=True";
 
+    public const string VnPayTmnCode = "ITEST001";
+    public const string VnPaySecret = "INTEGRATIONTESTSECRET0123456789AB";
+
     /// <summary>Ảnh tải lên trong lúc chạy test (thay cho LocalFileStorage — không ghi file thật vào wwwroot/uploads).</summary>
     public FakeFileStorage Storage { get; } = new();
 
@@ -43,6 +46,9 @@ public class ApiTestFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:IchiEShopDb", TestConn);
         builder.UseSetting("Jwt:PublicKey", TestTokens.PublicKeyBase64);
         builder.UseSetting("Jwt:MetadataAddress", "");
+        // Cổng VNPay giả cho test: mã website + chuỗi bí mật tự đặt (test tự ký dữ liệu "VNPay gửi về" bằng cùng khóa).
+        builder.UseSetting("VnPay:TmnCode", VnPayTmnCode);
+        builder.UseSetting("VnPay:HashSecret", VnPaySecret);
 
         builder.ConfigureTestServices(services =>
         {
