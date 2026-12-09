@@ -7,28 +7,37 @@ using IchiEShop.Identity.Test.TestSupport;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace IchiEShop.Identity.Test.Services;
 
-/// <summary>Quên/đặt lại mật khẩu chạy trên UserManager thật (EF InMemory + token provider mặc định), chỉ giả lập việc gửi thư.</summary>
+/// <summary>
+/// Quên mật khẩu bằng mã OTP 6 số qua email, chạy trên UserManager thật (EF InMemory + token provider mặc định),
+/// chỉ giả lập việc gửi thư và đồng hồ.
+/// </summary>
 public class AccountRecoveryServiceTests
 {
     private const string Email = "collector@ichie.test";
     private const string OldPassword = "Old@1234";
     private const string NewPassword = "New@5678";
 
+    /// <summary>Đồng hồ giả: tua được để kiểm mã hết hạn.</summary>
+    private sealed class FakeClock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = DateTimeOffset.UtcNow;
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
     private sealed class Fixture
     {
         public required AccountRecoveryService Service { get; init; }
         public required UserManager<AppUser> Users { get; init; }
         public required CapturingMailSender Mail { get; init; }
-        public required ServiceProvider Provider { get; init; }
+        public required FakeClock Clock { get; init; }
     }
 
-    private static async Task<Fixture> CreateAsync(bool withPublicUrl = true, string status = "Active")
+    private static async Task<Fixture> CreateAsync(string status = "Active")
     {
         var services = new ServiceCollection();
         services.AddLogging();
@@ -61,16 +70,12 @@ public class AccountRecoveryServiceTests
         }, OldPassword);
         Assert.True(created.Succeeded, string.Join(" ", created.Errors.Select(e => e.Description)));
 
-        var config = new ConfigurationBuilder()
-            .AddInMemoryCollection(withPublicUrl
-                ? new Dictionary<string, string?> { ["App:PublicUrl"] = "http://localhost:5200/" }
-                : new Dictionary<string, string?>())
-            .Build();
         var mail = new CapturingMailSender();
+        var clock = new FakeClock();
         var service = new AccountRecoveryService(
-            users, new DirectAccountTransaction(), mail, provider.GetRequiredService<IMemoryCache>(), config,
-            NullLogger<AccountRecoveryService>.Instance);
-        return new Fixture { Service = service, Users = users, Mail = mail, Provider = provider };
+            users, new DirectAccountTransaction(), mail, provider.GetRequiredService<IMemoryCache>(),
+            NullLogger<AccountRecoveryService>.Instance, clock);
+        return new Fixture { Service = service, Users = users, Mail = mail, Clock = clock };
     }
 
     /// <summary>Chạy thẳng thay đổi, không giao dịch/sự kiện (EF InMemory không có giao dịch) — phần outbox kiểm ở test tích hợp.</summary>
@@ -79,8 +84,19 @@ public class AccountRecoveryServiceTests
         public async Task RunAsync(Func<Task<AppUser>> change) => await change();
     }
 
-    private static ResetPasswordDto Reset(string email, string token, string password = NewPassword) =>
-        new() { Email = email, Token = token, NewPassword = password };
+    private static ResetPasswordDto Reset(string email, string code, string password = NewPassword) =>
+        new() { Email = email, Code = code, NewPassword = password };
+
+    private static async Task<string> RequestCodeAsync(Fixture f, string email = Email)
+    {
+        await f.Service.RequestPasswordResetAsync(email);
+        return f.Mail.LastCodeTo(email) ?? throw new Xunit.Sdk.XunitException("Không thấy mã OTP trong thư");
+    }
+
+    private static string WrongCode(string code) => code == "000000" ? "111111" : "000000";
+
+    private async Task<bool> PasswordIs(Fixture f, string password) =>
+        await f.Users.CheckPasswordAsync((await f.Users.FindByEmailAsync(Email))!, password);
 
     // ───────────────────────── RequestPasswordResetAsync ─────────────────────────
 
@@ -95,7 +111,7 @@ public class AccountRecoveryServiceTests
     }
 
     [Fact]
-    public async Task Request_KnownEmail_SendsOneMailWithLinkToMvcResetPage()
+    public async Task Request_KnownEmail_SendsSixDigitCode_NoLink_CodeNotInSubject()
     {
         var f = await CreateAsync();
 
@@ -103,13 +119,12 @@ public class AccountRecoveryServiceTests
 
         var mail = Assert.Single(f.Mail.Sent);
         Assert.Equal(Email, mail.To);
-        var link = f.Mail.LastLinkTo(Email)!;
-        Assert.StartsWith("http://localhost:5200/Auth/ResetPassword?", link);   // dấu "/" thừa cuối PublicUrl được bỏ
-        Assert.EndsWith("#forgot", link);
-        var (email, token) = CapturingMailSender.ParseLink(link);
-        Assert.Equal(Email, email);
-        Assert.False(string.IsNullOrWhiteSpace(token));
-        Assert.DoesNotContain("<b>Test</b>", mail.Html);   // tên người dùng được mã hóa HTML
+        var code = f.Mail.LastCodeTo(Email);
+        Assert.Matches(@"^\d{6}$", code);
+        Assert.DoesNotContain(code!, mail.Subject);          // tiêu đề hiện trên màn hình khóa → không chứa mã
+        Assert.Null(f.Mail.LastLinkTo(Email));               // không còn liên kết đặt lại
+        Assert.DoesNotContain("<b>Test</b>", mail.Html);     // tên người dùng được mã hóa HTML
+        Assert.Contains($"{(int)AccountRecoveryService.OtpLifetime.TotalMinutes} phút", mail.Html);
     }
 
     [Fact]
@@ -144,93 +159,133 @@ public class AccountRecoveryServiceTests
         Assert.Empty(f.Mail.Sent);
     }
 
-    [Fact]
-    public async Task Request_MissingPublicUrl_ThrowsForKnownAndUnknownEmailAlike()
-    {
-        var f = await CreateAsync(withPublicUrl: false);
-
-        await Assert.ThrowsAsync<InvalidOperationException>(() => f.Service.RequestPasswordResetAsync(Email));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => f.Service.RequestPasswordResetAsync("nobody@ichie.test"));
-    }
-
     // ───────────────────────── ResetPasswordAsync ─────────────────────────
 
     [Fact]
-    public async Task Reset_WithTokenFromMail_ChangesPassword()
+    public async Task Reset_WithCodeFromMail_ChangesPassword()
     {
         var f = await CreateAsync();
-        await f.Service.RequestPasswordResetAsync(Email);
-        var (email, token) = CapturingMailSender.ParseLink(f.Mail.LastLinkTo(Email)!);
+        var code = await RequestCodeAsync(f);
 
-        await f.Service.ResetPasswordAsync(Reset(email, token));
+        await f.Service.ResetPasswordAsync(Reset(Email, $" {code} "));   // khoảng trắng quanh mã được bỏ
 
-        var user = (await f.Users.FindByEmailAsync(Email))!;
-        Assert.True(await f.Users.CheckPasswordAsync(user, NewPassword));
-        Assert.False(await f.Users.CheckPasswordAsync(user, OldPassword));
+        Assert.True(await PasswordIs(f, NewPassword));
+        Assert.False(await PasswordIs(f, OldPassword));
     }
 
     [Fact]
-    public async Task Reset_TokenIsSingleUse()
+    public async Task Reset_CodeIsSingleUse()
     {
         var f = await CreateAsync();
-        await f.Service.RequestPasswordResetAsync(Email);
-        var (email, token) = CapturingMailSender.ParseLink(f.Mail.LastLinkTo(Email)!);
-        await f.Service.ResetPasswordAsync(Reset(email, token));
+        var code = await RequestCodeAsync(f);
+        await f.Service.ResetPasswordAsync(Reset(Email, code));
 
-        var ex = await Assert.ThrowsAsync<BusinessException>(() => f.Service.ResetPasswordAsync(Reset(email, token, "Third@9999")));
+        var ex = await Assert.ThrowsAsync<BusinessException>(() => f.Service.ResetPasswordAsync(Reset(Email, code, "Third@9999")));
 
-        Assert.Equal(AccountRecoveryService.InvalidLinkMessage, ex.Message);
-        var user = (await f.Users.FindByEmailAsync(Email))!;
-        Assert.True(await f.Users.CheckPasswordAsync(user, NewPassword));   // mật khẩu vẫn là bản đặt lần đầu
+        Assert.Equal(AccountRecoveryService.InvalidCodeMessage, ex.Message);
+        Assert.True(await PasswordIs(f, NewPassword));   // mật khẩu vẫn là bản đặt lần đầu
     }
 
     [Fact]
-    public async Task Reset_WrongToken_IsRejected()
+    public async Task Reset_WrongCode_IsRejected_AndKeepsOldPassword()
     {
         var f = await CreateAsync();
+        var code = await RequestCodeAsync(f);
 
-        var ex = await Assert.ThrowsAsync<BusinessException>(() => f.Service.ResetPasswordAsync(Reset(Email, "khong-phai-token")));
+        var ex = await Assert.ThrowsAsync<BusinessException>(() => f.Service.ResetPasswordAsync(Reset(Email, WrongCode(code))));
 
-        Assert.Equal(AccountRecoveryService.InvalidLinkMessage, ex.Message);
-        Assert.True(await f.Users.CheckPasswordAsync((await f.Users.FindByEmailAsync(Email))!, OldPassword));
+        Assert.Equal(AccountRecoveryService.InvalidCodeMessage, ex.Message);
+        Assert.True(await PasswordIs(f, OldPassword));
     }
 
     [Fact]
-    public async Task Reset_TokenOfAnotherAccount_IsRejected()
+    public async Task Reset_TooManyWrongCodes_InvalidatesTheCode_EvenTheRightOne()
+    {
+        var f = await CreateAsync();
+        var code = await RequestCodeAsync(f);
+
+        for (var i = 0; i < AccountRecoveryService.MaxAttempts; i++)
+            await Assert.ThrowsAsync<BusinessException>(() => f.Service.ResetPasswordAsync(Reset(Email, WrongCode(code))));
+
+        var ex = await Assert.ThrowsAsync<BusinessException>(() => f.Service.ResetPasswordAsync(Reset(Email, code)));
+        Assert.Equal(AccountRecoveryService.InvalidCodeMessage, ex.Message);   // cùng một thông báo — không lộ gì thêm
+        Assert.True(await PasswordIs(f, OldPassword));
+    }
+
+    [Fact]
+    public async Task Reset_FewerWrongCodesThanLimit_ThenRightCode_Works()
+    {
+        var f = await CreateAsync();
+        var code = await RequestCodeAsync(f);
+        for (var i = 0; i < AccountRecoveryService.MaxAttempts - 1; i++)
+            await Assert.ThrowsAsync<BusinessException>(() => f.Service.ResetPasswordAsync(Reset(Email, WrongCode(code))));
+
+        await f.Service.ResetPasswordAsync(Reset(Email, code));
+
+        Assert.True(await PasswordIs(f, NewPassword));
+    }
+
+    [Fact]
+    public async Task Reset_ExpiredCode_IsRejected()
+    {
+        var f = await CreateAsync();
+        var code = await RequestCodeAsync(f);
+        f.Clock.Now += AccountRecoveryService.OtpLifetime + TimeSpan.FromSeconds(1);
+
+        var ex = await Assert.ThrowsAsync<BusinessException>(() => f.Service.ResetPasswordAsync(Reset(Email, code)));
+
+        Assert.Equal(AccountRecoveryService.InvalidCodeMessage, ex.Message);
+        Assert.True(await PasswordIs(f, OldPassword));
+    }
+
+    [Fact]
+    public async Task Reset_CodeOfAnotherAccount_IsRejected()
     {
         var f = await CreateAsync();
         await f.Users.CreateAsync(new AppUser { UserName = "other", Email = "other@ichie.test", FullName = "Other", Status = "Active", CreatedAt = DateTime.UtcNow }, OldPassword);
-        await f.Service.RequestPasswordResetAsync("other@ichie.test");
-        var (_, otherToken) = CapturingMailSender.ParseLink(f.Mail.LastLinkTo("other@ichie.test")!);
+        await f.Service.RequestPasswordResetAsync(Email);                 // tài khoản này cũng có mã đang chờ
+        var otherCode = await RequestCodeAsync(f, "other@ichie.test");
+        var myCode = f.Mail.LastCodeTo(Email)!;
+        if (otherCode == myCode) return;                                  // trùng ngẫu nhiên 1/10^6 — bỏ qua lượt này
 
-        await Assert.ThrowsAsync<BusinessException>(() => f.Service.ResetPasswordAsync(Reset(Email, otherToken)));   // token của người khác không đặt lại được tài khoản này
+        await Assert.ThrowsAsync<BusinessException>(() => f.Service.ResetPasswordAsync(Reset(Email, otherCode)));
 
-        Assert.True(await f.Users.CheckPasswordAsync((await f.Users.FindByEmailAsync(Email))!, OldPassword));
+        Assert.True(await PasswordIs(f, OldPassword));
     }
 
     [Fact]
-    public async Task Reset_UnknownEmail_GivesSameMessageAsBadToken()
+    public async Task Reset_UnknownEmail_GivesSameMessageAsWrongCode()
     {
         var f = await CreateAsync();
 
-        var ex = await Assert.ThrowsAsync<BusinessException>(() => f.Service.ResetPasswordAsync(Reset("nobody@ichie.test", "x")));
+        var ex = await Assert.ThrowsAsync<BusinessException>(() => f.Service.ResetPasswordAsync(Reset("nobody@ichie.test", "123456")));
 
-        Assert.Equal(AccountRecoveryService.InvalidLinkMessage, ex.Message);
+        Assert.Equal(AccountRecoveryService.InvalidCodeMessage, ex.Message);
     }
 
     [Fact]
-    public async Task Reset_WeakPassword_IsRejectedButTokenStaysUsable()
+    public async Task Reset_WithoutRequestingCode_IsRejected()
     {
         var f = await CreateAsync();
-        await f.Service.RequestPasswordResetAsync(Email);
-        var (email, token) = CapturingMailSender.ParseLink(f.Mail.LastLinkTo(Email)!);
 
-        var ex = await Assert.ThrowsAsync<BusinessException>(() => f.Service.ResetPasswordAsync(Reset(email, token, "abcdef")));
-        Assert.NotEqual(AccountRecoveryService.InvalidLinkMessage, ex.Message);   // báo lỗi chính sách mật khẩu chứ không phải "liên kết hỏng"
+        var ex = await Assert.ThrowsAsync<BusinessException>(() => f.Service.ResetPasswordAsync(Reset(Email, "123456")));
+
+        Assert.Equal(AccountRecoveryService.InvalidCodeMessage, ex.Message);
+        Assert.True(await PasswordIs(f, OldPassword));
+    }
+
+    [Fact]
+    public async Task Reset_WeakPassword_IsRejectedButCodeStaysUsable()
+    {
+        var f = await CreateAsync();
+        var code = await RequestCodeAsync(f);
+
+        var ex = await Assert.ThrowsAsync<BusinessException>(() => f.Service.ResetPasswordAsync(Reset(Email, code, "abcdef")));
+        Assert.NotEqual(AccountRecoveryService.InvalidCodeMessage, ex.Message);   // báo lỗi chính sách mật khẩu chứ không phải "mã sai"
         Assert.Contains("Mật khẩu phải", ex.Message);                              // và bằng tiếng Việt
 
-        await f.Service.ResetPasswordAsync(Reset(email, token));                  // nhập lại mật khẩu mạnh với cùng liên kết → được
-        Assert.True(await f.Users.CheckPasswordAsync((await f.Users.FindByEmailAsync(Email))!, NewPassword));
+        await f.Service.ResetPasswordAsync(Reset(Email, code));                   // nhập lại mật khẩu mạnh với cùng mã → được
+        Assert.True(await PasswordIs(f, NewPassword));
     }
 
     [Fact]
@@ -241,36 +296,24 @@ public class AccountRecoveryServiceTests
         await f.Users.SetLockoutEnabledAsync(user, true);
         await f.Users.SetLockoutEndDateAsync(user, DateTimeOffset.UtcNow.AddMinutes(15));
         Assert.True(await f.Users.IsLockedOutAsync(user));
-        await f.Service.RequestPasswordResetAsync(Email);
-        var (email, token) = CapturingMailSender.ParseLink(f.Mail.LastLinkTo(Email)!);
+        var code = await RequestCodeAsync(f);
 
-        await f.Service.ResetPasswordAsync(Reset(email, token));
+        await f.Service.ResetPasswordAsync(Reset(Email, code));
 
         Assert.False(await f.Users.IsLockedOutAsync((await f.Users.FindByEmailAsync(Email))!));
     }
 
     [Fact]
-    public async Task Reset_AccountLockedByAdminAfterTokenIssued_IsRejected()
+    public async Task Reset_AccountLockedByAdminAfterCodeIssued_IsRejected()
     {
         var f = await CreateAsync();
-        await f.Service.RequestPasswordResetAsync(Email);
-        var (email, token) = CapturingMailSender.ParseLink(f.Mail.LastLinkTo(Email)!);
+        var code = await RequestCodeAsync(f);
         var user = (await f.Users.FindByEmailAsync(Email))!;
         user.Status = "Locked";
         await f.Users.UpdateAsync(user);
 
-        var ex = await Assert.ThrowsAsync<BusinessException>(() => f.Service.ResetPasswordAsync(Reset(email, token)));
+        var ex = await Assert.ThrowsAsync<BusinessException>(() => f.Service.ResetPasswordAsync(Reset(Email, code)));
 
-        Assert.Equal(AccountRecoveryService.InvalidLinkMessage, ex.Message);
-    }
-
-    [Fact]
-    public async Task Mail_StatesTheSameLifetimeAsTheTokenProvider()
-    {
-        var f = await CreateAsync();
-
-        await f.Service.RequestPasswordResetAsync(Email);
-
-        Assert.Contains($"{(int)AccountRecoveryService.TokenLifetime.TotalMinutes} phút", Assert.Single(f.Mail.Sent).Html);
+        Assert.Equal(AccountRecoveryService.InvalidCodeMessage, ex.Message);
     }
 }

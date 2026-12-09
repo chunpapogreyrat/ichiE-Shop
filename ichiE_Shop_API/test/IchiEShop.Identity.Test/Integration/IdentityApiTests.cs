@@ -262,11 +262,12 @@ public class IdentityApiTests : IClassFixture<IdentityTestFactory>
     // ─────────────────────── quên / đặt lại mật khẩu ───────────────────────────
 
     /// <summary>
-    /// Quên mật khẩu (B1): email lạ và email thật đều nhận 200 (không dò được tài khoản) nhưng chỉ email thật có thư;
-    /// đặt lại bằng liên kết trong thư → mật khẩu mới đăng nhập được, mật khẩu cũ hỏng, liên kết dùng lần hai bị từ chối.
+    /// Quên mật khẩu bằng mã OTP: email lạ và email thật đều nhận 200 (không dò được tài khoản) nhưng chỉ email thật có thư;
+    /// mã sai / mã không đủ 6 số bị từ chối; đặt lại bằng mã trong thư → mật khẩu mới đăng nhập được, mật khẩu cũ hỏng,
+    /// dùng lại mã lần hai bị từ chối.
     /// </summary>
     [Fact]
-    public async Task ForgotPassword_EndToEnd_ResetsPasswordOnce()
+    public async Task ForgotPassword_EndToEnd_ResetsPasswordOnceWithOtp()
     {
         SetBearer(null);
         var email = $"forgot-{Guid.NewGuid().ToString("N")[..6]}@ichie.test";
@@ -275,25 +276,27 @@ public class IdentityApiTests : IClassFixture<IdentityTestFactory>
 
         var stranger = $"nobody-{Guid.NewGuid().ToString("N")[..6]}@ichie.test";
         Assert.Equal(HttpStatusCode.OK, (await _client.PostAsJsonAsync("/api/auth/forgot-password", new { email = stranger })).StatusCode);
-        Assert.Null(_mail.LastLinkTo(stranger));
+        Assert.Null(_mail.LastCodeTo(stranger));
 
         Assert.Equal(HttpStatusCode.OK, (await _client.PostAsJsonAsync("/api/auth/forgot-password", new { email })).StatusCode);
-        var link = _mail.LastLinkTo(email);
-        Assert.NotNull(link);
-        var (linkEmail, token) = CapturingMailSender.ParseLink(link!);
-        Assert.Equal(email, linkEmail);
+        var code = _mail.LastCodeTo(email);
+        Assert.Matches(@"^\d{6}$", code);
 
-        // mật khẩu yếu bị từ chối nhưng không "đốt" liên kết
+        // mã không đủ 6 số → 400 kiểm dữ liệu; mã sai → 400; mật khẩu yếu → 400 nhưng không "đốt" mã
         Assert.Equal(HttpStatusCode.BadRequest,
-            (await _client.PostAsJsonAsync("/api/auth/reset-password", new { email, token, newPassword = "abcdef" })).StatusCode);
+            (await _client.PostAsJsonAsync("/api/auth/reset-password", new { email, code = "12ab", newPassword = "New@5678" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await _client.PostAsJsonAsync("/api/auth/reset-password", new { email, code = code == "000000" ? "111111" : "000000", newPassword = "New@5678" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await _client.PostAsJsonAsync("/api/auth/reset-password", new { email, code, newPassword = "abcdef" })).StatusCode);
         Assert.Equal(HttpStatusCode.OK,
-            (await _client.PostAsJsonAsync("/api/auth/reset-password", new { email, token, newPassword = "New@5678" })).StatusCode);
+            (await _client.PostAsJsonAsync("/api/auth/reset-password", new { email, code, newPassword = "New@5678" })).StatusCode);
 
         Assert.False(string.IsNullOrEmpty(await LoginAsync(email, "New@5678")));
         Assert.Equal(HttpStatusCode.BadRequest,
             (await _client.PostAsJsonAsync("/api/auth/login", new { userName = email, password = "Old@1234" })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest,
-            (await _client.PostAsJsonAsync("/api/auth/reset-password", new { email, token, newPassword = "Third@9999" })).StatusCode);
+            (await _client.PostAsJsonAsync("/api/auth/reset-password", new { email, code, newPassword = "Third@9999" })).StatusCode);
     }
 
     [Fact]
@@ -305,11 +308,11 @@ public class IdentityApiTests : IClassFixture<IdentityTestFactory>
     }
 
     [Fact]
-    public async Task ResetPassword_WithGarbageToken_Returns400_AndKeepsOldPassword()
+    public async Task ResetPassword_WithoutRequestedCode_Returns400_AndKeepsOldPassword()
     {
         SetBearer(null);
         Assert.Equal(HttpStatusCode.BadRequest,
-            (await _client.PostAsJsonAsync("/api/auth/reset-password", new { email = "khach@ichie.vn", token = "khong-hop-le", newPassword = "Hacked@123" })).StatusCode);
+            (await _client.PostAsJsonAsync("/api/auth/reset-password", new { email = "khach@ichie.vn", code = "123456", newPassword = "Hacked@123" })).StatusCode);
         Assert.False(string.IsNullOrEmpty(await LoginAsync("khach", "Khach@123")));
     }
 

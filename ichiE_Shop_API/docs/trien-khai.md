@@ -78,7 +78,7 @@ vừa không bị ghi đè khi cập nhật phiên bản.
 | `ASPNETCORE_ENVIRONMENT` | ✅ | `Production` | |
 | `ConnectionStrings__IdentityDb` | ✅ | `Server=.;Database=IchiE_Identity;Trusted_Connection=True;TrustServerCertificate=True` | CSDL riêng của Identity |
 | `Jwt__SigningKey` | ✅ | khóa riêng RSA (base64 PKCS#8) | Tạo: `dotnet IchiEShop.Identity.Api.dll --generate-signing-key`. Thiếu / sai / < 2048 bit → **từ chối khởi động**. Đổi khóa = mọi người đăng nhập lại |
-| `App__PublicUrl` | ✅ | `https://ichie.vn` | Dựng liên kết trong thư "quên mật khẩu" |
+| `App__PublicUrl` | không | `https://ichie.vn` | Không còn dùng từ khi thư "quên mật khẩu" gửi mã OTP 6 số thay cho liên kết (PR #53) — để nguyên cũng không sao |
 | `RabbitMq__Host` / `__Username` / `__Password` | ✅ | `localhost` | Phát sự kiện tài khoản (qua outbox — RabbitMQ tắt thì gửi bù sau) |
 | `Email__OutboxPath` | không | `D:\ichie-data\mail-outbox` | Thư mục ghi thư khi CHƯA khai báo máy chủ SMTP |
 | `Email__From` | nên | `ichiE Shop <no-reply@ichie.vn>` | Người gửi hiện trên thư |

@@ -34,6 +34,15 @@ public class CapturingMailSender : IMailSender
         return match.Success ? WebUtility.HtmlDecode(match.Groups[1].Value) : null;
     }
 
+    /// <summary>Mã OTP 6 số trong thư "đặt lại mật khẩu" gần nhất gửi tới <paramref name="to"/>, hoặc null nếu chưa có.</summary>
+    public string? LastCodeTo(string to)
+    {
+        var mail = Sent.LastOrDefault(m => string.Equals(m.To, to, StringComparison.OrdinalIgnoreCase));
+        if (mail is null) return null;
+        var match = Regex.Match(mail.Html, @">(\d{6})<");
+        return match.Success ? match.Groups[1].Value : null;
+    }
+
     /// <summary>Tách email + token từ liên kết (đúng như trình duyệt/MVC sẽ đọc từ query string).</summary>
     public static (string Email, string Token) ParseLink(string link)
     {

@@ -13,12 +13,12 @@ public interface ITokenService
 public interface IAccountRecoveryService
 {
     /// <summary>
-    /// Gửi email chứa liên kết đặt lại mật khẩu. KHÔNG bao giờ báo email có tồn tại hay không (chống dò tài khoản):
+    /// Gửi email chứa mã OTP 6 số để đặt lại mật khẩu. KHÔNG bao giờ báo email có tồn tại hay không (chống dò tài khoản):
     /// email lạ, tài khoản bị khóa, hoặc vừa gửi cách đây chưa lâu đều im lặng trả về bình thường.
     /// </summary>
     Task RequestPasswordResetAsync(string email);
 
-    /// <summary>Đặt mật khẩu mới bằng mã trong email. Sai/hết hạn/đã dùng → <see cref="BusinessException"/>.</summary>
+    /// <summary>Đặt mật khẩu mới bằng mã OTP trong email. Sai/hết hạn/đã dùng → <see cref="BusinessException"/>.</summary>
     Task ResetPasswordAsync(ResetPasswordDto dto);
 }
 
