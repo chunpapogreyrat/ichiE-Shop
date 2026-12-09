@@ -36,6 +36,17 @@ x-service-env: &service-env
   RabbitMq__Password: ${RABBITMQ_PASSWORD:?Thiếu RABBITMQ_PASSWORD trong .env — chạy scripts/docker/init-env.ps1}
   Jwt__MetadataAddress: http://identity:8080/.well-known/openid-configuration
 
+# Máy chủ thư cho Identity (mã quên mật khẩu) và Core (thư đơn hàng). Mặc định: Mailpit — thư THỬ, chỉ xem ở
+# http://localhost:5080, không ra Internet. Gửi Gmail thật: chạy scripts/docker/set-gmail-smtp.ps1 (tự ghi SMTP_* vào .env),
+# rồi docker compose up -d identity core. Bỏ các dòng SMTP_* trong .env là quay lại Mailpit. Xem docs/trien-khai.md §4.1b.
+x-mail-env: &mail-env
+  Email__Smtp__Host: ${SMTP_HOST:-mailserver}
+  Email__Smtp__Port: "${SMTP_PORT:-1025}"
+  Email__Smtp__Security: ${SMTP_SECURITY:-None}
+  Email__Smtp__User: ${SMTP_USER:-}
+  Email__Smtp__Password: ${SMTP_PASSWORD:-}
+  Email__From: "${SMTP_FROM:-ichiE Shop <no-reply@ichie.vn>}"
+
 services:
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
@@ -99,13 +110,8 @@ services:
         PROJECT: src/Services/Identity/IchiEShop.Identity.Api/IchiEShop.Identity.Api.csproj
     command: ["IchiEShop.Identity.Api.dll"]
     environment:
-      <<: *service-env
+      <<: [*service-env, *mail-env]   # thư: Mailpit hoặc Gmail theo .env (x-mail-env ở trên)
       ConnectionStrings__IdentityDb: Server=sqlserver;Database=IchiE_Identity;User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=True
-      # Gửi thư thật qua máy chủ thư thử ở trên (xem thư tại http://localhost:5080).
-      # Dùng máy chủ thư thật: đổi 3 dòng này + đặt Email__Smtp__Password trong .env
-      Email__Smtp__Host: mailserver
-      Email__Smtp__Port: "1025"
-      Email__Smtp__Security: None
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Thiếu JWT_SIGNING_KEY trong .env — chạy scripts/docker/init-env.ps1}
       App__PublicUrl: http://localhost:5200
     volumes:
@@ -147,12 +153,8 @@ services:
         PROJECT: src/IchiEShop.WebApi/IchiEShop.WebApi.csproj
     command: ["IchiEShop.WebApi.dll"]
     environment:
-      <<: *service-env
+      <<: [*service-env, *mail-env]   # thư đơn hàng: Mailpit hoặc Gmail theo .env (x-mail-env ở trên)
       ConnectionStrings__IchiEShopDb: Server=sqlserver;Database=IchiEShopDb;User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=True
-      # Thư xác nhận đơn hàng — gửi qua máy chủ thư thử (xem tại http://localhost:5080)
-      Email__Smtp__Host: mailserver
-      Email__Smtp__Port: "1025"
-      Email__Smtp__Security: None
       App__SelfUrl: http://localhost:5100
       # Cổng VNPay (sandbox): đặt VNPAY_TMN_CODE và VNPAY_HASH_SECRET trong .env (email VNPay gửi khi đăng ký) — để trống thì
       # nút thanh toán VNPay báo "chưa cấu hình". Xem docs/trien-khai.md §4.1e.
