@@ -120,6 +120,8 @@ services:
       ConnectionStrings__IdentityDb: Server=sqlserver;Database=IchiE_Identity;User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=True
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Thiếu JWT_SIGNING_KEY trong .env — chạy scripts/docker/init-env.ps1}
       App__PublicUrl: http://localhost:5200
+      # Đăng nhập bằng Google: OAuth Client ID (mã công khai) đặt GOOGLE_CLIENT_ID trong .env — để trống thì tắt.
+      Google__ClientId: ${GOOGLE_CLIENT_ID:-}
     volumes:
       - identity-mail:/app/mail-outbox
       - identity-keys:/home/app/.aspnet/DataProtection-Keys
@@ -215,6 +217,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ApiBaseUrl: http://gateway:8080
+      Google__ClientId: ${GOOGLE_CLIENT_ID:-}   # nút "Đăng nhập bằng Google" — cùng giá trị với identity
     volumes:
       - mvc-keys:/home/app/.aspnet/DataProtection-Keys   # giữ phiên đăng nhập / giỏ hàng khi khởi động lại container
     ports:

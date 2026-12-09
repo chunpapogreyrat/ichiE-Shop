@@ -56,6 +56,7 @@ Sản phẩm pre-order được cập nhật tiến độ theo đợt hàng; sho
         Page(4, "chinh-sach-bao-mat", "Chính sách bảo mật thông tin", "Thông tin chúng tôi thu thập và cách bảo vệ thông tin của bạn.", now, """
 ## Thông tin chúng tôi thu thập
 - Thông tin tài khoản: họ tên, email, số điện thoại, ngày sinh (nếu bạn cung cấp).
+- Khi đăng nhập bằng Google: họ tên, email và mã tài khoản Google do Google cung cấp — shop không nhận và không lưu mật khẩu Google của bạn.
 - Thông tin giao hàng: tên người nhận, số điện thoại, địa chỉ.
 - Nội dung bạn gửi: liên hệ hỗ trợ, đánh giá sản phẩm, bài viết cộng đồng, yêu cầu ký gửi kèm ảnh.
 

@@ -153,6 +153,8 @@ dotnet user-secrets set "Jwt:SigningKey" "$(dotnet run --no-launch-profile -- --
 
 **Thư quảng cáo hàng loạt** (Admin → "Thư quảng cáo"): khách đăng ký ở chân trang rồi **bấm xác nhận trong thư** mới nhận tin; admin soạn chiến dịch (chọn tối đa 6 sản phẩm, xem trước khi gõ, gửi thử), bấm gửi → bộ gửi chạy nền trong Core gửi từng thư có giãn cách. Đúng Nghị định 91/2020: tiêu đề tự gắn `[QC]`, mỗi thư có liên kết hủy riêng + header `List-Unsubscribe` (nút "Hủy đăng ký" của Gmail), tối đa 3 thư/địa chỉ/24 giờ, tổng 300 thư/ngày (cấu hình mục `Newsletter`).
 
+**Đăng nhập bằng Google**: nút "Tiếp tục với Google" ở trang đăng nhập (chỉ cần OAuth Client ID — đặt `GOOGLE_CLIENT_ID` trong `.env`, cách tạo ở `docs/trien-khai.md` §4.1f). Email mới tự tạo tài khoản khách hàng; email đã có tài khoản mật khẩu phải nhập mật khẩu một lần để liên kết; tài khoản nhân viên/quản trị không đăng nhập bằng Google.
+
 **Ảnh tải lên:** ảnh sản phẩm do **Catalog service** lưu vào `src/Services/Catalog/IchiEShop.Catalog.Api/wwwroot/uploads/products/`; ảnh banner / bài viết / ký gửi do Web API (Core) lưu vào `src/IchiEShop.WebApi/wwwroot/uploads/` (đều đã `.gitignore`) và tự phục vụ qua Gateway `http://localhost:5100/uploads/...` — khác origin với Web MVC (:5200) nên URL ảnh tải lên là **tuyệt đối** (kèm host), không giống ảnh seed (đường dẫn tương đối). Cấu hình `App:SelfUrl` trong `appsettings.json` của Web API (mặc định `http://localhost:5100` — địa chỉ **Gateway**, không phải cổng riêng 5110 của Web API) dùng để dựng URL này — đổi khi triển khai. Chỉ nhận JPG/PNG/WebP, tối đa 5MB.
 
 Hệ thống đang chuyển sang **microservice** (lộ trình và trạng thái từng giai đoạn: `docs/kien-truc-microservice.md`).
