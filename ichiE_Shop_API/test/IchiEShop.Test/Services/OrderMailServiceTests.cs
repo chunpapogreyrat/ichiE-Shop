@@ -4,6 +4,7 @@ using IchiEShop.Mail;
 using IchiEShop.Services.Services;
 using IchiEShop.Test.TestSupport;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 
 namespace IchiEShop.Test.Services;
 
@@ -17,18 +18,38 @@ public class OrderMailServiceTests
     private sealed class RecordingMail : IMailSender
     {
         public List<(string To, string Subject, string Body)> Sent { get; } = new();
+        public List<MailContent> Full { get; } = new();
         public Task SendAsync(string to, string subject, string htmlBody, CancellationToken ct = default)
         {
             Sent.Add((to, subject, htmlBody));
             return Task.CompletedTask;
         }
+        public Task SendAsync(MailContent mail, CancellationToken ct = default)
+        {
+            Full.Add(mail);
+            return SendAsync(mail.To, mail.Subject, mail.Html, ct);
+        }
     }
 
-    private static (TestDbContext Ctx, OrderMailService Svc, RecordingMail Mail) Setup()
+    /// <summary>Ảnh giả: trả ảnh 3 byte cho mọi URL bắt đầu bằng "assets/", còn lại coi như tải lỗi.</summary>
+    private sealed class FakeImages : IMailImageSource
+    {
+        public List<string?> Asked { get; } = new();
+        public Task<(string? Src, InlineImage? Image)> GetAsync(string? url, string contentId, CancellationToken ct = default)
+        {
+            lock (Asked) Asked.Add(url);
+            return Task.FromResult(url?.StartsWith("assets/") == true
+                ? ($"cid:{contentId}", new InlineImage(contentId, [1, 2, 3], "image/jpeg"))
+                : ((string?)null, (InlineImage?)null));
+        }
+    }
+
+    private static (TestDbContext Ctx, OrderMailService Svc, RecordingMail Mail) Setup(IMailImageSource? images = null)
     {
         var (ctx, _) = TestUnitOfWork.Create();
         var mail = new RecordingMail();
-        return (ctx, new OrderMailService(ctx, mail, NullLogger<OrderMailService>.Instance), mail);
+        var options = Options.Create(new MailOptions { SiteUrl = "https://shop.ichie.test" });
+        return (ctx, new OrderMailService(ctx, mail, NullLogger<OrderMailService>.Instance, options, images), mail);
     }
 
     private static Order SeedOrder(TestDbContext ctx, string? email = "khach@ichie.test", string status = "Pending")
@@ -146,6 +167,105 @@ public class OrderMailServiceTests
 
         var body = Assert.Single(mail.Sent).Body;
         Assert.DoesNotContain("<script>alert(1)</script>", body);   // đã được mã hóa, không chạy được
-        Assert.Contains("&lt;script&gt;", body);
+        Assert.Contains("&lt;script&gt;", body, StringComparison.OrdinalIgnoreCase);   // tên được viết hoa chữ đầu nhưng vẫn mã hóa
+    }
+
+    // ───────────────────────── Giao diện thư mới (khung chung, ảnh, nút) ─────────────────────────
+
+    [Fact]
+    public async Task ThuDonHang_GanLogoVaAnhSanPham_AnhLoiThiBoQua()
+    {
+        var images = new FakeImages();
+        var (ctx, svc, mail) = Setup(images);
+        var order = SeedOrder(ctx);
+        order.Items.First().ImageUrl = "assets/images/products/gundam/1.jpg";
+        order.Items.Add(new OrderItem { ProductId = 2, ProductName = "Figure lỗi ảnh", ImageUrl = "http://nowhere/x.jpg", Quantity = 1, UnitPrice = 10_000m });
+        ctx.SaveChanges();
+
+        await svc.SendAsync(new OrderMailRequested { OrderId = order.Id, Kind = OrderMailRequested.Placed });
+
+        var thu = Assert.Single(mail.Full);
+        Assert.Contains(thu.Images, i => i.ContentId == MailLayout.LogoCid);   // logo luôn có
+        Assert.Contains(thu.Images, i => i.ContentId == "sp1");                // ảnh sản phẩm tải được
+        Assert.Equal(2, thu.Images.Count);                                     // ảnh lỗi bị bỏ, thư vẫn gửi
+        Assert.Contains("cid:sp1", thu.Html);
+        Assert.Contains("Figure lỗi ảnh", thu.Html);
+        Assert.Equal(2, images.Asked.Count);
+    }
+
+    [Fact]
+    public async Task ThuDonHang_KhongCoNguonAnh_VanGuiDuNoiDung()
+    {
+        var (ctx, svc, mail) = Setup();
+        var order = SeedOrder(ctx);
+        order.Items.First().ImageUrl = "assets/images/products/gundam/1.jpg";
+        ctx.SaveChanges();
+
+        await svc.SendAsync(new OrderMailRequested { OrderId = order.Id, Kind = OrderMailRequested.Placed });
+
+        var thu = Assert.Single(mail.Full);
+        Assert.Equal([MailLayout.LogoCid], thu.Images.Select(i => i.ContentId));
+        Assert.DoesNotContain("cid:sp1", thu.Html);
+    }
+
+    [Fact]
+    public async Task ThanhVien_CoNutXemDon_KhachVangLai_HuongDanTraCuu()
+    {
+        var (ctx, svc, mail) = Setup();
+        var member = SeedOrder(ctx);
+        member.UserId = "user-1";
+        var guest = SeedOrder(ctx);
+        ctx.SaveChanges();
+
+        await svc.SendAsync(new OrderMailRequested { OrderId = member.Id, Kind = OrderMailRequested.Placed });
+        await svc.SendAsync(new OrderMailRequested { OrderId = guest.Id, Kind = OrderMailRequested.Placed });
+
+        Assert.Contains($"https://shop.ichie.test/Account/OrderDetail?code={member.OrderCode}", mail.Sent[0].Body);
+        Assert.DoesNotContain("Account/OrderDetail", mail.Sent[1].Body);
+        Assert.Contains("Theo dõi đơn hàng", mail.Sent[1].Body);
+        Assert.Contains(guest.OrderCode, mail.Sent[1].Body);
+    }
+
+    [Fact]
+    public async Task DonHuy_HienThongBaoHuy_KhongHienThanhTienTrinh()
+    {
+        var (ctx, svc, mail) = Setup();
+        var order = SeedOrder(ctx, status: "Cancelled");
+
+        await svc.SendAsync(new OrderMailRequested { OrderId = order.Id, Kind = OrderMailRequested.StatusChanged, OrderStatus = "Cancelled" });
+
+        var body = Assert.Single(mail.Sent).Body;
+        Assert.Contains("đã hủy", body);
+        Assert.DoesNotContain("Đang giao", body);          // không có nhãn của thanh tiến trình
+    }
+
+    [Fact]
+    public async Task DonChuyenKhoanChuaTra_NhacThanhToan_DonCod_KhongNhac()
+    {
+        var (ctx, svc, mail) = Setup();
+        var vnpay = SeedOrder(ctx);
+        vnpay.PaymentMethod = "VNPAY";
+        var cod = SeedOrder(ctx);
+        ctx.SaveChanges();
+
+        await svc.SendAsync(new OrderMailRequested { OrderId = vnpay.Id, Kind = OrderMailRequested.Placed });
+        await svc.SendAsync(new OrderMailRequested { OrderId = cod.Id, Kind = OrderMailRequested.Placed });
+
+        Assert.Contains("chờ thanh toán", mail.Sent[0].Body);
+        Assert.DoesNotContain("chờ thanh toán", mail.Sent[1].Body);
+        Assert.Contains("Trả khi nhận hàng", mail.Sent[1].Body);
+    }
+
+    [Fact]
+    public async Task TenSanPhamCoKyTuDacBiet_ThiKhongVoHtml()
+    {
+        var (ctx, svc, mail) = Setup();
+        var order = SeedOrder(ctx);
+        order.Items.First().ProductName = "<img src=x onerror=alert(1)>";
+        ctx.SaveChanges();
+
+        await svc.SendAsync(new OrderMailRequested { OrderId = order.Id, Kind = OrderMailRequested.Placed });
+
+        Assert.DoesNotContain("<img src=x", Assert.Single(mail.Sent).Body);
     }
 }

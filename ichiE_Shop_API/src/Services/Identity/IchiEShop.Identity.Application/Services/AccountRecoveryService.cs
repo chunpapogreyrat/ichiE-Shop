@@ -1,5 +1,4 @@
 using IchiEShop.Mail;
-using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using IchiEShop.Identity.Application.DTOs;
@@ -8,6 +7,8 @@ using IchiEShop.Identity.Domain;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using static IchiEShop.Mail.MailLayout;
 
 namespace IchiEShop.Identity.Application.Services;
 
@@ -50,6 +51,7 @@ public class AccountRecoveryService : IAccountRecoveryService
     private readonly UserManager<AppUser> _userManager;
     private readonly IAccountTransaction _accounts;
     private readonly IMailSender _mail;
+    private readonly MailOptions _mailOptions;
     private readonly IMemoryCache _cache;
     private readonly ILogger<AccountRecoveryService> _logger;
     private readonly TimeProvider _time;
@@ -76,8 +78,10 @@ public class AccountRecoveryService : IAccountRecoveryService
         IMailSender mail,
         IMemoryCache cache,
         ILogger<AccountRecoveryService> logger,
-        TimeProvider? time = null)   // test truyền đồng hồ giả để kiểm mã hết hạn
+        TimeProvider? time = null,   // test truyền đồng hồ giả để kiểm mã hết hạn
+        IOptions<MailOptions>? mailOptions = null)
     {
+        _mailOptions = mailOptions?.Value ?? new MailOptions();
         _userManager = userManager;
         _accounts = accounts;
         _mail = mail;
@@ -149,7 +153,13 @@ public class AccountRecoveryService : IAccountRecoveryService
         try
         {
             // Không đưa mã vào tiêu đề: tiêu đề hiện trên màn hình khóa điện thoại.
-            await _mail.SendAsync(user.Email!, "ichiE Shop — Mã xác nhận đặt lại mật khẩu", BuildBody(user, code));
+            await _mail.SendAsync(new MailContent
+            {
+                To = user.Email!,
+                Subject = "ichiE Shop — Mã xác nhận đặt lại mật khẩu",
+                Html = BuildBody(_mailOptions, user, code),
+                Images = [Logo],
+            });
         }
         catch (Exception ex)
         {
@@ -206,20 +216,21 @@ public class AccountRecoveryService : IAccountRecoveryService
         _cache.Remove(key);   // mỗi mã chỉ dùng một lần
     }
 
-    private static string BuildBody(AppUser user, string code)
+    private static string BuildBody(MailOptions o, AppUser user, string code)
     {
-        var name = WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(user.FullName) ? user.UserName : user.FullName);
-        return $"""
-            <div style="font-family:Nunito,Arial,sans-serif;max-width:520px;margin:0 auto;color:#26314a">
-              <h2 style="color:#2f6fed">ichiE Shop</h2>
-              <p>Chào {name},</p>
-              <p>Bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu cho tài khoản ichiE Shop gắn với email này. Mã xác nhận của bạn là:</p>
-              <p style="font-size:32px;font-weight:800;letter-spacing:10px;color:#185FA5;background:#E6F1FB;border-radius:12px;padding:14px 0;text-align:center;margin:18px 0">{code}</p>
-              <p>Nhập mã này ở mục <strong>Quên mật khẩu</strong> trên trang đăng nhập để đặt mật khẩu mới. Mã hết hạn sau
-                 <strong>{(int)OtpLifetime.TotalMinutes} phút</strong>, chỉ dùng được <strong>một lần</strong> và bị hủy nếu nhập sai {MaxAttempts} lần.</p>
-              <p><strong>Không chia sẻ mã này cho bất kỳ ai</strong>, kể cả người tự xưng là nhân viên ichiE Shop.</p>
-              <p>Nếu bạn không yêu cầu, cứ bỏ qua email này — mật khẩu hiện tại vẫn giữ nguyên.</p>
-            </div>
-            """;
+        var name = string.IsNullOrWhiteSpace(user.FullName) ? user.UserName : user.FullName;
+        var minutes = (int)OtpLifetime.TotalMinutes;
+        var rows =
+            Hero(Pill("Bảo mật tài khoản"), "Mã đặt lại mật khẩu",
+                $"Chào <b style=\"color:{Ink}\">{E(name)}</b>, bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu cho tài khoản ichiE Shop gắn với email này. Mã xác nhận của bạn là:") +
+            // Mã nằm riêng trong một ô (>123456<) — chữ to, giãn cách để dễ đọc và chép.
+            Section($"""<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="background:{SoftBlue};border:1px solid #CFE2F6;border-radius:16px;padding:18px 10px;font-family:Consolas,'Courier New',monospace;font-size:36px;line-height:40px;font-weight:800;letter-spacing:12px;color:{Blue}">{code}</td></tr></table>""", 20) +
+            Section($"""<p style="margin:0;font-size:15px;line-height:24px;color:{Muted}">Nhập mã này ở mục <b style="color:{Ink}">Quên mật khẩu</b> trên trang đăng nhập để đặt mật khẩu mới. Mã hết hạn sau <b style="color:{Ink}">{minutes} phút</b>, chỉ dùng được <b style="color:{Ink}">một lần</b> và bị hủy nếu nhập sai {MaxAttempts} lần.</p>""", 18) +
+            Section(Notice("<b>Không chia sẻ mã này cho bất kỳ ai</b>, kể cả người tự xưng là nhân viên ichiE Shop. Shop không bao giờ hỏi mã qua điện thoại hay tin nhắn.", Tone.Orange), 18) +
+            Section($"""<p style="margin:0;font-size:13px;line-height:20px;color:{Faint}">Nếu bạn không yêu cầu, cứ bỏ qua email này — mật khẩu hiện tại vẫn giữ nguyên.</p>""", 16);
+
+        // Dòng xem trước KHÔNG chứa mã (hiện trên màn hình khóa điện thoại như tiêu đề).
+        return Page(o, "Mã đặt lại mật khẩu", $"Mã có hiệu lực {minutes} phút. Không chia sẻ mã cho bất kỳ ai.", rows,
+            $"Thư gửi tới {E(user.Email)} vì có yêu cầu đặt lại mật khẩu tài khoản ichiE Shop.");
     }
 }

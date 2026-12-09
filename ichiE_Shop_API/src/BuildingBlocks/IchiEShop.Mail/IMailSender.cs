@@ -7,4 +7,8 @@ namespace IchiEShop.Mail;
 public interface IMailSender
 {
     Task SendAsync(string to, string subject, string htmlBody, CancellationToken cancellationToken = default);
+
+    /// <summary>Gửi thư đủ phần: HTML + chữ thường + ảnh gắn trong thư. Mặc định (bản giả trong test) chỉ chuyển HTML.</summary>
+    Task SendAsync(MailContent mail, CancellationToken cancellationToken = default) =>
+        SendAsync(mail.To, mail.Subject, mail.Html, cancellationToken);
 }
