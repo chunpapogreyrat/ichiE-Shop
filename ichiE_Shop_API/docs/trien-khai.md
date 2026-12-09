@@ -104,6 +104,21 @@ vừa không bị ghi đè khi cập nhật phiên bản.
    - Máy chủ: biến môi trường `Email__Smtp__Password`
 4. Khởi động lại Identity service. Thư gửi xong được ghi vào nhật ký: *"Đã gửi thư tới … qua …"*.
 
+**Chạy bằng Docker Compose:** mặc định Identity và Core gửi vào **Mailpit** (`mailserver:1025`) — thư thử, chỉ xem ở
+<http://localhost:5080>, **không tới hộp thư thật** (nhật ký vẫn ghi "Đã gửi thư … qua mailserver:1025"). Chuyển sang Gmail:
+
+1. Tạo mật khẩu ứng dụng Gmail như bước 1 ở trên.
+2. Chạy `powershell -ExecutionPolicy Bypass -File scripts/docker/set-gmail-smtp.ps1` — script hỏi địa chỉ Gmail, mật khẩu
+   ứng dụng (gõ ẩn) và tên người gửi, rồi ghi `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USER`, `SMTP_PASSWORD`,
+   `SMTP_FROM` vào `.env` (đã `.gitignore`). Có thể tự thêm các dòng đó vào `.env` thay cho script.
+3. `docker compose up -d identity core` (không cần build lại). Kiểm: `docker compose exec identity printenv | findstr Email__Smtp__Host`
+   phải ra `smtp.gmail.com`.
+4. Quay lại Mailpit: `set-gmail-smtp.ps1 -Off` rồi lại `docker compose up -d identity core`.
+
+Gmail chỉ cho gửi dưới tên chính tài khoản đó (`SMTP_FROM` phải là địa chỉ đăng nhập hoặc bí danh đã xác minh); thư đầu
+tiên có thể vào mục **Spam**. Gửi lỗi (sai mật khẩu ứng dụng…) thì người dùng vẫn thấy "đã gửi" (chống dò tài khoản) — xem
+nhật ký `docker compose logs identity` tìm "Không gửi được email".
+
 Chưa khai báo `Email__Smtp__Host` thì hệ thống **vẫn chạy bình thường**, chỉ ghi thư thành file HTML trong
 `Email__OutboxPath` để mở bằng trình duyệt — đủ cho demo và chấm đồ án.
 

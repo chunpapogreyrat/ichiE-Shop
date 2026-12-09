@@ -713,6 +713,15 @@ Cách làm: nhánh `fix/known-issues-2026-10-14`, mỗi lỗi một commit, ch�
 - **Đã kiểm chạy thật trong Docker:** tạo tài khoản thử → gửi mã → thư tới Mailpit (tiêu đề không có mã, không còn liên kết) → nhập mã sai bị từ chối → mã đúng đổi được → mật khẩu mới đăng nhập 200, mật khẩu cũ 400, dùng lại mã 400.
 - **Test:** viết lại `AccountRecoveryServiceTests` (17 ca: gửi mã, chống dò, giới hạn gửi lại, mã sai/hết hạn/đã dùng/của tài khoản khác, 5 lần sai hủy mã, 4 lần sai rồi đúng vẫn được, mật khẩu yếu giữ mã, gỡ khóa đăng nhập…) + test tích hợp đi hết luồng qua HTTP → Identity 46, tổng **448**.
 
+### 4.41 Docker gửi thư Gmail thật qua cấu hình .env (PR #54, 2026-12-09)
+
+- **Vấn đề chủ dự án gặp:** quên mật khẩu không thấy thư về Gmail. Không phải lỗi code — nhật ký ghi *"Đã gửi thư tới …@gmail.com qua mailserver:1025"*: `docker-compose.yml` ghi cứng máy chủ thư của Identity và Core là **Mailpit** (thư thử, chỉ xem ở http://localhost:5080).
+- **Sửa:** khối `x-mail-env` trong `docker-compose.yml` đọc `SMTP_HOST/PORT/SECURITY/USER/PASSWORD/FROM` từ `.env`, mặc định vẫn là Mailpit (không khai báo gì thì chạy y như cũ). Identity và Core dùng chung khối này (`<<: [*service-env, *mail-env]`).
+- **Script `scripts/docker/set-gmail-smtp.ps1`:** chủ dự án tự chạy — hỏi địa chỉ Gmail, mật khẩu ứng dụng (gõ ẩn, tự bỏ khoảng trắng), tên người gửi; ghi các dòng `SMTP_*` vào `.env`, giữ nguyên các khóa khác; `-Off` để quay về Mailpit. Mật khẩu không đi qua chat/git.
+- **Đã kiểm:** `docker compose config` ra đúng giá trị mặc định (Mailpit) và giá trị Gmail mẫu; tạo lại container identity/core → biến môi trường đúng, gửi mã quên mật khẩu vẫn tới Mailpit; chạy thử `-Off` trên file `.env` giả (giữ nguyên các khóa khác).
+- **Còn lại từ review PR #53 (chưa sửa):** giới hạn số mã/lần sai theo tài khoản + chặn tần suất `/api/auth/*` ở Gateway; gửi thư đồng bộ làm lộ email có tài khoản qua thời gian phản hồi; gửi lỗi vẫn báo "đã gửi"; vài điểm trải nghiệm (đổi email, mã cũ hết tác dụng khi gửi lại, mất mã khi khởi động lại Identity, admin quên mật khẩu về trang khách).
+- **Hướng dẫn:** `ichiE_Shop_API/docs/trien-khai.md` §4.1b mục "Chạy bằng Docker Compose".
+
 ## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24, bổ sung đến R31 ngày 2026-10-15) — trạng thái xử lý
 
 | # | Mức | Vấn đề (đã kiểm trong code) | Đề xuất |
