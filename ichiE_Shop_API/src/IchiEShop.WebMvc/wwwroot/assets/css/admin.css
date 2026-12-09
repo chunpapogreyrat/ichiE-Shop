@@ -195,6 +195,8 @@ html{overflow-x:clip;}
 .admin-login__message{display:none;border-radius:14px;padding:12px 14px;background:#DDF7E8;color:#0E7A49;font-weight:900;}
 .admin-login__message.is-show{display:block;}
 .admin-login__message.is-error{background:var(--c-red-pale);color:var(--c-red-dark);}
+.admin-login__forgot{align-self:center;display:inline-flex;align-items:center;gap:8px;color:var(--c-blue-dark);font-weight:800;font-size:.92rem;}
+.admin-login__forgot:hover{text-decoration:underline;}
 /* #endregion */
 
 /* #region ADMIN-MODAL */

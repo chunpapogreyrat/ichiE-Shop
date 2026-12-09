@@ -3,10 +3,6 @@
     ViewData["Title"] = "Tài khoản";
     var returnUrl = ViewData["ReturnUrl"] as string ?? "";
     var authError = TempData["AuthError"] as string;
-    // /Auth/ResetPassword?email=..&token=.. (liên kết trong email) dùng lại khung này: ô "Quên mật khẩu" đổi thành form đặt mật khẩu mới.
-    var resetEmail = ViewData["ResetEmail"] as string;
-    var resetToken = ViewData["ResetToken"] as string;
-    var resetMode = !string.IsNullOrEmpty(resetToken);
 }
 <!DOCTYPE html>
 <html lang="vi">
@@ -14,11 +10,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@ViewData["Title"] - ichiE Shop</title>
-    @if (resetMode)
-    {
-        <meta name="referrer" content="no-referrer">
-        <meta name="robots" content="noindex">
-    }
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" media="print" onload="this.media='all'">
@@ -134,27 +125,35 @@
                     <button class="btn btn--primary auth-submit" type="submit">Tạo tài khoản</button>
                 </form>
 
-                @if (resetMode)
-                {
-                    <form class="auth-view auth-view--forgot" id="resetFormReal" data-view="forgot" method="post" action="/Auth/ResetPassword">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="Token" value="@resetToken" />
-                        <span class="auth-view__badge"><i class="fa-solid fa-key"></i> Khôi phục tài khoản</span>
-                        <h2>Đặt lại mật khẩu</h2>
-                        <p>Tạo mật khẩu mới cho tài khoản của bạn.</p>
+                @* Quên mật khẩu 2 bước trong cùng một ô: (1) nhập email → gửi mã OTP 6 số; (2) nhập mã + mật khẩu mới. *@
+                <form class="auth-view auth-view--forgot" id="forgotFormReal" data-view="forgot" method="post"
+                      action="/Auth/ForgotPassword" data-reset-action="/Auth/ResetPassword">
+                    @Html.AntiForgeryToken()
+                    <span class="auth-view__badge"><i class="fa-solid fa-key"></i> Khôi phục tài khoản</span>
+                    <h2>Quên mật khẩu</h2>
+                    <p id="forgotIntro">Nhập email đã đăng ký, ichiE sẽ gửi mã xác nhận 6 số về hộp thư của bạn.</p>
 
+                    <label class="auth-field">
+                        <span>Email của bạn</span>
+                        <div>
+                            <i class="fa-regular fa-envelope"></i>
+                            <input type="email" name="Email" id="forgotEmail" placeholder="collector@ichie.vn" autocomplete="email" required>
+                        </div>
+                    </label>
+                    <div class="auth-otp-step" id="forgotStep2" hidden>
                         <label class="auth-field">
-                            <span>Email</span>
+                            <span>Mã xác nhận (6 số trong email)</span>
                             <div>
-                                <i class="fa-regular fa-envelope"></i>
-                                <input type="email" name="Email" value="@resetEmail" autocomplete="username" readonly required>
+                                <i class="fa-solid fa-hashtag"></i>
+                                <input type="text" name="Code" id="forgotCode" placeholder="••••••" inputmode="numeric" autocomplete="one-time-code"
+                                       maxlength="6" pattern="\d{6}" title="Mã xác nhận gồm 6 chữ số">
                             </div>
                         </label>
                         <label class="auth-field">
                             <span>Mật khẩu mới</span>
                             <div>
                                 <i class="fa-solid fa-lock"></i>
-                                <input type="password" name="NewPassword" id="resetPasswordNew" placeholder="Tối thiểu 6 ký tự" autocomplete="new-password" required minlength="6">
+                                <input type="password" name="NewPassword" id="resetPasswordNew" placeholder="Tối thiểu 6 ký tự" autocomplete="new-password" minlength="6">
                                 <button class="auth-eye toggle-auth-password" type="button" aria-label="Hiện mật khẩu"><i class="fa-regular fa-eye"></i></button>
                             </div>
                         </label>
@@ -162,33 +161,19 @@
                             <span>Xác nhận mật khẩu</span>
                             <div>
                                 <i class="fa-solid fa-shield-halved"></i>
-                                <input type="password" name="ConfirmPassword" id="resetPasswordConfirm" placeholder="Nhập lại mật khẩu mới" autocomplete="new-password" required>
+                                <input type="password" name="ConfirmPassword" id="resetPasswordConfirm" placeholder="Nhập lại mật khẩu mới" autocomplete="new-password">
                                 <button class="auth-eye toggle-auth-password" type="button" aria-label="Hiện mật khẩu"><i class="fa-regular fa-eye"></i></button>
                             </div>
                         </label>
-                        <button class="btn btn--primary auth-submit" type="submit">Đặt lại mật khẩu</button>
-                        <p class="auth-switch"><a class="auth-link" href="/Auth/Login#forgot">Liên kết hết hạn? Yêu cầu liên kết mới</a></p>
-                    </form>
-                }
-                else
-                {
-                    <form class="auth-view auth-view--forgot" id="forgotFormReal" data-view="forgot" method="post" action="/Auth/ForgotPassword">
-                        @Html.AntiForgeryToken()
-                        <span class="auth-view__badge"><i class="fa-solid fa-key"></i> Khôi phục tài khoản</span>
-                        <h2>Quên mật khẩu</h2>
-                        <p>Nhập email đã đăng ký, ichiE sẽ gửi liên kết đặt lại mật khẩu cho bạn.</p>
-
-                        <label class="auth-field">
-                            <span>Email của bạn</span>
-                            <div>
-                                <i class="fa-regular fa-envelope"></i>
-                                <input type="email" name="Email" id="forgotEmail" placeholder="collector@ichie.vn" autocomplete="email" required>
-                            </div>
-                        </label>
-                        <button class="btn btn--primary auth-submit" type="submit">Gửi link đặt lại</button>
-                        <p class="auth-switch"><button type="button" data-auth-target="login"><i class="fa-solid fa-arrow-left"></i> Quay lại đăng nhập</button></p>
-                    </form>
-                }
+                    </div>
+                    <button class="btn btn--primary auth-submit" type="submit" id="forgotSubmit">Gửi mã xác nhận</button>
+                    <p class="auth-switch" id="forgotStep2Links" hidden>
+                        <button type="button" class="auth-link" id="forgotResend">Gửi lại mã</button>
+                        <span aria-hidden="true"> · </span>
+                        <button type="button" class="auth-link" id="forgotChangeEmail">Đổi email</button>
+                    </p>
+                    <p class="auth-switch"><button type="button" data-auth-target="login"><i class="fa-solid fa-arrow-left"></i> Quay lại đăng nhập</button></p>
+                </form>
             </div>
 
             <div class="auth-overlay-box" aria-label="Chuyển chế độ tài khoản">
@@ -211,10 +196,6 @@
     </main>
     <!-- #endregion -->
 
-    @if (resetMode)
-    {
-        <script>if (location.hash !== '#forgot') { try { history.replaceState(null, '', location.pathname + location.search + '#forgot'); } catch (e) { location.hash = '#forgot'; } }</script>
-    }
     <script src="~/assets/js/main.js" asp-append-version="true"></script>
     <script src="~/assets/js/enhance.js" asp-append-version="true"></script>
     <script>
@@ -239,9 +220,9 @@
                 msg.textContent = text;
             }
 
-            function postAjax(form) {
+            function postAjax(form, url) {
                 var body = new URLSearchParams(new FormData(form));
-                return fetch(form.action, {
+                return fetch(url || form.action, {
                     method: 'POST',
                     headers: { 'X-Requested-With': 'XMLHttpRequest' },
                     body: body,
@@ -305,31 +286,71 @@
                 });
             }
 
-            // Quên mật khẩu — thay handler demo của main.js (đã đổi id forgotForm -> forgotFormReal để né)
+            // Quên mật khẩu 2 bước — thay handler demo của main.js (đã đổi id forgotForm -> forgotFormReal để né).
+            // Bước 1 gửi mã OTP về email; bước 2 nhập mã + mật khẩu mới (cùng form, đổi action sang ResetPassword).
             var forgotForm = document.getElementById('forgotFormReal');
             if (forgotForm) {
-                forgotForm.addEventListener('submit', function (e) {
-                    e.preventDefault();
-                    var btn = forgotForm.querySelector('.auth-submit');
+                var step2 = document.getElementById('forgotStep2');
+                var step2Links = document.getElementById('forgotStep2Links');
+                var emailInput = document.getElementById('forgotEmail');
+                var codeInput = document.getElementById('forgotCode');
+                var newPass = document.getElementById('resetPasswordNew');
+                var confirmPass = document.getElementById('resetPasswordConfirm');
+                var submitBtn = document.getElementById('forgotSubmit');
+                var resendBtn = document.getElementById('forgotResend');
+                var intro = document.getElementById('forgotIntro');
+                var onStep2 = false, resendTimer = null;
+
+                function setStep(two) {
+                    onStep2 = two;
+                    step2.hidden = !two;
+                    step2Links.hidden = !two;
+                    emailInput.readOnly = two;
+                    [codeInput, newPass, confirmPass].forEach(function (el) { el.required = two; if (!two) el.value = ''; });
+                    submitBtn.textContent = two ? 'Đặt lại mật khẩu' : 'Gửi mã xác nhận';
+                    intro.textContent = two
+                        ? 'Nhập mã 6 số vừa gửi tới email và đặt mật khẩu mới. Mã có hiệu lực 10 phút.'
+                        : 'Nhập email đã đăng ký, ichiE sẽ gửi mã xác nhận 6 số về hộp thư của bạn.';
+                    if (two) codeInput.focus();
+                }
+
+                // API chỉ gửi lại sau 60 giây cho cùng một email — khóa nút "Gửi lại mã" và đếm ngược cho khách thấy.
+                function startResendCountdown() {
+                    var left = 60;
+                    resendBtn.disabled = true;
+                    resendBtn.textContent = 'Gửi lại mã (' + left + 's)';
+                    window.clearInterval(resendTimer);
+                    resendTimer = window.setInterval(function () {
+                        left -= 1;
+                        if (left <= 0) {
+                            window.clearInterval(resendTimer);
+                            resendBtn.disabled = false;
+                            resendBtn.textContent = 'Gửi lại mã';
+                        } else {
+                            resendBtn.textContent = 'Gửi lại mã (' + left + 's)';
+                        }
+                    }, 1000);
+                }
+
+                function requestCode(btn) {
                     btn.disabled = true;
-                    postAjax(forgotForm).then(function (data) {
-                        showMessage(forgotForm, data.success ? 'ok' : 'err', data.message || (data.success ? 'Đã gửi yêu cầu.' : 'Chưa gửi được yêu cầu.'));
-                        // Gửi được thì khóa nút một lúc: API cũng chỉ gửi lại sau ~60 giây, bấm dồn chỉ vô ích.
-                        window.setTimeout(function () { btn.disabled = false; }, data.success ? 15000 : 0);
+                    return postAjax(forgotForm, forgotForm.action).then(function (data) {
+                        showMessage(forgotForm, data.success ? 'ok' : 'err', data.message || (data.success ? 'Đã gửi mã.' : 'Chưa gửi được mã.'));
+                        btn.disabled = false;
+                        if (data.success) { setStep(true); startResendCountdown(); }
                     }).catch(function () {
                         btn.disabled = false;
                         showMessage(forgotForm, 'err', 'Không kết nối được máy chủ.');
                     });
-                });
-            }
+                }
 
-            // Đặt mật khẩu mới từ liên kết trong email
-            var resetForm = document.getElementById('resetFormReal');
-            if (resetForm) {
-                resetForm.addEventListener('submit', function (e) {
+                forgotForm.addEventListener('submit', function (e) {
                     e.preventDefault();
-                    if (document.getElementById('resetPasswordNew').value !== document.getElementById('resetPasswordConfirm').value) {
-                        showMessage(resetForm, 'err', 'Mật khẩu xác nhận chưa khớp. Bạn kiểm tra lại giúp ichiE nhé.');
+                    if (!onStep2) { requestCode(submitBtn); return; }
+
+                    codeInput.value = codeInput.value.replace(/\D/g, '');
+                    if (newPass.value !== confirmPass.value) {
+                        showMessage(forgotForm, 'err', 'Mật khẩu xác nhận chưa khớp. Bạn kiểm tra lại giúp ichiE nhé.');
                         if (authCardEl) {
                             authCardEl.classList.remove('is-shaking');
                             void authCardEl.offsetWidth;
@@ -337,20 +358,31 @@
                         }
                         return;
                     }
-                    var btn = resetForm.querySelector('.auth-submit');
-                    btn.disabled = true;
-                    postAjax(resetForm).then(function (data) {
+                    submitBtn.disabled = true;
+                    postAjax(forgotForm, forgotForm.dataset.resetAction).then(function (data) {
                         if (data.success) {
-                            showMessage(resetForm, 'ok', 'Đã đặt lại mật khẩu. Đang chuyển về trang đăng nhập...');
-                            window.setTimeout(function () { window.location.href = data.redirectUrl || '/Auth/Login#login'; }, 1200);
+                            showMessage(forgotForm, 'ok', 'Đã đặt lại mật khẩu. Đang chuyển về trang đăng nhập...');
+                            // Cùng trang /Auth/Login nên chỉ đổi # không tải lại — tải lại để về ô đăng nhập sạch.
+                            window.setTimeout(function () { window.location.hash = 'login'; window.location.reload(); }, 1200);
                         } else {
-                            btn.disabled = false;
-                            showMessage(resetForm, 'err', data.message || 'Đặt lại mật khẩu thất bại.');
+                            submitBtn.disabled = false;
+                            showMessage(forgotForm, 'err', data.message || 'Đặt lại mật khẩu thất bại.');
                         }
                     }).catch(function () {
-                        btn.disabled = false;
-                        showMessage(resetForm, 'err', 'Không kết nối được máy chủ.');
+                        submitBtn.disabled = false;
+                        showMessage(forgotForm, 'err', 'Không kết nối được máy chủ.');
                     });
+                });
+
+                resendBtn.addEventListener('click', function () { requestCode(resendBtn); });   // gửi được thì tự đếm ngược lại
+                document.getElementById('forgotChangeEmail').addEventListener('click', function () {
+                    window.clearInterval(resendTimer);
+                    resendBtn.disabled = false;
+                    resendBtn.textContent = 'Gửi lại mã';
+                    setStep(false);
+                    var msg = forgotForm.querySelector('.auth-message');
+                    if (msg) msg.remove();
+                    emailInput.focus();
                 });
             }
 

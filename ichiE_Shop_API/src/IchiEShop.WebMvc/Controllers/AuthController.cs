@@ -100,19 +100,12 @@ public class AuthController : Controller
 
         var (ok, _, error) = await _api.PostAsync<object>("api/auth/forgot-password", new { email = vm.Email });
         if (!ok) return Json(new { success = false, message = error ?? "Chưa gửi được yêu cầu, vui lòng thử lại sau." });
-        return Json(new { success = true, message = "Nếu email này đã đăng ký, ichiE vừa gửi liên kết đặt lại mật khẩu (có hiệu lực 1 giờ). Bạn kiểm tra hộp thư giúp ichiE nhé." });
+        return Json(new { success = true, message = "Nếu email này đã đăng ký, ichiE vừa gửi mã xác nhận 6 số (hiệu lực 10 phút). Nhập mã cùng mật khẩu mới bên dưới nhé." });
     }
 
-    // Liên kết trong email trỏ về đây. Trang dùng lại khung auth-card ở ô "Quên mật khẩu" (không thêm giao diện mới).
+    // Trước đây email chứa liên kết đặt lại; nay dùng mã OTP nhập ngay ở ô "Quên mật khẩu" — liên kết cũ đưa về đó.
     [HttpGet]
-    public IActionResult ResetPassword(string? email = null, string? token = null)
-    {
-        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(token))
-            return Redirect("/Auth/Login#forgot");
-        ViewData["ResetEmail"] = email;
-        ViewData["ResetToken"] = token;
-        return View("Login");
-    }
+    public IActionResult ResetPassword() => Redirect("/Auth/Login#forgot");
 
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -125,7 +118,7 @@ public class AuthController : Controller
         var (ok, _, error) = await _api.PostAsync<object>("api/auth/reset-password", new
         {
             email = vm.Email,
-            token = vm.Token,
+            code = vm.Code.Trim(),
             newPassword = vm.NewPassword
         });
         if (!ok) return Json(new { success = false, message = error ?? "Đặt lại mật khẩu thất bại." });
