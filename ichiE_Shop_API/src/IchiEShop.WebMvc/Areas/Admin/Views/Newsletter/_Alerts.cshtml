@@ -1,0 +1,8 @@
+@if (TempData["Success"] != null)
+{
+    <div class="admin-alert admin-alert--success"><i class="fa-solid fa-circle-check"></i> @TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="admin-alert admin-alert--error"><i class="fa-solid fa-circle-exclamation"></i> @TempData["Error"]</div>
+}

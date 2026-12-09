@@ -187,9 +187,8 @@
   };
 
   /* ==================== FORM NHẬN TIN Ở FOOTER ==================== */
-  // Bản tĩnh hiện toast "Đã gửi/Đã đăng ký" ngay khi bấm, kể cả khi server báo lỗi — form Liên hệ thật đã tự hiện
-  // kết quả server trả về nên bỏ phần đó (audit 2026-10-16). Form nhận tin chưa có bảng riêng: gửi vào hộp thư
-  // hỗ trợ (/Home/Contact, chủ đề "Đăng ký nhận tin") để admin thấy và lưu lại email.
+  // Đăng ký nhận thư quảng cáo (/Newsletter/Subscribe): server gửi thư xác nhận, khách bấm trong thư mới nhận tin
+  // (đồng ý trước theo Nghị định 91/2020). Câu trả lời luôn như nhau, không lộ email nào đã đăng ký.
   function initFormFeedback() {
     doc.addEventListener('submit', function (e) {
       var form = e.target;
@@ -203,15 +202,12 @@
       fetch('/Cart/Token', { credentials: 'same-origin', cache: 'no-store' })
         .then(function (r) { return r.json(); })
         .then(function (t) {
-          var body = new URLSearchParams({
-            __RequestVerificationToken: t.token, FullName: 'Đăng ký nhận tin', Email: email,
-            Subject: 'Đăng ký nhận tin', Message: 'Đăng ký nhận thông báo sản phẩm Pre-order mới.'
-          });
-          return fetch('/Home/Contact', { method: 'POST', body: body, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+          var body = new URLSearchParams({ __RequestVerificationToken: t.token, email: email });
+          return fetch('/Newsletter/Subscribe', { method: 'POST', body: body, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
         })
         .then(function (r) { return r.json(); })
         .then(function (d) {
-          if (d.success) { ichiToast('Đã đăng ký nhận tin ✓', 'success'); inp.value = ''; }
+          if (d.success) { ichiToast(d.message || 'Đã gửi thư xác nhận — bạn kiểm tra hộp thư nhé', 'success'); inp.value = ''; }
           else ichiToast(d.message || 'Chưa đăng ký được, bạn thử lại sau nhé', 'warn');
         })
         .catch(function () { ichiToast('Chưa đăng ký được. Bạn kiểm tra kết nối rồi thử lại nhé', 'warn'); })

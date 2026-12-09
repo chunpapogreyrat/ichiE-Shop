@@ -1,0 +1,87 @@
+@using IchiEShop.Application.DTOs
+@model PagedResult<NewsletterSubscriberDto>
+@{
+    ViewData["Title"] = "Người đăng ký nhận tin";
+    var stats = ViewBag.Stats as NewsletterStatsDto ?? new NewsletterStatsDto();
+    var statusOptions = ViewBag.StatusOptions as (string Value, string Label)[] ?? Array.Empty<(string, string)>();
+    string? currentStatus = ViewBag.Status as string;
+    string? currentSearch = ViewBag.Search as string;
+    string tone(string s) => s switch { "Active" => "green", "Pending" => "amber", _ => "gray" };
+}
+
+<partial name="_Alerts" />
+
+<div class="admin-page-head" data-aos="fade-down">
+    <div>
+        <h1>Người đăng ký nhận tin</h1>
+        <p>@stats.Active đang nhận · @stats.Pending chờ xác nhận · @stats.Unsubscribed đã hủy — chỉ người “Đang nhận tin” mới được gửi thư quảng cáo</p>
+    </div>
+    <div class="admin-actions">
+        <a asp-action="Index" class="admin-btn admin-btn--ghost"><i class="fa-solid fa-arrow-left"></i> Thư quảng cáo</a>
+        <a asp-action="ExportSubscribers" asp-route-status="@currentStatus" asp-route-search="@currentSearch" class="admin-btn admin-btn--ghost"><i class="fa-solid fa-download"></i> Xuất file</a>
+    </div>
+</div>
+
+<form method="get" asp-action="Subscribers" class="admin-toolbar" data-aos="fade-up">
+    <input type="text" name="search" value="@currentSearch" placeholder="Tìm email..." class="admin-input">
+    <select name="status" class="admin-select" onchange="this.form.submit()">
+        <option value="">-- Tất cả trạng thái --</option>
+        @foreach (var opt in statusOptions)
+        {
+            <option value="@opt.Value" selected="@(currentStatus == opt.Value ? "selected" : null)">@opt.Label</option>
+        }
+    </select>
+    <div class="admin-toolbar__spacer"></div>
+    <button type="submit" class="admin-btn admin-btn--ghost"><i class="fa-solid fa-filter"></i> Lọc</button>
+</form>
+
+<section class="admin-panel" data-aos="fade-up" data-aos-delay="80">
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr><th>Email</th><th>Trạng thái</th><th>Nguồn</th><th>Ngày đăng ký</th><th>Xác nhận / hủy</th><th></th></tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr><td colspan="6"><div class="admin-empty"><i class="fa-solid fa-envelope-open"></i><br>Chưa có ai đăng ký nhận tin.</div></td></tr>
+                }
+                @foreach (var s in Model.Items)
+                {
+                    var label = statusOptions.FirstOrDefault(o => o.Value == s.Status).Label ?? s.Status;
+                    <tr>
+                        <td class="admin-table__name">@s.Email</td>
+                        <td><span class="admin-badge admin-badge--@tone(s.Status)">@label</span></td>
+                        <td>@(s.Source == "Footer" ? "Form chân trang" : s.Source)</td>
+                        <td>@VnTime.Format(s.CreatedAt, "dd/MM/yyyy HH:mm")</td>
+                        <td>
+                            @if (s.UnsubscribedAt.HasValue && s.Status == "Unsubscribed")
+                            {
+                                <span class="admin-table__muted">Hủy @VnTime.Format(s.UnsubscribedAt.Value, "dd/MM/yyyy HH:mm")</span>
+                            }
+                            else if (s.ConfirmedAt.HasValue)
+                            {
+                                <span>@VnTime.Format(s.ConfirmedAt.Value, "dd/MM/yyyy HH:mm")</span>
+                            }
+                            else
+                            {
+                                <span class="admin-table__muted">—</span>
+                            }
+                        </td>
+                        <td>
+                            @if (s.Status != "Unsubscribed")
+                            {
+                                <div class="admin-table__actions">
+                                    <form asp-action="UnsubscribeSubscriber" asp-route-id="@s.Id" method="post" onsubmit="return confirm('Hủy nhận tin cho địa chỉ này? Họ sẽ không nhận thư quảng cáo nữa.')">
+                                        <button type="submit" class="admin-icon-btn admin-icon-btn--danger" title="Hủy nhận tin"><i class="fa-solid fa-bell-slash"></i></button>
+                                    </form>
+                                </div>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @await Html.PartialAsync("_AdminPagination", (Model.Page, Model.TotalPages, Model.TotalItems), new ViewDataDictionary(ViewData) { { "Unit", "địa chỉ" } })
+</section>

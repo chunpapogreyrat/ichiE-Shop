@@ -1,0 +1,84 @@
+@using IchiEShop.Application.DTOs
+@model SaveMailCampaignDto
+@* Form soạn chiến dịch (trái) + xem trước thư cập nhật khi gõ (phải). JS: assets/js/admin/newsletter-editor.js *@
+@{
+    int? id = ViewBag.Id as int?;
+    var products = ViewBag.Products as List<MailCampaignProductDto> ?? new();
+}
+<div class="mail-editor">
+    <form id="campaignForm" method="post" asp-action="@(id.HasValue ? "Edit" : "Create")" asp-route-id="@id"
+          class="admin-entity-form admin-modal__grid" data-preview-url="@Url.Action("Preview")" data-search-url="@Url.Action("ProductSearch")">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="All" class="admin-form-error admin-field--wide"></div>
+
+        <div class="admin-field admin-field--wide">
+            <label asp-for="Subject" class="admin-field__label">Tiêu đề thư * <span class="admin-muted">(hệ thống tự thêm “[QC]” ở đầu — Nghị định 91/2020)</span></label>
+            <input asp-for="Subject" class="admin-input" maxlength="190" placeholder="Gundam mới về tuần này — giảm 10% cho bạn" />
+            <span asp-validation-for="Subject" class="field-validation-error"></span>
+        </div>
+        <div class="admin-field">
+            <label asp-for="Eyebrow" class="admin-field__label">Nhãn nhỏ phía trên</label>
+            <input asp-for="Eyebrow" class="admin-input" maxlength="60" placeholder="Hàng mới về / Flash sale..." />
+        </div>
+        <div class="admin-field">
+            <label asp-for="Title" class="admin-field__label">Tiêu đề lớn trong thư *</label>
+            <input asp-for="Title" class="admin-input" maxlength="200" placeholder="Mô hình mới cập bến ichiE" />
+            <span asp-validation-for="Title" class="field-validation-error"></span>
+        </div>
+        <div class="admin-field admin-field--wide">
+            <label asp-for="Intro" class="admin-field__label">Đoạn giới thiệu</label>
+            <textarea asp-for="Intro" class="admin-textarea" maxlength="1000" placeholder="Vài câu giới thiệu chương trình..."></textarea>
+        </div>
+        <div class="admin-field">
+            <label asp-for="CouponCode" class="admin-field__label">Mã giảm giá (nếu có)</label>
+            <input asp-for="CouponCode" class="admin-input" maxlength="50" placeholder="ICHIE10" />
+        </div>
+        <div class="admin-field">
+            <label asp-for="CouponNote" class="admin-field__label">Điều kiện mã</label>
+            <input asp-for="CouponNote" class="admin-input" maxlength="200" placeholder="Giảm 10% đơn từ 500.000đ, hạn 31/12" />
+        </div>
+        <div class="admin-field">
+            <label asp-for="CtaText" class="admin-field__label">Chữ trên nút</label>
+            <input asp-for="CtaText" class="admin-input" maxlength="60" placeholder="Mua sắm ngay" />
+        </div>
+        <div class="admin-field">
+            <label asp-for="CtaUrl" class="admin-field__label">Nút dẫn tới</label>
+            <input asp-for="CtaUrl" class="admin-input" maxlength="500" placeholder="/Products?categoryId=1 hoặc https://..." />
+            <span asp-validation-for="CtaUrl" class="field-validation-error"></span>
+        </div>
+
+        <div class="admin-field admin-field--wide">
+            <span class="admin-field__label">Sản phẩm trong thư <span class="admin-muted">(tối đa 6, kéo thứ tự theo lúc thêm)</span></span>
+            <div class="mail-picker">
+                <div class="mail-picker__bar">
+                    <input type="search" class="admin-input" data-product-search placeholder="Gõ tên sản phẩm rồi Enter..." />
+                    <button type="button" class="admin-btn admin-btn--ghost" data-product-search-btn><i class="fa-solid fa-magnifying-glass"></i> Tìm</button>
+                </div>
+                <div class="mail-picker__results" data-product-results></div>
+                <div class="mail-chips" data-product-chips>
+                    @foreach (var p in products)
+                    {
+                        <div class="mail-chip" data-id="@p.Id">
+                            <img src="@ImageUrl.Resolve(p.ImageUrl)" alt="" onerror="this.src='/assets/images/placeholder.svg';">
+                            <span class="mail-chip__name">@p.Name</span>
+                            <span class="admin-muted">@(p.Price.ToString("N0", Money.Vi))đ</span>
+                            <input type="hidden" name="ProductIds" value="@p.Id" />
+                            <button type="button" class="admin-icon-btn admin-icon-btn--danger" data-remove title="Bỏ khỏi thư"><i class="fa-solid fa-xmark"></i></button>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="admin-field--wide admin-form-actions">
+            <a asp-action="@(id.HasValue ? "Detail" : "Index")" asp-route-id="@id" class="admin-btn admin-btn--ghost">Hủy</a>
+            <button type="submit" class="admin-btn admin-btn--primary"><i class="fa-solid fa-floppy-disk"></i> Lưu bản nháp</button>
+        </div>
+    </form>
+
+    <aside class="mail-preview">
+        <div class="mail-preview__subject"><i class="fa-regular fa-envelope"></i> <span data-preview-subject>Xem trước thư</span></div>
+        <iframe class="mail-preview__frame" data-preview-frame sandbox="" title="Xem trước thư quảng cáo"></iframe>
+        <p class="admin-muted mail-preview__note">Ảnh sản phẩm được gắn thẳng vào thư khi gửi. Liên kết “Hủy nhận tin” riêng cho từng người nhận.</p>
+    </aside>
+</div>

@@ -1,0 +1,21 @@
+@model IchiEShop.Application.DTOs.SaveMailCampaignDto
+@{
+    ViewData["Title"] = "Sửa thư quảng cáo";
+}
+<div class="admin-page-head">
+    <div>
+        <h1>Sửa thư quảng cáo</h1>
+        <p>Chỉ sửa được khi chưa bấm gửi.</p>
+    </div>
+    <div class="admin-actions">
+        <a asp-action="Index" class="admin-btn admin-btn--ghost"><i class="fa-solid fa-arrow-left"></i> Quay lại danh sách</a>
+    </div>
+</div>
+<section class="admin-panel">
+    <div class="admin-panel__body">
+        <partial name="_CampaignForm" model="Model" />
+    </div>
+</section>
+@section Scripts {
+    <script src="~/assets/js/admin/newsletter-editor.js" asp-append-version="true"></script>
+}

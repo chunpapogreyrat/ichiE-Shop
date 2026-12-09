@@ -25,5 +25,8 @@ public class TestDbContext : IchiEShopDbContext
 
         builder.Entity<IchiEShop.Entity.Models.CatalogProduct>(e =>
             e.Property(x => x.RowVersion).IsRequired(false));
+
+        builder.Entity<IchiEShop.Entity.Models.MailCampaign>(e =>
+            e.Property(x => x.RowVersion).IsRequired(false));
     }
 }

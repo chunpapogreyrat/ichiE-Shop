@@ -1,0 +1,137 @@
+@using IchiEShop.Application.DTOs
+@model MailCampaignDto
+@{
+    ViewData["Title"] = $"Chiến dịch #{Model.Id}";
+    var stats = ViewBag.Stats as NewsletterStatsDto ?? new NewsletterStatsDto();
+    var preview = ViewBag.Preview as MailPreviewDto;
+    var statusOptions = ViewBag.StatusOptions as (string Value, string Label)[] ?? Array.Empty<(string, string)>();
+    var label = statusOptions.FirstOrDefault(s => s.Value == Model.Status).Label ?? Model.Status;
+    string tone = Model.Status switch { "Sending" => "blue", "Completed" => "green", "Cancelled" => "amber", _ => "gray" };
+    var isAdmin = User.IsInRole("Admin");
+    var done = Model.Sent + Model.Failed + Model.Skipped;
+    var pct = Model.TotalRecipients == 0 ? 0 : (int)Math.Round(100.0 * done / Model.TotalRecipients);
+    var perMail = 1.5;
+    var etaMinutes = Math.Max(1, (int)Math.Ceiling(stats.Active * perMail / 60));
+}
+
+<partial name="_Alerts" />
+
+<div class="admin-page-head" data-aos="fade-down">
+    <div>
+        <h1>@stats.SubjectLabel @Model.Subject</h1>
+        <p>Chiến dịch #@Model.Id · <span class="admin-badge admin-badge--@tone">@label</span> · tạo @VnTime.Format(Model.CreatedAt)</p>
+    </div>
+    <div class="admin-actions">
+        <a asp-action="Index" class="admin-btn admin-btn--ghost"><i class="fa-solid fa-arrow-left"></i> Danh sách</a>
+        @if (Model.Status == "Draft")
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="admin-btn admin-btn--ghost"><i class="fa-solid fa-pen"></i> Sửa</a>
+            <form asp-action="Delete" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Xóa bản nháp này?')">
+                <button type="submit" class="admin-btn admin-btn--danger"><i class="fa-solid fa-trash"></i> Xóa</button>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="mail-editor">
+    <div>
+        @if (Model.Status != "Draft")
+        {
+            <section class="admin-panel" data-campaign-progress data-url="@Url.Action("Progress", new { id = Model.Id })" data-status="@Model.Status">
+                <div class="admin-panel__head">
+                    <div>
+                        <h2 class="admin-panel__title">Tiến độ gửi</h2>
+                        <p class="admin-panel__sub">
+                            Bắt đầu @VnTime.Format(Model.StartedAt)@(Model.CompletedAt.HasValue ? " · kết thúc " + VnTime.Format(Model.CompletedAt) : "")
+                        </p>
+                    </div>
+                </div>
+                <div class="admin-panel__body">
+                    <div class="admin-progress"><i style="width:@pct%" data-p-bar></i></div>
+                    <div class="mail-progress">
+                        <div><strong data-p-sent>@Model.Sent</strong><span>đã gửi</span></div>
+                        <div><strong data-p-pending>@Model.Pending</strong><span>đang chờ</span></div>
+                        <div><strong data-p-failed>@Model.Failed</strong><span>lỗi</span></div>
+                        <div><strong data-p-skipped>@Model.Skipped</strong><span>bỏ qua</span></div>
+                        <div><strong>@Model.TotalRecipients</strong><span>người nhận</span></div>
+                    </div>
+                    @if (Model.Status == "Sending")
+                    {
+                        <p class="admin-muted">Hệ thống gửi dần trong nền (~@perMail.ToString(Money.Vi) giây/thư, tối đa @stats.DailyLimit thư/24 giờ cho cả shop, mỗi người tối đa 3 thư/24 giờ). Người nhận đã đủ 3 thư trong ngày sẽ được gửi bù sau.</p>
+                        @if (isAdmin)
+                        {
+                            <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Dừng chiến dịch? Các thư chưa gửi sẽ không gửi nữa.')">
+                                <button type="submit" class="admin-btn admin-btn--danger"><i class="fa-solid fa-circle-stop"></i> Dừng gửi</button>
+                            </form>
+                        }
+                    }
+                </div>
+            </section>
+        }
+
+        <section class="admin-panel">
+            <div class="admin-panel__head">
+                <div>
+                    <h2 class="admin-panel__title">Gửi thử</h2>
+                    <p class="admin-panel__sub">Gửi một thư tới email của bạn để xem trên Gmail / điện thoại trước khi gửi thật</p>
+                </div>
+            </div>
+            <div class="admin-panel__body">
+                <form asp-action="SendTest" asp-route-id="@Model.Id" method="post" class="mail-picker__bar">
+                    <input type="email" name="email" value="@ViewBag.MyEmail" class="admin-input" placeholder="email-cua-ban@gmail.com" required maxlength="150" />
+                    <button type="submit" class="admin-btn admin-btn--ghost"><i class="fa-solid fa-flask"></i> Gửi thử</button>
+                </form>
+            </div>
+        </section>
+
+        @if (Model.Status == "Draft")
+        {
+            <section class="admin-panel">
+                <div class="admin-panel__head">
+                    <div>
+                        <h2 class="admin-panel__title">Gửi hàng loạt</h2>
+                        <p class="admin-panel__sub">Tới <strong>@stats.Active</strong> người đã xác nhận nhận tin · ước tính ~@etaMinutes phút</p>
+                    </div>
+                </div>
+                <div class="admin-panel__body">
+                    <ul class="mail-checklist">
+                        <li><i class="fa-solid fa-check"></i> Tiêu đề tự gắn <strong>@stats.SubjectLabel</strong> ở đầu</li>
+                        <li><i class="fa-solid fa-check"></i> Chỉ gửi người đã bấm xác nhận đăng ký qua email</li>
+                        <li><i class="fa-solid fa-check"></i> Mỗi thư có liên kết + nút “Hủy đăng ký” riêng từng người</li>
+                        <li><i class="fa-solid fa-check"></i> Tối đa 3 thư quảng cáo / người / 24 giờ · @stats.DailyLimit thư / ngày cho cả shop (đã gửi @stats.SentLast24h)</li>
+                    </ul>
+                    @if (!isAdmin)
+                    {
+                        <p class="admin-muted">Chỉ tài khoản Admin bấm gửi hàng loạt được.</p>
+                    }
+                    else if (stats.Active == 0)
+                    {
+                        <p class="admin-muted">Chưa có ai xác nhận nhận tin — chưa gửi được.</p>
+                    }
+                    else
+                    {
+                        <form asp-action="Start" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Gửi thư này tới @stats.Active người nhận? Đã bấm thì không sửa nội dung được nữa.')">
+                            <button type="submit" class="admin-btn admin-btn--primary"><i class="fa-solid fa-paper-plane"></i> Gửi tới @stats.Active người</button>
+                        </form>
+                    }
+                </div>
+            </section>
+        }
+    </div>
+
+    <aside class="mail-preview">
+        <div class="mail-preview__subject"><i class="fa-regular fa-envelope"></i> @(preview?.Subject ?? $"{stats.SubjectLabel} {Model.Subject}")</div>
+        @if (preview is not null)
+        {
+            <iframe class="mail-preview__frame" sandbox="" title="Xem trước thư quảng cáo" srcdoc="@preview.Html"></iframe>
+        }
+        else
+        {
+            <div class="admin-empty">Chưa dựng được bản xem trước.</div>
+        }
+    </aside>
+</div>
+
+@section Scripts {
+    <script src="~/assets/js/admin/newsletter-editor.js" asp-append-version="true"></script>
+}

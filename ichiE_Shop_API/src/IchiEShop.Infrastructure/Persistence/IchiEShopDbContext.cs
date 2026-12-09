@@ -30,6 +30,9 @@ public class IchiEShopDbContext : DbContext
     public DbSet<ConsignmentItem> ConsignmentItems => Set<ConsignmentItem>();
     public DbSet<ConsignmentImage> ConsignmentImages => Set<ConsignmentImage>();
     public DbSet<ContactRequest> ContactRequests => Set<ContactRequest>();
+    public DbSet<NewsletterSubscriber> NewsletterSubscribers => Set<NewsletterSubscriber>();
+    public DbSet<MailCampaign> MailCampaigns => Set<MailCampaign>();
+    public DbSet<MailCampaignRecipient> MailCampaignRecipients => Set<MailCampaignRecipient>();
     public DbSet<Banner> Banners => Set<Banner>();
     public DbSet<StaticPage> StaticPages => Set<StaticPage>();
     public DbSet<UserAccount> UserAccounts => Set<UserAccount>();
@@ -279,6 +282,54 @@ public class IchiEShopDbContext : DbContext
             e.Property(x => x.Position).HasDefaultValue(0);
             e.HasOne(x => x.Item).WithMany(i => i.Images)
                 .HasForeignKey(x => x.ConsignmentItemId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Thư quảng cáo (đăng ký nhận tin có xác nhận, chiến dịch, nhật ký gửi từng người nhận).
+        builder.Entity<NewsletterSubscriber>(e =>
+        {
+            e.Property(x => x.Email).HasMaxLength(150);
+            e.Property(x => x.Status).HasMaxLength(20).IsUnicode(false).HasDefaultValue(NewsletterSubscriber.StatusPending);
+            e.Property(x => x.Source).HasMaxLength(20).IsUnicode(false);
+            e.Property(x => x.Token).HasMaxLength(64).IsUnicode(false);
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("sysutcdatetime()");
+            e.HasIndex(x => x.Email).IsUnique();
+            e.HasIndex(x => x.Token).IsUnique();
+            e.HasIndex(x => x.Status);
+            e.ToTable(t => t.HasCheckConstraint("CK_NewsletterSubscribers_Status", "[Status] IN ('Pending','Active','Unsubscribed')"));
+        });
+
+        builder.Entity<MailCampaign>(e =>
+        {
+            e.Property(x => x.Subject).HasMaxLength(200);
+            e.Property(x => x.Eyebrow).HasMaxLength(60);
+            e.Property(x => x.Title).HasMaxLength(200);
+            e.Property(x => x.Intro).HasMaxLength(1000);
+            e.Property(x => x.CouponCode).HasMaxLength(50);
+            e.Property(x => x.CouponNote).HasMaxLength(200);
+            e.Property(x => x.CtaText).HasMaxLength(60);
+            e.Property(x => x.CtaUrl).HasMaxLength(500);
+            e.Property(x => x.ProductIds).HasMaxLength(200).IsUnicode(false);
+            e.Property(x => x.Status).HasMaxLength(20).IsUnicode(false).HasDefaultValue(MailCampaign.StatusDraft);
+            e.Property(x => x.CreatedBy).HasMaxLength(450);
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("sysutcdatetime()");
+            e.Property(x => x.RowVersion).IsRowVersion();
+            e.HasIndex(x => x.Status);
+            e.ToTable(t => t.HasCheckConstraint("CK_MailCampaigns_Status", "[Status] IN ('Draft','Sending','Completed','Cancelled')"));
+        });
+
+        builder.Entity<MailCampaignRecipient>(e =>
+        {
+            e.Property(x => x.Email).HasMaxLength(150);
+            // Status là concurrency token: "giành" một dòng = UPDATE … WHERE Id = @id AND Status = 'Pending'.
+            e.Property(x => x.Status).HasMaxLength(20).IsUnicode(false).IsConcurrencyToken().HasDefaultValue(MailCampaignRecipient.StatusPending);
+            e.Property(x => x.Error).HasMaxLength(300);
+            e.HasIndex(x => new { x.CampaignId, x.SubscriberId }).IsUnique();
+            e.HasIndex(x => new { x.CampaignId, x.Status });
+            e.HasIndex(x => new { x.SubscriberId, x.SentAt });
+            e.HasIndex(x => x.SentAt);
+            e.HasOne(x => x.Campaign).WithMany(c => c.Recipients).HasForeignKey(x => x.CampaignId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Subscriber).WithMany().HasForeignKey(x => x.SubscriberId).OnDelete(DeleteBehavior.Restrict);
+            e.ToTable(t => t.HasCheckConstraint("CK_MailCampaignRecipients_Status", "[Status] IN ('Pending','Sending','Sent','Failed','Skipped')"));
         });
 
         builder.Entity<ContactRequest>(e =>
