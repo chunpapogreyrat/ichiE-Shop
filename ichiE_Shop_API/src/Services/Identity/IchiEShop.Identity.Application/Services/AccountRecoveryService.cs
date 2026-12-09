@@ -15,6 +15,10 @@ namespace IchiEShop.Identity.Application.Services;
 /// Quên mật khẩu bằng <b>mã OTP 6 số gửi qua email</b> (FR-01 đề cương): khách nhập email → nhận mã → nhập mã + mật khẩu
 /// mới ngay trên trang đăng nhập. Mã ngẫu nhiên (bộ sinh số mật mã), chỉ lưu bản băm trong bộ nhớ của Identity,
 /// hết hạn sau <see cref="OtpLifetime"/>, nhập sai <see cref="MaxAttempts"/> lần là hủy, dùng xong là hủy.
+/// <para>Chống đoán mã theo <b>từng tài khoản</b> (không theo IP — mọi yêu cầu từ web đều đi qua MVC chung một IP):
+/// tối đa <see cref="MaxCodesPerHour"/> mã mỗi giờ, và nhập sai tổng cộng <see cref="MaxFailedPerDay"/> lần trong
+/// <see cref="FailureWindow"/> (dồn qua mọi mã) thì khóa chức năng quên mật khẩu của tài khoản đó trong khoảng ấy.
+/// Kẻ đoán chỉ còn ~10 lần thử/ngày trên 1.000.000 khả năng. Đăng nhập bằng mật khẩu cũ không bị ảnh hưởng.</para>
 /// </summary>
 public class AccountRecoveryService : IAccountRecoveryService
 {
@@ -30,6 +34,14 @@ public class AccountRecoveryService : IAccountRecoveryService
 
     /// <summary>Số lần nhập sai tối đa cho một mã; quá thì mã bị hủy, phải xin mã mới (chặn đoán 1/1.000.000).</summary>
     public const int MaxAttempts = 5;
+
+    /// <summary>Số mã tối đa gửi cho một tài khoản trong một giờ — chặn spam hộp thư và việc xin mã liên tục để đoán.</summary>
+    public const int MaxCodesPerHour = 5;
+    public static readonly TimeSpan CodeWindow = TimeSpan.FromHours(1);
+
+    /// <summary>Tổng số lần nhập sai (mọi mã) cho phép trong <see cref="FailureWindow"/>; chạm ngưỡng thì khóa quên mật khẩu.</summary>
+    public const int MaxFailedPerDay = 10;
+    public static readonly TimeSpan FailureWindow = TimeSpan.FromHours(24);
 
     /// <summary>Một thông báo cho mọi trường hợp mã không dùng được (sai, hết hạn, đã dùng, email lạ, tài khoản khóa) —
     /// không để người ngoài phân biệt email nào có tài khoản.</summary>
@@ -50,6 +62,14 @@ public class AccountRecoveryService : IAccountRecoveryService
         public int Failed;
     }
 
+    /// <summary>Bộ đếm trong một khung thời gian (bắt đầu từ lần đầu được đếm). So thời gian bằng <see cref="_time"/>;
+    /// hạn của mục trong bộ nhớ chỉ để dọn rác.</summary>
+    private sealed class Window
+    {
+        public DateTimeOffset Start;
+        public int Count;
+    }
+
     public AccountRecoveryService(
         UserManager<AppUser> userManager,
         IAccountTransaction accounts,
@@ -67,10 +87,35 @@ public class AccountRecoveryService : IAccountRecoveryService
     }
 
     private static string CodeKey(AppUser user) => $"pwotp:{user.Id}";
+    private static string SentKey(AppUser user) => $"pwsent:{user.Id}";
+    private static string FailKey(AppUser user) => $"pwfail:{user.Id}";
 
     /// <summary>Băm kèm Id tài khoản: mã của người này không khớp được với tài khoản khác.</summary>
     private static byte[] HashCode(AppUser user, string code) =>
         SHA256.HashData(Encoding.UTF8.GetBytes($"{user.Id}:{code}"));
+
+    private DateTimeOffset Now => _time.GetUtcNow();
+
+    /// <summary>Số đếm hiện tại của khung (0 nếu chưa có hoặc khung đã hết).</summary>
+    private int CountIn(string key, TimeSpan length)
+    {
+        if (!_cache.TryGetValue(key, out Window? w) || w is null) return 0;
+        lock (w) return Now - w.Start >= length ? 0 : w.Count;
+    }
+
+    /// <summary>Cộng 1 vào khung (mở khung mới nếu khung cũ đã hết) và trả số đếm sau khi cộng.</summary>
+    private int Hit(string key, TimeSpan length)
+    {
+        var w = _cache.GetOrCreate(key, e => { e.AbsoluteExpirationRelativeToNow = length; return new Window { Start = Now }; })!;
+        lock (w)
+        {
+            if (Now - w.Start >= length) { w.Start = Now; w.Count = 0; }
+            return ++w.Count;
+        }
+    }
+
+    /// <summary>Tài khoản đang bị khóa quên mật khẩu vì nhập sai quá nhiều lần.</summary>
+    private bool RecoveryLocked(AppUser user) => CountIn(FailKey(user), FailureWindow) >= MaxFailedPerDay;
 
     public async Task RequestPasswordResetAsync(string email)
     {
@@ -79,10 +124,23 @@ public class AccountRecoveryService : IAccountRecoveryService
         if (user is null || user.Status == AccountStatuses.Locked)
             return;
 
-        var cooldownKey = $"pwreset:{user.Id}";
-        if (_cache.TryGetValue(cooldownKey, out _))
+        // Mọi lần từ chối dưới đây đều im lặng (API vẫn trả 200 như thường) — không lộ email nào có tài khoản.
+        if (RecoveryLocked(user))
+        {
+            _logger.LogWarning("Bỏ qua yêu cầu mã đặt lại mật khẩu cho tài khoản {UserId}: đang khóa vì nhập sai quá nhiều lần.", user.Id);
             return;
-        _cache.Set(cooldownKey, true, ResendCooldown);
+        }
+
+        var cooldownKey = $"pwreset:{user.Id}";
+        if (_cache.TryGetValue(cooldownKey, out DateTimeOffset lastSent) && Now - lastSent < ResendCooldown)
+            return;
+        if (CountIn(SentKey(user), CodeWindow) >= MaxCodesPerHour)
+        {
+            _logger.LogWarning("Bỏ qua yêu cầu mã đặt lại mật khẩu cho tài khoản {UserId}: đã gửi {Max} mã trong một giờ.", user.Id, MaxCodesPerHour);
+            return;
+        }
+        _cache.Set(cooldownKey, Now, ResendCooldown);
+        Hit(SentKey(user), CodeWindow);
 
         // 000000–999999 từ bộ sinh số ngẫu nhiên mật mã (không dùng Random — đoán được).
         var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
@@ -107,15 +165,23 @@ public class AccountRecoveryService : IAccountRecoveryService
             throw new BusinessException(InvalidCodeMessage);
 
         var key = CodeKey(user);
-        if (!_cache.TryGetValue(key, out PendingCode? pending) || pending is null || pending.ExpiresAt <= _time.GetUtcNow().UtcDateTime)
+        // Đang khóa vì sai quá nhiều: từ chối luôn, kể cả mã đúng (không cho đoán tiếp).
+        if (RecoveryLocked(user))
+            throw new BusinessException(InvalidCodeMessage);
+        if (!_cache.TryGetValue(key, out PendingCode? pending) || pending is null || pending.ExpiresAt <= Now.UtcDateTime)
             throw new BusinessException(InvalidCodeMessage);
 
         var given = HashCode(user, (dto.Code ?? string.Empty).Trim());
         if (!CryptographicOperations.FixedTimeEquals(given, pending.Hash))
         {
-            // Sai quá số lần cho phép → hủy mã; vẫn trả cùng một thông báo để không lộ tài khoản nào đang có mã.
-            if (Interlocked.Increment(ref pending.Failed) >= MaxAttempts)
+            // Sai quá số lần cho một mã → hủy mã; sai dồn quá ngưỡng trong ngày → khóa quên mật khẩu của tài khoản.
+            // Vẫn trả cùng một thông báo để không lộ tài khoản nào đang có mã hay đang bị khóa.
+            var failedToday = Hit(FailKey(user), FailureWindow);
+            if (Interlocked.Increment(ref pending.Failed) >= MaxAttempts || failedToday >= MaxFailedPerDay)
                 _cache.Remove(key);
+            if (failedToday == MaxFailedPerDay)
+                _logger.LogWarning("Khóa quên mật khẩu tài khoản {UserId} trong {Hours} giờ: nhập sai mã {Max} lần.",
+                    user.Id, (int)FailureWindow.TotalHours, MaxFailedPerDay);
             throw new BusinessException(InvalidCodeMessage);
         }
 
