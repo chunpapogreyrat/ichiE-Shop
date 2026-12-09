@@ -17,14 +17,16 @@ public class AuthController : ControllerBase
     private readonly ITokenService _tokenService;
     private readonly IAccountRecoveryService _recovery;
     private readonly IAccountTransaction _accounts;
+    private readonly IGoogleSignInService _google;
 
     public AuthController(UserManager<AppUser> userManager, ITokenService tokenService, IAccountRecoveryService recovery,
-        IAccountTransaction accounts)
+        IAccountTransaction accounts, IGoogleSignInService google)
     {
         _userManager = userManager;
         _tokenService = tokenService;
         _recovery = recovery;
         _accounts = accounts;
+        _google = google;
     }
 
     [HttpPost("register")]
@@ -78,6 +80,22 @@ public class AuthController : ControllerBase
         return Ok(await BuildAsync(user));
     }
 
+    /// <summary>
+    /// Đăng nhập / đăng ký bằng Google (ID token từ nút Google trên web). Email đã có tài khoản mật khẩu → trả
+    /// <c>LinkRequired</c>; gọi lại kèm <c>password</c> để liên kết. Chi tiết: <see cref="IGoogleSignInService"/>.
+    /// </summary>
+    [HttpPost("google")]
+    public async Task<ActionResult<GoogleLoginResultDto>> Google([FromBody] GoogleLoginDto dto)
+    {
+        var result = await _google.SignInAsync(dto);
+        return Ok(new GoogleLoginResultDto
+        {
+            Status = result.Status,
+            Email = result.Email,
+            Auth = result.User is null ? null : await BuildAsync(result.User)
+        });
+    }
+
     [Authorize]
     [HttpGet("me")]
     public async Task<ActionResult<AuthResponseDto>> Me()
@@ -115,9 +133,16 @@ public class AuthController : ControllerBase
         var user = await CurrentUserAsync();
         if (user is null) return Unauthorized();
 
+        // Tài khoản tạo bằng Google chưa có mật khẩu → đặt mật khẩu lần đầu (không cần mật khẩu cũ: đã đăng nhập).
+        var hasPassword = await _userManager.HasPasswordAsync(user);
+        if (hasPassword && string.IsNullOrEmpty(dto.CurrentPassword))
+            throw new BusinessException("Nhập mật khẩu hiện tại.");
+
         await _accounts.RunAsync(async () =>
         {
-            var result = await _userManager.ChangePasswordAsync(user, dto.CurrentPassword, dto.NewPassword);
+            var result = hasPassword
+                ? await _userManager.ChangePasswordAsync(user, dto.CurrentPassword!, dto.NewPassword)
+                : await _userManager.AddPasswordAsync(user, dto.NewPassword);
             if (!result.Succeeded)
                 throw new BusinessException(string.Join(" ", result.Errors.Select(e => e.Description)));
             return user;
@@ -173,7 +198,9 @@ public class AuthController : ControllerBase
             Gender = user.Gender,
             DateOfBirth = user.DateOfBirth,
             CreatedAt = user.CreatedAt,
-            Roles = roles.ToArray()
+            Roles = roles.ToArray(),
+            HasPassword = await _userManager.HasPasswordAsync(user),
+            ExternalLogins = (await _userManager.GetLoginsAsync(user)).Select(l => l.LoginProvider).Distinct().ToArray()
         };
     }
 }

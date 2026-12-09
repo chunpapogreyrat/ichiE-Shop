@@ -228,6 +228,47 @@ Tunnel (§11.3b), rồi trong trang quản lý merchant sandbox khai báo IPN UR
 (`Pending`/`Succeeded`/`Failed`), mã phản hồi VNPay, mã giao dịch VNPay (`ProviderTransactionNo`), ngân hàng, giờ trả tiền.
 Khách trả tiền cho đơn đã hủy thì lịch sử đơn ghi "cần hoàn tiền cho khách" — hoàn tiền làm tay trên trang merchant.
 
+### 4.1f. Đăng nhập bằng Google (Identity + Web MVC)
+
+**Luồng:** trang `/Auth/Login` hiện nút "Tiếp tục với Google" (ô Đăng nhập) và "Đăng ký bằng Google" (ô Đăng ký). Khách bấm
+→ cửa sổ Google → trình duyệt nhận **ID token** → Web MVC gửi `POST /api/auth/google` → Identity kiểm chữ ký token bằng
+khóa công khai của Google, người phát `accounts.google.com`, đúng Client ID, còn hạn, email đã được Google xác minh, rồi:
+
+| Trường hợp | Kết quả |
+|---|---|
+| Tài khoản Google đã liên kết | Đăng nhập luôn |
+| Email chưa có tài khoản | Tạo tài khoản **Khách hàng** (tên đăng nhập = email, chưa có mật khẩu), liên kết, đăng nhập |
+| Email đã có tài khoản đăng ký bằng mật khẩu | Ô Đăng nhập hỏi **mật khẩu tài khoản đó một lần** để liên kết (đăng ký ở ichiE không xác minh email, nên tự liên kết theo email sẽ để người tạo sẵn tài khoản bằng Gmail của người khác chiếm được tài khoản) — quên mật khẩu thì dùng "Quên mật khẩu" (mã OTP gửi về chính Gmail đó) |
+| Tài khoản nhân viên / quản trị, tài khoản bị khóa | Từ chối — nhân viên đăng nhập bằng mật khẩu |
+
+Tài khoản tạo bằng Google vào **Tài khoản → Đặt mật khẩu** (không hỏi mật khẩu cũ) nếu muốn đăng nhập cả bằng email + mật
+khẩu. Liên kết lưu ở bảng `AspNetUserLogins` (CSDL Identity).
+
+| Khóa | Đặt ở | Ví dụ |
+|---|---|---|
+| `Google__ClientId` | **cả** Identity **và** Web MVC (cùng giá trị) | `123456789012-abc….apps.googleusercontent.com` |
+
+Client ID là mã **công khai** (nằm luôn trong trang web) — không phải bí mật, không cần client secret. Để trống = ẩn nút
+Google, API báo "chưa bật".
+
+**Tạo Client ID — chủ dự án tự làm (miễn phí):**
+1. Vào `https://console.cloud.google.com`, đăng nhập Gmail của shop, tạo project (vd "ichiE Shop").
+2. **Google Auth Platform → Branding** (màn hình đồng ý OAuth): tên ứng dụng "ichiE Shop", email hỗ trợ, đối tượng
+   **External**. Ở mục **Audience**: khi còn "Testing" chỉ những Gmail khai báo ở *Test users* mới đăng nhập được — thêm
+   Gmail của mình để thử; muốn mọi khách dùng được thì bấm **Publish app** (chỉ xin tên + email + ảnh nên không phải chờ
+   Google duyệt).
+3. **Clients → Create client → Web application**. Mục **Authorized JavaScript origins** thêm `http://localhost` và
+   `http://localhost:5200` (khi có tên miền thêm `https://<tên-miền>`). **Không cần** Authorized redirect URIs.
+4. Chép **Client ID** (đuôi `.apps.googleusercontent.com`).
+5. Đặt khóa:
+   - Docker: thêm dòng `GOOGLE_CLIENT_ID=<client id>` vào `.env` rồi `docker compose up -d identity mvc`.
+   - `dotnet run`: đặt `Google:ClientId` cho cả `src/Services/Identity/IchiEShop.Identity.Api` và `src/IchiEShop.WebMvc`
+     (appsettings hoặc `dotnet user-secrets set "Google:ClientId" "<client id>"`).
+
+**Gặp lỗi:** nút báo *origin is not allowed* → kiểm lại bước 3 (đúng `http://localhost:5200`, không có `/` cuối), đợi
+~5 phút cho Google cập nhật. API báo "Chưa kết nối được tới Google" → máy chủ Identity cần ra Internet tới
+`accounts.google.com` / `www.googleapis.com` để tải khóa công khai.
+
 ### 4.2. Web MVC
 
 | Khóa | Bắt buộc | Ví dụ |

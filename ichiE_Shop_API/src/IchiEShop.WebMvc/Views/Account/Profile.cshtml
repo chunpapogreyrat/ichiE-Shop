@@ -3,6 +3,10 @@
     ViewData["Title"] = "Tài khoản cá nhân";
     ViewData["MainClass"] = "account-page account-profile-page";
     var me = Model.Me;
+    // Tài khoản tạo bằng Google chưa có mật khẩu → tab mật khẩu thành "Đặt mật khẩu" (không hỏi mật khẩu hiện tại).
+    var hasPassword = me.HasPassword;
+    var passwordLabel = hasPassword ? "Đổi mật khẩu" : "Đặt mật khẩu";
+    var googleLinked = me.ExternalLogins.Contains("Google");
     var defaultAddress = Model.Addresses.FirstOrDefault(a => a.IsDefault) ?? Model.Addresses.FirstOrDefault();
 
     string fullAddress(IchiEShop.Application.DTOs.AddressDto a) =>
@@ -87,7 +91,7 @@
             <i class="fa-regular fa-heart"></i><span>Danh sách yêu thích</span><i class="fa-solid fa-chevron-right"></i>
         </button>
         <button class="account-menu__tab" type="button" data-profile-tab="password">
-            <i class="fa-solid fa-lock"></i><span>Đổi mật khẩu</span><i class="fa-solid fa-chevron-right"></i>
+            <i class="fa-solid fa-lock"></i><span>@passwordLabel</span><i class="fa-solid fa-chevron-right"></i>
         </button>
         <hr>
         <form method="post" action="/Auth/Logout" class="account-menu__logout-form">
@@ -114,8 +118,15 @@
                 <aside class="account-security-card">
                     <i class="fa-solid fa-shield-heart"></i>
                     <strong>Bảo mật tốt</strong>
-                    <p>Hãy đổi mật khẩu định kỳ để bảo vệ lịch sử mua hàng của bạn.</p>
-                    <button class="btn btn--outline btn--sm" type="button" data-profile-jump="password">Đổi mật khẩu</button>
+                    @if (hasPassword)
+                    {
+                        <p>Hãy đổi mật khẩu định kỳ để bảo vệ lịch sử mua hàng của bạn.</p>
+                    }
+                    else
+                    {
+                        <p>Bạn đang đăng nhập bằng Google. Đặt thêm mật khẩu để đăng nhập được cả bằng email.</p>
+                    }
+                    <button class="btn btn--outline btn--sm" type="button" data-profile-jump="password">@passwordLabel</button>
                 </aside>
             </div>
 
@@ -364,15 +375,22 @@
             <div class="account-panel account-panel--split">
                 <div>
                     <div class="account-panel__head">
-                        <h2><i class="fa-solid fa-lock"></i> Đổi mật khẩu</h2>
+                        <h2><i class="fa-solid fa-lock"></i> @passwordLabel</h2>
                     </div>
-                    <form class="account-form account-form--single" id="changePasswordForm">
+                    <form class="account-form account-form--single" id="changePasswordForm" data-has-password="@(hasPassword ? "true" : "false")">
                         @Html.AntiForgeryToken()
-                        <label><span>Mật khẩu hiện tại</span><input type="password" name="currentPassword" placeholder="Nhập mật khẩu hiện tại" aria-label="Mật khẩu hiện tại" required></label>
+                        @if (hasPassword)
+                        {
+                            <label><span>Mật khẩu hiện tại</span><input type="password" name="currentPassword" placeholder="Nhập mật khẩu hiện tại" aria-label="Mật khẩu hiện tại" autocomplete="current-password" required></label>
+                        }
+                        else
+                        {
+                            <p class="change-password__note">Tài khoản của bạn tạo bằng Google nên chưa có mật khẩu. Đặt mật khẩu dưới đây để đăng nhập được cả bằng email + mật khẩu.</p>
+                        }
                         <label><span>Mật khẩu mới</span><input type="password" name="newPassword" placeholder="Tối thiểu 6 ký tự" aria-label="Mật khẩu mới" required minlength="6"></label>
                         <label><span>Xác nhận mật khẩu mới</span><input type="password" name="confirmPassword" placeholder="Nhập lại mật khẩu mới" aria-label="Xác nhận mật khẩu mới" required></label>
                         <p class="change-password__msg" role="status"></p>
-                        <button class="btn btn--primary" type="submit">Cập nhật mật khẩu</button>
+                        <button class="btn btn--primary" type="submit">@(hasPassword ? "Cập nhật mật khẩu" : "Đặt mật khẩu")</button>
                     </form>
                 </div>
                 <aside class="account-security-card account-security-card--soft">
@@ -383,6 +401,10 @@
                         <li>Không chia sẻ mã đơn và thông tin nhận hàng.</li>
                         <li>Đổi mật khẩu ngay nếu nghi ngờ bị lộ.</li>
                     </ul>
+                    @if (googleLinked)
+                    {
+                        <p class="account-linked"><i class="fa-brands fa-google"></i> Đã liên kết Google — đăng nhập bằng nút Google ở trang đăng nhập.</p>
+                    }
                 </aside>
             </div>
         </section>
@@ -436,7 +458,8 @@
                     var token = pwForm.querySelector('[name="__RequestVerificationToken"]').value;
                     var body = new URLSearchParams();
                     body.set('__RequestVerificationToken', token);
-                    body.set('CurrentPassword', pwForm.querySelector('[name="currentPassword"]').value);
+                    var current = pwForm.querySelector('[name="currentPassword"]');   // không có khi đặt mật khẩu lần đầu
+                    if (current) body.set('CurrentPassword', current.value);
                     body.set('NewPassword', newPw);
                     body.set('ConfirmPassword', confirmPw);
 
@@ -448,6 +471,12 @@
                     }).then(function (r) { return r.json(); })
                         .then(function (data) {
                             if (data.success) {
+                                if (pwForm.dataset.hasPassword === 'false') {
+                                    // Vừa đặt mật khẩu lần đầu → tải lại để tab chuyển sang "Đổi mật khẩu".
+                                    msg.textContent = 'Đã đặt mật khẩu. Từ giờ bạn đăng nhập được bằng email + mật khẩu hoặc Google.';
+                                    window.setTimeout(function () { location.reload(); }, 1500);
+                                    return;
+                                }
                                 msg.textContent = 'Đã đổi mật khẩu thành công.';
                                 pwForm.reset();
                             } else {

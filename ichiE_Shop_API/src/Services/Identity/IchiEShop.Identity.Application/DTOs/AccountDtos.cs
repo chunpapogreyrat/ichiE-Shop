@@ -25,6 +25,45 @@ public class AuthResponseDto
     public DateTime? DateOfBirth { get; set; }
     public DateTime CreatedAt { get; set; }
     public string[] Roles { get; set; } = Array.Empty<string>();
+
+    /// <summary>Tài khoản đã có mật khẩu chưa — tài khoản tạo bằng Google thì chưa (Hồ sơ hiện "Đặt mật khẩu").</summary>
+    public bool HasPassword { get; set; }
+
+    /// <summary>Các dịch vụ đăng nhập đã liên kết, vd. <c>["Google"]</c>.</summary>
+    public string[] ExternalLogins { get; set; } = Array.Empty<string>();
+}
+
+public static class GoogleLoginStatuses
+{
+    /// <summary>Tài khoản đã liên kết Google từ trước — đăng nhập luôn.</summary>
+    public const string SignedIn = "SignedIn";
+    /// <summary>Email Google chưa có tài khoản — vừa tạo tài khoản khách hàng mới.</summary>
+    public const string Created = "Created";
+    /// <summary>Email đã có tài khoản, khách vừa nhập đúng mật khẩu → đã liên kết Google vào tài khoản đó.</summary>
+    public const string Linked = "Linked";
+    /// <summary>Email đã có tài khoản (đăng ký bằng mật khẩu) — cần nhập mật khẩu một lần để liên kết.</summary>
+    public const string LinkRequired = "LinkRequired";
+}
+
+public class GoogleLoginDto
+{
+    /// <summary>ID token (JWT) Google trả cho trình duyệt qua nút "Đăng nhập bằng Google".</summary>
+    [Required(ErrorMessage = "Thiếu thông tin đăng nhập Google.")]
+    [StringLength(4096, ErrorMessage = "Thông tin đăng nhập Google không hợp lệ.")]
+    public string IdToken { get; set; } = null!;
+
+    /// <summary>Mật khẩu tài khoản ichiE cũ — chỉ gửi ở bước liên kết (khi lần trước trả <see cref="GoogleLoginStatuses.LinkRequired"/>).</summary>
+    [StringLength(100)]
+    public string? Password { get; set; }
+}
+
+public class GoogleLoginResultDto
+{
+    public string Status { get; set; } = null!;
+    /// <summary>Có khi đã đăng nhập (mọi trạng thái trừ <see cref="GoogleLoginStatuses.LinkRequired"/>).</summary>
+    public AuthResponseDto? Auth { get; set; }
+    /// <summary>Email Google — của chính người vừa đăng nhập Google nên trả nguyên để hiện ở bước liên kết.</summary>
+    public string Email { get; set; } = null!;
 }
 
 public class LoginDto
@@ -64,8 +103,8 @@ public class UpdateProfileDto
 
 public class ChangePasswordDto
 {
-    [Required(ErrorMessage = "Nhập mật khẩu hiện tại.")]
-    public string CurrentPassword { get; set; } = null!;
+    /// <summary>Bắt buộc với tài khoản đã có mật khẩu; tài khoản tạo bằng Google (chưa có mật khẩu) để trống = đặt mật khẩu lần đầu.</summary>
+    public string? CurrentPassword { get; set; }
 
     [Required(ErrorMessage = "Nhập mật khẩu mới.")]
     [MinLength(6, ErrorMessage = "Mật khẩu mới tối thiểu 6 ký tự.")]

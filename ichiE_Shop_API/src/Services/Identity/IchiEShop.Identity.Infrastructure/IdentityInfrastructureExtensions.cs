@@ -40,6 +40,11 @@ public static class IdentityInfrastructureExtensions
         services.AddScoped<IAccountTransaction, AccountTransaction>();
         services.AddScoped<IAccountRecoveryService, AccountRecoveryService>();
 
+        // Đăng nhập bằng Google: chỉ cần Client ID (mục "Google"); để trống thì nút Google ẩn và API báo chưa bật.
+        services.Configure<GoogleAuthOptions>(config.GetSection(GoogleAuthOptions.Section));
+        services.AddSingleton<IGoogleTokenValidator, GoogleTokenValidator>();   // giữ bộ đệm khóa công khai Google
+        services.AddScoped<IGoogleSignInService, GoogleSignInService>();
+
         // Identity chỉ PHÁT sự kiện (UserAccountChanged), chưa nhận sự kiện nào.
         services.AddIchiEMessaging<IdentityServiceDbContext>(config, "identity");
         return services;

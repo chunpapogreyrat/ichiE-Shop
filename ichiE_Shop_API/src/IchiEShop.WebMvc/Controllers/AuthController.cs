@@ -11,11 +11,16 @@ public class AuthController : Controller
 {
     private readonly ApiClient _api;
     private readonly CookieSignInService _signIn;
-    public AuthController(ApiClient api, CookieSignInService signIn)
+    private readonly IConfiguration _config;
+    public AuthController(ApiClient api, CookieSignInService signIn, IConfiguration config)
     {
         _api = api;
         _signIn = signIn;
+        _config = config;
     }
+
+    /// <summary>OAuth Client ID của nút Google (mã công khai). Trống = ẩn nút.</summary>
+    private string? GoogleClientId => _config["Google:ClientId"] is { Length: > 0 } id ? id.Trim() : null;
 
     private bool IsAjax() =>
         string.Equals(Request.Headers["X-Requested-With"], "XMLHttpRequest", StringComparison.OrdinalIgnoreCase);
@@ -28,7 +33,40 @@ public class AuthController : Controller
     {
         if (expired is "1" || string.Equals(expired, "true", StringComparison.OrdinalIgnoreCase)) TempData["AuthError"] = "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.";
         ViewData["ReturnUrl"] = returnUrl;
+        ViewData["GoogleClientId"] = GoogleClientId;
         return View();
+    }
+
+    /// <summary>
+    /// Nút "Đăng nhập / Đăng ký bằng Google": trình duyệt nhận ID token (credential) từ Google rồi gửi về đây; Identity
+    /// kiểm token và đăng nhập / tạo tài khoản. Email đã có tài khoản mật khẩu → trả <c>linkRequired</c>, trang hỏi mật khẩu
+    /// rồi gửi lại kèm <paramref name="password"/> để liên kết (chỉ một lần).
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(IchiEShop.WebMvc.Services.RateLimits.Auth)]
+    public async Task<IActionResult> Google(string? credential, string? password, string? returnUrl = null)
+    {
+        if (GoogleClientId is null)
+            return Json(new { success = false, message = "Đăng nhập bằng Google chưa được bật." });
+        if (string.IsNullOrWhiteSpace(credential) || credential.Length > 4096)
+            return Json(new { success = false, message = "Chưa nhận được thông tin từ Google, bạn bấm lại nút Google nhé." });
+
+        var (ok, data, error) = await _api.PostAsync<GoogleLoginResultDto>("api/auth/google", new
+        {
+            idToken = credential,
+            password = string.IsNullOrEmpty(password) ? null : password
+        });
+        if (!ok || data is null)
+            return Json(new { success = false, message = error ?? "Đăng nhập bằng Google thất bại." });
+        if (data.Status == GoogleLoginResultDto.LinkRequired)
+            return Json(new { success = false, linkRequired = true, email = data.Email });
+        if (data.Auth?.Token is null)
+            return Json(new { success = false, message = "Đăng nhập bằng Google thất bại." });
+
+        await _signIn.SignInAsync(data.Auth, persistent: true);
+        var redirectUrl = !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl) ? returnUrl : "/";
+        return Json(new { success = true, created = data.Status == GoogleLoginResultDto.Created, redirectUrl });
     }
 
     [HttpPost]

@@ -22,6 +22,29 @@ public interface IAccountRecoveryService
     Task ResetPasswordAsync(ResetPasswordDto dto);
 }
 
+/// <summary>Thông tin lấy từ ID token Google (đã kiểm chữ ký, người phát, hạn và client ID).</summary>
+/// <param name="Subject">Mã tài khoản Google (<c>sub</c>) — cố định suốt đời tài khoản, dùng làm khóa liên kết.</param>
+public sealed record GoogleIdentity(string Subject, string Email, bool EmailVerified, string? Name);
+
+public interface IGoogleTokenValidator
+{
+    /// <summary>Đã cấu hình Client ID (<c>Google:ClientId</c>) chưa — chưa thì tắt đăng nhập Google.</summary>
+    bool Enabled { get; }
+
+    /// <summary>Kiểm ID token Google gửi cho trình duyệt. Không hợp lệ / hết hạn / sai client → <c>null</c>.</summary>
+    Task<GoogleIdentity?> ValidateAsync(string idToken, CancellationToken ct = default);
+}
+
+/// <summary>Đăng nhập / đăng ký bằng Google: tìm tài khoản đã liên kết, tạo tài khoản mới, hoặc liên kết với tài khoản cũ.</summary>
+public interface IGoogleSignInService
+{
+    Task<GoogleSignInResult> SignInAsync(GoogleLoginDto dto);
+}
+
+/// <param name="Status">Một trong <see cref="GoogleLoginStatuses"/>.</param>
+/// <param name="User">Tài khoản đăng nhập vào; <c>null</c> khi còn chờ nhập mật khẩu để liên kết.</param>
+public sealed record GoogleSignInResult(string Status, AppUser? User, string Email);
+
 /// <summary>
 /// Mọi thay đổi tài khoản đi qua đây: thay đổi (qua UserManager) và sự kiện <c>UserAccountChanged</c> được ghi trong
 /// <b>cùng một giao dịch CSDL</b> (Transactional Outbox) — lưu được tài khoản thì chắc chắn có sự kiện cho service khác,
