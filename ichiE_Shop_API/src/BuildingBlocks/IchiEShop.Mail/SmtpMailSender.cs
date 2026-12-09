@@ -58,6 +58,8 @@ public class SmtpMailSender : IMailSender
         message.From.Add(MailboxAddress.Parse(from));
         message.To.Add(MailboxAddress.Parse(mail.To));
         message.Subject = mail.Subject;
+        foreach (var (name, value) in mail.Headers)
+            message.Headers.Add(name, value);
 
         var builder = new BodyBuilder { HtmlBody = mail.Html, TextBody = mail.Text ?? MailText.FromHtml(mail.Html) };
         foreach (var image in mail.Images.DistinctBy(i => i.ContentId))

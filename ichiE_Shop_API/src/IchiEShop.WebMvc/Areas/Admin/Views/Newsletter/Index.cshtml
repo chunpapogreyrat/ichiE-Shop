@@ -1,0 +1,118 @@
+@using IchiEShop.Application.DTOs
+@model PagedResult<MailCampaignDto>
+@{
+    ViewData["Title"] = "Thư quảng cáo";
+    var stats = ViewBag.Stats as NewsletterStatsDto ?? new NewsletterStatsDto();
+    var statusOptions = ViewBag.StatusOptions as (string Value, string Label)[] ?? Array.Empty<(string, string)>();
+    string? currentStatus = ViewBag.Status as string;
+    string tone(string s) => s switch { "Draft" => "gray", "Sending" => "blue", "Completed" => "green", "Cancelled" => "amber", _ => "gray" };
+}
+
+<partial name="_Alerts" />
+
+<div class="admin-page-head" data-aos="fade-down">
+    <div>
+        <h1>Thư quảng cáo</h1>
+        <p>Gửi thư giới thiệu sản phẩm / mã giảm giá tới khách đã đồng ý nhận tin (tiêu đề tự gắn nhãn @stats.SubjectLabel)</p>
+    </div>
+    <div class="admin-actions">
+        <a asp-action="Subscribers" class="admin-btn admin-btn--ghost"><i class="fa-solid fa-users"></i> Người đăng ký</a>
+        <a asp-action="Create" class="admin-btn admin-btn--primary"><i class="fa-solid fa-pen-to-square"></i> Soạn thư mới</a>
+    </div>
+</div>
+
+<section class="admin-grid admin-grid--3">
+    <a asp-action="Subscribers" asp-route-status="Active" class="admin-stat-card" data-aos="zoom-in-up">
+        <div class="admin-stat-card__meta">
+            <div class="admin-stat-card__label">Đang nhận tin</div>
+            <div class="admin-stat-card__value">@stats.Active.ToString("N0", Money.Vi)</div>
+            <div class="admin-stat-card__trend"><i class="fa-solid fa-circle-check"></i> đã xác nhận qua email</div>
+        </div>
+        <div class="admin-stat-card__icon"><i class="fa-solid fa-envelope-open-text"></i></div>
+    </a>
+    <a asp-action="Subscribers" asp-route-status="Pending" class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="60">
+        <div class="admin-stat-card__meta">
+            <div class="admin-stat-card__label">Chờ xác nhận</div>
+            <div class="admin-stat-card__value">@stats.Pending.ToString("N0", Money.Vi)</div>
+            <div class="admin-stat-card__trend"><i class="fa-solid fa-hourglass-half"></i> chưa bấm liên kết trong thư</div>
+        </div>
+        <div class="admin-stat-card__icon"><i class="fa-solid fa-user-clock"></i></div>
+    </a>
+    <div class="admin-stat-card" data-aos="zoom-in-up" data-aos-delay="120">
+        <div class="admin-stat-card__meta">
+            <div class="admin-stat-card__label">Đã gửi 24 giờ qua</div>
+            <div class="admin-stat-card__value">@stats.SentLast24h.ToString("N0", Money.Vi) / @stats.DailyLimit.ToString("N0", Money.Vi)</div>
+            <div class="admin-stat-card__trend"><i class="fa-solid fa-gauge"></i> hạn mức thư quảng cáo mỗi ngày</div>
+        </div>
+        <div class="admin-stat-card__icon"><i class="fa-solid fa-paper-plane"></i></div>
+    </div>
+</section>
+
+<form method="get" asp-action="Index" class="admin-toolbar" data-aos="fade-up">
+    <select name="status" class="admin-select" onchange="this.form.submit()">
+        <option value="">-- Tất cả trạng thái --</option>
+        @foreach (var opt in statusOptions)
+        {
+            <option value="@opt.Value" selected="@(currentStatus == opt.Value ? "selected" : null)">@opt.Label</option>
+        }
+    </select>
+    <div class="admin-toolbar__spacer"></div>
+</form>
+
+<section class="admin-panel" data-aos="fade-up" data-aos-delay="80">
+    <div class="admin-panel__head">
+        <div>
+            <h2 class="admin-panel__title">Chiến dịch</h2>
+            <p class="admin-panel__sub">Bản nháp sửa được; đã bấm gửi thì giữ lại làm nhật ký</p>
+        </div>
+    </div>
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr><th>#</th><th>Tiêu đề thư</th><th>Trạng thái</th><th>Tiến độ</th><th>Ngày tạo</th><th></th></tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr><td colspan="6"><div class="admin-empty"><i class="fa-solid fa-paper-plane"></i><br>Chưa có chiến dịch nào — bấm “Soạn thư mới”.</div></td></tr>
+                }
+                @foreach (var c in Model.Items)
+                {
+                    var label = statusOptions.FirstOrDefault(s => s.Value == c.Status).Label ?? c.Status;
+                    var done = c.Sent + c.Failed + c.Skipped;
+                    var pct = c.TotalRecipients == 0 ? 0 : (int)Math.Round(100.0 * done / c.TotalRecipients);
+                    <tr>
+                        <td class="admin-accent">#@c.Id</td>
+                        <td>
+                            <div class="admin-table__name">@c.Subject</div>
+                            <div class="admin-table__muted">@c.Title</div>
+                        </td>
+                        <td><span class="admin-badge admin-badge--@tone(c.Status)">@label</span></td>
+                        <td style="min-width:150px">
+                            @if (c.Status == "Draft")
+                            {
+                                <span class="admin-table__muted">Chưa gửi</span>
+                            }
+                            else
+                            {
+                                <div class="admin-table__muted">@c.Sent / @c.TotalRecipients đã gửi@(c.Failed > 0 ? $" · {c.Failed} lỗi" : "")</div>
+                                <div class="admin-progress"><i style="width:@pct%"></i></div>
+                            }
+                        </td>
+                        <td>@VnTime.Format(c.CreatedAt, "dd/MM/yyyy HH:mm")</td>
+                        <td>
+                            <div class="admin-table__actions">
+                                <a asp-action="Detail" asp-route-id="@c.Id" class="admin-icon-btn admin-icon-btn--view" title="Xem / gửi"><i class="fa-regular fa-eye"></i></a>
+                                @if (c.Status == "Draft")
+                                {
+                                    <a asp-action="Edit" asp-route-id="@c.Id" class="admin-icon-btn" title="Sửa"><i class="fa-solid fa-pen"></i></a>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @await Html.PartialAsync("_AdminPagination", (Model.Page, Model.TotalPages, Model.TotalItems), new ViewDataDictionary(ViewData) { { "Unit", "chiến dịch" } })
+</section>

@@ -56,7 +56,8 @@ public static class PromoMailTemplate
     public static string Build(MailOptions o, PromoMail m)
     {
         var rows = new StringBuilder();
-        rows.Append(Hero(m.Eyebrow is null ? null : Pill(m.Eyebrow, Tone.Orange), m.Title, E(m.Intro)));
+        rows.Append(Hero(m.Eyebrow is null ? null : Pill(m.Eyebrow, Tone.Orange), m.Title,
+            E(m.Intro?.Replace("\r\n", "\n")).Replace("\n", "<br>")));   // xuống dòng admin gõ giữ nguyên
 
         if (m.BannerSrc is not null)
         {

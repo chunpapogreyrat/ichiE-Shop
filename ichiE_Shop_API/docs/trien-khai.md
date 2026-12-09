@@ -133,6 +133,23 @@ tải về rồi **gắn thẳng vào thư** nên hiện được cả khi websi
 Email hỗ trợ in cuối thư mặc định là địa chỉ trong `SMTP_FROM` (khách bấm "Trả lời" cũng tới đó); đổi bằng `Email__SupportEmail`. Gửi lỗi (sai mật khẩu ứng dụng…) thì người dùng vẫn thấy "đã gửi" (chống dò tài khoản) — xem
 nhật ký `docker compose logs identity` tìm "Không gửi được email".
 
+**Thư quảng cáo hàng loạt** (Core, mục `Newsletter` — mặc định đã đúng Nghị định 91/2020, thường không cần đổi):
+
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `Newsletter__SubjectLabel` | `[QC]` | Nhãn bắt buộc ở đầu tiêu đề thư quảng cáo (`[QC]` hoặc `[AD]`) |
+| `Newsletter__DailyLimit` | `300` | Tổng thư quảng cáo tối đa trong 24 giờ — Gmail cá nhân ~500 thư/ngày **tính cả thư đơn hàng, OTP** |
+| `Newsletter__MaxPerSubscriberPerDay` | `3` | Tối đa thư quảng cáo tới một địa chỉ trong 24 giờ (luật: không quá 3) |
+| `Newsletter__SendIntervalMs` | `1500` | Nghỉ giữa hai thư (gửi dồn dập dễ bị chặn / vào Spam) |
+| `Newsletter__MaxAttempts` | `3` | Số lần thử một thư trước khi đánh dấu lỗi |
+| `Newsletter__ConfirmResendMinutes` / `Newsletter__ConfirmPerHourLimit` | `10` / `60` | Chống lợi dụng form đăng ký để gửi dồn thư xác nhận |
+| `Newsletter__WorkerEnabled` | `true` | `false` = tắt bộ gửi chạy nền (chiến dịch đứng ở "Đang gửi") |
+
+Liên kết xác nhận / hủy nhận tin trong thư dùng `SHOP_PUBLIC_URL` — Gmail chỉ hiện nút "Hủy đăng ký" cạnh tên người gửi khi
+địa chỉ này là **https công khai** (sau khi gắn tên miền / Cloudflare §11). Muốn thử mà không gửi thư thật qua Gmail: chạy Core
+trỏ Mailpit một lần — `SMTP_HOST=mailserver SMTP_PORT=1025 SMTP_SECURITY=None SMTP_USER= SMTP_PASSWORD= docker compose up -d core`
+(Git Bash), thử xong `docker compose up -d core` để quay lại cấu hình trong `.env`.
+
 Chưa khai báo `Email__Smtp__Host` thì hệ thống **vẫn chạy bình thường**, chỉ ghi thư thành file HTML trong
 `Email__OutboxPath` để mở bằng trình duyệt — đủ cho demo và chấm đồ án.
 

@@ -79,6 +79,37 @@ public class MailLayoutTests
     }
 
     [Fact]
+    public void SmtpMessage_ThuQuangCao_CoHeaderHuyDangKyMotCham()
+    {
+        var mail = new MailContent
+        {
+            To = "khach@ichie.test",
+            Subject = "[QC] Hàng mới về",
+            Html = "<p>Ưu đãi</p>",
+            Headers = new Dictionary<string, string>
+            {
+                ["List-Unsubscribe"] = "<https://shop.ichie.test/Newsletter/OneClick?token=abc>",
+                ["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click",
+            },
+        };
+
+        var message = SmtpMailSender.BuildMessage(Options.From, mail);
+
+        Assert.Equal("<https://shop.ichie.test/Newsletter/OneClick?token=abc>", message.Headers["List-Unsubscribe"]);
+        Assert.Equal("List-Unsubscribe=One-Click", message.Headers["List-Unsubscribe-Post"]);
+        Assert.Equal("[QC] Hàng mới về", message.Subject);
+    }
+
+    [Fact]
+    public void PromoMail_GiuXuongDongCuaDoanGioiThieu_VaMaHoaNoiDung()
+    {
+        var html = PromoMailTemplate.Build(Options, new PromoMail { Title = "T", Intro = "Dòng 1\r\n<b>Dòng 2</b>" });
+
+        Assert.Contains("<br>", html);
+        Assert.DoesNotContain("<b>Dòng 2</b>", html);
+    }
+
+    [Fact]
     public void FilePreview_DoiCidThanhDataUri_ChenDongThongTinSauBody()
     {
         var html = MailLayout.Page(Options, "T", "P", "", "F");

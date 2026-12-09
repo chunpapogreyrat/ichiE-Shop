@@ -14,6 +14,12 @@ public sealed class MailContent
     public string? Text { get; init; }
 
     public IReadOnlyList<InlineImage> Images { get; init; } = Array.Empty<InlineImage>();
+
+    /// <summary>
+    /// Header thêm vào thư, vd <c>List-Unsubscribe</c> + <c>List-Unsubscribe-Post</c> cho thư quảng cáo — Gmail hiện nút
+    /// "Hủy đăng ký" cạnh tên người gửi (RFC 2369 / RFC 8058).
+    /// </summary>
+    public IReadOnlyDictionary<string, string> Headers { get; init; } = new Dictionary<string, string>();
 }
 
 /// <summary>Ảnh gắn trong thư. HTML dùng nó bằng <c>&lt;img src="cid:{ContentId}"&gt;</c>.</summary>
