@@ -7,11 +7,12 @@
   Cần một "Mật khẩu ứng dụng" (App password) của Gmail: Tài khoản Google → Bảo mật → bật Xác minh 2 bước →
   "Mật khẩu ứng dụng" → tạo mật khẩu 16 ký tự. Mật khẩu đăng nhập Gmail thường KHÔNG dùng được cho SMTP.
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File scripts/docker/set-gmail-smtp.ps1          # bật Gmail
+  powershell -ExecutionPolicy Bypass -File scripts/docker/set-gmail-smtp.ps1          # bật Gmail (hỏi địa chỉ, mật khẩu, tên)
+  powershell -ExecutionPolicy Bypass -File scripts/docker/set-gmail-smtp.ps1 -Address shop@gmail.com -Name "ichiE Shop"   # chỉ hỏi mật khẩu
   powershell -ExecutionPolicy Bypass -File scripts/docker/set-gmail-smtp.ps1 -Off     # quay lại Mailpit (thư thử)
   Sau đó:  docker compose up -d identity core
 #>
-param([switch]$Off)
+param([switch]$Off, [string]$Address, [string]$Name)
 $ErrorActionPreference = 'Stop'
 $root = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 $envFile = Join-Path $root '.env'
@@ -28,7 +29,7 @@ if ($Off) {
     exit 0
 }
 
-$address = (Read-Host 'Địa chỉ Gmail dùng để gửi thư (vd shop.ichie@gmail.com)').Trim()
+$address = if ($Address) { $Address.Trim() } else { (Read-Host 'Địa chỉ Gmail dùng để gửi thư (vd shop.ichie@gmail.com)').Trim() }
 if ($address -notmatch '^[^@\s]+@[^@\s]+\.[^@\s]+$') { throw "Địa chỉ email không hợp lệ: $address" }
 
 $secure = Read-Host 'Mật khẩu ứng dụng 16 ký tự (gõ sẽ không hiện)' -AsSecureString
@@ -38,8 +39,9 @@ $password = ($password -replace '\s', '')   # Google hiện mật khẩu dạng 
 if ($password.Length -ne 16) { Write-Warning "Mật khẩu ứng dụng Gmail thường có đúng 16 ký tự (vừa nhập $($password.Length)). Vẫn lưu — nếu gửi lỗi hãy tạo lại." }
 if ($password -match '[\$"''`#]') { throw 'Mật khẩu có ký tự đặc biệt ($ " '' ` #) mà .env không chứa an toàn được. Mật khẩu ứng dụng Gmail chỉ gồm chữ — kiểm tra lại.' }
 
-$name = (Read-Host 'Tên người gửi hiện trên thư [ichiE Shop]').Trim()
+$name = if ($Name) { $Name.Trim() } else { (Read-Host 'Tên người gửi hiện trên thư [ichiE Shop]').Trim() }
 if (-not $name) { $name = 'ichiE Shop' }
+if ($name -match '[<>"\$`#]') { throw 'Tên người gửi không được chứa các ký tự < > " $ ` #' }
 
 $smtp = @(
     '# Gửi thư thật qua Gmail — ghi bởi scripts/docker/set-gmail-smtp.ps1 (bỏ các dòng SMTP_* để quay lại Mailpit)',

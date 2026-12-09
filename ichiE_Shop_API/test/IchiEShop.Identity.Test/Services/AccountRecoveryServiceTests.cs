@@ -303,6 +303,89 @@ public class AccountRecoveryServiceTests
         Assert.False(await f.Users.IsLockedOutAsync((await f.Users.FindByEmailAsync(Email))!));
     }
 
+    // ───────────────────────── Chống đoán mã theo tài khoản ─────────────────────────
+
+    [Fact]
+    public async Task Request_MoreThanHourlyCap_StopsSending_UntilTheHourPasses()
+    {
+        var f = await CreateAsync();
+        for (var i = 0; i < AccountRecoveryService.MaxCodesPerHour + 2; i++)
+        {
+            await f.Service.RequestPasswordResetAsync(Email);
+            f.Clock.Now += AccountRecoveryService.ResendCooldown + TimeSpan.FromSeconds(1);   // qua thời gian chờ gửi lại
+        }
+        Assert.Equal(AccountRecoveryService.MaxCodesPerHour, f.Mail.Sent.Count);           // 2 lần cuối bị bỏ qua (im lặng)
+
+        f.Clock.Now += AccountRecoveryService.CodeWindow;
+        await f.Service.RequestPasswordResetAsync(Email);
+        Assert.Equal(AccountRecoveryService.MaxCodesPerHour + 1, f.Mail.Sent.Count);
+    }
+
+    /// <summary>Sai dồn qua nhiều mã chạm ngưỡng → khóa quên mật khẩu (không gửi mã mới, không đổi được) đến hết 24 giờ.</summary>
+    private static async Task FailUntilLockedAsync(Fixture f, string email = Email)
+    {
+        var guesses = 0;
+        while (guesses < AccountRecoveryService.MaxFailedPerDay)
+        {
+            var code = await RequestCodeAsync(f, email);
+            for (var i = 0; i < AccountRecoveryService.MaxAttempts && guesses < AccountRecoveryService.MaxFailedPerDay; i++, guesses++)
+                await Assert.ThrowsAsync<BusinessException>(() => f.Service.ResetPasswordAsync(Reset(email, WrongCode(code))));
+            f.Clock.Now += AccountRecoveryService.ResendCooldown + TimeSpan.FromSeconds(1);
+        }
+    }
+
+    [Fact]
+    public async Task Reset_TooManyFailuresAcrossCodes_LocksRecovery_ThenUnlocksAfterADay()
+    {
+        var f = await CreateAsync();
+        await FailUntilLockedAsync(f);
+        var sentBefore = f.Mail.Sent.Count;
+
+        await f.Service.RequestPasswordResetAsync(Email);
+        Assert.Equal(sentBefore, f.Mail.Sent.Count);                                         // đang khóa: không gửi mã mới
+        var ex = await Assert.ThrowsAsync<BusinessException>(() => f.Service.ResetPasswordAsync(Reset(Email, "123456")));
+        Assert.Equal(AccountRecoveryService.InvalidCodeMessage, ex.Message);                 // cùng một thông báo
+        Assert.True(await PasswordIs(f, OldPassword));
+        var user = (await f.Users.FindByEmailAsync(Email))!;
+        Assert.True(await f.Users.CheckPasswordAsync(user, OldPassword));                     // đăng nhập bằng mật khẩu cũ vẫn được
+
+        f.Clock.Now += AccountRecoveryService.FailureWindow;
+        var fresh = await RequestCodeAsync(f);
+        Assert.Equal(sentBefore + 1, f.Mail.Sent.Count);
+        await f.Service.ResetPasswordAsync(Reset(Email, fresh));
+        Assert.True(await PasswordIs(f, NewPassword));
+    }
+
+    [Fact]
+    public async Task Reset_LockIsPerAccount_OtherAccountsUnaffected()
+    {
+        var f = await CreateAsync();
+        await f.Users.CreateAsync(new AppUser { UserName = "other", Email = "other@ichie.test", FullName = "Other", Status = "Active", CreatedAt = DateTime.UtcNow }, OldPassword);
+        await FailUntilLockedAsync(f);
+
+        var code = await RequestCodeAsync(f, "other@ichie.test");
+        await f.Service.ResetPasswordAsync(Reset("other@ichie.test", code));
+
+        Assert.True(await f.Users.CheckPasswordAsync((await f.Users.FindByEmailAsync("other@ichie.test"))!, NewPassword));
+    }
+
+    [Fact]
+    public async Task Reset_FailuresBelowDailyLimit_SpreadOverCodes_StillAllowReset()
+    {
+        var f = await CreateAsync();
+        var first = await RequestCodeAsync(f);
+        for (var i = 0; i < AccountRecoveryService.MaxAttempts; i++)                          // hủy mã thứ nhất (5 lần sai)
+            await Assert.ThrowsAsync<BusinessException>(() => f.Service.ResetPasswordAsync(Reset(Email, WrongCode(first))));
+        f.Clock.Now += AccountRecoveryService.ResendCooldown + TimeSpan.FromSeconds(1);
+        var second = await RequestCodeAsync(f);
+        for (var i = 0; i < AccountRecoveryService.MaxFailedPerDay - AccountRecoveryService.MaxAttempts - 1; i++)   // tổng 9 < 10
+            await Assert.ThrowsAsync<BusinessException>(() => f.Service.ResetPasswordAsync(Reset(Email, WrongCode(second))));
+
+        await f.Service.ResetPasswordAsync(Reset(Email, second));
+
+        Assert.True(await PasswordIs(f, NewPassword));
+    }
+
     [Fact]
     public async Task Reset_AccountLockedByAdminAfterCodeIssued_IsRejected()
     {
