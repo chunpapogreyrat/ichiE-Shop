@@ -26,26 +26,57 @@ public class SmtpMailSender : IMailSender
         _logger = logger;
     }
 
-    public async Task SendAsync(string to, string subject, string htmlBody, CancellationToken cancellationToken = default)
+    public Task SendAsync(string to, string subject, string htmlBody, CancellationToken cancellationToken = default) =>
+        SendAsync(new MailContent { To = to, Subject = subject, Html = htmlBody }, cancellationToken);
+
+    public async Task SendAsync(MailContent mail, CancellationToken cancellationToken = default)
     {
         var smtp = _options.Smtp;
         if (!smtp.IsConfigured)
             throw new InvalidOperationException("Chưa khai báo Email:Smtp:Host — không gửi thư thật được.");
-        var message = new MimeMessage();
-        message.From.Add(MailboxAddress.Parse(_options.From));
-        message.To.Add(MailboxAddress.Parse(to));
-        message.Subject = subject;
-        message.Body = new BodyBuilder { HtmlBody = htmlBody }.ToMessageBody();
+        var message = BuildMessage(_options.From, mail);
 
         using var client = new SmtpClient { Timeout = smtp.TimeoutSeconds * 1000 };
         await client.ConnectAsync(smtp.Host!, smtp.Port, SecurityFor(smtp), cancellationToken);
         if (!string.IsNullOrWhiteSpace(smtp.User))
             await client.AuthenticateAsync(smtp.User, smtp.Password ?? string.Empty, cancellationToken);
-        await client.SendAsync(message, cancellationToken);
+        var reply = await client.SendAsync(message, cancellationToken);
         await client.DisconnectAsync(true, cancellationToken);
 
-        _logger.LogInformation("Đã gửi thư tới {To} qua {Host}:{Port} — {Subject}", to, smtp.Host, smtp.Port, subject);
+        // reply là câu máy chủ thư trả về khi nhận thư (Gmail: "2.0.0 OK … - gsmtp") — dùng để đối chiếu khi khách báo không nhận được.
+        _logger.LogInformation("Đã gửi thư tới {To} qua {Host}:{Port} — {Subject} — máy chủ trả: {Reply}",
+            mail.To, smtp.Host, smtp.Port, mail.Subject, reply);
     }
+
+    /// <summary>
+    /// Dựng thư MIME: phần HTML + phần chữ thường (multipart/alternative) và ảnh gắn trong thư (multipart/related,
+    /// mỗi ảnh có Content-Id để HTML gọi bằng <c>cid:</c>).
+    /// </summary>
+    public static MimeMessage BuildMessage(string from, MailContent mail)
+    {
+        var message = new MimeMessage();
+        message.From.Add(MailboxAddress.Parse(from));
+        message.To.Add(MailboxAddress.Parse(mail.To));
+        message.Subject = mail.Subject;
+
+        var builder = new BodyBuilder { HtmlBody = mail.Html, TextBody = mail.Text ?? MailText.FromHtml(mail.Html) };
+        foreach (var image in mail.Images.DistinctBy(i => i.ContentId))
+        {
+            var resource = builder.LinkedResources.Add(image.ContentId + Extension(image.MediaType), image.Data, ContentType.Parse(image.MediaType));
+            resource.ContentId = image.ContentId;
+            resource.ContentDisposition = new ContentDisposition(ContentDisposition.Inline);
+        }
+        message.Body = builder.ToMessageBody();
+        return message;
+    }
+
+    private static string Extension(string mediaType) => mediaType switch
+    {
+        "image/png" => ".png",
+        "image/gif" => ".gif",
+        "image/webp" => ".webp",
+        _ => ".jpg",
+    };
 
     /// <summary>Cách mã hóa kết nối. Xem <see cref="SmtpOptions.Security"/>.</summary>
     public static SecureSocketOptions SecurityFor(SmtpOptions smtp) => smtp.Security?.Trim().ToLowerInvariant() switch

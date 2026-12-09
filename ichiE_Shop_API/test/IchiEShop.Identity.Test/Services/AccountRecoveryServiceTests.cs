@@ -122,7 +122,9 @@ public class AccountRecoveryServiceTests
         var code = f.Mail.LastCodeTo(Email);
         Assert.Matches(@"^\d{6}$", code);
         Assert.DoesNotContain(code!, mail.Subject);          // tiêu đề hiện trên màn hình khóa → không chứa mã
-        Assert.Null(f.Mail.LastLinkTo(Email));               // không còn liên kết đặt lại
+        Assert.DoesNotContain("token=", mail.Html);          // không còn liên kết đặt lại (chỉ còn liên kết về shop / hỗ trợ)
+        Assert.DoesNotContain("ResetPassword", mail.Html);
+        Assert.Contains("cid:" + IchiEShop.Mail.MailLayout.LogoCid, mail.Html);   // khung thư chung có logo
         Assert.DoesNotContain("<b>Test</b>", mail.Html);     // tên người dùng được mã hóa HTML
         Assert.Contains($"{(int)AccountRecoveryService.OtpLifetime.TotalMinutes} phút", mail.Html);
     }

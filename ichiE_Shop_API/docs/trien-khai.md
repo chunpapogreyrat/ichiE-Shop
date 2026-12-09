@@ -116,7 +116,21 @@ vừa không bị ghi đè khi cập nhật phiên bản.
 4. Quay lại Mailpit: `set-gmail-smtp.ps1 -Off` rồi lại `docker compose up -d identity core`.
 
 Gmail chỉ cho gửi dưới tên chính tài khoản đó (`SMTP_FROM` phải là địa chỉ đăng nhập hoặc bí danh đã xác minh); thư đầu
-tiên có thể vào mục **Spam**. Gửi lỗi (sai mật khẩu ứng dụng…) thì người dùng vẫn thấy "đã gửi" (chống dò tài khoản) — xem
+tiên có thể vào mục **Spam** — bấm "Báo cáo không phải thư rác" một lần thì các thư sau dễ vào hộp chính hơn.
+
+**Giao diện thư** (khung chung `MailLayout`: logo, màu website, khối hỗ trợ, bản chữ thường đi kèm). Ảnh sản phẩm được
+tải về rồi **gắn thẳng vào thư** nên hiện được cả khi website chỉ chạy trên máy mình. Các khóa (đã đặt sẵn trong
+`docker-compose.yml`, `.env` có thể ghi đè):
+
+| Khóa `.env` | Biến | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| `SHOP_PUBLIC_URL` | `Email__SiteUrl` | `http://localhost:5200` | Địa chỉ website cho nút "Xem chi tiết đơn hàng"… — đặt tên miền thật khi triển khai |
+| `SHOP_HOTLINE` | `Email__Hotline` | `1900 1234` | Đường dây nóng in cuối thư (để trống thì không in) |
+| — | `Email__AssetBaseUrl` | `http://mvc:8080` | Nơi Core tải ảnh `assets/images/…` (địa chỉ nội bộ Docker) |
+| — | `Email__UploadBaseUrl` | `http://gateway:8080` | Nơi tải ảnh admin đã tải lên (`/uploads/…`) |
+| — | `Email__EmbedImages` | `true` | `false` = thư chỉ chứa liên kết ảnh trên `SiteUrl` (nhẹ hơn, dùng khi đã có tên miền) |
+
+Email hỗ trợ in cuối thư mặc định là địa chỉ trong `SMTP_FROM` (khách bấm "Trả lời" cũng tới đó); đổi bằng `Email__SupportEmail`. Gửi lỗi (sai mật khẩu ứng dụng…) thì người dùng vẫn thấy "đã gửi" (chống dò tài khoản) — xem
 nhật ký `docker compose logs identity` tìm "Không gửi được email".
 
 Chưa khai báo `Email__Smtp__Host` thì hệ thống **vẫn chạy bình thường**, chỉ ghi thư thành file HTML trong

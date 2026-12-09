@@ -46,6 +46,12 @@ x-mail-env: &mail-env
   Email__Smtp__User: ${SMTP_USER:-}
   Email__Smtp__Password: ${SMTP_PASSWORD:-}
   Email__From: "${SMTP_FROM:-ichiE Shop <no-reply@ichie.vn>}"
+  # Giao diện thư: nút/liên kết trỏ về website khách mở được; ảnh sản phẩm tải qua địa chỉ nội bộ Docker rồi gắn vào thư
+  # (container không gọi được localhost của máy). Có tên miền thật thì đặt SHOP_PUBLIC_URL trong .env.
+  Email__SiteUrl: ${SHOP_PUBLIC_URL:-http://localhost:5200}
+  Email__AssetBaseUrl: http://mvc:8080
+  Email__UploadBaseUrl: http://gateway:8080
+  Email__Hotline: "${SHOP_HOTLINE:-1900 1234}"
 
 services:
   sqlserver:

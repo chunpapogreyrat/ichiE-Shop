@@ -12,6 +12,7 @@ public static class MailServiceCollectionExtensions
     public static IServiceCollection AddIchiEMail(this IServiceCollection services, IConfiguration config)
     {
         services.Configure<MailOptions>(config.GetSection(MailOptions.SectionName));
+        services.AddSingleton<IMailImageSource, HttpMailImageSource>();
         var host = config[$"{MailOptions.SectionName}:Smtp:Host"];
         if (string.IsNullOrWhiteSpace(host))
             services.AddSingleton<IMailSender, FileMailSender>();

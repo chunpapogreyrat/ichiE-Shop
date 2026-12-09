@@ -14,4 +14,8 @@
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.13" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Assets/logo-email.jpg" LogicalName="IchiEShop.Mail.Assets.logo-email.jpg" />
+  </ItemGroup>
+
 </Project>
