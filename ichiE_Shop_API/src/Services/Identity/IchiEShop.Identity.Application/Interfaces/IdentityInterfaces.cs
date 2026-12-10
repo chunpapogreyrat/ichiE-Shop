@@ -38,7 +38,11 @@ public interface IGoogleTokenValidator
 /// <summary>Thông tin lấy từ Facebook bằng access token (đã kiểm token thuộc đúng ứng dụng Facebook của shop).</summary>
 /// <param name="Subject">Mã người dùng Facebook theo ứng dụng (app-scoped ID) — cố định với ứng dụng của shop, dùng làm khóa liên kết.</param>
 /// <param name="Email">Email chính đã xác nhận trên Facebook; <c>null</c> khi tài khoản Facebook chỉ có số điện thoại hoặc khách không cho quyền email.</param>
-public sealed record FacebookIdentity(string Subject, string? Email, string? Name);
+/// <param name="EmailGranted">
+/// Khách có cho quyền <c>email</c> không (đọc từ <c>/me/permissions</c> khi Facebook không trả email). <c>true</c> mà vẫn
+/// không có email = tài khoản Facebook chưa có email đã xác nhận — bấm lại cũng vô ích, phải thêm email trên Facebook.
+/// </param>
+public sealed record FacebookIdentity(string Subject, string? Email, string? Name, bool EmailGranted = true);
 
 public interface IFacebookTokenValidator
 {

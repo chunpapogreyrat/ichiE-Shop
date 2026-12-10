@@ -47,6 +47,11 @@ public class ExternalSignInService : IExternalSignInService
     public static string InvalidTokenMessage(string provider) =>
         $"Phiên đăng nhập {provider} không hợp lệ hoặc đã hết hạn. Bạn bấm lại nút {provider} nhé.";
 
+    public const string FacebookNoEmailMessage =
+        "Tài khoản Facebook của bạn chưa có email đã xác nhận nên ichiE chưa tạo được tài khoản. Bạn thêm email trong " +
+        "Facebook (Cài đặt → Trung tâm tài khoản → Thông tin cá nhân → Thông tin liên hệ) rồi bấm lại, hoặc đăng ký " +
+        "bằng email ở ô Đăng ký.";
+
     public static string StaffMessage(string provider) =>
         $"Tài khoản nhân viên / quản trị không đăng nhập bằng {provider}. Vui lòng đăng nhập bằng mật khẩu.";
 
@@ -73,6 +78,12 @@ public class ExternalSignInService : IExternalSignInService
             throw new BusinessException("Đăng nhập bằng Facebook chưa được bật.");
 
         var facebook = await _facebook.ValidateAsync(dto.AccessToken) ?? throw new BusinessException(InvalidTokenMessage(Facebook));
+
+        // Đã cho quyền email mà Facebook vẫn không trả email = tài khoản Facebook chưa có email đã xác nhận → bấm lại vô
+        // ích, chỉ đường thêm email trên Facebook. (Tài khoản đã liên kết thì vẫn cho vào — không cần email.)
+        if (facebook.Email is null && facebook.EmailGranted && await _users.FindByLoginAsync(Facebook, facebook.Subject) is null)
+            throw new BusinessException(FacebookNoEmailMessage);
+
         return await SignInAsync(Facebook, facebook.Subject, facebook.Email, facebook.Name, dto.Password);
     }
 

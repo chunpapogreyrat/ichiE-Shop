@@ -81,16 +81,29 @@ public class FacebookTokenValidatorTests
         Assert.Single(graph.Requests);   // không hỏi tiếp /me
     }
 
-    [Fact]
-    public async Task NoEmail_ReturnsIdentityWithoutEmail()
+    [Theory]
+    [InlineData("declined", false)]
+    [InlineData("granted", true)]
+    [InlineData(null, false)]   // chưa từng xin quyền email
+    public async Task NoEmail_ReadsEmailPermissionStatus(string? status, bool granted)
     {
         var (validator, graph) = Create();
-        graph.Reply = path => path == "app" ? Ok("""{"id":"1234567890"}""") : Ok("""{"id":"555","name":"Chỉ Có SĐT"}""");
+        var permissions = status is null
+            ? """{"data":[{"permission":"public_profile","status":"granted"}]}"""
+            : $$"""{"data":[{"permission":"public_profile","status":"granted"},{"permission":"email","status":"{{status}}"}]}""";
+        graph.Reply = path => path switch
+        {
+            "app" => Ok("""{"id":"1234567890"}"""),
+            "permissions" => Ok(permissions),
+            _ => Ok("""{"id":"555","name":"Chỉ Có SĐT"}""")
+        };
 
         var id = await validator.ValidateAsync("EAAtoken");
         Assert.NotNull(id);
         Assert.Null(id!.Email);
         Assert.Equal("555", id.Subject);
+        Assert.Equal(granted, id.EmailGranted);
+        Assert.Equal("/v26.0/me/permissions", graph.Requests[2].AbsolutePath);
     }
 
     [Fact]

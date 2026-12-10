@@ -559,7 +559,9 @@
                     FB.login(function (response) {
                         var auth = response && response.authResponse;
                         if (!auth || !auth.accessToken) {
-                            showMessage(form, 'err', 'Bạn chưa hoàn tất đăng nhập Facebook.');
+                            // Khách đóng cửa sổ Facebook, hoặc trình duyệt chặn cửa sổ / chặn Facebook (vd. Brave Shields).
+                            showMessage(form, 'err', 'Bạn chưa hoàn tất đăng nhập Facebook. Nếu cửa sổ Facebook bị đóng hoặc bị ' +
+                                'trình duyệt chặn, bạn cho phép cửa sổ bật lên và tắt chặn quảng cáo / chặn theo dõi cho trang này rồi bấm lại nhé.');
                             return;
                         }
                         facebookRerequest = false;

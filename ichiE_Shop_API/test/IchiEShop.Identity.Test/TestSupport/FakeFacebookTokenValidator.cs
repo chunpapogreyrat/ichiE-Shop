@@ -14,11 +14,13 @@ public sealed class FakeFacebookTokenValidator : IFacebookTokenValidator
 
     public bool Enabled { get; set; } = true;
 
-    /// <param name="email"><c>null</c> = tài khoản Facebook không có email / khách bỏ quyền email.</param>
-    public string Issue(string subject, string? email, string? name = "Khách Facebook")
+    /// <param name="email"><c>null</c> = Facebook không trả email.</param>
+    /// <param name="emailGranted">Chỉ có nghĩa khi <paramref name="email"/> null: <c>false</c> = khách bỏ quyền email
+    /// (mặc định), <c>true</c> = đã cho quyền nhưng tài khoản Facebook không có email.</param>
+    public string Issue(string subject, string? email, string? name = "Khách Facebook", bool emailGranted = false)
     {
         var token = "fake-facebook-" + Guid.NewGuid().ToString("N");
-        _tokens[token] = new FacebookIdentity(subject, email, name);
+        _tokens[token] = new FacebookIdentity(subject, email, name, EmailGranted: email is not null || emailGranted);
         return token;
     }
 
