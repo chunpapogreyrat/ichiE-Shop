@@ -4,6 +4,11 @@
     var returnUrl = ViewData["ReturnUrl"] as string ?? "";
     var authError = TempData["AuthError"] as string;
     var googleClientId = ViewData["GoogleClientId"] as string;   // trống = chưa bật đăng nhập Google → ẩn nút
+    var facebookAppId = ViewData["FacebookAppId"] as string;     // trống = chưa bật đăng nhập Facebook → ẩn nút
+    var facebookVersion = ViewData["FacebookGraphVersion"] as string ?? "v26.0";
+    var hasSocial = googleClientId is not null || facebookAppId is not null;
+    // Có cả 2 nút → khung máy tính cao thêm (xem .auth-social--pair trong components.css).
+    var socialClass = googleClientId is not null && facebookAppId is not null ? "auth-social auth-social--pair" : "auth-social";
 }
 <!DOCTYPE html>
 <html lang="vi">
@@ -60,9 +65,18 @@
                     <span class="auth-view__badge"><i class="fa-solid fa-user-astronaut"></i> Collector Portal</span>
                     <h2>Đăng nhập</h2>
                     <p>Chào mừng bạn quay lại ichiE Shop.</p>
-                    @if (googleClientId is not null)
+                    @if (hasSocial)
                     {
-                        <div class="auth-google"><div class="auth-google__btn" data-google-text="continue_with"></div></div>
+                        <div class="@socialClass">
+                            @if (googleClientId is not null)
+                            {
+                                <div class="auth-google__btn" data-google-text="continue_with"></div>
+                            }
+                            @if (facebookAppId is not null)
+                            {
+                                <button type="button" class="auth-facebook" data-facebook-login><i class="fa-brands fa-facebook" aria-hidden="true"></i><span>Tiếp tục với Facebook</span></button>
+                            }
+                        </div>
                         <span class="auth-hint auth-hint--or">hoặc dùng tài khoản của bạn</span>
                     }
 
@@ -95,9 +109,18 @@
                     <span class="auth-view__badge"><i class="fa-solid fa-gift"></i> Member Benefit</span>
                     <h2>Tạo tài khoản</h2>
                     <p>Tham gia cộng đồng collector và nhận ưu đãi riêng.</p>
-                    @if (googleClientId is not null)
+                    @if (hasSocial)
                     {
-                        <div class="auth-google"><div class="auth-google__btn" data-google-text="signup_with"></div></div>
+                        <div class="@socialClass">
+                            @if (googleClientId is not null)
+                            {
+                                <div class="auth-google__btn" data-google-text="signup_with"></div>
+                            }
+                            @if (facebookAppId is not null)
+                            {
+                                <button type="button" class="auth-facebook" data-facebook-login><i class="fa-brands fa-facebook" aria-hidden="true"></i><span>Đăng ký bằng Facebook</span></button>
+                            }
+                        </div>
                         <span class="auth-hint auth-hint--or">hoặc đăng ký bằng email</span>
                     }
 
@@ -245,7 +268,7 @@
             if (loginForm) {
                 loginForm.addEventListener('submit', function (e) {
                     e.preventDefault();
-                    if (googleCredential) { submitGoogleLink(); return; }   // đang ở bước liên kết Google (xem dưới)
+                    if (pendingExternal) { submitExternalLink(); return; }   // đang ở bước liên kết Google/Facebook (xem dưới)
                     var btn = loginForm.querySelector('.auth-submit');
                     btn.disabled = true;
                     postAjax(loginForm).then(function (data) {
@@ -397,20 +420,29 @@
                 });
             }
 
-            // ── Đăng nhập / đăng ký bằng Google (Google Identity Services) ──
-            // Nút do thư viện của Google vẽ; bấm → Google trả ID token (credential) → gửi /Auth/Google. Email đã có tài
-            // khoản mật khẩu → chuyển ô Đăng nhập sang "bước liên kết": điền sẵn email, hỏi mật khẩu tài khoản đó một lần.
+            // ── Đăng nhập / đăng ký bằng Google (Google Identity Services) và Facebook (Facebook JavaScript SDK) ──
+            // Google: nút do thư viện của Google vẽ; bấm → Google trả ID token (credential) → gửi /Auth/Google.
+            // Facebook: nút của trang; bấm → FB.login (cửa sổ Facebook) → access token → gửi /Auth/Facebook.
+            // Email đã có tài khoản mật khẩu → chuyển ô Đăng nhập sang "bước liên kết": điền sẵn email, hỏi mật khẩu một lần.
             var googleClientId = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(googleClientId));
-            var googleCredential = null;   // ID token đang chờ liên kết; null = ô Đăng nhập chạy như bình thường
+            var facebookAppId = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(facebookAppId));
+            var facebookVersion = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(facebookVersion));
+            var PROVIDERS = {
+                google: { label: 'Google', url: '/Auth/Google', field: 'credential' },
+                facebook: { label: 'Facebook', url: '/Auth/Facebook', field: 'accessToken' }
+            };
+            // Token đang chờ liên kết { provider, token }; null = ô Đăng nhập chạy như bình thường.
+            var pendingExternal = null;
             var linkCancel = null;
 
-            function postGoogle(password) {
+            function postExternal(password) {
+                var p = PROVIDERS[pendingExternal.provider];
                 var body = new URLSearchParams();
                 body.set('__RequestVerificationToken', tokenOf(loginForm));
-                body.set('credential', googleCredential);
+                body.set(p.field, pendingExternal.token);
                 body.set('returnUrl', document.getElementById('loginReturnUrl').value);
                 if (password) body.set('password', password);
-                return fetch('/Auth/Google', {
+                return fetch(p.url, {
                     method: 'POST',
                     headers: { 'X-Requested-With': 'XMLHttpRequest' },
                     body: body,
@@ -418,15 +450,17 @@
                 }).then(function (r) { return r.json(); });
             }
 
-            function finishGoogle(form, data) {
-                googleCredential = null;
+            function finishExternal(form, data) {
+                var label = PROVIDERS[pendingExternal.provider].label;
+                pendingExternal = null;
                 showMessage(form, 'ok', data.created
-                    ? 'Đã tạo tài khoản ichiE bằng Google! Đang đưa bạn vào cửa hàng...'
+                    ? 'Đã tạo tài khoản ichiE bằng ' + label + '! Đang đưa bạn vào cửa hàng...'
                     : 'Đăng nhập thành công. Đang đưa bạn vào ichiE Shop...');
                 window.setTimeout(function () { window.location.href = data.redirectUrl || '/'; }, 600);
             }
 
             function enterLinkMode(email) {
+                var label = PROVIDERS[pendingExternal.provider].label;
                 var userInput = loginForm.querySelector('input[name="UserName"]');
                 var passInput = loginForm.querySelector('input[name="Password"]');
                 var submit = loginForm.querySelector('.auth-submit');
@@ -434,9 +468,9 @@
                 userInput.value = email;
                 userInput.readOnly = true;
                 passInput.value = '';
-                submit.textContent = 'Liên kết Google & đăng nhập';
+                submit.textContent = 'Liên kết ' + label + ' & đăng nhập';
                 showMessage(loginForm, 'info', 'Email ' + email + ' đã có tài khoản ichiE. Nhập mật khẩu của tài khoản này một lần ' +
-                    'để liên kết với Google — lần sau chỉ cần bấm nút Google.');
+                    'để liên kết với ' + label + ' — lần sau chỉ cần bấm nút ' + label + '.');
                 if (!linkCancel) {
                     linkCancel = document.createElement('p');
                     linkCancel.className = 'auth-switch';
@@ -453,7 +487,7 @@
 
             function exitLinkMode() {
                 var userInput = loginForm.querySelector('input[name="UserName"]');
-                googleCredential = null;
+                pendingExternal = null;
                 userInput.readOnly = false;
                 userInput.value = '';
                 loginForm.querySelector('.auth-submit').textContent = 'Đăng nhập';
@@ -463,11 +497,11 @@
                 userInput.focus();
             }
 
-            function submitGoogleLink() {
+            function submitExternalLink() {
                 var submit = loginForm.querySelector('.auth-submit');
                 submit.disabled = true;
-                postGoogle(loginForm.querySelector('input[name="Password"]').value).then(function (data) {
-                    if (data.success) { finishGoogle(loginForm, data); return; }
+                postExternal(loginForm.querySelector('input[name="Password"]').value).then(function (data) {
+                    if (data.success) { finishExternal(loginForm, data); return; }
                     submit.disabled = false;
                     showMessage(loginForm, 'err', data.message || 'Chưa liên kết được, bạn thử lại nhé.');
                 }).catch(function () {
@@ -476,20 +510,63 @@
                 });
             }
 
-            function onGoogleCredential(response) {
-                if (!response || !response.credential) return;
-                googleCredential = response.credential;
+            // Facebook không trả email (khách bỏ quyền email) → lần bấm sau xin lại quyền (auth_type: 'rerequest').
+            var facebookRerequest = false;
+
+            function onExternalToken(provider, token) {
+                if (pendingExternal) exitLinkMode();   // đang dở bước liên kết của nút kia → bỏ, làm theo nút vừa bấm
+                pendingExternal = { provider: provider, token: token };
+                var label = PROVIDERS[provider].label;
                 var form = document.body.dataset.authView === 'register' ? registerForm : loginForm;
-                showMessage(form, 'info', 'Đang đăng nhập bằng Google...');
-                postGoogle(null).then(function (data) {
-                    if (data.success) finishGoogle(form, data);
+                showMessage(form, 'info', 'Đang đăng nhập bằng ' + label + '...');
+                postExternal(null).then(function (data) {
+                    if (data.success) finishExternal(form, data);
                     else if (data.linkRequired) enterLinkMode(data.email);
-                    else { googleCredential = null; showMessage(form, 'err', data.message || 'Đăng nhập bằng Google thất bại.'); }
+                    else {
+                        pendingExternal = null;
+                        if (data.emailRequired && provider === 'facebook') facebookRerequest = true;
+                        showMessage(form, 'err', data.message || ('Đăng nhập bằng ' + label + ' thất bại.'));
+                    }
                 }).catch(function () {
-                    googleCredential = null;
+                    pendingExternal = null;
                     showMessage(form, 'err', 'Không kết nối được máy chủ.');
                 });
             }
+
+            function onGoogleCredential(response) {
+                if (!response || !response.credential) return;
+                onExternalToken('google', response.credential);
+            }
+
+            // Facebook SDK gọi hàm này khi tải xong (thẻ script ở cuối trang, chỉ có khi đã cấu hình App ID).
+            var facebookReady = false;
+            window.fbAsyncInit = function () {
+                if (!facebookAppId || !window.FB) return;
+                FB.init({ appId: facebookAppId, cookie: false, xfbml: false, version: facebookVersion });
+                facebookReady = true;
+            };
+
+            // FB.login phải gọi ngay trong sự kiện bấm (không qua fetch/setTimeout) — nếu không trình duyệt chặn cửa sổ bật lên.
+            document.querySelectorAll('[data-facebook-login]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var form = btn.closest('form');
+                    if (!facebookReady || !window.FB) {
+                        showMessage(form, 'err', 'Chưa tải xong Facebook. Bạn đợi vài giây rồi bấm lại, hoặc tắt trình chặn quảng cáo cho trang này nhé.');
+                        return;
+                    }
+                    var options = { scope: 'public_profile,email', return_scopes: true };
+                    if (facebookRerequest) options.auth_type = 'rerequest';
+                    FB.login(function (response) {
+                        var auth = response && response.authResponse;
+                        if (!auth || !auth.accessToken) {
+                            showMessage(form, 'err', 'Bạn chưa hoàn tất đăng nhập Facebook.');
+                            return;
+                        }
+                        facebookRerequest = false;
+                        onExternalToken('facebook', auth.accessToken);
+                    }, options);
+                });
+            });
 
             // Thư viện Google gọi hàm này khi tải xong (thẻ script ở cuối trang, chỉ có khi đã cấu hình Client ID).
             window.onGoogleLibraryLoad = function () {
@@ -524,6 +601,11 @@
     {
         @* Thư viện "Sign in with Google" — tải sau script trên để onGoogleLibraryLoad đã có sẵn. *@
         <script src="https://accounts.google.com/gsi/client" async></script>
+    }
+    @if (facebookAppId is not null)
+    {
+        @* Facebook JavaScript SDK (tiếng Việt) — tải sau script trên để fbAsyncInit đã có sẵn. *@
+        <script src="https://connect.facebook.net/vi_VN/sdk.js" async defer crossorigin="anonymous"></script>
     }
 </body>
 </html>

@@ -269,6 +269,57 @@ Google, API báo "chưa bật".
 ~5 phút cho Google cập nhật. API báo "Chưa kết nối được tới Google" → máy chủ Identity cần ra Internet tới
 `accounts.google.com` / `www.googleapis.com` để tải khóa công khai.
 
+### 4.1g. Đăng nhập bằng Facebook (Identity + Web MVC)
+
+**Luồng:** trang `/Auth/Login` hiện nút "Tiếp tục với Facebook" (ô Đăng nhập) và "Đăng ký bằng Facebook" (ô Đăng ký), dưới
+nút Google nếu có cả hai. Khách bấm → cửa sổ Facebook (Facebook JavaScript SDK, tiếng Việt) → trình duyệt nhận **access
+token** → Web MVC gửi `POST /api/auth/facebook` → Identity hỏi Graph API: `GET /app` (token phải thuộc **đúng App ID của
+shop** — chặn việc đem token khách cấp cho ứng dụng khác tới đây) rồi `GET /me?fields=id,name,email`. Sau đó xử lý tài
+khoản **y như Google** (bảng §4.1f), thêm hai trường hợp:
+
+| Trường hợp | Kết quả |
+|---|---|
+| Facebook không trả email (tài khoản Facebook chỉ có số điện thoại, hoặc khách bỏ tick quyền email) | Không tạo tài khoản; trang mời bấm lại và giữ quyền "Địa chỉ email" (lần bấm sau tự xin lại quyền), hoặc đăng ký bằng email. Tài khoản **đã liên kết** thì vẫn đăng nhập được dù không có email |
+| Email đã có tài khoản tạo bằng Google (chưa có mật khẩu) | Không hỏi mật khẩu (khách không có) — chỉ đường: đăng nhập bằng Google → Tài khoản → Đặt mật khẩu → bấm Facebook và nhập mật khẩu đó để liên kết |
+
+Một tài khoản liên kết được **cả Google lẫn Facebook** (mỗi loại một tài khoản). Facebook chỉ trả email chính **đã xác
+nhận** của tài khoản Facebook nên tài khoản tạo ra đánh dấu email đã xác nhận như Google.
+
+| Khóa | Đặt ở | Ghi chú |
+|---|---|---|
+| `Facebook__AppId` | **cả** Identity **và** Web MVC (cùng giá trị) | Mã công khai (nằm trong trang web). Trống = ẩn nút, API báo "chưa bật" |
+| `Facebook__AppSecret` | chỉ Identity — **tùy chọn, BÍ MẬT** | Có thì mọi lời gọi Graph API kèm `appsecret_proof`; bắt buộc nếu bật "Require App Secret" trong cài đặt nâng cao của ứng dụng. Chỉ đặt qua `.env` / user-secrets, không gửi qua chat, không commit |
+| `Facebook__GraphApiVersion` | Identity + Web MVC | Mặc định `v26.0` (bản mới nhất 07/2026). Meta giữ mỗi phiên bản ~2 năm — hết hạn thì đổi bản mới hơn |
+
+Docker: `.env` thêm `FACEBOOK_APP_ID=<app id>` (và nếu muốn `FACEBOOK_APP_SECRET=<app secret>`) rồi
+`docker compose up -d identity mvc`. `dotnet run`: `dotnet user-secrets set "Facebook:AppId" "<app id>"` cho cả Identity
+và Web MVC.
+
+**Tạo App ID — chủ dự án tự làm (miễn phí; giao diện Meta hay đổi, tên mục có thể hơi khác):**
+1. Vào `https://developers.facebook.com` bằng tài khoản Facebook của chủ shop → đăng ký nhà phát triển nếu chưa có →
+   **My Apps → Create App**. Tên "ichiE Shop", email liên hệ. Trường hợp sử dụng (use case): **"Authenticate and request
+   data from users with Facebook Login"** (Xác thực người dùng bằng Đăng nhập Facebook). Chưa cần kết nối Business
+   Portfolio.
+2. **Use cases → Facebook Login → Customize → Permissions:** thêm **`email`** (`public_profile` có sẵn).
+3. **Facebook Login → Settings:** bật **"Login with the JavaScript SDK"**. Ô "Allowed Domains for the JavaScript SDK":
+   khi có tên miền thêm `https://<tên-miền>`; chạy trên máy (`localhost`) không cần khai báo.
+4. **App settings → Basic:** *App Domains* thêm `localhost` (sau thêm tên miền); **Add Platform → Website**, *Site URL*
+   `http://localhost:5200/`. Chép **App ID** ở đầu trang.
+5. **Chế độ phát triển (Development):** chỉ tài khoản Facebook có vai trò trong ứng dụng (Admin / Developer / Tester ở
+   **App roles → Roles**) đăng nhập được — đủ để thử trên máy. Muốn **mọi khách** dùng được phải chuyển **Live**, Meta
+   yêu cầu: tên miền **https** công khai, *Privacy Policy URL* (dùng `https://<tên-miền>/Page/chinh-sach-bao-mat`),
+   *User data deletion* (đường dẫn hướng dẫn xóa dữ liệu — có thể tạo trang tĩnh ở Admin → Trang tĩnh: khách liên hệ
+   shop để xóa tài khoản), biểu tượng ứng dụng, danh mục. Quyền `email` + `public_profile` không phải qua App Review.
+
+**Gặp lỗi:**
+- Cửa sổ Facebook báo *"Tính năng không khả dụng"* / *Feature unavailable* → ứng dụng đang ở chế độ phát triển mà tài
+  khoản Facebook đang dùng chưa có vai trò (bước 5).
+- *"Không thể tải URL — tên miền không có trong miền ứng dụng"* → kiểm bước 4.
+- *"JSSDK option is not toggled"* → bật "Login with the JavaScript SDK" (bước 3).
+- Trang báo *"Chưa tải xong Facebook"* → trình chặn quảng cáo / mạng chặn `connect.facebook.net`.
+- API báo *"Chưa kết nối được tới Facebook"* → máy chủ Identity cần ra Internet tới `graph.facebook.com`.
+- Đăng nhập Facebook trên trang `http://` chỉ chạy ở `localhost`; bản chạy thật phải là `https://`.
+
 ### 4.2. Web MVC
 
 | Khóa | Bắt buộc | Ví dụ |

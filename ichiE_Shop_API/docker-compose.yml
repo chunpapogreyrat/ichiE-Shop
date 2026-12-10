@@ -122,6 +122,10 @@ services:
       App__PublicUrl: http://localhost:5200
       # Đăng nhập bằng Google: OAuth Client ID (mã công khai) đặt GOOGLE_CLIENT_ID trong .env — để trống thì tắt.
       Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      # Đăng nhập bằng Facebook: FACEBOOK_APP_ID (mã công khai) trong .env — để trống thì tắt. FACEBOOK_APP_SECRET là
+      # bí mật, tùy chọn (thêm appsecret_proof). Xem docs/trien-khai.md §4.1g.
+      Facebook__AppId: ${FACEBOOK_APP_ID:-}
+      Facebook__AppSecret: ${FACEBOOK_APP_SECRET:-}
     volumes:
       - identity-mail:/app/mail-outbox
       - identity-keys:/home/app/.aspnet/DataProtection-Keys
@@ -218,6 +222,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ApiBaseUrl: http://gateway:8080
       Google__ClientId: ${GOOGLE_CLIENT_ID:-}   # nút "Đăng nhập bằng Google" — cùng giá trị với identity
+      Facebook__AppId: ${FACEBOOK_APP_ID:-}     # nút "Tiếp tục với Facebook" — cùng giá trị với identity
     volumes:
       - mvc-keys:/home/app/.aspnet/DataProtection-Keys   # giữ phiên đăng nhập / giỏ hàng khi khởi động lại container
     ports:

@@ -155,6 +155,8 @@ dotnet user-secrets set "Jwt:SigningKey" "$(dotnet run --no-launch-profile -- --
 
 **Đăng nhập bằng Google**: nút "Tiếp tục với Google" ở trang đăng nhập (chỉ cần OAuth Client ID — đặt `GOOGLE_CLIENT_ID` trong `.env`, cách tạo ở `docs/trien-khai.md` §4.1f). Email mới tự tạo tài khoản khách hàng; email đã có tài khoản mật khẩu phải nhập mật khẩu một lần để liên kết; tài khoản nhân viên/quản trị không đăng nhập bằng Google.
 
+**Đăng nhập bằng Facebook**: nút "Tiếp tục với Facebook" ngay dưới nút Google (Facebook JavaScript SDK — đặt `FACEBOOK_APP_ID` trong `.env`, `FACEBOOK_APP_SECRET` tùy chọn; cách tạo ứng dụng ở `docs/trien-khai.md` §4.1g). Identity kiểm token thuộc đúng App ID của shop qua Graph API rồi xử lý tài khoản như Google; Facebook không trả email thì trang mời bấm lại và cho quyền email. Một tài khoản liên kết được cả Google lẫn Facebook.
+
 **Ảnh tải lên:** ảnh sản phẩm do **Catalog service** lưu vào `src/Services/Catalog/IchiEShop.Catalog.Api/wwwroot/uploads/products/`; ảnh banner / bài viết / ký gửi do Web API (Core) lưu vào `src/IchiEShop.WebApi/wwwroot/uploads/` (đều đã `.gitignore`) và tự phục vụ qua Gateway `http://localhost:5100/uploads/...` — khác origin với Web MVC (:5200) nên URL ảnh tải lên là **tuyệt đối** (kèm host), không giống ảnh seed (đường dẫn tương đối). Cấu hình `App:SelfUrl` trong `appsettings.json` của Web API (mặc định `http://localhost:5100` — địa chỉ **Gateway**, không phải cổng riêng 5110 của Web API) dùng để dựng URL này — đổi khi triển khai. Chỉ nhận JPG/PNG/WebP, tối đa 5MB.
 
 Hệ thống đang chuyển sang **microservice** (lộ trình và trạng thái từng giai đoạn: `docs/kien-truc-microservice.md`).
