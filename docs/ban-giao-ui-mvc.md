@@ -1,12 +1,27 @@
 # BÀN GIAO — ichiE Shop (Web API .NET 10 + MVC)
 
-> Cập nhật: **2026-12-10** · **PR #58 đăng nhập bằng Google (§4.45) — test 502/502 (Core 301, Identity 74)** · PR #57 gửi thư quảng cáo hàng loạt (§4.44) · PR #56 thiết kế lại thư gửi khách (§4.43) · PR #55 chặn đoán mã OTP (§4.42) · PR #54 Docker gửi Gmail thật (§4.41) · PR #53 quên mật khẩu bằng mã OTP (§4.40) · PR #52 VNPay sandbox (§4.39) — test 472/472 (Core 281, Identity 64)** · Trước đó: `main` = sau khi merge **PR #45** (microservice G6 — tài liệu bảo vệ; PR #44 G5 — Docker Compose, đã chạy thật 30/10; PR #43 G4 — Catalog service + bản sao danh mục ở Core; PR #42 G3 — Inventory service + saga đặt hàng; PR #41 G2 — Identity service; PR #40 G1 — API Gateway YARP; PR #39 chạy thử công khai qua Cloudflare Quick Tunnel + sửa chuyển hướng HTTPS; PR #38 quyết định R42; PR #37 giỏ hàng lưu cookie — R28; PR #36 sẵn sàng Cloudflare; PR #35 trang tĩnh; PR #34 rà soát toàn dự án) · **Không còn việc dở** — Sprint A, B, C, D (D1–D6) và biến thể sản phẩm đều đã merge · Test: **427/427** (Core 256 + Catalog 73 + Identity 44 + Gateway 28 + Inventory 26) · Build: 0 lỗi, 0 cảnh báo · Người bàn giao: 01 (Claude)
+> Cập nhật: **2026-12-10** · `main` = sau khi merge **PR #58** · **Đợt 09–10/12/2026: PR #53–#58 — tóm tắt ở đầu §0, chi tiết §4.40–§4.45** (OTP quên mật khẩu, Gmail thật trong Docker, chặn đoán OTP, thiết kế lại thư, thư quảng cáo hàng loạt, đăng nhập Google) · PR #52 VNPay sandbox (§4.39, 07/12) · Test: **502/502** (Core 301 + Identity 74 + Catalog 73 + Gateway 28 + Inventory 26) · Trước đó: `main` = sau khi merge **PR #45** (microservice G6 — tài liệu bảo vệ; PR #44 G5 — Docker Compose, đã chạy thật 30/10; PR #43 G4 — Catalog service + bản sao danh mục ở Core; PR #42 G3 — Inventory service + saga đặt hàng; PR #41 G2 — Identity service; PR #40 G1 — API Gateway YARP; PR #39 chạy thử công khai qua Cloudflare Quick Tunnel + sửa chuyển hướng HTTPS; PR #38 quyết định R42; PR #37 giỏ hàng lưu cookie — R28; PR #36 sẵn sàng Cloudflare; PR #35 trang tĩnh; PR #34 rà soát toàn dự án) · **Không còn việc dở** — Sprint A, B, C, D (D1–D6) và biến thể sản phẩm đều đã merge · Build: 0 lỗi, 0 cảnh báo · Người bàn giao: 01 (Claude)
 > Đọc kèm: `docs/hien-phap-code.md` (Mục 6/7/8/9) · Đề cương ĐATN `docs/de-cuong/De_Cuong_Do_An_Tot_Nghiep_ichiE_Shop.docx` · Báo cáo ĐA CNPM `docs/de-cuong/DoAnMonHoc_ichiE_Shop.docx` · `ichiE_Shop_API/README.md` · `ichiE_Shop_API/docs/doi-chieu-de-cuong.md`
 
 ---
 
 ## 0. Tóm tắt cho người nhận (đọc trước)
 
+- **Đợt 09–10/12/2026 (PR #53–#58, mới nhất):** chủ dự án yêu cầu từng việc trong ngày, chủ yếu về thư gửi khách và đăng nhập. Test **446 → 502** (+56), build 0 lỗi.
+  - **Quên mật khẩu bằng mã OTP 6 số qua email** (PR #53, §4.40), thay cho liên kết đặt lại. **Chặn đoán mã theo từng tài khoản** (PR #55, §4.42): tối đa 5 mã/giờ; sai dồn 10 lần trong 24 giờ thì khóa chức năng quên mật khẩu của tài khoản đó 24 giờ.
+  - **Docker gửi thư Gmail thật** (PR #54, §4.41): chủ dự án chạy `scripts/docker/set-gmail-smtp.ps1` để ghi `SMTP_*` vào `.env` (mật khẩu ứng dụng không qua chat/git). Không khai báo thì vẫn dùng Mailpit. Gmail của shop đã cấu hình và đã nhận thư thật.
+  - **Thiết kế lại thư gửi khách** (PR #56, §4.43): khung chung có logo, ảnh sản phẩm gắn trong thư, thanh tiến trình đơn, bản chữ thường. Thư OTP dùng cùng khung.
+  - **Gửi thư quảng cáo hàng loạt theo Nghị định 91/2020** (PR #57, §4.44): đăng ký nhận tin 2 bước ở chân trang, tiêu đề có `[QC]`, hủy nhận tin một chạm, ≤3 thư/người/24 giờ. Admin → **Thư quảng cáo**: soạn, xem trước, gửi thử, gửi hàng loạt chạy nền. Đã gửi thử chiến dịch #1 vào Gmail của chủ dự án — **chủ dự án đã duyệt mẫu thư**.
+  - **Đăng nhập bằng Google** (PR #58, §4.45): nút Google ở cả ô Đăng nhập và ô Đăng ký. Email mới tự tạo tài khoản Khách hàng. Email đã có tài khoản mật khẩu phải nhập mật khẩu một lần để liên kết (chống chiếm tài khoản trước). Nhân viên/quản trị bị từ chối. Tài khoản Google tự đặt mật khẩu ở trang Tài khoản.
+  - **Chờ chủ dự án:**
+    1. Tạo Google Client ID, ghi `GOOGLE_CLIENT_ID` vào `ichiE_Shop_API/.env` theo `trien-khai.md` §4.1f. Trước khi có mã, nút Google ẩn và chưa thử với Google thật.
+    2. Khóa VNPay sandbox (PR #52, §4.39).
+    3. Có tên miền thì đặt `SHOP_PUBLIC_URL`. Hiện liên kết trong thư trỏ `http://localhost:5200`.
+  - **Còn mở từ review PR #53 (chưa sửa):**
+    - Gửi thư đồng bộ làm lộ email có tài khoản qua thời gian phản hồi.
+    - Gửi thư lỗi vẫn báo "đã gửi".
+    - Mã OTP và bộ đếm mất khi khởi động lại Identity.
+    - Admin bấm quên mật khẩu bị đưa về trang khách.
 - **Trạng thái 21/10/2026: giai đoạn 2 (hoàn thiện theo đề cương) đã xong, đã rà soát bảo mật toàn dự án.** 42 PR đã merge vào `main` (bảng §3.1b, nhật ký từng PR §3.5). Web API 21 controller, Web MVC 16 trang khách + 19 trang admin, **383/383 test** (unit + integration trên SQL Server thật), build 0 lỗi 0 cảnh báo, không còn gói có lỗ hổng đã công bố.
 - **Đề cương:** ĐATN **7/7 FR**, báo cáo CNPM **13/13 FR** (FR-12: trang tĩnh làm ở PR #35, góc trưng bày bỏ theo quyết định chủ shop), **8/8 NFR**. Bảng đối chiếu từng mã: `ichiE_Shop_API/docs/doi-chieu-de-cuong.md`; tóm tắt §6.
 - **Đợt 15/10/2026 (PR #19–#32)** — theo yêu cầu "làm hết những việc còn lại":
@@ -904,7 +919,7 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 
 1. **Lưu bản thiết kế hiện có vào git hay không** — *không phải làm thiết kế mới.* Trong `E:\ichiE_Shop` (bản thiết kế) có 47 file đã sửa/thêm nhưng chưa commit (`*.html`, `assets/`, `admin/`, `database/`, một phần `docs/`, `.gitignore`); bản trên GitHub (`main`, nhánh cũ `feature/static-ui-audit`) là bản thiết kế cũ hơn. Chọn: (a) commit nguyên trạng lên một nhánh riêng rồi PR để GitHub giữ đúng bản thiết kế đang dùng làm tham chiếu (đề xuất), hoặc (b) để nguyên ngoài git. Cả hai đều không ảnh hưởng web MVC.
 2. ~~**Phạm vi FR báo cáo CNPM**~~ — **đã quyết (15/10/2026):** làm biến thể sản phẩm (PR #25) và kho (C4, PR #28). Ngày 16/10/2026 chủ shop chốt: **làm trang tĩnh** (PR #35), **không làm góc trưng bày**.
-3. **Quên mật khẩu:** hiện đang dùng email mô phỏng ghi file (B1 đã xong, đủ demo). Có cần SMTP thật không (cần tài khoản mail, lưu mật khẩu ở user-secrets; chỉ thêm 1 lớp `IMailSender`)?
+3. ~~**Quên mật khẩu — có cần SMTP thật không?**~~ — **đã làm:** SMTP thật (PR #50), Docker gửi Gmail của shop (PR #54), quên mật khẩu bằng mã OTP (PR #53, #55).
 4. **Vai trò:** đề xuất ánh xạ actor "Quản lý cửa hàng" ↔ role `Admin` (xem doanh thu, quản lý tài khoản), "Quản trị viên" ↔ role `Staff`. Role `Warehouse` đang seed nhưng không dùng — bỏ, hoặc gán cho việc kho nếu làm C4.
 5. **Nhánh remote `feature/khoa-ten-viec`** chưa rõ nội dung/chủ — kiểm với nhóm trước khi xóa hay merge.
 6. **Đề xuất giao diện đang chờ chủ shop chọn** (nêu trong các buổi chỉnh giao diện 2026-10-12, chưa làm): (a) gộp thẻ sản phẩm thành 1 component dùng chung — cần chọn **một** kiểu thẻ vì các bản ở Home/Products/Cart đang hơi khác nhau (§4.9); (b) thu gọn phần đầu trang Sản phẩm; (c) đổi thứ tự "thương hiệu" và "cam kết/series" ở cuối trang chủ; (d) cho chọn **nhiều** giá trị trong một nhóm lọc (hiện mỗi nhóm một giá trị — cần API nhận danh sách).
