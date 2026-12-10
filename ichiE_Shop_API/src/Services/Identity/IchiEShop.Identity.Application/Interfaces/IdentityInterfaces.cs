@@ -35,15 +35,34 @@ public interface IGoogleTokenValidator
     Task<GoogleIdentity?> ValidateAsync(string idToken, CancellationToken ct = default);
 }
 
-/// <summary>Đăng nhập / đăng ký bằng Google: tìm tài khoản đã liên kết, tạo tài khoản mới, hoặc liên kết với tài khoản cũ.</summary>
-public interface IGoogleSignInService
+/// <summary>Thông tin lấy từ Facebook bằng access token (đã kiểm token thuộc đúng ứng dụng Facebook của shop).</summary>
+/// <param name="Subject">Mã người dùng Facebook theo ứng dụng (app-scoped ID) — cố định với ứng dụng của shop, dùng làm khóa liên kết.</param>
+/// <param name="Email">Email chính đã xác nhận trên Facebook; <c>null</c> khi tài khoản Facebook chỉ có số điện thoại hoặc khách không cho quyền email.</param>
+public sealed record FacebookIdentity(string Subject, string? Email, string? Name);
+
+public interface IFacebookTokenValidator
 {
-    Task<GoogleSignInResult> SignInAsync(GoogleLoginDto dto);
+    /// <summary>Đã cấu hình App ID (<c>Facebook:AppId</c>) chưa — chưa thì tắt đăng nhập Facebook.</summary>
+    bool Enabled { get; }
+
+    /// <summary>Kiểm access token Facebook trả cho trình duyệt. Không hợp lệ / hết hạn / của ứng dụng khác → <c>null</c>.</summary>
+    Task<FacebookIdentity?> ValidateAsync(string accessToken, CancellationToken ct = default);
 }
 
-/// <param name="Status">Một trong <see cref="GoogleLoginStatuses"/>.</param>
-/// <param name="User">Tài khoản đăng nhập vào; <c>null</c> khi còn chờ nhập mật khẩu để liên kết.</param>
-public sealed record GoogleSignInResult(string Status, AppUser? User, string Email);
+/// <summary>
+/// Đăng nhập / đăng ký bằng tài khoản ngoài (Google, Facebook): tìm tài khoản đã liên kết, tạo tài khoản mới, hoặc liên kết
+/// với tài khoản cũ (bắt nhập mật khẩu).
+/// </summary>
+public interface IExternalSignInService
+{
+    Task<ExternalSignInResult> GoogleAsync(GoogleLoginDto dto);
+    Task<ExternalSignInResult> FacebookAsync(FacebookLoginDto dto);
+}
+
+/// <param name="Status">Một trong <see cref="ExternalLoginStatuses"/>.</param>
+/// <param name="User">Tài khoản đăng nhập vào; <c>null</c> khi còn chờ nhập mật khẩu để liên kết hoặc thiếu email.</param>
+/// <param name="Email">Email từ Google/Facebook (của chính người vừa đăng nhập); <c>null</c> khi Facebook không trả email.</param>
+public sealed record ExternalSignInResult(string Status, AppUser? User, string? Email);
 
 /// <summary>
 /// Mọi thay đổi tài khoản đi qua đây: thay đổi (qua UserManager) và sự kiện <c>UserAccountChanged</c> được ghi trong

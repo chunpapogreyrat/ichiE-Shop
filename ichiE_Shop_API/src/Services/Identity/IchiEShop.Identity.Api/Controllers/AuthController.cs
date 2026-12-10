@@ -17,16 +17,16 @@ public class AuthController : ControllerBase
     private readonly ITokenService _tokenService;
     private readonly IAccountRecoveryService _recovery;
     private readonly IAccountTransaction _accounts;
-    private readonly IGoogleSignInService _google;
+    private readonly IExternalSignInService _external;
 
     public AuthController(UserManager<AppUser> userManager, ITokenService tokenService, IAccountRecoveryService recovery,
-        IAccountTransaction accounts, IGoogleSignInService google)
+        IAccountTransaction accounts, IExternalSignInService external)
     {
         _userManager = userManager;
         _tokenService = tokenService;
         _recovery = recovery;
         _accounts = accounts;
-        _google = google;
+        _external = external;
     }
 
     [HttpPost("register")]
@@ -82,19 +82,26 @@ public class AuthController : ControllerBase
 
     /// <summary>
     /// Đăng nhập / đăng ký bằng Google (ID token từ nút Google trên web). Email đã có tài khoản mật khẩu → trả
-    /// <c>LinkRequired</c>; gọi lại kèm <c>password</c> để liên kết. Chi tiết: <see cref="IGoogleSignInService"/>.
+    /// <c>LinkRequired</c>; gọi lại kèm <c>password</c> để liên kết. Chi tiết: <see cref="IExternalSignInService"/>.
     /// </summary>
     [HttpPost("google")]
-    public async Task<ActionResult<GoogleLoginResultDto>> Google([FromBody] GoogleLoginDto dto)
+    public async Task<ActionResult<ExternalLoginResultDto>> Google([FromBody] GoogleLoginDto dto) =>
+        Ok(await ToDtoAsync(await _external.GoogleAsync(dto)));
+
+    /// <summary>
+    /// Đăng nhập / đăng ký bằng Facebook (access token từ Facebook JavaScript SDK). Như Google, thêm trạng thái
+    /// <c>EmailRequired</c> khi Facebook không trả email (khách bỏ quyền email / tài khoản chỉ có số điện thoại).
+    /// </summary>
+    [HttpPost("facebook")]
+    public async Task<ActionResult<ExternalLoginResultDto>> Facebook([FromBody] FacebookLoginDto dto) =>
+        Ok(await ToDtoAsync(await _external.FacebookAsync(dto)));
+
+    private async Task<ExternalLoginResultDto> ToDtoAsync(ExternalSignInResult result) => new()
     {
-        var result = await _google.SignInAsync(dto);
-        return Ok(new GoogleLoginResultDto
-        {
-            Status = result.Status,
-            Email = result.Email,
-            Auth = result.User is null ? null : await BuildAsync(result.User)
-        });
-    }
+        Status = result.Status,
+        Email = result.Email,
+        Auth = result.User is null ? null : await BuildAsync(result.User)
+    };
 
     [Authorize]
     [HttpGet("me")]
@@ -133,7 +140,7 @@ public class AuthController : ControllerBase
         var user = await CurrentUserAsync();
         if (user is null) return Unauthorized();
 
-        // Tài khoản tạo bằng Google chưa có mật khẩu → đặt mật khẩu lần đầu (không cần mật khẩu cũ: đã đăng nhập).
+        // Tài khoản tạo bằng Google/Facebook chưa có mật khẩu → đặt mật khẩu lần đầu (không cần mật khẩu cũ: đã đăng nhập).
         var hasPassword = await _userManager.HasPasswordAsync(user);
         if (hasPassword && string.IsNullOrEmpty(dto.CurrentPassword))
             throw new BusinessException("Nhập mật khẩu hiện tại.");

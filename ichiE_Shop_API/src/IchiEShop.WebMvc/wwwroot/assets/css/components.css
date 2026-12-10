@@ -903,9 +903,15 @@ body[data-auth-view="register"] .auth-view--login,body[data-auth-view="forgot"] 
 .auth-socials button{width:46px;height:46px;border-radius:50%;background:var(--c-surface);border:1px solid var(--c-border-strong);display:grid;place-items:center;color:var(--c-blue-dark);font-size:1.05rem;transition:var(--trans);}
 .auth-socials button:hover{background:var(--c-blue-pale);border-color:var(--c-blue);transform:translateY(-2px);}
 .auth-hint{color:var(--c-text-faint);font-weight:800;font-size:.86rem;}
-/* Đăng nhập bằng Google: nút do thư viện Google vẽ (iframe) — chỉ canh giữa + giữ chỗ để ô không nhảy khi nút hiện ra */
-.auth-google{display:flex;justify-content:center;min-height:44px;}
-.auth-google__btn{width:100%;max-width:400px;display:flex;justify-content:center;}
+/* Đăng nhập bằng Google / Facebook: xếp dọc, cùng bề rộng (tối đa 400px — giới hạn của nút Google).
+   Nút Google do thư viện Google vẽ (iframe) — giữ chỗ 44px để ô không nhảy khi nút hiện ra.
+   Nút Facebook theo màu thương hiệu Facebook (#1877F2, chữ trắng, logo "f" tròn), cao 40px như nút Google cỡ lớn. */
+.auth-social{display:flex;flex-direction:column;align-items:center;gap:10px;}
+.auth-google__btn{width:100%;max-width:400px;min-height:44px;display:flex;justify-content:center;}
+.auth-facebook{width:100%;max-width:400px;height:40px;display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:0 16px;border-radius:var(--radius-pill);background:#1877F2;color:#fff;font-family:inherit;font-size:.94rem;font-weight:800;transition:var(--trans);}
+.auth-facebook i{font-size:1.25rem;}
+.auth-facebook:hover{background:#166FE5;box-shadow:0 6px 16px rgba(24,119,242,.28);}
+.auth-facebook:focus-visible{outline:3px solid rgba(24,119,242,.45);outline-offset:2px;}
 .auth-hint--or{display:flex;align-items:center;gap:12px;text-align:center;}
 .auth-hint--or::before,.auth-hint--or::after{content:"";flex:1;height:1px;background:var(--c-border-strong);}
 .auth-field{display:flex;flex-direction:column;gap:8px;color:var(--c-text-muted);font-weight:800;}
@@ -977,9 +983,10 @@ body[data-auth-view="forgot"] .auth-shell--slider .auth-views{transform:translat
 body[data-auth-view="register"] .auth-shell--slider .auth-view--login,body[data-auth-view="forgot"] .auth-shell--slider .auth-view--login{transform:translateX(-28px) scale(.98);}
 .auth-shell--slider .auth-view h2{font-size:2.15rem;}
 .auth-shell--slider .auth-field>div{background:#fff;}
-/* Có nút Google: ô Đăng ký dài thêm ~95px mà khung slider cao cố định 700px → khung cao thêm 60px, nén khoảng cách và
-   bỏ dòng giới thiệu (panel xanh bên cạnh đã có lời mời) — chỉ bản máy tính; điện thoại ô tự dài theo nội dung */
-@media (min-width:861px){.auth-shell--slider .auth-card:has(.auth-google){min-height:760px;}.auth-shell--slider .auth-view--register:has(.auth-google){gap:12px;padding-block:24px;}.auth-shell--slider .auth-view--register:has(.auth-google)>p{display:none;}}
+/* Có nút Google/Facebook: ô Đăng ký dài thêm ~95px (thêm ~50px nữa nếu có cả 2 nút) mà khung slider cao cố định 700px →
+   khung cao thêm 60px (2 nút: 120px), nén khoảng cách và bỏ dòng giới thiệu (panel xanh bên cạnh đã có lời mời) — chỉ
+   bản máy tính; điện thoại ô tự dài theo nội dung */
+@media (min-width:861px){.auth-shell--slider .auth-card:has(.auth-social){min-height:760px;}.auth-shell--slider .auth-card:has(.auth-social--pair){min-height:820px;}.auth-shell--slider .auth-view--register:has(.auth-social){gap:12px;padding-block:24px;}.auth-shell--slider .auth-view--register:has(.auth-social)>p{display:none;}}
 /* Điện thoại: ô đang mở nằm trong luồng trang để khung tự cao theo nội dung (ô Đăng ký có nút Google / bước 2 Quên mật khẩu
    dài hơn khung cố định → trước đây bị cắt nút dưới cùng). Các ô đang ẩn vẫn absolute để giữ hiệu ứng chuyển. */
 @media (max-width:860px){.auth-shell--slider .auth-view.is-active{position:relative;inset:auto;}}
@@ -1447,6 +1454,7 @@ body[data-auth-view="register"] .auth-overlay{transform:translateX(50%);}
 .change-password__note{margin:0;padding:12px 14px;border-radius:var(--radius);background:var(--c-blue-pale);color:var(--c-blue-dark);font-weight:700;line-height:1.55;}
 .account-security-card .account-linked{display:flex;align-items:center;gap:8px;margin:0;color:var(--c-text);font-weight:800;}
 .account-linked .fa-google{color:#EA4335;}
+.account-linked .fa-facebook{color:#1877F2;}
 .account-security-card{border-radius:var(--radius);background:linear-gradient(180deg,var(--c-blue-pale),#fff);padding:24px;display:flex;flex-direction:column;align-items:flex-start;gap:12px;color:var(--c-text);}
 .account-security-card>i{width:48px;height:48px;border-radius:16px;background:var(--c-blue-dark);color:#fff;display:grid;place-items:center;font-size:1.25rem;box-shadow:0 12px 22px rgba(0,92,175,.18);}
 .account-security-card p,.account-security-card li{color:var(--c-text-muted);font-weight:700;line-height:1.6;}

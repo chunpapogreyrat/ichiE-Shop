@@ -17,17 +17,21 @@ public class AuthResponseDto
     public DateTime CreatedAt { get; set; }
     public string[] Roles { get; set; } = Array.Empty<string>();
 
-    /// <summary>Tài khoản tạo bằng Google chưa có mật khẩu → Hồ sơ hiện "Đặt mật khẩu" thay cho "Đổi mật khẩu".</summary>
+    /// <summary>Tài khoản tạo bằng Google/Facebook chưa có mật khẩu → Hồ sơ hiện "Đặt mật khẩu" thay cho "Đổi mật khẩu".</summary>
     public bool HasPassword { get; set; } = true;
 
-    /// <summary>Dịch vụ đăng nhập đã liên kết, vd. <c>["Google"]</c>.</summary>
+    /// <summary>Dịch vụ đăng nhập đã liên kết, vd. <c>["Google", "Facebook"]</c>.</summary>
     public string[] ExternalLogins { get; set; } = Array.Empty<string>();
 }
 
-/// <summary>Kết quả <c>POST api/auth/google</c>. <see cref="Status"/>: SignedIn | Created | Linked | LinkRequired.</summary>
-public class GoogleLoginResultDto
+/// <summary>
+/// Kết quả <c>POST api/auth/google</c> và <c>api/auth/facebook</c>. <see cref="Status"/>: SignedIn | Created | Linked |
+/// LinkRequired | EmailRequired (chỉ Facebook).
+/// </summary>
+public class ExternalLoginResultDto
 {
     public const string LinkRequired = "LinkRequired";
+    public const string EmailRequired = "EmailRequired";
     public const string Created = "Created";
 
     public string Status { get; set; } = null!;

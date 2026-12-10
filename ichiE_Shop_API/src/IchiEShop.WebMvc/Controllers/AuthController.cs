@@ -22,6 +22,9 @@ public class AuthController : Controller
     /// <summary>OAuth Client ID của nút Google (mã công khai). Trống = ẩn nút.</summary>
     private string? GoogleClientId => _config["Google:ClientId"] is { Length: > 0 } id ? id.Trim() : null;
 
+    /// <summary>App ID của nút Facebook (mã công khai). Trống = ẩn nút.</summary>
+    private string? FacebookAppId => _config["Facebook:AppId"] is { Length: > 0 } id ? id.Trim() : null;
+
     private bool IsAjax() =>
         string.Equals(Request.Headers["X-Requested-With"], "XMLHttpRequest", StringComparison.OrdinalIgnoreCase);
 
@@ -34,6 +37,8 @@ public class AuthController : Controller
         if (expired is "1" || string.Equals(expired, "true", StringComparison.OrdinalIgnoreCase)) TempData["AuthError"] = "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.";
         ViewData["ReturnUrl"] = returnUrl;
         ViewData["GoogleClientId"] = GoogleClientId;
+        ViewData["FacebookAppId"] = FacebookAppId;
+        ViewData["FacebookGraphVersion"] = _config["Facebook:GraphApiVersion"] is { Length: > 0 } v ? v.Trim() : "v26.0";
         return View();
     }
 
@@ -52,21 +57,57 @@ public class AuthController : Controller
         if (string.IsNullOrWhiteSpace(credential) || credential.Length > 4096)
             return Json(new { success = false, message = "Chưa nhận được thông tin từ Google, bạn bấm lại nút Google nhé." });
 
-        var (ok, data, error) = await _api.PostAsync<GoogleLoginResultDto>("api/auth/google", new
+        return await ExternalAsync("Google", "api/auth/google", new
         {
             idToken = credential,
             password = string.IsNullOrEmpty(password) ? null : password
-        });
+        }, returnUrl);
+    }
+
+    /// <summary>
+    /// Nút "Tiếp tục với Facebook": Facebook JavaScript SDK trả access token cho trình duyệt rồi gửi về đây; Identity hỏi
+    /// Facebook (token có thuộc đúng ứng dụng của shop không, tên, email) và đăng nhập / tạo tài khoản như Google. Thêm
+    /// trường hợp Facebook không trả email → <c>emailRequired</c>, trang mời bấm lại và giữ quyền email.
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(IchiEShop.WebMvc.Services.RateLimits.Auth)]
+    public async Task<IActionResult> Facebook(string? accessToken, string? password, string? returnUrl = null)
+    {
+        if (FacebookAppId is null)
+            return Json(new { success = false, message = "Đăng nhập bằng Facebook chưa được bật." });
+        if (string.IsNullOrWhiteSpace(accessToken) || accessToken.Length > 4096)
+            return Json(new { success = false, message = "Chưa nhận được thông tin từ Facebook, bạn bấm lại nút Facebook nhé." });
+
+        return await ExternalAsync("Facebook", "api/auth/facebook", new
+        {
+            accessToken,
+            password = string.IsNullOrEmpty(password) ? null : password
+        }, returnUrl);
+    }
+
+    /// <summary>Gọi Identity rồi đăng nhập cookie — dùng chung cho Google và Facebook.</summary>
+    private async Task<IActionResult> ExternalAsync(string provider, string apiPath, object body, string? returnUrl)
+    {
+        var (ok, data, error) = await _api.PostAsync<ExternalLoginResultDto>(apiPath, body);
         if (!ok || data is null)
-            return Json(new { success = false, message = error ?? "Đăng nhập bằng Google thất bại." });
-        if (data.Status == GoogleLoginResultDto.LinkRequired)
+            return Json(new { success = false, message = error ?? $"Đăng nhập bằng {provider} thất bại." });
+        if (data.Status == ExternalLoginResultDto.LinkRequired)
             return Json(new { success = false, linkRequired = true, email = data.Email });
+        if (data.Status == ExternalLoginResultDto.EmailRequired)
+            return Json(new
+            {
+                success = false,
+                emailRequired = true,
+                message = $"ichiE cần email của tài khoản {provider} để tạo tài khoản cho bạn. Bạn bấm lại nút {provider} và " +
+                          "giữ quyền \"Địa chỉ email\" nhé — hoặc đăng ký bằng email ở ô Đăng ký."
+            });
         if (data.Auth?.Token is null)
-            return Json(new { success = false, message = "Đăng nhập bằng Google thất bại." });
+            return Json(new { success = false, message = $"Đăng nhập bằng {provider} thất bại." });
 
         await _signIn.SignInAsync(data.Auth, persistent: true);
         var redirectUrl = !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl) ? returnUrl : "/";
-        return Json(new { success = true, created = data.Status == GoogleLoginResultDto.Created, redirectUrl });
+        return Json(new { success = true, created = data.Status == ExternalLoginResultDto.Created, redirectUrl });
     }
 
     [HttpPost]

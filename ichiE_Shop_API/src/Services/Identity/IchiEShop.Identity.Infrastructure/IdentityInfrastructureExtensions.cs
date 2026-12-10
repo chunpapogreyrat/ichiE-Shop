@@ -43,7 +43,14 @@ public static class IdentityInfrastructureExtensions
         // Đăng nhập bằng Google: chỉ cần Client ID (mục "Google"); để trống thì nút Google ẩn và API báo chưa bật.
         services.Configure<GoogleAuthOptions>(config.GetSection(GoogleAuthOptions.Section));
         services.AddSingleton<IGoogleTokenValidator, GoogleTokenValidator>();   // giữ bộ đệm khóa công khai Google
-        services.AddScoped<IGoogleSignInService, GoogleSignInService>();
+
+        // Đăng nhập bằng Facebook: App ID (mục "Facebook"), App Secret tùy chọn. Token nằm trong query string của Graph API
+        // → tắt ghi nhật ký yêu cầu của HttpClient này để token khách không lọt vào log.
+        services.Configure<FacebookAuthOptions>(config.GetSection(FacebookAuthOptions.Section));
+        services.AddHttpClient<IFacebookTokenValidator, FacebookTokenValidator>(c => c.Timeout = TimeSpan.FromSeconds(10))
+            .RemoveAllLoggers();
+
+        services.AddScoped<IExternalSignInService, ExternalSignInService>();
 
         // Identity chỉ PHÁT sự kiện (UserAccountChanged), chưa nhận sự kiện nào.
         services.AddIchiEMessaging<IdentityServiceDbContext>(config, "identity");

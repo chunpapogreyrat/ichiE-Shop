@@ -26,23 +26,26 @@ public class AuthResponseDto
     public DateTime CreatedAt { get; set; }
     public string[] Roles { get; set; } = Array.Empty<string>();
 
-    /// <summary>Tài khoản đã có mật khẩu chưa — tài khoản tạo bằng Google thì chưa (Hồ sơ hiện "Đặt mật khẩu").</summary>
+    /// <summary>Tài khoản đã có mật khẩu chưa — tài khoản tạo bằng Google/Facebook thì chưa (Hồ sơ hiện "Đặt mật khẩu").</summary>
     public bool HasPassword { get; set; }
 
-    /// <summary>Các dịch vụ đăng nhập đã liên kết, vd. <c>["Google"]</c>.</summary>
+    /// <summary>Các dịch vụ đăng nhập đã liên kết, vd. <c>["Google", "Facebook"]</c>.</summary>
     public string[] ExternalLogins { get; set; } = Array.Empty<string>();
 }
 
-public static class GoogleLoginStatuses
+/// <summary>Kết quả đăng nhập bằng Google / Facebook.</summary>
+public static class ExternalLoginStatuses
 {
-    /// <summary>Tài khoản đã liên kết Google từ trước — đăng nhập luôn.</summary>
+    /// <summary>Tài khoản đã liên kết từ trước — đăng nhập luôn.</summary>
     public const string SignedIn = "SignedIn";
-    /// <summary>Email Google chưa có tài khoản — vừa tạo tài khoản khách hàng mới.</summary>
+    /// <summary>Email chưa có tài khoản — vừa tạo tài khoản khách hàng mới.</summary>
     public const string Created = "Created";
-    /// <summary>Email đã có tài khoản, khách vừa nhập đúng mật khẩu → đã liên kết Google vào tài khoản đó.</summary>
+    /// <summary>Email đã có tài khoản, khách vừa nhập đúng mật khẩu → đã liên kết vào tài khoản đó.</summary>
     public const string Linked = "Linked";
     /// <summary>Email đã có tài khoản (đăng ký bằng mật khẩu) — cần nhập mật khẩu một lần để liên kết.</summary>
     public const string LinkRequired = "LinkRequired";
+    /// <summary>Facebook không trả email (khách bỏ quyền email / tài khoản chỉ có số điện thoại) — chưa tạo được tài khoản.</summary>
+    public const string EmailRequired = "EmailRequired";
 }
 
 public class GoogleLoginDto
@@ -52,18 +55,30 @@ public class GoogleLoginDto
     [StringLength(4096, ErrorMessage = "Thông tin đăng nhập Google không hợp lệ.")]
     public string IdToken { get; set; } = null!;
 
-    /// <summary>Mật khẩu tài khoản ichiE cũ — chỉ gửi ở bước liên kết (khi lần trước trả <see cref="GoogleLoginStatuses.LinkRequired"/>).</summary>
+    /// <summary>Mật khẩu tài khoản ichiE cũ — chỉ gửi ở bước liên kết (khi lần trước trả <see cref="ExternalLoginStatuses.LinkRequired"/>).</summary>
     [StringLength(100)]
     public string? Password { get; set; }
 }
 
-public class GoogleLoginResultDto
+public class FacebookLoginDto
+{
+    /// <summary>Access token Facebook trả cho trình duyệt qua nút "Tiếp tục với Facebook" (Facebook JavaScript SDK).</summary>
+    [Required(ErrorMessage = "Thiếu thông tin đăng nhập Facebook.")]
+    [StringLength(4096, ErrorMessage = "Thông tin đăng nhập Facebook không hợp lệ.")]
+    public string AccessToken { get; set; } = null!;
+
+    /// <summary>Mật khẩu tài khoản ichiE cũ — chỉ gửi ở bước liên kết (khi lần trước trả <see cref="ExternalLoginStatuses.LinkRequired"/>).</summary>
+    [StringLength(100)]
+    public string? Password { get; set; }
+}
+
+public class ExternalLoginResultDto
 {
     public string Status { get; set; } = null!;
-    /// <summary>Có khi đã đăng nhập (mọi trạng thái trừ <see cref="GoogleLoginStatuses.LinkRequired"/>).</summary>
+    /// <summary>Có khi đã đăng nhập (<c>SignedIn</c>, <c>Created</c>, <c>Linked</c>).</summary>
     public AuthResponseDto? Auth { get; set; }
-    /// <summary>Email Google — của chính người vừa đăng nhập Google nên trả nguyên để hiện ở bước liên kết.</summary>
-    public string Email { get; set; } = null!;
+    /// <summary>Email từ Google/Facebook — của chính người vừa đăng nhập nên trả nguyên để hiện ở bước liên kết.</summary>
+    public string? Email { get; set; }
 }
 
 public class LoginDto
@@ -103,7 +118,7 @@ public class UpdateProfileDto
 
 public class ChangePasswordDto
 {
-    /// <summary>Bắt buộc với tài khoản đã có mật khẩu; tài khoản tạo bằng Google (chưa có mật khẩu) để trống = đặt mật khẩu lần đầu.</summary>
+    /// <summary>Bắt buộc với tài khoản đã có mật khẩu; tài khoản tạo bằng Google/Facebook (chưa có mật khẩu) để trống = đặt mật khẩu lần đầu.</summary>
     public string? CurrentPassword { get; set; }
 
     [Required(ErrorMessage = "Nhập mật khẩu mới.")]
