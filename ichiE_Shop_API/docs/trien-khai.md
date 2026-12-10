@@ -301,10 +301,11 @@ và Web MVC.
    data from users with Facebook Login"** (Xác thực người dùng bằng Đăng nhập Facebook). Chưa cần kết nối Business
    Portfolio.
 2. **Use cases → Facebook Login → Customize → Permissions:** thêm **`email`** (`public_profile` có sẵn).
-3. **Facebook Login → Settings:** bật **"Login with the JavaScript SDK"**. Ô "Allowed Domains for the JavaScript SDK":
-   khi có tên miền thêm `https://<tên-miền>`; chạy trên máy (`localhost`) không cần khai báo.
-4. **App settings → Basic:** *App Domains* thêm `localhost` (sau thêm tên miền); **Add Platform → Website**, *Site URL*
-   `http://localhost:5200/`. Chép **App ID** ở đầu trang.
+3. **Facebook Login → Settings:** bật **"Login with the JavaScript SDK"**. Ô "Allowed Domains for the JavaScript SDK"
+   **bắt buộc có ít nhất một miền**: chạy trên máy điền `http://localhost:5200`; khi có tên miền thêm `https://<tên-miền>`.
+4. **App settings → Basic:** *App Domains* **để trống** khi chạy trên máy (ô này không nhận `localhost`; có tên miền
+   thì điền tên miền); **Add Platform → Website**, *Site URL* `http://localhost:5200/`. Chép **App ID** ở đầu trang
+   (cũng là dãy số trên thanh địa chỉ `developers.facebook.com/apps/<App ID>/…`).
 5. **Chế độ phát triển (Development):** chỉ tài khoản Facebook có vai trò trong ứng dụng (Admin / Developer / Tester ở
    **App roles → Roles**) đăng nhập được — đủ để thử trên máy. Muốn **mọi khách** dùng được phải chuyển **Live**, Meta
    yêu cầu: tên miền **https** công khai, *Privacy Policy URL* (dùng `https://<tên-miền>/Page/chinh-sach-bao-mat`),
@@ -317,6 +318,15 @@ và Web MVC.
 - *"Không thể tải URL — tên miền không có trong miền ứng dụng"* → kiểm bước 4.
 - *"JSSDK option is not toggled"* → bật "Login with the JavaScript SDK" (bước 3).
 - Trang báo *"Chưa tải xong Facebook"* → trình chặn quảng cáo / mạng chặn `connect.facebook.net`.
+- Trang báo *"Bạn chưa hoàn tất đăng nhập Facebook…"* ngay sau khi bấm → trình duyệt chặn cửa sổ Facebook (Brave:
+  tắt Shields cho trang, bật "Allow Facebook logins" trong cài đặt chặn mạng xã hội) hoặc khách đóng cửa sổ.
+- Trang báo *"Tài khoản Facebook của bạn chưa có email đã xác nhận…"* → khách đã cho quyền email nhưng Facebook không có
+  email (tài khoản đăng ký bằng SĐT / email chưa xác nhận): thêm email ở Facebook → Cài đặt → Trung tâm tài khoản →
+  Thông tin cá nhân → Thông tin liên hệ. Nhật ký Identity ghi *"quyền email của khách: granted/declined"* để phân biệt
+  với trường hợp khách bỏ quyền email (thông báo *"ichiE cần email…"*).
+- Giao diện Meta for Developers có thể là **tiếng Việt**: quyền ở *Trường hợp sử dụng → Tùy chỉnh → Quyền và tính
+  năng*; "Login with the JavaScript SDK" = *Đăng nhập bằng JavaScript SDK*, bắt buộc điền ít nhất một *Miền được phép cho
+  JavaScript SDK* (`http://localhost:5200`); ô *Miền ứng dụng* ở Thông tin cơ bản **không nhận `localhost`** — để trống.
 - API báo *"Chưa kết nối được tới Facebook"* → máy chủ Identity cần ra Internet tới `graph.facebook.com`.
 - Đăng nhập Facebook trên trang `http://` chỉ chạy ở `localhost`; bản chạy thật phải là `https://`.
 

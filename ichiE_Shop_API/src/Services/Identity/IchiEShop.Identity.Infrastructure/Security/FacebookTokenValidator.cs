@@ -77,7 +77,34 @@ public sealed class FacebookTokenValidator : IFacebookTokenValidator
         var id = Text(me.RootElement, "id");
         if (string.IsNullOrEmpty(id)) return null;
         var email = Text(me.RootElement, "email");
-        return new FacebookIdentity(id, string.IsNullOrWhiteSpace(email) ? null : email.Trim(), Text(me.RootElement, "name"));
+        var name = Text(me.RootElement, "name");
+        if (!string.IsNullOrWhiteSpace(email))
+            return new FacebookIdentity(id, email.Trim(), name);
+
+        // 3. Không có email → hỏi khách có cho quyền email không, để báo đúng cách sửa (bấm lại & giữ quyền, hay thêm
+        //    email trên Facebook).
+        var emailStatus = await EmailPermissionStatusAsync(accessToken, ct);
+        _logger.LogInformation("Facebook không trả email; quyền email của khách: {Status}.", emailStatus ?? "chưa xin");
+        return new FacebookIdentity(id, null, name, EmailGranted: emailStatus == "granted");
+    }
+
+    /// <returns><c>granted</c> / <c>declined</c> / <c>expired</c>, hoặc <c>null</c> khi chưa xin hay không đọc được.</returns>
+    private async Task<string?> EmailPermissionStatusAsync(string accessToken, CancellationToken ct)
+    {
+        try
+        {
+            using var perms = await GetAsync("me/permissions", "permission,status", accessToken, ct);
+            if (perms is null || !perms.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Array)
+                return null;
+            return data.EnumerateArray()
+                .Where(p => Text(p, "permission") == "email")
+                .Select(p => Text(p, "status"))
+                .FirstOrDefault();
+        }
+        catch (BusinessException)
+        {
+            return null;   // chỉ để chọn câu thông báo — Facebook lỗi lúc này thì coi như chưa rõ
+        }
     }
 
     /// <returns>JSON khi Facebook trả 200; <c>null</c> khi Facebook từ chối token (4xx — sai, hết hạn, bị thu hồi).</returns>

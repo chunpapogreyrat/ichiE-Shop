@@ -103,6 +103,20 @@ public class FacebookLoginTests : IClassFixture<IdentityTestFactory>
     }
 
     [Fact]
+    public async Task PermissionGrantedButNoEmailOnFacebook_ExplainsHowToAddEmail()
+    {
+        // Khách đã cho quyền email nhưng tài khoản Facebook không có email → bấm lại vô ích, chỉ đường thêm email.
+        var message = await ErrorAsync(await FacebookAsync(Facebook.Issue("fb-no-email-acc", null, emailGranted: true)));
+        Assert.Contains("chưa có email đã xác nhận", message);
+        Assert.Contains("Trung tâm tài khoản", message);
+
+        // Tài khoản đã liên kết thì vẫn vào được dù Facebook không trả email.
+        await DataAsync(await FacebookAsync(Facebook.Issue("fb-linked-noemail", "lk.noemail@ichie.test")));
+        var again = await DataAsync(await FacebookAsync(Facebook.Issue("fb-linked-noemail", null, emailGranted: true)));
+        Assert.Equal("SignedIn", again.GetProperty("status").GetString());
+    }
+
+    [Fact]
     public async Task ExistingPasswordAccount_RequiresPasswordToLink_AndCanHaveBothGoogleAndFacebook()
     {
         await RegisterAsync("fblink", "fblink@ichie.test", "Test@1234");
