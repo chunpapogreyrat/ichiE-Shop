@@ -30,7 +30,7 @@ public class CheckoutVm
     [StringLength(500, ErrorMessage = "Ghi chú không quá 500 ký tự.")]
     public string? Note { get; set; }
 
-    // Bám data-payment của checkout.html: COD / BANK / MOMO / VNPAY
+    // Bám data-payment của trang thanh toán: COD / BANK / VNPAY / ZALOPAY (MOMO chỉ còn ở đơn cũ)
     public string PaymentMethod { get; set; } = "COD";
 
     // Nhãn phương thức vận chuyển (chỉ để lưu vào đơn — phí thật luôn tính server-side theo ngưỡng freeship)

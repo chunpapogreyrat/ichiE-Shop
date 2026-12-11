@@ -140,6 +140,7 @@ public class OrderMailService
         "COD" => "COD",
         "VNPAY" => "VNPay",
         "MOMO" => "MoMo",
+        "ZALOPAY" => "ZaloPay",
         "BANK" => "Chuyển khoản",
         _ => PaymentMethods.Label(method),
     };

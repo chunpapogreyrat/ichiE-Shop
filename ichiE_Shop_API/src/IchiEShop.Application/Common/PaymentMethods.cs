@@ -2,7 +2,8 @@ namespace IchiEShop.Application.Common;
 
 /// <summary>
 /// Phương thức thanh toán nhận khi đặt hàng — một nguồn cho API (kiểm hợp lệ) và view (nhãn hiển thị).
-/// Bám 4 lựa chọn của checkout.html; thanh toán online hiện là mô phỏng, admin xác nhận đã thu tiền (Sprint B6).
+/// COD / chuyển khoản (admin xác nhận tay) / VNPay / ZaloPay (cổng xác nhận tự động). MoMo đã đóng môi trường thử cho nhà phát
+/// triển nên trang thanh toán thay bằng ZaloPay; mã MOMO vẫn giữ để đơn cũ hiện đúng nhãn.
 /// </summary>
 public static class PaymentMethods
 {
@@ -13,7 +14,8 @@ public static class PaymentMethods
         [Cod] = "COD (Thanh toán khi nhận hàng)",
         ["BANK"] = "Chuyển khoản ngân hàng",
         ["MOMO"] = "Ví điện tử MoMo",
-        ["VNPAY"] = "Cổng VNPay"
+        ["VNPAY"] = "Cổng VNPay",
+        ["ZALOPAY"] = "Ví ZaloPay"
     };
 
     public static IReadOnlyCollection<string> All => Labels.Keys;

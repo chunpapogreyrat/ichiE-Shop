@@ -25,7 +25,7 @@ public class CreateOrderDto
     public string? Ward { get; set; }
     [StringLength(500, ErrorMessage = "Ghi chú không quá 500 ký tự.")]
     public string? Note { get; set; }
-    /// <summary>COD / BANK / MOMO / VNPAY (xem <see cref="PaymentMethods"/>); rỗng = COD, mã lạ bị từ chối.</summary>
+    /// <summary>COD / BANK / MOMO / VNPAY / ZALOPAY (xem <see cref="PaymentMethods"/>); rỗng = COD, mã lạ bị từ chối.</summary>
     public string? PaymentMethod { get; set; }
     [StringLength(50, ErrorMessage = "Phương thức vận chuyển không quá 50 ký tự.")]
     public string? ShippingMethod { get; set; }

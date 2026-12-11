@@ -1702,6 +1702,7 @@ button.order-cancel-btn:disabled{opacity:.6;cursor:not-allowed;}
 .payment-option strong{font-size:1rem;line-height:1.35;}
 .payment-option__wallet{width:28px;height:28px;border-radius:6px;background:#d82a83;color:#fff!important;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:.85rem!important;}
 .payment-option__wallet--blue{background:#1d4ed8;}
+.payment-option__wallet--zalo{background:#0068ff;}
 
 .checkout-summary{position:sticky;top:112px;}
 .checkout-summary__card{overflow:hidden;}
