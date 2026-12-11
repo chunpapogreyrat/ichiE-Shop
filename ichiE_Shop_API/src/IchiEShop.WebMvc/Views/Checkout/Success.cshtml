@@ -24,11 +24,14 @@
     string stepIcon(int step, string pendingIconClass) =>
         isDone(step) ? "<i class=\"fa-solid fa-check\"></i>" : $"<i class=\"{pendingIconClass}\"></i>";
 
-    // Thanh toán VNPay: thông báo kết quả vừa quay về từ cổng + nút thanh toán lại khi đơn còn chờ trả tiền.
+    // Thanh toán qua cổng (VNPay / ZaloPay): thông báo kết quả vừa quay về + nút thanh toán lại khi đơn còn chờ trả tiền.
     var payOk = TempData["PaymentOk"] as string;
     var payError = TempData["PaymentError"] as string;
-    var awaitingVnPay = string.Equals(Model.PaymentMethod, "VNPAY", StringComparison.OrdinalIgnoreCase)
-                        && Model.PaymentStatus != "Paid" && Model.OrderStatus != "Cancelled";
+    var isZaloPay = string.Equals(Model.PaymentMethod, "ZALOPAY", StringComparison.OrdinalIgnoreCase);
+    var isGateway = isZaloPay || string.Equals(Model.PaymentMethod, "VNPAY", StringComparison.OrdinalIgnoreCase);
+    var awaitingVnPay = isGateway && Model.PaymentStatus != "Paid" && Model.OrderStatus != "Cancelled";
+    var gatewayName = isZaloPay ? "ZaloPay" : "VNPay";
+    var payAction = isZaloPay ? "/Checkout/PayZaloPay" : "/Checkout/PayVnPay";
 }
 
 <!-- #region ORDER-SUCCESS-HERO -->
@@ -38,7 +41,7 @@
     <h1>Đặt hàng thành công!</h1>
     @if (awaitingVnPay)
     {
-        <p>Cảm ơn bạn đã tin tưởng ichiE Shop. Đơn hàng đã được ghi nhận và đang chờ bạn thanh toán qua VNPay.</p>
+        <p>Cảm ơn bạn đã tin tưởng ichiE Shop. Đơn hàng đã được ghi nhận và đang chờ bạn thanh toán qua @gatewayName.</p>
     }
     else
     {
@@ -60,7 +63,7 @@
     <div class="payment-banner payment-banner--warn" role="alert">
         <i class="fa-solid fa-triangle-exclamation"></i>
         <div>
-            <strong>@(payError ?? "Đơn đang chờ thanh toán qua VNPay.")</strong>
+            <strong>@(payError ?? $"Đơn đang chờ thanh toán qua {gatewayName}.")</strong>
             @if (awaitingVnPay)
             {
                 <span>Đơn vẫn được giữ — bạn có thể thanh toán lại ngay bây giờ hoặc từ trang chi tiết đơn hàng.</span>
@@ -68,10 +71,10 @@
         </div>
         @if (awaitingVnPay)
         {
-            <form method="post" action="/Checkout/PayVnPay">
+            <form method="post" action="@payAction">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="code" value="@Model.OrderCode" />
-                <button class="btn btn--primary" type="submit"><i class="fa-solid fa-credit-card"></i> Thanh toán qua VNPay</button>
+                <button class="btn btn--primary" type="submit"><i class="fa-solid fa-credit-card"></i> Thanh toán qua @gatewayName</button>
             </form>
         }
     </div>

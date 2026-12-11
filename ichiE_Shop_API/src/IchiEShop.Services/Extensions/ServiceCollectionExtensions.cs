@@ -60,6 +60,10 @@ public static class ServiceCollectionExtensions
         services.AddHostedService<MailCampaignWorker>();
         // Cổng VNPay: mã website + chuỗi bí mật từ VnPay__TmnCode / VnPay__HashSecret (user-secrets hoặc biến môi trường).
         services.Configure<IchiEShop.Application.Common.VnPayOptions>(configuration.GetSection(IchiEShop.Application.Common.VnPayOptions.Section));
+        // Ví ZaloPay (thay MoMo): AppId + Key1/Key2 từ ZaloPay__* (user-secrets hoặc biến môi trường). HttpClient tắt logger
+        // mặc định để mac/khóa không lọt vào nhật ký.
+        services.Configure<IchiEShop.Application.Common.ZaloPayOptions>(configuration.GetSection(IchiEShop.Application.Common.ZaloPayOptions.Section));
+        services.AddHttpClient<IZaloPayGateway, ZaloPayGateway>(c => c.Timeout = TimeSpan.FromSeconds(15)).RemoveAllLoggers();
 
         return services;
     }
@@ -78,6 +82,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IWishlistService, WishlistService>();
         services.AddScoped<IOrderService, OrderService>();
         services.AddScoped<IVnPayService, VnPayService>();
+        services.AddScoped<IZaloPayService, ZaloPayService>();
         services.AddScoped<IBlogService, BlogService>();
         services.AddScoped<IConsignmentService, ConsignmentService>();
         services.AddScoped<IContactService, ContactService>();

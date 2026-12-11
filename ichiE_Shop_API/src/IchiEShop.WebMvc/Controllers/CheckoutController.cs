@@ -119,10 +119,17 @@ public class CheckoutController : Controller
             if (url is not null) return Redirect(url);
             TempData[PaymentFlashError] = payError;
         }
+        else if (string.Equals(data.PaymentMethod, ZaloPay, StringComparison.OrdinalIgnoreCase))
+        {
+            var (url, payError) = await StartZaloPayAsync(data.OrderCode, vm.RecipientPhone);
+            if (url is not null) return Redirect(url);
+            TempData[PaymentFlashError] = payError;
+        }
         return RedirectToAction("Success", new { code = data.OrderCode });
     }
 
     private const string VnPay = "VNPAY";
+    private const string ZaloPay = "ZALOPAY";
     private const string PaymentFlashOk = "PaymentOk";
     private const string PaymentFlashError = "PaymentError";
 
@@ -188,6 +195,66 @@ public class CheckoutController : Controller
         // rút lại đúng 2 khóa VNPay chờ.
         var r = await _api.GetAsync<VnPayResultDto>("api/payments/vnpay/return" + Request.QueryString.Value);
         return Json(new VnPayIpnResponse { RspCode = r?.RspCode ?? "99", Message = r?.Message ?? "Unknown error" });
+    }
+
+    // ───────────── ZaloPay (thay MoMo) ─────────────
+
+    /// <summary>Xin Core đường dẫn thanh toán ZaloPay (Core giữ khóa, ký và gọi API tạo đơn). Trả (url, null) hoặc (null, lý do).</summary>
+    private async Task<(string? Url, string? Error)> StartZaloPayAsync(string code, string? phone)
+    {
+        var (ok, pay, error) = await _api.PostAsync<ZaloPayPaymentUrlDto>($"api/payments/zalopay/{Uri.EscapeDataString(code)}", new { phone });
+        if (ok && pay is not null && Uri.TryCreate(pay.PaymentUrl, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps)
+            return (pay.PaymentUrl, null);
+        return (null, error ?? "Chưa chuyển được sang ZaloPay. Vui lòng thử lại sau.");
+    }
+
+    /// <summary>Thanh toán lại một đơn ZaloPay chưa trả tiền (từ trang thành công hoặc chi tiết đơn).</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> PayZaloPay(string code)
+    {
+        if (string.IsNullOrWhiteSpace(code)) return RedirectToAction("Index", "Home");
+        var phone = SessionPhoneFor(code);
+        if (phone is null && User.Identity?.IsAuthenticated != true) return RedirectToAction("Index", "Home");
+
+        var (url, error) = await StartZaloPayAsync(code, phone);
+        if (url is not null) return Redirect(url);
+        TempData[PaymentFlashError] = error;
+        return RedirectToAction("Success", new { code });
+    }
+
+    /// <summary>
+    /// ZaloPay đưa khách về đây kèm checksum. Core kiểm checksum rồi hỏi lại ZaloPay kết quả thật và cập nhật đơn; trang này
+    /// chỉ hiện kết quả.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> ZaloPayReturn()
+    {
+        if (!Request.Query.ContainsKey("apptransid")) return RedirectToAction("Index", "Home");
+        var result = await _api.GetAsync<ZaloPayResultDto>("api/payments/zalopay/return" + Request.QueryString.Value);
+        if (result is not { Valid: true } || result.OrderCode is null)
+            return View("VnPayError");   // checksum sai / không thấy giao dịch — không tin, không cập nhật gì
+
+        if (result.Success || result.PaymentStatus == "Paid")
+            TempData[PaymentFlashOk] = "Thanh toán ZaloPay thành công" + (result.TransactionNo is null ? "." : $" (mã giao dịch {result.TransactionNo}).");
+        else if (result.Processing)
+            TempData[PaymentFlashError] = (result.Reason ?? "ZaloPay đang xử lý giao dịch") + " Nếu ví đã bị trừ tiền, đơn sẽ tự cập nhật khi ZaloPay xác nhận.";
+        else
+            TempData[PaymentFlashError] = "Thanh toán chưa thành công: " + (result.Reason ?? "không rõ lý do") + ". Bạn có thể thanh toán lại.";
+        return RedirectToAction("Success", new { code = result.OrderCode });
+    }
+
+    /// <summary>
+    /// Callback của ZaloPay đi qua Web MVC (địa chỉ công khai khi mở bằng Cloudflare Tunnel) rồi chuyển sang Core. Khai báo
+    /// <c>ZALOPAY_CALLBACK_URL=https://&lt;tên-miền&gt;/Checkout/ZaloPayCallback</c>. Localhost không nhận được — trang quay về
+    /// đã tự hỏi lại ZaloPay nên vẫn xác nhận được đơn.
+    /// </summary>
+    [HttpPost]
+    [IgnoreAntiforgeryToken]
+    public async Task<IActionResult> ZaloPayCallback([FromBody] ZaloPayCallbackDto? dto)
+    {
+        var (ok, r, _) = await _api.PostAsync<ZaloPayCallbackResponse>("api/payments/zalopay/callback/relay", dto ?? new ZaloPayCallbackDto());
+        return Json(ok && r is not null ? r : new ZaloPayCallbackResponse { ReturnCode = 0, ReturnMessage = "relay error" });
     }
 
     // Dựng lại đúng model + ViewBag của Index (giỏ hàng, phí ship theo phương thức đã chọn, sổ địa chỉ) khi Place

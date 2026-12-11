@@ -330,6 +330,45 @@ và Web MVC.
 - API báo *"Chưa kết nối được tới Facebook"* → máy chủ Identity cần ra Internet tới `graph.facebook.com`.
 - Đăng nhập Facebook trên trang `http://` chỉ chạy ở `localhost`; bản chạy thật phải là `https://`.
 
+### 4.1h. Ví ZaloPay (Core) — thay MoMo
+
+**Vì sao:** MoMo đã đóng môi trường thử cho nhà phát triển (12/2026: `developers.momo.vn` trả 403, chứng chỉ sai tên miền;
+`test-payment.momo.vn` 403). Trang thanh toán thay ô MoMo bằng **Ví ZaloPay**; mã `MOMO` vẫn giữ để đơn cũ hiện đúng nhãn.
+
+**Luồng:** khách chọn "Ví ZaloPay" → Web MVC xin Core `POST api/payments/zalopay/{mã đơn}` → Core ghi `PaymentTransactions`
+(Provider `ZALOPAY`, `TxnRef` = `app_trans_id` dạng `yyMMdd_<mã đơn><giờ>`), gọi API **tạo đơn** của ZaloPay (mac
+HMAC-SHA256 bằng key1) và chuyển khách sang `order_url` (mã QR quét bằng app ZaloPay, thẻ ATM, thẻ quốc tế) → ZaloPay đưa
+khách về `/Checkout/ZaloPayReturn` → Core kiểm **checksum** (key2) rồi **gọi API tra cứu** (`v2/query`) để lấy kết quả thật
+→ đơn `Paid`, lịch sử "Đã xác nhận thanh toán · Cổng ZaloPay", thư "Đã nhận thanh toán". Vì Core tự hỏi lại ZaloPay nên
+**chạy localhost vẫn xác nhận được đơn** dù không nhận callback. Có địa chỉ công khai thì ZaloPay còn gọi
+`/Checkout/ZaloPayCallback` (Web MVC chuyển sang Core `api/payments/zalopay/callback/relay`); xử lý trùng chỉ ghi một lần.
+
+| Khóa | Bắt buộc | Ví dụ | Ý nghĩa |
+|---|---|---|---|
+| `ZaloPay__AppId` | để bật ZaloPay | (trang merchant sandbox) | app_id của shop |
+| `ZaloPay__Key1` | để bật ZaloPay | — | Ký yêu cầu tạo đơn / tra cứu — **chỉ đặt bằng biến môi trường / user-secrets** |
+| `ZaloPay__Key2` | để bật ZaloPay | — | Kiểm checksum trang quay về và mac callback — **bí mật** |
+| `ZaloPay__Endpoint` | không | `https://sb-openapi.zalopay.vn/v2/` | Chạy thật: `https://openapi.zalopay.vn/v2/` |
+| `ZaloPay__RedirectUrl` | ✅ khi triển khai | `https://ichie.vn/Checkout/ZaloPayReturn` | Trang của Web MVC ZaloPay đưa khách về |
+| `ZaloPay__CallbackUrl` | không | `https://<tunnel>/Checkout/ZaloPayCallback` | Trống → không gửi (localhost) |
+| `ZaloPay__ExpireMinutes` | không | `15` | Thời hạn đơn ZaloPay (5–60 phút) |
+
+Docker: `.env` thêm `ZALOPAY_APP_ID`, `ZALOPAY_KEY1`, `ZALOPAY_KEY2` (tùy chọn `ZALOPAY_CALLBACK_URL`), rồi
+`docker compose up -d core`. Để trống thì đơn ZaloPay vẫn lưu, trang thành công báo "cổng chưa được cấu hình".
+
+**Lấy khóa sandbox — chủ dự án tự làm:** theo tài liệu ZaloPay, tài khoản sandbox do ZaloPay cấp: đăng ký ở trang merchant
+sandbox `https://sbmc.zalopay.vn/mso-v3/register` (số điện thoại + OTP) hoặc gửi số điện thoại + email cho bộ phận kinh doanh
+ZaloPay (`hotro@zalopay.vn`, 1900 545 436). Bộ khóa demo công khai cũ (app_id 2553) **không còn dùng được** (12/2026 trả
+"Chữ ký không hợp lệ"). **Không gửi Key1/Key2 qua chat.**
+
+**Ví thử trên điện thoại:** tài liệu ZaloPay (*Developer Tools → Test Instructions → Test wallets*) có app ZaloPay bản
+sandbox cho Android (file .apk) và iOS (cần tin cậy nhà phát triển trong *Cài đặt → Quản lý thiết bị*). Đăng ký bằng số điện
+thoại, mã xác minh `111111`, nạp tiền ảo trong app rồi quét mã QR trên trang ZaloPay. Một số điện thoại chỉ gắn được một ví
+sandbox.
+
+**Lỗi thường gặp:** "Chữ ký không hợp lệ" (-402) → sai Key1 hoặc AppId; trang quay về báo "không xác thực được" → sai Key2;
+"đang xử lý" → ZaloPay chưa chốt, tải lại trang sau vài giây (đơn tự cập nhật khi có callback).
+
 ### 4.2. Web MVC
 
 | Khóa | Bắt buộc | Ví dụ |
