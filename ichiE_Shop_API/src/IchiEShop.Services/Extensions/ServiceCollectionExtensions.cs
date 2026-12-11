@@ -64,6 +64,10 @@ public static class ServiceCollectionExtensions
         // mặc định để mac/khóa không lọt vào nhật ký.
         services.Configure<IchiEShop.Application.Common.ZaloPayOptions>(configuration.GetSection(IchiEShop.Application.Common.ZaloPayOptions.Section));
         services.AddHttpClient<IZaloPayGateway, ZaloPayGateway>(c => c.Timeout = TimeSpan.FromSeconds(15)).RemoveAllLoggers();
+        // SePay: tự xác nhận đơn chuyển khoản (token SePay__ApiToken + tài khoản nhận tiền). Dịch vụ nền quét giao dịch định kỳ.
+        services.Configure<IchiEShop.Application.Common.SePayOptions>(configuration.GetSection(IchiEShop.Application.Common.SePayOptions.Section));
+        services.AddHttpClient<ISePayGateway, SePayGateway>(c => c.Timeout = TimeSpan.FromSeconds(15)).RemoveAllLoggers();
+        services.AddHostedService<SePayPollingWorker>();
 
         return services;
     }
@@ -83,6 +87,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IOrderService, OrderService>();
         services.AddScoped<IVnPayService, VnPayService>();
         services.AddScoped<IZaloPayService, ZaloPayService>();
+        services.AddScoped<ISePayService, SePayService>();
         services.AddScoped<IBlogService, BlogService>();
         services.AddScoped<IConsignmentService, ConsignmentService>();
         services.AddScoped<IContactService, ContactService>();

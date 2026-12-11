@@ -182,6 +182,15 @@ services:
       ZaloPay__Endpoint: ${ZALOPAY_ENDPOINT:-https://sb-openapi.zalopay.vn/v2/}
       ZaloPay__RedirectUrl: ${ZALOPAY_REDIRECT_URL:-http://localhost:5200/Checkout/ZaloPayReturn}
       ZaloPay__CallbackUrl: ${ZALOPAY_CALLBACK_URL:-}
+      # SePay (chuyển khoản tự xác nhận): token API (Test mode → sandbox) + tài khoản nhận tiền. Để trống → chuyển khoản do
+      # admin xác nhận tay như cũ. Xem docs/trien-khai.md §4.1i.
+      SePay__ApiToken: ${SEPAY_API_TOKEN:-}
+      SePay__ApiBase: ${SEPAY_API_BASE:-https://userapi-sandbox.sepay.vn/v2/}
+      SePay__Bank: ${SEPAY_BANK:-}
+      SePay__BankDisplayName: ${SEPAY_BANK_DISPLAY_NAME:-}
+      SePay__AccountNumber: ${SEPAY_ACCOUNT_NUMBER:-}
+      SePay__AccountName: ${SEPAY_ACCOUNT_NAME:-}
+      SePay__PollSeconds: ${SEPAY_POLL_SECONDS:-30}
     volumes:
       - core-uploads:/app/wwwroot/uploads
 

@@ -32,6 +32,7 @@
     var awaitingVnPay = isGateway && Model.PaymentStatus != "Paid" && Model.OrderStatus != "Cancelled";
     var gatewayName = isZaloPay ? "ZaloPay" : "VNPay";
     var payAction = isZaloPay ? "/Checkout/PayZaloPay" : "/Checkout/PayVnPay";
+    var awaitingBank = ViewData["BankTransfer"] is IchiEShop.Application.DTOs.BankTransferInfoDto { Configured: true, Paid: false };
 }
 
 <!-- #region ORDER-SUCCESS-HERO -->
@@ -42,6 +43,10 @@
     @if (awaitingVnPay)
     {
         <p>Cảm ơn bạn đã tin tưởng ichiE Shop. Đơn hàng đã được ghi nhận và đang chờ bạn thanh toán qua @gatewayName.</p>
+    }
+    else if (awaitingBank)
+    {
+        <p>Cảm ơn bạn đã tin tưởng ichiE Shop. Đơn hàng đã được ghi nhận — bạn chuyển khoản theo mã QR bên dưới, shop sẽ tự xác nhận khi nhận được tiền.</p>
     }
     else
     {
@@ -78,6 +83,13 @@
             </form>
         }
     </div>
+}
+<!-- #endregion -->
+
+<!-- #region ORDER-SUCCESS-BANK-QR -->
+@if (ViewData["BankTransfer"] is IchiEShop.Application.DTOs.BankTransferInfoDto bankTransfer)
+{
+    <partial name="_BankTransferQr" model="bankTransfer" />
 }
 <!-- #endregion -->
 

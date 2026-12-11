@@ -285,6 +285,32 @@ public class CheckoutController : Controller
         var url = $"api/orders/{Uri.EscapeDataString(code)}" + (phone is null ? "" : $"?phone={Uri.EscapeDataString(phone)}");
         var order = await _api.GetAsync<OrderDto>(url);
         if (order is null) return RedirectToAction("Index", "Home");
+        if (IsBankTransfer(order))
+            ViewData["BankTransfer"] = await BankTransferInfoAsync(order.OrderCode, phone, check: false);
         return View(order);
+    }
+
+    // ───────────── Chuyển khoản ngân hàng tự xác nhận (SePay) ─────────────
+
+    private static bool IsBankTransfer(OrderDto o) =>
+        string.Equals(o.PaymentMethod, "BANK", StringComparison.OrdinalIgnoreCase) && o.PaymentStatus != "Paid" && o.OrderStatus != "Cancelled";
+
+    private async Task<BankTransferInfoDto?> BankTransferInfoAsync(string code, string? phone, bool check)
+    {
+        var path = $"api/payments/bank-transfer/{Uri.EscapeDataString(code)}" + (check ? "/check" : "");
+        var (ok, info, _) = await _api.PostAsync<BankTransferInfoDto>(path, new { phone });
+        return ok ? info : null;
+    }
+
+    /// <summary>Trang thành công / chi tiết đơn hỏi vài giây một lần: Core hỏi SePay xem tiền của đơn đã về chưa.</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> BankTransferStatus(string code)
+    {
+        if (string.IsNullOrWhiteSpace(code)) return BadRequest();
+        var phone = SessionPhoneFor(code);
+        if (phone is null && User.Identity?.IsAuthenticated != true) return Unauthorized();
+        var info = await BankTransferInfoAsync(code, phone, check: true);
+        return info is null ? NotFound() : Json(new { paid = info.Paid, notice = info.Notice });
     }
 }
