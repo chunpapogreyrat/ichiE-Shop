@@ -203,14 +203,14 @@ bấm "Thanh toán qua VNPay" ở trang đơn để thử lại, lần cũ vẫn
 | `VnPay__TmnCode` | để bật VNPay | (trong email VNPay) | Mã website (Terminal ID) |
 | `VnPay__HashSecret` | để bật VNPay | — | Chuỗi bí mật ký dữ liệu — **chỉ đặt bằng biến môi trường / user-secrets** |
 | `VnPay__ReturnUrl` | ✅ khi triển khai | `https://ichie.vn/Checkout/VnPayReturn` | Trang của Web MVC mà VNPay đưa khách quay về |
-| `VnPay__PaymentUrl` | không | `https://sandbox.vnpayment.vn/paymentv2/vpcpay.html` | Đổi sang địa chỉ chính thức khi ký hợp đồng với VNPay |
+| `VnPay__PaymentUrl` | không | `https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html` | Đổi sang địa chỉ chính thức khi ký hợp đồng với VNPay |
 | `VnPay__ExpireMinutes` | không | `15` | Thời gian trang thanh toán còn hiệu lực (5–60) |
 
 Để trống mã website/chuỗi bí mật thì hệ thống vẫn chạy: đơn chọn VNPay được ghi nhận, trang thành công báo "cổng chưa
 được cấu hình" và admin xác nhận tiền bằng tay như trước.
 
 **Đăng ký môi trường thử (sandbox) — chủ dự án tự làm:**
-1. Vào `https://sandbox.vnpayment.vn/devreg/`, đăng ký bằng email. VNPay gửi về email: **mã website** (`vnp_TmnCode`),
+1. Vào `https://sandbox.vnpayment.vn/devreg/` (nay chuyển sang `pay.vnpaytest.vn/dev-registration`), đăng ký bằng email. Ô *Địa chỉ Website* không nhận `localhost` và báo "Email hoặc website đã được đăng ký" nếu tên miền đã có người dùng (vd. `github.com`) — điền một tên miền riêng, vd. `https://<tên-riêng>.example.com`; bấm link kích hoạt trong thư đầu (hạn 15 phút) thì thư thứ hai mới gửi khóa. VNPay gửi về email: **mã website** (`vnp_TmnCode`),
    **chuỗi bí mật** (`vnp_HashSecret`) và tài khoản vào trang quản lý merchant sandbox. **Không gửi chuỗi bí mật qua chat/email.**
 2. Đặt khóa:
    - Chạy bằng `dotnet run`: trong thư mục `src/IchiEShop.WebApi` chạy

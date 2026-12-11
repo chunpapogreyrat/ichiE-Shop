@@ -18,7 +18,7 @@ public class VnPayOptions
     /// <summary>vnp_HashSecret — khóa ký HMAC-SHA512.</summary>
     public string HashSecret { get; set; } = string.Empty;
     /// <summary>Trang thanh toán của VNPay (mặc định môi trường thử).</summary>
-    public string PaymentUrl { get; set; } = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
+    public string PaymentUrl { get; set; } = "https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html";
     /// <summary>Trang của shop mà VNPay đưa khách quay về sau khi thanh toán (Web MVC).</summary>
     public string ReturnUrl { get; set; } = "http://localhost:5200/Checkout/VnPayReturn";
     /// <summary>Số phút trang thanh toán còn hiệu lực.</summary>

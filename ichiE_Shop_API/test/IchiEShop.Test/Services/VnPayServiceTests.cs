@@ -114,7 +114,7 @@ public class VnPayServiceTests
     [Fact]
     public void CreateUrl_VerifiesAfterRoundTrip_AndTamperingBreaksSignature()
     {
-        var url = VnPaySigner.CreateUrl("https://sandbox.vnpayment.vn/paymentv2/vpcpay.html", new Dictionary<string, string?>
+        var url = VnPaySigner.CreateUrl("https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html", new Dictionary<string, string?>
         {
             ["vnp_Amount"] = "50000000", ["vnp_TxnRef"] = "ICE1", ["vnp_OrderInfo"] = "Thanh toan don hang ICE1"
         }, Secret);
@@ -148,7 +148,7 @@ public class VnPayServiceTests
 
         Assert.NotNull(pay);
         var q = QueryOf(pay!.PaymentUrl);
-        Assert.StartsWith("https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?", pay.PaymentUrl);
+        Assert.StartsWith("https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html?", pay.PaymentUrl);
         Assert.True(VnPaySigner.Verify(q, Secret));
         Assert.Equal(((long)order.GrandTotal * 100).ToString(), q["vnp_Amount"]);
         Assert.Equal(Tmn, q["vnp_TmnCode"]);
