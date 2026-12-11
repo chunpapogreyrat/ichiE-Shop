@@ -146,6 +146,12 @@ public class AccountController : Controller
         if (string.IsNullOrWhiteSpace(actualCode)) return NotFound();
         var order = await _api.GetAsync<OrderDto>($"api/orders/{actualCode}");
         if (order is null) return NotFound();
+        // Đơn chuyển khoản chưa trả: hiện mã VietQR (SePay tự xác nhận khi tiền về).
+        if (string.Equals(order.PaymentMethod, "BANK", StringComparison.OrdinalIgnoreCase) && order.PaymentStatus != "Paid" && order.OrderStatus != "Cancelled")
+        {
+            var (ok, info, _) = await _api.PostAsync<BankTransferInfoDto>($"api/payments/bank-transfer/{Uri.EscapeDataString(order.OrderCode)}", new { });
+            if (ok) ViewData["BankTransfer"] = info;
+        }
         return View(order);
     }
 }

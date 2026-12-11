@@ -2,7 +2,7 @@ namespace IchiEShop.Application.Common;
 
 /// <summary>
 /// Phương thức thanh toán nhận khi đặt hàng — một nguồn cho API (kiểm hợp lệ) và view (nhãn hiển thị).
-/// COD / chuyển khoản (admin xác nhận tay) / VNPay / ZaloPay (cổng xác nhận tự động). MoMo đã đóng môi trường thử cho nhà phát
+/// COD / chuyển khoản (SePay tự xác nhận khi tiền về, chưa cấu hình thì admin xác nhận tay) / VNPay / ZaloPay (cổng xác nhận tự động). MoMo đã đóng môi trường thử cho nhà phát
 /// triển nên trang thanh toán thay bằng ZaloPay; mã MOMO vẫn giữ để đơn cũ hiện đúng nhãn.
 /// </summary>
 public static class PaymentMethods

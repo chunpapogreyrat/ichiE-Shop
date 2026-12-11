@@ -50,6 +50,10 @@
 <!-- #region ORDER-DETAIL-CONTENT -->
 <section class="order-detail-layout">
     <div class="order-detail-main">
+        @if (ViewData["BankTransfer"] is IchiEShop.Application.DTOs.BankTransferInfoDto bankTransfer)
+        {
+            <partial name="_BankTransferQr" model="bankTransfer" />
+        }
         <section class="account-card order-products">
             <h2><i class="fa-solid fa-box"></i> Sản phẩm trong đơn</h2>
             @foreach (var it in Model.Items)

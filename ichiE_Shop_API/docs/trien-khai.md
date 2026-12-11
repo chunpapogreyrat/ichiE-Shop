@@ -369,6 +369,39 @@ sandbox.
 **Lỗi thường gặp:** "Chữ ký không hợp lệ" (-402) → sai Key1 hoặc AppId; trang quay về báo "không xác thực được" → sai Key2;
 "đang xử lý" → ZaloPay chưa chốt, tải lại trang sau vài giây (đơn tự cập nhật khi có callback).
 
+### 4.1i. Chuyển khoản tự xác nhận qua SePay (Core)
+
+**Là gì:** SePay đọc biến động số dư tài khoản ngân hàng **của shop**; tiền về là shop biết. Không phải cổng trung gian — tiền
+vào thẳng tài khoản shop. Gắn vào phương thức sẵn có **"Chuyển khoản ngân hàng"** (`BANK`): chưa cấu hình thì admin xác
+nhận tay như cũ.
+
+**Luồng:** đặt đơn chọn chuyển khoản → trang thành công / chi tiết đơn hiện **mã VietQR** (ảnh từ `qr.sepay.vn`, đúng số tiền,
+nội dung = mã đơn `ICE…`) → khách quét bằng app ngân hàng bất kỳ → SePay ghi giao dịch. Shop biết qua hai đường, đều do shop
+**chủ động hỏi** nên chạy localhost được (không cần webhook): (1) trang của khách gọi `POST /Checkout/BankTransferStatus` 5 giây
+/lần → Core `api/payments/bank-transfer/{mã}/check` hỏi SePay theo mã đơn (chặn ≥4 giây/đơn); (2) dịch vụ nền `SePayPollingWorker`
+quét giao dịch tiền vào 2 ngày gần nhất mỗi `PollSeconds` giây. Khớp mã đơn + đúng tài khoản + **số tiền ≥ tổng đơn** → đơn
+`Paid`, lịch sử "SePay (chuyển khoản)", thư "Đã nhận thanh toán". Chuyển thiếu → lịch sử "Nhận chuyển khoản chưa đủ", trang
+báo khách liên hệ shop. Mỗi giao dịch (theo mã tham chiếu ngân hàng) chỉ ghi một lần vào `PaymentTransactions` (Provider `SEPAY`).
+
+| Khóa (.env) | Ví dụ | Ý nghĩa |
+|---|---|---|
+| `SEPAY_API_TOKEN` | — | Token Bearer (Cấu hình công ty → API Access). **Bí mật** — token Test mode chỉ chạy với sandbox |
+| `SEPAY_API_BASE` | `https://userapi-sandbox.sepay.vn/v2/` | Chạy thật (Live): `https://userapi.sepay.vn/v2/` |
+| `SEPAY_BANK` | `MBBank` | Tên ngân hàng cho ảnh VietQR (theo SePay) |
+| `SEPAY_BANK_DISPLAY_NAME` | `MB Bank (Ngân hàng Quân Đội)` | Tên hiện cho khách |
+| `SEPAY_ACCOUNT_NUMBER` | `0000000001` | Số tài khoản nhận tiền (giao dịch vào tài khoản khác bị bỏ qua) |
+| `SEPAY_ACCOUNT_NAME` | `ICHIE SHOP` | Chủ tài khoản |
+| `SEPAY_POLL_SECONDS` | `30` | Chu kỳ quét nền (10–600, 0 = tắt) |
+
+**Đăng ký (chủ dự án tự làm):** `my.sepay.vn/register` → xác thực SĐT (Zalo) → gói **FREE 0đ** (50 giao dịch tiền vào/tháng)
+→ bật **Test mode** (công tắc bình thí nghiệm ở menu trái) → **Ngân hàng** tạo tài khoản thử → **API Access** tạo token. Gọi
+`GET {SEPAY_API_BASE}bank-accounts` để đọc lại ngân hàng/số tài khoản. **Thử:** đặt đơn chuyển khoản → trên SePay chọn
+*Giao dịch → Mô phỏng giao dịch*, Tiền vào, đúng số tiền, nội dung = mã đơn → trang khách tự đổi "đã thanh toán" sau vài giây.
+Test mode không có app điện thoại: demo trên điện thoại bằng cách mở my.sepay.vn trên trình duyệt điện thoại để mô phỏng.
+
+**Chạy thật (Live):** tắt Test mode, liên kết tài khoản ngân hàng thật, tạo token Live, đổi `SEPAY_API_BASE`. Tiền là tiền thật.
+Webhook (realtime, cần địa chỉ công khai) chưa làm — quét nền đủ cho shop nhỏ.
+
 ### 4.2. Web MVC
 
 | Khóa | Bắt buộc | Ví dụ |

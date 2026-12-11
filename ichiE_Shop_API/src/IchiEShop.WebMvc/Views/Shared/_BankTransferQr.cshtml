@@ -1,0 +1,87 @@
+@model IchiEShop.Application.DTOs.BankTransferInfoDto
+@*
+    Chuyển khoản ngân hàng tự xác nhận qua SePay: mã VietQR (đúng số tiền, nội dung = mã đơn) + thông tin tài khoản để chép tay.
+    Trang tự hỏi /Checkout/BankTransferStatus vài giây một lần; tiền về thì tải lại trang để hiện "đã thanh toán".
+*@
+@{
+    var poll = Model.Configured && !Model.Paid;
+}
+@if (Model.Configured && !Model.Paid)
+{
+    <section class="bank-qr" id="bankQr" data-code="@Model.OrderCode">
+        @Html.AntiForgeryToken()
+        <div class="bank-qr__head">
+            <i class="fa-solid fa-qrcode"></i>
+            <div>
+                <h2>Chuyển khoản để hoàn tất đơn hàng</h2>
+                <p>Mở app ngân hàng bất kỳ, quét mã bên dưới. Số tiền và nội dung đã điền sẵn — giữ nguyên nội dung để shop tự xác nhận.</p>
+            </div>
+        </div>
+        <div class="bank-qr__body">
+            <img class="bank-qr__img" src="@Model.QrUrl" alt="Mã VietQR thanh toán đơn @Model.OrderCode" width="260" height="260" loading="lazy" />
+            <dl class="bank-qr__info">
+                <div><dt>Ngân hàng</dt><dd>@Model.BankName</dd></div>
+                <div><dt>Số tài khoản</dt><dd><strong>@Model.AccountNumber</strong> <button type="button" class="bank-qr__copy" data-copy="@Model.AccountNumber">Chép</button></dd></div>
+                @if (!string.IsNullOrEmpty(Model.AccountName))
+                {
+                    <div><dt>Chủ tài khoản</dt><dd>@Model.AccountName</dd></div>
+                }
+                <div><dt>Số tiền</dt><dd><strong>@Model.Amount.ToString("N0", Money.Vi)đ</strong> <button type="button" class="bank-qr__copy" data-copy="@(((long)Model.Amount).ToString())">Chép</button></dd></div>
+                <div><dt>Nội dung</dt><dd><strong>@Model.Content</strong> <button type="button" class="bank-qr__copy" data-copy="@Model.Content">Chép</button></dd></div>
+            </dl>
+        </div>
+        @if (!string.IsNullOrEmpty(Model.Notice))
+        {
+            <p class="bank-qr__notice" role="alert"><i class="fa-solid fa-triangle-exclamation"></i> @Model.Notice</p>
+        }
+        <p class="bank-qr__status" id="bankQrStatus" role="status" aria-live="polite">
+            <span class="bank-qr__spinner" aria-hidden="true"></span> Đang chờ tiền về — trang tự cập nhật khi shop nhận được chuyển khoản.
+        </p>
+    </section>
+}
+@if (poll)
+{
+    <script>
+        (function () {
+            var box = document.getElementById('bankQr');
+            if (!box) return;
+            var code = box.getAttribute('data-code');
+            var token = box.querySelector('[name="__RequestVerificationToken"]').value;
+            var status = document.getElementById('bankQrStatus');
+
+            box.querySelectorAll('.bank-qr__copy').forEach(function (b) {
+                b.addEventListener('click', function () {
+                    if (!navigator.clipboard) return;
+                    navigator.clipboard.writeText(b.getAttribute('data-copy')).then(function () {
+                        var old = b.textContent; b.textContent = 'Đã chép'; setTimeout(function () { b.textContent = old; }, 1500);
+                    });
+                });
+            });
+
+            // Hỏi 5 giây/lần trong 20 phút; sau đó khách tải lại trang nếu cần (dịch vụ nền của shop vẫn tiếp tục quét).
+            var tries = 0, maxTries = 240;
+            function check() {
+                if (++tries > maxTries) {
+                    status.textContent = 'Chưa thấy tiền về. Nếu bạn đã chuyển khoản, đơn sẽ tự cập nhật — tải lại trang sau ít phút.';
+                    return;
+                }
+                var body = new URLSearchParams();
+                body.set('code', code);
+                body.set('__RequestVerificationToken', token);
+                fetch('/Checkout/BankTransferStatus', { method: 'POST', body: body, credentials: 'same-origin' })
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (d) {
+                        if (d && d.paid) {
+                            status.classList.add('is-paid');
+                            status.textContent = 'Đã nhận được chuyển khoản! Đang cập nhật đơn hàng…';
+                            setTimeout(function () { location.reload(); }, 1200);
+                            return;
+                        }
+                        setTimeout(check, 5000);
+                    })
+                    .catch(function () { setTimeout(check, 8000); });
+            }
+            setTimeout(check, 3000);
+        })();
+    </script>
+}
