@@ -17,7 +17,7 @@
   - **Chờ chủ dự án:**
     1. ~~Tạo Google Client ID~~ — **xong 10/12**, đã đăng nhập thật bằng Gmail (§4.45); còn bấm **Publish app** khi muốn mở cho mọi khách. Tạo ứng dụng Facebook và ghi `FACEBOOK_APP_ID` theo §4.1g. Ứng dụng Facebook ở chế độ phát triển chỉ cho tài khoản có vai trò đăng nhập; muốn mở cho mọi khách cần tên miền https.
     2. ~~Khóa VNPay sandbox~~ — **xong 11/12** (mã website `JW4EVKD9`, PR #63 địa chỉ sandbox mới). **Hạn chế ghi vào báo cáo:** VNPay không có app test, QR sandbox không trả được bằng app ngân hàng thật, chỉ có thẻ test NCB, không có IPN trên localhost, không lên Live được (§4.47).
-    3. Khóa ZaloPay sandbox (AppId/Key1/Key2) cho ví ZaloPay thay MoMo (PR #65, §4.48).
+    3. Khóa ZaloPay sandbox (AppId/Key1/Key2) cho ví ZaloPay thay MoMo (PR #65, §4.48) — **11/12 trang đăng ký sandbox của ZaloPay lỗi máy chủ**; thử lại sau hoặc email `hotro@zalopay.vn`. Hạn chế đã ghi ở §4.48 để đưa vào báo cáo.
     4. Có tên miền thì đặt `SHOP_PUBLIC_URL`. Hiện liên kết trong thư trỏ `http://localhost:5200`.
   - **Còn mở từ review PR #53 (chưa sửa):**
     - Gửi thư đồng bộ làm lộ email có tài khoản qua thời gian phản hồi.
@@ -810,7 +810,7 @@ Cách làm: nhánh `fix/known-issues-2026-10-14`, mỗi lỗi một commit, ch�
   3. **IPN không tới được máy cá nhân.** VNPay chỉ gọi địa chỉ công khai; chạy `localhost` thì đơn được xác nhận qua trang quay về (cùng dữ liệu đã ký). Muốn có IPN thật phải mở web qua Cloudflare Tunnel (§11.3b) và khai báo IPN URL trong trang merchant.
   4. **Đăng ký sandbox có ràng buộc:** ô địa chỉ website không nhận `localhost`, báo "Email hoặc website đã được đăng ký" khi tên miền đã có người dùng (vd. `github.com`) → khai tên miền mẫu `https://ichieshop-dtrung.example.com`. Trang thanh toán thử hiện "Nhà cung cấp: vnshop.vn" — tên mặc định của VNPay cho tài khoản thử.
   5. **Không lên môi trường thật (Live) được.** Theo thư VNPay, Live cần khai báo merchant với bộ phận kinh doanh, nghiệm thu kết nối bằng thông tin chính thức và ký hợp đồng — cần pháp nhân/đăng ký kinh doanh, ngoài phạm vi đồ án sinh viên. Thông tin sandbox không dùng được cho giao dịch thật.
-  6. **MoMo đã đóng môi trường thử cho nhà phát triển** (12/2026, trang tài liệu 403) → thay bằng ví ZaloPay (§4.48). ZaloPay có app sandbox nên luồng quét QR demo được trên điện thoại.
+  6. **MoMo đã đóng môi trường thử cho nhà phát triển** (12/2026, trang tài liệu 403) → thay bằng ví ZaloPay (§4.48). ZaloPay có app sandbox để quét QR trên điện thoại, nhưng trang đăng ký sandbox ZaloPay đang lỗi nên chưa có khóa (hạn chế ở §4.48).
   7. **Môi trường thử có thể đổi không báo trước** (đã gặp: đổi tên miền ở mục trên). Hoàn tiền làm tay trên trang merchant, đồ án không gọi API hoàn tiền.
 - **Demo khi bảo vệ:** chọn "Thẻ nội địa và tài khoản ngân hàng" → NCB → nhập thẻ test → OTP → quay về shop, đơn **đã thanh toán** + thư "Đã nhận thanh toán". Không quét QR bằng app ngân hàng thật.
 
@@ -821,6 +821,13 @@ Cách làm: nhánh `fix/known-issues-2026-10-14`, mỗi lỗi một commit, ch�
 - **Code:** `Application/Common/ZaloPay.cs` (options + `ZaloPaySigner`), `DTOs/ZaloPayDtos.cs`, `IZaloPayService` + `IZaloPayGateway` (HTTP tách riêng, HttpClient tắt logger), `Services/ZaloPayService.cs`, `ZaloPayGateway.cs`, `WebApi/Controllers/ZaloPayPaymentsController.cs`; MVC `CheckoutController` (`PayZaloPay`, `ZaloPayReturn`, `ZaloPayCallback`), trang Checkout/Success/OrderDetail dùng chung cho VNPay và ZaloPay. Không đổi CSDL (dùng lại `PaymentTransactions`).
 - **Cấu hình:** `.env` `ZALOPAY_APP_ID`, `ZALOPAY_KEY1`, `ZALOPAY_KEY2` (tùy chọn `ZALOPAY_CALLBACK_URL`). Trống → nút ZaloPay báo "cổng chưa được cấu hình", đơn vẫn lưu. Chi tiết `ichiE_Shop_API/docs/trien-khai.md` §4.1h.
 - **Test:** +13 (`ZaloPayServiceTests`: vector HMAC-SHA256, `app_trans_id` theo giờ VN ≤40 ký tự, checksum, form tạo đơn có mac đúng, từ chối sai phương thức/đơn hủy/đã trả/chưa cấu hình/người lạ, ZaloPay từ chối → Failed, trang quay về xác nhận qua tra cứu đúng một lần, sai số tiền/thất bại/chưa trả/ZaloPay không trả lời, callback sai mac/sai tiền/trùng) → Core 314, tổng **530/530**. Đã chạy Docker: trang thanh toán hiện ô Ví ZaloPay, API callback sai mac trả `-1`.
+- **Hạn chế do ZaloPay (11/12/2026) — ghi vào báo cáo ĐATN:**
+  1. **Không có bộ khóa sandbox dùng chung.** Bộ khóa demo công khai cũ (app_id 2553) đã bị ZaloPay vô hiệu (API trả "Chữ ký không hợp lệ", mã -402). Theo tài liệu ZaloPay, tài khoản sandbox phải đăng ký hoặc xin bộ phận kinh doanh cấp.
+  2. **Trang đăng ký đối tác sandbox gặp sự cố.** `sbmc.zalopay.vn/mso-v3/register` báo "Bạn đã yêu cầu OTP quá số lần cho phép", sau đó báo lỗi máy chủ nội bộ `all SubConns are in TransientFailure … dial tcp 10.30.83.17:443: i/o timeout` (lỗi phía ZaloPay, không phụ thuộc số điện thoại). → Chưa lấy được AppId/Key1/Key2, **chưa thanh toán thử trọn vẹn** qua giao diện.
+  3. **Bù lại bằng kiểm thử tự động:** 13 test `ZaloPayServiceTests` mô phỏng phản hồi ZaloPay (tạo đơn, tra cứu, checksum, callback, trùng lặp, sai số tiền, ZaloPay không trả lời). Ký HMAC-SHA256 khớp vector chuẩn và đúng định dạng của mẫu chính thức `zalopay-samples/quickstart-payment-gateway`.
+  4. **Callback cần địa chỉ công khai** (như IPN VNPay); localhost dựa vào API tra cứu `v2/query` nên vẫn xác nhận được khi có khóa.
+  5. **Không lên Live được** trong phạm vi đồ án: Live cần đăng ký merchant thật ở `mc.zalopay.vn`, ZaloPay duyệt và ký biên bản nghiệm thu.
+- **Hướng xử lý tiếp:** thử lại trang đăng ký sau (mỗi số chỉ bấm "Nhận OTP" một lần), hoặc gửi email `hotro@zalopay.vn` xin tài khoản sandbox (kèm SĐT + email). Có khóa thì ghi `ZALOPAY_APP_ID/KEY1/KEY2` vào `.env` → `docker compose up -d core`, không cần sửa code.
 - **Chờ chủ dự án:** lấy AppId/Key1/Key2 sandbox — bộ khóa demo công khai cũ (app_id 2553) đã hết hiệu lực. Đăng ký ở `https://sbmc.zalopay.vn/mso-v3/register` (số điện thoại + OTP) hoặc xin bộ phận kinh doanh ZaloPay theo tài liệu. Cài app ZaloPay sandbox (tài liệu ZaloPay → *Test wallets*, mã xác minh `111111`) để quét QR trên điện thoại.
 
 ## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24, bổ sung đến R31 ngày 2026-10-15) — trạng thái xử lý
