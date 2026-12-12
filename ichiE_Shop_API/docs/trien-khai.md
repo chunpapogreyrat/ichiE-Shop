@@ -703,3 +703,53 @@ hiện). Dừng: tắt tiến trình cloudflared. Không dùng cách này cho b�
 - [ ] Đăng nhập, thêm giỏ, đặt hàng chạy bình thường (cookie `Secure` qua HTTPS).
 - [ ] Gửi form tra đơn 10 lần liên tục → bị chặn; một máy khác vẫn gửi được (giới hạn tính theo từng người, không gộp).
 - [ ] Log `logs\ichie-*.log` ghi IP thật của khách, không phải IP Cloudflare.
+
+## 12. Chạy cả cụm trên máy ảo Azure (Azure for Students)
+
+Bản công khai để demo / bảo vệ: `https://ichie-shop.eastasia.cloudapp.azure.com` (dựng 12/12/2026, dự kiến chạy tới 31/01/2027).
+
+| Mục | Giá trị |
+|---|---|
+| Resource group / máy ảo | `ichie-rg` / `ichie-shop` — Ubuntu 24.04, `Standard_B2als_v2` (2 CPU, 4 GB RAM), ổ 30 GB Standard SSD, thêm 4 GB swap |
+| Vùng | **East Asia**. Gói sinh viên chỉ cho: eastasia, japaneast, centralindia, uaenorth, indiasouthcentral (Southeast Asia bị chặn) |
+| Chi phí | khoảng 0,0526 USD/giờ tiền máy, cộng ổ đĩa và IP ≈ 45 USD/tháng (ước tính), trừ vào 100 USD credit |
+| Cổng mở | 22 (chỉ khóa SSH), 80, 443 |
+
+**Mô hình:** Internet → Caddy (HTTPS tự động, Let's Encrypt) → Web MVC → Gateway → các service. SQL Server, RabbitMQ, Mailpit,
+Gateway chỉ nghe ở `127.0.0.1` của máy ảo. `/uploads/*` đi Caddy → Gateway để xem ảnh tải lên; `/api` không mở ra ngoài.
+File: `deploy/azure/docker-compose.azure.yml` (lớp phủ lên `docker-compose.yml`) và `deploy/azure/Caddyfile`.
+
+**Các bước dựng lại từ đầu:**
+
+1. Tạo máy ảo (Azure Cloud Shell, Bash):
+   ```bash
+   az group create -n ichie-rg -l eastasia
+   az vm create -g ichie-rg -n ichie-shop --image Ubuntu2404 --size Standard_B2als_v2 --admin-username ichie \
+     --ssh-key-values "<khóa công khai>" --storage-sku StandardSSD_LRS --public-ip-sku Standard \
+     --public-ip-address-dns-name ichie-shop --nsg-rule SSH
+   az vm open-port -g ichie-rg -n ichie-shop --port 80,443 --priority 900
+   ```
+2. Cài Docker Engine từ kho chính thức của Docker, thêm 4 GB swap.
+3. Chép `docker-compose.yml` và `deploy/azure/` vào `~/ichie`. Build image trên máy dev rồi chép lên (máy ảo yếu, không build ở đó):
+   ```bash
+   docker compose build
+   docker save ichie-mvc ichie-core ichie-identity ichie-catalog ichie-inventory ichie-gateway | gzip -1 | ssh ichie@<ip> 'gunzip | docker load'
+   ```
+4. Tạo `~/ichie/.env` (quyền 600): mật khẩu SQL/RabbitMQ và `JWT_SIGNING_KEY` **sinh mới**, không dùng chung với máy dev
+   (`docker run --rm ichie-identity IchiEShop.Identity.Api.dll --generate-signing-key`), `SHOP_DOMAIN`,
+   `SHOP_PUBLIC_URL`, `COMPOSE_FILE=docker-compose.yml:deploy/azure/docker-compose.azure.yml`, và các khóa bên ngoài
+   (`SMTP_*`, `GOOGLE_CLIENT_ID`, `FACEBOOK_APP_ID`, `VNPAY_*`, `SEPAY_*`).
+5. `docker compose up -d --no-build` — **web chưa mở ra ngoài**. Đổi mật khẩu `admin` và khóa `khach` (mật khẩu mẫu có trong README).
+6. Mở ra Internet: `docker compose --profile public up -d --no-build`.
+
+**Vận hành** (SSH `ichie@ichie-shop.eastasia.cloudapp.azure.com`, thư mục `~/ichie`):
+
+- Cập nhật phiên bản: build trên máy dev → chép image như bước 3 → `docker compose --profile public up -d --no-build`.
+- Xem log: `docker compose logs --tail 100 core`. Xem Mailpit / RabbitMQ: `ssh -L 5081:localhost:5080 -L 15673:localhost:15672 ichie@…`
+  rồi mở `localhost:5081`, `localhost:15673` trên máy mình.
+- Tạm dừng để đỡ tốn credit: `az vm deallocate -g ichie-rg -n ichie-shop` (chỉ tắt bên trong Ubuntu thì **vẫn tính tiền máy**);
+  bật lại: `az vm start -g ichie-rg -n ichie-shop`. Tên miền giữ nguyên, các container tự chạy lại.
+- **Xong bảo vệ thì xóa hẳn:** `az group delete -n ichie-rg` (mất cả CSDL trên máy ảo).
+
+**Phải khai báo tên miền mới ở nhà cung cấp:** Google (*Authorized JavaScript origins*), Facebook (*Miền được phép cho JavaScript
+SDK*, *Miền ứng dụng*, *URL trang web*). VNPay, ZaloPay, SePay không cần: địa chỉ quay về gửi kèm từng giao dịch.
