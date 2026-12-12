@@ -13,8 +13,8 @@ public class AssistantOptions
     public const int MaxQuestionLength = 500;
 
     public string ApiKey { get; set; } = string.Empty;
-    /// <summary>Mô hình Claude: <c>claude-opus-5-5</c>, <c>claude-sonnet-5-5</c> hoặc <c>claude-haiku-5-5</c> (rẻ nhất).</summary>
-    public string Model { get; set; } = "claude-opus-5-5";
+    /// <summary>Mô hình Claude: <c>claude-haiku-5-5</c> (chủ shop chọn, rẻ nhất), <c>claude-sonnet-5-5</c> hoặc <c>claude-opus-5-5</c>.</summary>
+    public string Model { get; set; } = "claude-haiku-5-5";
     /// <summary>Số câu mỗi khách được hỏi trong một ngày (giờ Việt Nam).</summary>
     public int DailyLimit { get; set; } = 10;
     /// <summary>Tổng số câu cả shop trong một ngày — chặn chi phí khi có quá nhiều khách (hoặc ai đó cố tình phá).</summary>

@@ -209,7 +209,7 @@ public class ClaudeAssistantModelTests
 
     private static HttpResponseMessage Message(string text, string stopReason = "end_turn") => Json(HttpStatusCode.OK, new
     {
-        id = "msg_1", type = "message", role = "assistant", model = "claude-opus-5-5", stop_reason = stopReason, stop_sequence = (string?)null,
+        id = "msg_1", type = "message", role = "assistant", model = "claude-haiku-5-5", stop_reason = stopReason, stop_sequence = (string?)null,
         content = text.Length == 0 ? [] : new object[] { new { type = "text", text, citations = (object?)null } },
         usage = new { input_tokens = 12, output_tokens = 30, cache_read_input_tokens = 4000, cache_creation_input_tokens = 0 }
     });
@@ -219,10 +219,12 @@ public class ClaudeAssistantModelTests
     private static HttpResponseMessage Json(HttpStatusCode status, object body) =>
         new(status) { Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json") };
 
-    private static (ClaudeAssistantModel Model, FakeApi Api) Setup(Func<HttpResponseMessage> reply)
+    private static (ClaudeAssistantModel Model, FakeApi Api) Setup(Func<HttpResponseMessage> reply, string? modelId = null)
     {
         var api = new FakeApi(reply);
-        return (new ClaudeAssistantModel(new HttpClient(api), Options.Create(new AssistantOptions { ApiKey = " khoa-thu\n" }), NullLogger<ClaudeAssistantModel>.Instance), api);
+        var options = new AssistantOptions { ApiKey = " khoa-thu\n" };
+        if (modelId != null) options.Model = modelId;
+        return (new ClaudeAssistantModel(new HttpClient(api), Options.Create(options), NullLogger<ClaudeAssistantModel>.Instance), api);
     }
 
     private static Task<AssistantModelAnswer> Ask(ClaudeAssistantModel m, params AssistantModelTurn[] history) =>
@@ -239,14 +241,27 @@ public class ClaudeAssistantModelTests
 
         var (request, body) = Assert.Single(api.Seen);
         Assert.Equal("Bearer khoa-thu", request.Headers.Authorization?.ToString());   // SDK gửi khóa kiểu Bearer từ bản API 2026-10-21
-        Assert.Contains("server-side-fallback-2026-07-01", string.Join(",", request.Headers.GetValues("anthropic-beta")));
-        Assert.Equal("claude-opus-5-5", body.GetProperty("model").GetString());
-        Assert.Equal("default", body.GetProperty("fallbacks").GetString());
+        Assert.Equal("claude-haiku-5-5", body.GetProperty("model").GetString());
         Assert.Equal("low", body.GetProperty("output_config").GetProperty("effort").GetString());
         Assert.Equal("json_schema", body.GetProperty("output_config").GetProperty("format").GetProperty("type").GetString());
         Assert.Equal("ephemeral", body.GetProperty("system")[0].GetProperty("cache_control").GetProperty("type").GetString());
         Assert.Equal(new[] { "user", "assistant", "user" }, body.GetProperty("messages").EnumerateArray().Select(m => m.GetProperty("role").GetString()));
         Assert.Contains("Wing Zero đẹp.", body.GetProperty("messages")[1].GetProperty("content").GetString());   // không bị đổi thành \uXXXX
+    }
+
+    [Theory]
+    [InlineData("claude-haiku-5-5", false)]   // Haiku không có mô hình dự phòng phía máy chủ
+    [InlineData("claude-sonnet-5-5", true)]
+    [InlineData("claude-opus-5-5", true)]
+    public async Task Fallback_IsOnlySentToModelsThatHaveOne(string modelId, bool expected)
+    {
+        var (model, api) = Setup(() => Message("""{"reply":"Chào bạn.","productIds":[],"contactShop":false}"""), modelId);
+        await Ask(model);
+
+        var (request, body) = Assert.Single(api.Seen);
+        Assert.Equal(modelId, body.GetProperty("model").GetString());
+        Assert.Equal(expected, body.TryGetProperty("fallbacks", out var fallbacks) && fallbacks.GetString() == "default");
+        Assert.Equal(expected, request.Headers.TryGetValues("anthropic-beta", out var betas) && string.Join(",", betas).Contains("server-side-fallback"));
     }
 
     [Fact]

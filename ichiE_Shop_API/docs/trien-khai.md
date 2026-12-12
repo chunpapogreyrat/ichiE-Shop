@@ -419,7 +419,7 @@ Tên, giá, ảnh trên thẻ gợi ý lấy từ CSDL của shop, mã lạ bị
 | Khóa (.env) | Mặc định | Ý nghĩa |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | trống = tắt AI | Khóa tạo ở Claude Console. **Bí mật** — nhập bằng `scripts/docker/set-claude-key.ps1` |
-| `ASSISTANT_MODEL` | `claude-opus-5-5` | `claude-opus-5-5`, `claude-sonnet-5-5` hoặc `claude-haiku-5-5` |
+| `ASSISTANT_MODEL` | `claude-haiku-5-5` (chủ shop chọn 13/12/2026) | `claude-haiku-5-5`, `claude-sonnet-5-5` hoặc `claude-opus-5-5` |
 | `ASSISTANT_DAILY_LIMIT` | `10` | Số câu mỗi khách mỗi ngày (giờ Việt Nam). Đăng nhập đếm theo tài khoản, khách vãng lai đếm theo IP |
 | `ASSISTANT_SHOP_DAILY_LIMIT` | `100` | Tổng số câu cả shop mỗi ngày — chặn chi phí |
 
@@ -431,13 +431,14 @@ Tên, giá, ảnh trên thẻ gợi ý lấy từ CSDL của shop, mã lạ bị
 | Sonnet 5.5 | 2 / 10 USD | khoảng 0,015 USD | khoảng 1,5 USD |
 | Haiku 5.5 | 0,10 / 0,50 USD | dưới 0,001 USD | dưới 0,1 USD |
 
-Câu hỏi sau trong vòng vài phút rẻ hơn vì phần danh sách hàng được Claude lưu đệm.
+Câu hỏi sau trong vòng vài phút rẻ hơn vì phần danh sách hàng được Claude lưu đệm. Sonnet và Opus có mô hình dự phòng khi bộ lọc
+an toàn từ chối nhầm; Haiku không có, khách nhận câu từ chối lịch sự.
 
 **Bật (chủ dự án tự làm):** `https://platform.claude.com` → đăng ký, nạp tiền → đặt giới hạn chi tiêu theo tháng → **API keys** →
 tạo khóa, rồi:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts/docker/set-claude-key.ps1 -Model opus   # hoặc sonnet, haiku
+powershell -ExecutionPolicy Bypass -File scripts/docker/set-claude-key.ps1   # mặc định haiku; đổi bằng -Model sonnet hoặc -Model opus
 docker compose up -d --no-deps core
 ```
 

@@ -78,12 +78,12 @@ public class ClaudeAssistantModel : IAssistantModel
             {
                 Effort = Effort.Low,   // hỏi nhanh đáp gọn
                 Format = new BetaJsonOutputFormat { Schema = AnswerSchema }
-            },
-            // Bộ lọc an toàn từ chối nhầm thì API tự chuyển sang mô hình dự phòng mặc định trong cùng lời gọi.
-            // Mô hình không có dự phòng (Haiku) thì API bỏ qua tham số này.
-            Fallbacks = new Default(),
-            Betas = ["server-side-fallback-2026-07-01"]
+            }
         };
+        // Bộ lọc an toàn từ chối nhầm thì API tự chuyển sang mô hình dự phòng mặc định trong cùng lời gọi.
+        // Haiku không có mô hình dự phòng nên không gửi tham số này; khách nhận câu từ chối lịch sự bên dưới.
+        if (!request.Model.Raw().Contains("haiku", StringComparison.OrdinalIgnoreCase))
+            request = request with { Fallbacks = new Default(), Betas = ["server-side-fallback-2026-07-01"] };
 
         BetaMessage response;
         try
