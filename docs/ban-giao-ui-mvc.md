@@ -932,6 +932,24 @@ Thêm nguồn script / khung nhúng / phông từ site khác thì phải khai tr
 - **Liên kết trong thư:** `/Products/Detail?id=…#binh-luan-12` mở tab Bình luận, tự tải thêm trang nếu cần, cuộn tới và viền sáng cuộc trò chuyện 12. Khách chưa đăng nhập bấm "Trả lời" thì đăng nhập xong quay lại đúng chỗ.
 - **Lưu ý khi thử trên máy:** `.env` đang trỏ Gmail thật. Chuyển Core sang Mailpit trước khi trả lời tài khoản mẫu (bẫy 88). Test: 611/611.
 
+### 4.60 Gateway tự hồi phục sau khi thay container (PR #86, 2026-12-13)
+
+- **Lỗi:** thay container Core và Identity xong, Gateway gửi yêu cầu của Core sang Identity và ngược lại hơn 3 phút. API trả 404/502, đăng nhập hỏng, mọi container vẫn `healthy`.
+- **Nguyên nhân:** bộ phân giải DNS có sẵn của YARP ném lỗi khi gặp một tên chưa phân giải được (container đang bị thay). YARP bỏ cả lượt nạp cấu hình, của mọi service, rồi 5 phút sau mới thử lại; mốc này nằm cứng trong YARP 2.3. Trong lúc đó Docker cấp IP cũ của Core cho Identity.
+- **Sửa:** `ResilientDnsDestinationResolver` ở project Gateway thay cho `AddDnsDestinationResolver`. Tên phân giải được thì tách thành mọi IPv4 như trước (`catalog-1[ip]`, giữ Host gốc, làm mới 10 giây). Tên lỗi, hoặc DNS không trả lời trong 2 giây, thì chuyển tiếp theo tên thay vì dùng IP cũ và tra lại sau 2 giây; các service khác không bị ảnh hưởng. Gateway cũng khởi động được khi DNS chưa có tên nào.
+- **Log:** mỗi đợt lỗi ghi hai dòng, "Chưa phân giải được tên core…" và "Phân giải lại được tên core…". Xem ở `/app/logs` trong container nếu `docker logs` đứng im sau khi khởi động lại Docker Desktop.
+- **Đã thử trên máy,** gọi liên tục API bình luận (Core) và đăng nhập (Identity) trong lúc tạo lại hai container:
+
+| Lần thử | Gateway | Kết quả |
+|---|---|---|
+| Dừng Core 12 giây rồi tạo lại cả hai | Cũ | Hai bên đổi IP cho nhau, cả hai API trả 404, hơn 3 phút sau vẫn hỏng |
+| Dừng Core 12 giây rồi tạo lại cả hai (3 lần) | Mới | Không có 404; gọi được sau 1,1–4,0 giây kể từ lúc service nghe cổng |
+| Tạo lại cả hai (3 lần) | Mới | Không có 404; gọi được sau 1,4–2,7 giây |
+| 3 bản Catalog, 30 yêu cầu, trước và sau sự cố | Mới | 10/10/10 cả hai lượt |
+
+- **Vẫn còn:** trong lúc Core/Identity dừng và khởi động lại (13–23 giây trên máy dev) API của chúng trả 502. Đây là thời gian service chưa chạy, không phải lỗi của Gateway.
+- **Azure:** vẫn chạy Gateway cũ cho tới khi chép image `ichie-gateway` mới lên. Test: 620/620.
+
 ## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24, bổ sung đến R31 ngày 2026-10-15) — trạng thái xử lý
 
 | # | Mức | Vấn đề (đã kiểm trong code) | Đề xuất |
@@ -1169,7 +1187,7 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 87. **Đừng đánh giá tiếng Việt qua PowerShell 5.1** — nó hiện chữ rác (mojibake) dù dữ liệu hoàn toàn đúng. Mở bằng trình duyệt hoặc ghi ra file UTF-8 rồi xem.
 84. **Sơ đồ Mermaid: tránh dấu `;` trong câu thoại của sequence** (Mermaid hiểu là hết câu → lỗi parse) và **đừng để `http://` trong nhãn** (bị hiểu thành link markdown, hiện chữ "Unsupported markdown: link" ngay trên hình). Sửa xong nên render thử thật, đừng chỉ nhìn code.
 88. **`docker compose up -d mvc` dựng lại cả Core và Identity theo `.env`.** Đang cho Core gửi vào Mailpit bằng biến tạm (`SMTP_HOST=mailserver …`) mà gõ lệnh này không kèm các biến đó thì Core quay về Gmail thật. Chỉ thay một service thì thêm `--no-deps`; trước khi thử gửi thư thì xem `docker exec ichie-core-1 printenv Email__Smtp__Host`.
-89. **Thay container Core/Identity xong, Gateway có thể gửi nhầm chỗ tối đa 5 phút.** YARP phân giải lại tên mỗi 10 giây; trúng lúc container đang bị thay thì báo "Failed to reload config" rồi 5 phút sau mới thử lại. Trong lúc đó Core và Identity có thể đổi IP cho nhau: API trả 404 hoặc 502, đăng nhập hỏng, dù mọi container đều `healthy`. Xử lý: `docker compose restart gateway`.
+89. **Thay container Core/Identity xong, Gateway có thể gửi nhầm chỗ tối đa 5 phút.** YARP phân giải lại tên mỗi 10 giây; trúng lúc container đang bị thay thì báo "Failed to reload config" rồi 5 phút sau mới thử lại. Trong lúc đó Core và Identity có thể đổi IP cho nhau: API trả 404 hoặc 502, đăng nhập hỏng, dù mọi container đều `healthy`. **Đã sửa ở PR #86 (§4.60):** Gateway tự hồi phục trong vài giây, đừng quay lại dùng `AddDnsDestinationResolver`. Chỗ nào còn chạy image Gateway cũ thì xử lý bằng `docker compose restart gateway`.
 
 ---
 
@@ -1180,7 +1198,7 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 3. Kiểm DTO/API có đủ field; kiểm dữ liệu thật trong DB (`sqlcmd -I`) — tránh lọc ra rỗng.
 4. Backend: DTO ở `Application/DTOs`, interface ở `Application/Interfaces/Services`, service ở `Services/Services`, đăng ký DI ở `Services/Extensions/ServiceCollectionExtensions.cs`; lỗi nghiệp vụ ném `BusinessException`; API luôn lọc theo `UserId` trong token khi là dữ liệu cá nhân.
 5. View bám nguyên markup, đổi id nguy hiểm, JS riêng trong `@section Scripts`; grep `style="` = 0.
-6. Dừng server → `dotnet build` (0 warning — riêng cảnh báo NuGet audit xem R20) → `dotnet test` (hiện 611/611: Core 358 + Identity 122 + Catalog 74 + Gateway 31 + Inventory 26).
+6. Dừng server → `dotnet build` (0 warning — riêng cảnh báo NuGet audit xem R20) → `dotnet test` (hiện 620/620: Core 358 + Identity 122 + Catalog 74 + Gateway 40 + Inventory 26).
 7. Chạy 2 app, kiểm bằng DOM/console + chụp ảnh; test luồng ghi thật rồi **dọn dữ liệu test**.
 8. **Git:** tạo nhánh `feature/<việc>` từ `main` → commit phạm vi `ichiE_Shop_API/` + `docs/ban-giao-ui-mvc.md` (không kéo file tĩnh ở root) → push → PR vào `main` → merge (merge commit) → kéo `main` → xóa nhánh local + remote.
 9. Cập nhật README, `doi-chieu-de-cuong.md`, `kiem-thu-thu-cong.md` (nếu thêm/đổi chức năng), văn bản này (Definition of Done §7.1).
