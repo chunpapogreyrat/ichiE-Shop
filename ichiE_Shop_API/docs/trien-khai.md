@@ -125,7 +125,7 @@ tải về rồi **gắn thẳng vào thư** nên hiện được cả khi websi
 | Khóa `.env` | Biến | Mặc định | Ý nghĩa |
 |---|---|---|---|
 | `SHOP_PUBLIC_URL` | `Email__SiteUrl` | `http://localhost:5200` | Địa chỉ website cho nút "Xem chi tiết đơn hàng"… — đặt tên miền thật khi triển khai |
-| `SHOP_HOTLINE` | `Email__Hotline` | `1900 1234` | Đường dây nóng in cuối thư (để trống thì không in) |
+| `SHOP_HOTLINE` | `Email__Hotline` | trống | Số điện thoại in cuối thư (để trống thì không in) |
 | — | `Email__AssetBaseUrl` | `http://mvc:8080` | Nơi Core tải ảnh `assets/images/…` (địa chỉ nội bộ Docker) |
 | — | `Email__UploadBaseUrl` | `http://gateway:8080` | Nơi tải ảnh admin đã tải lên (`/uploads/…`) |
 | — | `Email__EmbedImages` | `true` | `false` = thư chỉ chứa liên kết ảnh trên `SiteUrl` (nhẹ hơn, dùng khi đã có tên miền) |

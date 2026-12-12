@@ -8,7 +8,7 @@ namespace IchiEShop.Identity.Test.Services;
 /// </summary>
 public class MailLayoutTests
 {
-    private static readonly MailOptions Options = new() { SiteUrl = "https://shop.ichie.test/", From = "ShopIChiE <shop@ichie.test>" };
+    private static readonly MailOptions Options = new() { Hotline = "1900 1234", SiteUrl = "https://shop.ichie.test/", From = "ShopIChiE <shop@ichie.test>" };
 
     [Fact]
     public void Logo_CoSanTrongThuVien()

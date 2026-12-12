@@ -892,7 +892,7 @@ Cách làm: nhánh `fix/known-issues-2026-10-14`, mỗi lỗi một commit, ch�
 ### 4.55 Kênh liên hệ thật: Zalo + Facebook (2026-12-12)
 
 - Chân trang và trang Liên hệ dùng Zalo `0909 877 520` và `facebook.com/genos.koz` (chủ dự án cung cấp), thay icon Facebook trỏ tạm và Messenger giả `m.me/ichieshop`. Đổi sau này: sửa `WebMvc/Helpers/ShopContact.cs`.
-- Hotline `1900 1234` và email `support@ichie.vn` vẫn là dữ liệu mẫu.
+- **Bổ sung cùng ngày:** thêm Gmail `bigbosss2k5@gmail.com` (cùng địa chỉ gửi thư) và GitHub `chunpapogreyrat`; bỏ hotline `1900 1234`, `support@ichie.vn`, `hotro@ichie.vn`, LinkedIn, Discord ở web, thư và trang Điều khoản. Thẻ tác giả luôn hiện đủ 4 kênh để điện thoại bấm được. Muốn in số điện thoại trong thư: đặt `SHOP_HOTLINE` trong `.env`.
 
 ### 4.56 Đề tài còn một người thực hiện (2026-12-12)
 
