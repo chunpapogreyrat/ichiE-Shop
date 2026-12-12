@@ -10,6 +10,8 @@
     var facebookLinked = me.ExternalLogins.Contains("Facebook");
     var externalName = string.Join(" / ", new[] { googleLinked ? "Google" : null, facebookLinked ? "Facebook" : null }.Where(x => x is not null));
     if (externalName.Length == 0) externalName = "Google / Facebook";
+    var hasAvatar = !string.IsNullOrEmpty(me.Avatar);
+    var displayName = string.IsNullOrWhiteSpace(me.FullName) ? me.UserName : me.FullName;
     var defaultAddress = Model.Addresses.FirstOrDefault(a => a.IsDefault) ?? Model.Addresses.FirstOrDefault();
 
     string fullAddress(IchiEShop.Application.DTOs.AddressDto a) =>
@@ -29,8 +31,12 @@
 <section class="account-hero account-hero--dashboard" data-aos="fade-up">
     <div class="account-hero__user">
         <div class="account-hero__avatar">
-            <img src="@ImageUrl.Resolve(me.Avatar)" alt="Ảnh đại diện @(me.FullName ?? me.UserName)" loading="lazy">
-            <button type="button" aria-label="Đổi ảnh đại diện" title="Tính năng đổi ảnh đang phát triển"><i class="fa-solid fa-camera"></i></button>
+            @* Chữ cái đầu nằm dưới; có ảnh thì ảnh phủ lên, ảnh hỏng thì tự gỡ để lộ chữ. *@
+            <span class="account-hero__initial" aria-hidden="true">@displayName.Trim().Substring(0, 1).ToUpper()</span>
+            @if (hasAvatar)
+            {
+                <img src="@me.Avatar" alt="Ảnh đại diện của @displayName" onerror="this.remove()">
+            }
         </div>
         <div class="account-hero__info">
             <div>
@@ -45,6 +51,16 @@
                 }
                 <span><i class="fa-solid fa-truck-fast"></i> @Model.CompletedOrders đơn hoàn tất</span>
             </div>
+            <form class="account-avatar-form" id="avatarForm">
+                @Html.AntiForgeryToken()
+                <input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp" aria-label="Chọn ảnh đại diện" hidden>
+                <button type="button" id="avatarPick"><i class="fa-solid fa-camera" aria-hidden="true"></i> @(hasAvatar ? "Đổi ảnh" : "Thêm ảnh đại diện")</button>
+                @if (hasAvatar)
+                {
+                    <button type="button" id="avatarRemove" class="is-danger"><i class="fa-regular fa-trash-can" aria-hidden="true"></i> Xóa ảnh</button>
+                }
+                <p id="avatarMsg" role="status"></p>
+            </form>
         </div>
     </div>
 </section>
@@ -420,6 +436,66 @@
 <!-- #endregion -->
 
 @section Scripts {
+    <script>
+        /* Ảnh đại diện: cắt vuông ở giữa + thu còn 512×512 ngay trên máy khách. Ảnh điện thoại nặng vài MB vẫn gửi được, và vẽ
+           lại qua canvas làm mất thông tin ẩn trong ảnh (vị trí GPS, tên máy). */
+        (function () {
+            var form = document.getElementById('avatarForm');
+            if (!form) return;
+            var file = document.getElementById('avatarFile'), pick = document.getElementById('avatarPick');
+            var remove = document.getElementById('avatarRemove'), msg = document.getElementById('avatarMsg');
+            var SIZE = 512;
+
+            function say(text, isError) { msg.textContent = text; msg.classList.toggle('is-error', !!isError); }
+            function busy(on) { pick.disabled = on; if (remove) remove.disabled = on; }
+
+            function square(blob) {
+                return new Promise(function (resolve, reject) {
+                    var url = URL.createObjectURL(blob), img = new Image();
+                    img.onload = function () {
+                        URL.revokeObjectURL(url);
+                        var side = Math.min(img.naturalWidth, img.naturalHeight), out = Math.min(side, SIZE);
+                        var canvas = document.createElement('canvas');
+                        canvas.width = canvas.height = out;
+                        var g = canvas.getContext('2d');
+                        g.fillStyle = '#fff'; g.fillRect(0, 0, out, out);   // PNG nền trong suốt
+                        g.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, out, out);
+                        canvas.toBlob(function (b) { if (b) resolve(b); else reject(new Error('canvas')); }, 'image/jpeg', 0.9);
+                    };
+                    img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('image')); };
+                    img.src = url;
+                });
+            }
+
+            function send(action, blob) {
+                var body = new FormData();
+                body.append('__RequestVerificationToken', form.querySelector('[name="__RequestVerificationToken"]').value);
+                if (blob) body.append('file', blob, 'avatar.jpg');
+                return fetch(action, { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' }, body: body, credentials: 'same-origin' })
+                    .then(function (r) { return r.json(); })
+                    .then(function (data) {
+                        if (data.success) { location.reload(); return; }
+                        say(data.message || 'Chưa lưu được, bạn thử lại nhé.', true); busy(false);
+                    })
+                    .catch(function () { say('Không kết nối được máy chủ.', true); busy(false); });
+            }
+
+            pick.addEventListener('click', function () { file.click(); });
+            file.addEventListener('change', function () {
+                var chosen = file.files[0];
+                if (!chosen) return;
+                busy(true); say('Đang tải ảnh lên…');
+                square(chosen).then(function (blob) { return send('/Account/SetAvatar', blob); })
+                    .catch(function () { say('Không đọc được ảnh này. Bạn chọn ảnh JPG, PNG hoặc WebP nhé.', true); busy(false); });
+                file.value = '';   // chọn lại đúng ảnh cũ vẫn kích hoạt
+            });
+            if (remove) remove.addEventListener('click', function () {
+                if (!window.confirm('Xóa ảnh đại diện? Tài khoản sẽ hiện chữ cái đầu của tên bạn.')) return;
+                busy(true); say('Đang xóa ảnh…');
+                send('/Account/RemoveAvatar');
+            });
+        })();
+    </script>
     <script>
         (function () {
             var infoForm = document.getElementById('profileInfoForm');

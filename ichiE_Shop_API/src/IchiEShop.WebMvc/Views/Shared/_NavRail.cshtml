@@ -13,6 +13,7 @@
     var fullName = User.FindFirst("fullName")?.Value;
     if (string.IsNullOrWhiteSpace(fullName)) fullName = isAuth ? (User.Identity?.Name ?? "Bạn") : "Khách";
     var initial = string.IsNullOrWhiteSpace(fullName) ? "K" : fullName.Trim().Substring(0, 1).ToUpper();
+    var avatar = User.FindFirst(IchiEShop.WebMvc.Services.CookieSignInService.AvatarClaim)?.Value;
     var bestSellers = await NavData.GetBestSellersAsync();
     string bsImg(string? u) => ImageUrl.Resolve(u);
 }
@@ -47,7 +48,13 @@
 
     <div class="rail-profile" id="railProfile">
         <button class="rail-profile__btn" id="profileBtn" aria-haspopup="true" aria-expanded="false">
-            <span class="rail-profile__avatar">@initial</span>
+            <span class="rail-profile__avatar">
+                @initial
+                @if (!string.IsNullOrEmpty(avatar))
+                {
+                    <img src="@avatar" alt="" onerror="this.remove()">
+                }
+            </span>
             <span class="rail-profile__meta">
                 <strong>@fullName</strong>
                 <small>@(isAuth ? "Tài khoản của bạn" : "Đăng nhập / Đăng ký")</small>

@@ -21,10 +21,11 @@ public class AccountController : Controller
         return View(orders);
     }
 
-    public async Task<IActionResult> Profile()
+    public async Task<IActionResult> Profile([FromServices] CookieSignInService signIn)
     {
         var me = await _api.GetAsync<AuthResponseDto>("api/auth/me");
         if (me is null) return RedirectToAction("Login", "Auth");
+        await signIn.SyncAvatarAsync(me.Avatar);   // đổi ảnh ở thiết bị khác → menu trái của phiên này cũng cập nhật
         var ordersTask = _api.GetAsync<List<OrderSummaryDto>>("api/orders/mine");
         var addressesTask = _api.GetAsync<List<AddressDto>>("api/addresses");
         var wishlistTask = _api.GetAsync<List<ProductDto>>("api/wishlist");
@@ -108,6 +109,28 @@ public class AccountController : Controller
             gender
         });
         if (!ok) return Json(new { success = false, message = error ?? "Cập nhật thất bại." });
+        return Json(new { success = true });
+    }
+
+    // Ảnh đại diện: trang Hồ sơ cắt vuông + thu nhỏ ảnh ngay trên trình duyệt rồi gửi lên; Identity kiểm và lưu.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetAvatar(IFormFile? file, [FromServices] CookieSignInService signIn)
+    {
+        if (file is null || file.Length == 0) return Json(new { success = false, message = "Chưa chọn ảnh." });
+        var (ok, me, error) = await _api.PutFileAsync<AuthResponseDto>("api/auth/me/avatar", file);
+        if (!ok || me is null) return Json(new { success = false, message = error ?? "Chưa đổi được ảnh." });
+        await signIn.SyncAvatarAsync(me.Avatar);
+        return Json(new { success = true });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RemoveAvatar([FromServices] CookieSignInService signIn)
+    {
+        var (ok, error) = await _api.DeleteAsync("api/auth/me/avatar");
+        if (!ok) return Json(new { success = false, message = error ?? "Chưa xóa được ảnh." });
+        await signIn.SyncAvatarAsync(null);
         return Json(new { success = true });
     }
 

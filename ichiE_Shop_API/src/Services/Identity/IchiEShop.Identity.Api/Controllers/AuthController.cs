@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using IchiEShop.Identity.Application.DTOs;
 using IchiEShop.Identity.Application.Interfaces;
+using IchiEShop.Identity.Application.Services;
 using IchiEShop.Identity.Domain;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -18,15 +19,17 @@ public class AuthController : ControllerBase
     private readonly IAccountRecoveryService _recovery;
     private readonly IAccountTransaction _accounts;
     private readonly IExternalSignInService _external;
+    private readonly IAvatarService _avatars;
 
     public AuthController(UserManager<AppUser> userManager, ITokenService tokenService, IAccountRecoveryService recovery,
-        IAccountTransaction accounts, IExternalSignInService external)
+        IAccountTransaction accounts, IExternalSignInService external, IAvatarService avatars)
     {
         _userManager = userManager;
         _tokenService = tokenService;
         _recovery = recovery;
         _accounts = accounts;
         _external = external;
+        _avatars = avatars;
     }
 
     [HttpPost("register")]
@@ -133,6 +136,33 @@ public class AuthController : ControllerBase
         return Ok(await BuildAsync(user, includeToken: false));
     }
 
+    /// <summary>Đổi ảnh đại diện (JPG/PNG/WebP, tối đa 2 MB).</summary>
+    [Authorize]
+    [HttpPut("me/avatar")]
+    [RequestSizeLimit(AvatarService.MaxBytes + 64 * 1024)]   // ảnh + phần bao của multipart
+    public async Task<ActionResult<AuthResponseDto>> SetAvatar(IFormFile? file)
+    {
+        var user = await CurrentUserAsync();
+        if (user is null) return Unauthorized();
+        if (file is null) throw new BusinessException("Chưa chọn ảnh.");
+
+        using var buffer = new MemoryStream();
+        await file.CopyToAsync(buffer);
+        await _avatars.SetAsync(user, buffer.ToArray());
+        return Ok(await BuildAsync(user, includeToken: false));
+    }
+
+    /// <summary>Xóa ảnh đại diện — lần đăng nhập Google/Facebook sau cũng không tự lấy lại.</summary>
+    [Authorize]
+    [HttpDelete("me/avatar")]
+    public async Task<ActionResult<AuthResponseDto>> RemoveAvatar()
+    {
+        var user = await CurrentUserAsync();
+        if (user is null) return Unauthorized();
+        await _avatars.RemoveAsync(user);
+        return Ok(await BuildAsync(user, includeToken: false));
+    }
+
     [Authorize]
     [HttpPost("change-password")]
     public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDto dto)
@@ -201,7 +231,7 @@ public class AuthController : ControllerBase
             Email = user.Email,
             EmailConfirmed = user.EmailConfirmed,
             Phone = user.PhoneNumber,
-            Avatar = user.Avatar,
+            Avatar = string.IsNullOrEmpty(user.Avatar) ? null : user.Avatar,   // rỗng = khách đã xóa ảnh
             Gender = user.Gender,
             DateOfBirth = user.DateOfBirth,
             CreatedAt = user.CreatedAt,

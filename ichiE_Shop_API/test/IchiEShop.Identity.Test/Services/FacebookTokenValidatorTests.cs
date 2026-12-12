@@ -50,7 +50,7 @@ public class FacebookTokenValidatorTests
         var (validator, graph) = Create();
         graph.Reply = path => path == "app"
             ? Ok("""{"id":"1234567890","name":"ichiE Shop"}""")
-            : Ok("""{"id":"10229998887776665","name":"Nguyễn Văn A","email":"van.a@example.com"}""");
+            : Ok("""{"id":"10229998887776665","name":"Nguyễn Văn A","email":"van.a@example.com","picture":{"data":{"url":"https://scontent.xx.fbcdn.net/a.jpg","is_silhouette":false}}}""");
 
         var id = await validator.ValidateAsync("EAAtoken123");
 
@@ -58,6 +58,7 @@ public class FacebookTokenValidatorTests
         Assert.Equal("10229998887776665", id!.Subject);
         Assert.Equal("van.a@example.com", id.Email);
         Assert.Equal("Nguyễn Văn A", id.Name);
+        Assert.Equal("https://scontent.xx.fbcdn.net/a.jpg", id.PictureUrl);
 
         // Hỏi /app trước rồi /me, đúng phiên bản, đúng trường; không có App Secret thì không gửi appsecret_proof.
         Assert.Equal(2, graph.Requests.Count);
@@ -67,6 +68,18 @@ public class FacebookTokenValidatorTests
         Assert.Contains("fields=id%2Cname%2Cemail", graph.Requests[1].Query);
         Assert.All(graph.Requests, u => Assert.Contains("access_token=EAAtoken123", u.Query));
         Assert.All(graph.Requests, u => Assert.DoesNotContain("appsecret_proof", u.Query));
+    }
+
+    /// <summary>Hình người mặc định của Facebook không phải ảnh của khách → bỏ qua, shop hiện chữ cái đầu.</summary>
+    [Fact]
+    public async Task DefaultSilhouette_IsNotUsedAsPicture()
+    {
+        var (validator, graph) = Create();
+        graph.Reply = path => path == "app"
+            ? Ok("""{"id":"1234567890"}""")
+            : Ok("""{"id":"1","email":"a@example.com","picture":{"data":{"url":"https://scontent.xx.fbcdn.net/x.jpg","is_silhouette":true}}}""");
+
+        Assert.Null((await validator.ValidateAsync("EAAtoken"))!.PictureUrl);
     }
 
     [Fact]

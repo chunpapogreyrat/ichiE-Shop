@@ -120,6 +120,7 @@ services:
       ConnectionStrings__IdentityDb: Server=sqlserver;Database=IchiE_Identity;User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=True
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Thiếu JWT_SIGNING_KEY trong .env — chạy scripts/docker/init-env.ps1}
       App__PublicUrl: http://localhost:5200
+      App__SelfUrl: http://localhost:5100   # địa chỉ Gateway — dựng URL ảnh đại diện
       # Đăng nhập bằng Google: OAuth Client ID (mã công khai) đặt GOOGLE_CLIENT_ID trong .env — để trống thì tắt.
       Google__ClientId: ${GOOGLE_CLIENT_ID:-}
       # Đăng nhập bằng Facebook: FACEBOOK_APP_ID (mã công khai) trong .env — để trống thì tắt. FACEBOOK_APP_SECRET là
@@ -128,6 +129,7 @@ services:
       Facebook__AppSecret: ${FACEBOOK_APP_SECRET:-}
     volumes:
       - identity-mail:/app/mail-outbox
+      - identity-uploads:/app/wwwroot/uploads   # ảnh đại diện
       - identity-keys:/home/app/.aspnet/DataProtection-Keys
 
   # Catalog không giữ trạng thái trong tiến trình (không cache) → nhân bản được: docker compose up -d --scale catalog=3.
@@ -253,6 +255,7 @@ volumes:
   rabbitdata:
   identity-mail:
   identity-keys:
+  identity-uploads:
   catalog-uploads:
   core-uploads:
   mvc-keys:

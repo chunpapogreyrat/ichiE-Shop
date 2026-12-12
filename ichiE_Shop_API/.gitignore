@@ -54,3 +54,4 @@ backups/
 
 # ---- Ảnh sản phẩm tải lên ở Catalog service (G4) ----
 src/Services/Catalog/IchiEShop.Catalog.Api/wwwroot/uploads/
+src/Services/Identity/IchiEShop.Identity.Api/wwwroot/uploads/

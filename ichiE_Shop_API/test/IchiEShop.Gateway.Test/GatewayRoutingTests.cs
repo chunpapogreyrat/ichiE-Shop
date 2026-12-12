@@ -61,6 +61,7 @@ public class GatewayRoutingTests(GatewayFactory factory) : IClassFixture<Gateway
     [InlineData("/api/brands/3", "catalog")]
     [InlineData("/api/series", "catalog")]
     [InlineData("/uploads/products/9/a.jpg", "catalog")]
+    [InlineData("/uploads/avatars/a.jpg", "identity")]
     [InlineData("/uploads/blog/9/a.jpg", "core")]
     [InlineData("/api/inventory/movements", "inventory")]
     [InlineData("/api/suppliers", "inventory")]

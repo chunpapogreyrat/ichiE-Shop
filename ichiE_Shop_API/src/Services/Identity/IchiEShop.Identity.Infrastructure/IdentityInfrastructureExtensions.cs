@@ -2,6 +2,7 @@ using IchiEShop.Mail;
 using IchiEShop.Identity.Application.Interfaces;
 using IchiEShop.Identity.Application.Services;
 using IchiEShop.Identity.Domain;
+using IchiEShop.Identity.Infrastructure.Avatars;
 using IchiEShop.Identity.Infrastructure.Persistence;
 using IchiEShop.Identity.Infrastructure.Security;
 using IchiEShop.Messaging;
@@ -48,6 +49,14 @@ public static class IdentityInfrastructureExtensions
         // → tắt ghi nhật ký yêu cầu của HttpClient này để token khách không lọt vào log.
         services.Configure<FacebookAuthOptions>(config.GetSection(FacebookAuthOptions.Section));
         services.AddHttpClient<IFacebookTokenValidator, FacebookTokenValidator>(c => c.Timeout = TimeSpan.FromSeconds(10))
+            .RemoveAllLoggers();
+
+        // Ảnh đại diện. Bộ tải ảnh Google/Facebook: không tự chuyển hướng (mỗi chặng đều kiểm tên miền), không ghi nhật ký yêu
+        // cầu (địa chỉ ảnh Facebook kèm chữ ký truy cập).
+        services.AddSingleton<IAvatarStore, LocalAvatarStore>();
+        services.AddScoped<IAvatarService, AvatarService>();
+        services.AddHttpClient<IExternalAvatarDownloader, ExternalAvatarDownloader>()
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false })
             .RemoveAllLoggers();
 
         services.AddScoped<IExternalEmailOtpService, ExternalEmailOtpService>();
