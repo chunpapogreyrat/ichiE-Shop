@@ -353,3 +353,20 @@ html{overflow-x:clip;}
 .mail-checklist i{color:var(--c-green,#1D9E75);margin-right:6px;}
 @media (max-width:1100px){.mail-editor{grid-template-columns:1fr;}.mail-preview{position:static;}.mail-preview__frame{height:640px;}}
 @media (max-width:560px){.mail-progress{grid-template-columns:repeat(3,minmax(0,1fr));}}
+
+/* Hộp xác nhận hủy đơn + khối nhắc hoàn tiền (trang chi tiết đơn) */
+.admin-confirm{width:min(460px,calc(100vw - 32px));margin:auto;padding:26px;border:0;border-radius:20px;background:#fff;color:var(--c-text);box-shadow:var(--shadow-lg);}
+.admin-confirm::backdrop{background:rgba(15,30,60,.5);}
+.admin-confirm h2{margin:0 0 16px;font-size:1.25rem;font-weight:900;overflow-wrap:anywhere;}
+.admin-confirm__facts{margin:0 0 16px;display:grid;gap:8px;}
+.admin-confirm__facts div{display:flex;justify-content:space-between;gap:16px;}
+.admin-confirm__facts dt{color:var(--c-text-muted);}
+.admin-confirm__facts dd{margin:0;font-weight:800;text-align:right;}
+.admin-confirm__warn{display:flex;gap:10px;margin:0 0 14px;padding:12px 14px;border-radius:12px;background:var(--c-amber-pale);color:#7A4708;line-height:1.5;}
+.admin-confirm__warn i{margin-top:4px;}
+.admin-confirm__actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;}
+.admin-btn--danger-solid{background:var(--c-red-dark);color:#fff;}
+.admin-btn--danger-solid:hover{background:#8A2323;}
+.admin-refund{margin-bottom:16px;padding:14px 16px;border-radius:14px;background:var(--c-amber-pale);}
+.admin-refund__lead{margin:0 0 6px;color:#7A4708;}
+.admin-refund .admin-muted{margin:0;color:#6B5530;font-weight:500;line-height:1.5;}

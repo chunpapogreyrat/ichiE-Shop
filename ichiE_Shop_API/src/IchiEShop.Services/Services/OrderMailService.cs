@@ -114,6 +114,15 @@ public class OrderMailService
             "Shop đã nhận thanh toán",
             $"Shop đã nhận được thanh toán qua {PaymentMethods.Label(order.PaymentMethod)}. Đơn sẽ sớm được đóng gói.",
             StepOf(order.OrderStatus)),
+        OrderMailRequested.Refunded => new Kind("Đã hoàn tiền đơn {0}", "Đã hoàn tiền", Tone.Green,
+            "Shop đã hoàn tiền cho bạn",
+            $"Shop đã hoàn {Money(order.GrandTotal)} của đơn đã hủy. Tùy ngân hàng, tiền có thể mất vài ngày mới hiện trong tài khoản của bạn.", -1),
+        // Đơn hủy mà khách đã trả tiền: nói rõ số tiền shop nợ khách, không nói chung chung "nếu đã thanh toán".
+        _ when string.Equals(status, PaymentStatuses.CancelledOrder, StringComparison.OrdinalIgnoreCase)
+               && order.PaymentStatus == PaymentStatuses.Paid => StatusMails[PaymentStatuses.CancelledOrder] with
+               {
+                   Lead = $"Đơn hàng này đã được hủy. Bạn đã thanh toán nên shop sẽ hoàn lại {Money(order.GrandTotal)} và báo bạn khi hoàn xong."
+               },
         _ => StatusMails.GetValueOrDefault(status ?? string.Empty)
     };
 
@@ -162,12 +171,18 @@ public class OrderMailService
 
         rows.Append(kind.Step >= 0
             ? Section(Steps(StepLabels, kind.Step), 22)
+            : order.PaymentStatus == PaymentStatuses.Refunded
+            ? Section(Notice("Bạn chưa nhận được tiền sau vài ngày? Trả lời thư này để shop kiểm tra giúp bạn.", Tone.Blue), 20)
             : Section(Notice($"<b>Đơn {E(order.OrderCode)} đã hủy.</b> Nếu đây là nhầm lẫn, bạn có thể đặt lại bất cứ lúc nào hoặc trả lời thư này để shop hỗ trợ.", Tone.Red), 20));
 
         var placedAt = (order.CreatedAt == default ? DateTime.UtcNow : order.CreatedAt).Add(VietnamOffset);
         var paid = string.Equals(order.PaymentStatus, "Paid", StringComparison.OrdinalIgnoreCase);
         var cod = string.Equals(order.PaymentMethod, PaymentMethods.Cod, StringComparison.OrdinalIgnoreCase);
-        var payState = paid
+        var payState = PaymentStatuses.NeedsRefund(order.OrderStatus, order.PaymentStatus)
+            ? $"""<span style="color:#A85F00">Chờ hoàn tiền</span>"""
+            : order.PaymentStatus == PaymentStatuses.Refunded
+            ? $"""<span style="color:{Green}">Đã hoàn tiền</span>"""
+            : paid
             ? $"""<span style="color:{Green}">Đã thanh toán</span>"""
             : cod ? $"""<span style="color:{Muted};font-weight:600">Trả khi nhận hàng</span>"""
                   : $"""<span style="color:#A85F00">Chờ thanh toán</span>""";

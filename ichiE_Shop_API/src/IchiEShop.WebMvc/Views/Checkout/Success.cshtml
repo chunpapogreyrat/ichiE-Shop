@@ -136,7 +136,7 @@
     </div>
     <div>
         <span>Phương thức thanh toán</span>
-        <strong>@paymentLabel(Model.PaymentMethod)@(Model.PaymentStatus == "Paid" ? " · Đã thanh toán" : "")</strong>
+        <strong>@paymentLabel(Model.PaymentMethod)@(Model.PaymentStatus == PaymentStatuses.Unpaid ? "" : " · " + PaymentStatuses.CustomerLabel(Model.OrderStatus, Model.PaymentStatus))</strong>
     </div>
     <div>
         <span>Tổng thanh toán</span>

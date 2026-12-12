@@ -19,6 +19,12 @@ public interface IOrderService
     Task<OrderDto?> ConfirmPaymentAsync(string orderCode, string? note, string? changedBy);
 
     /// <summary>
+    /// Admin/Staff ghi nhận đã trả lại tiền cho đơn đã hủy mà khách đã thanh toán → PaymentStatus = Refunded, ghi lịch sử, gửi thư.
+    /// Không tự chuyển tiền. Null nếu không có đơn; BusinessException nếu đơn chưa hủy, chưa nhận tiền, đã hoàn, hoặc thiếu ghi chú.
+    /// </summary>
+    Task<OrderDto?> MarkRefundedAsync(string orderCode, string? note, string? changedBy);
+
+    /// <summary>
     /// Khách tự hủy đơn của chính mình khi còn <c>Pending</c>. Trả null nếu không có đơn nào khớp mã + chủ sở hữu
     /// (không phân biệt "không tồn tại" và "của người khác" để không lộ thông tin).
     /// </summary>

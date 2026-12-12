@@ -387,7 +387,7 @@
       show('Đang tra cứu…');
       postWithToken('/Home/TrackOrder', { code: code, phone: phone }).then(function (d) {
         show(d.success
-          ? 'Đơn ' + d.code + ' (đặt ' + d.createdAt + '): ' + d.status + ' · ' + d.items + ' sản phẩm · ' + d.total + (d.paid ? ' · đã thanh toán' : '')
+          ? 'Đơn ' + d.code + ' (đặt ' + d.createdAt + '): ' + d.status + ' · ' + d.items + ' sản phẩm · ' + d.total + (d.payment ? ' · ' + d.payment : '')
           : (d.message || 'Không tìm thấy đơn.'));
       }).catch(function () { show('Chưa tra cứu được. Bạn kiểm tra kết nối rồi thử lại nhé.'); });
     });

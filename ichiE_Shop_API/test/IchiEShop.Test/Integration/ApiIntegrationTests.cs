@@ -229,6 +229,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
 
         // Khách không tự xác nhận thanh toán được.
         Assert.Equal(HttpStatusCode.Forbidden, (await _client.PutAsJsonAsync($"/api/orders/{code}/payment", new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.PutAsJsonAsync($"/api/orders/{code}/refund", new { note = "x" })).StatusCode);
 
         SetBearer(TestTokens.Admin());
         var ok = await _client.PutAsJsonAsync($"/api/orders/{code}/payment", new { note = "GD IT-001" });
@@ -242,6 +243,10 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         // Xác nhận lần 2 → 400; dọn: hủy đơn để hoàn kho.
         Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsJsonAsync($"/api/orders/{code}/payment", new { })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await _client.PutAsJsonAsync($"/api/orders/{code}/status", new { status = "Cancelled" })).StatusCode);
+        // Đơn đã trả tiền bị hủy → ghi nhận hoàn tiền: thiếu ghi chú 400, đủ thì 200, lần hai 400.
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsJsonAsync($"/api/orders/{code}/refund", new { note = "" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _client.PutAsJsonAsync($"/api/orders/{code}/refund", new { note = "Hoàn IT-001" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsJsonAsync($"/api/orders/{code}/refund", new { note = "Hoàn IT-001" })).StatusCode);
         SetBearer(null);
     }
 

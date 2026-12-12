@@ -40,8 +40,10 @@ public class CategoryShareDto
 public class NotificationSummaryDto
 {
     public int PendingOrders { get; set; }
+    /// <summary>Đơn đã hủy mà khách đã trả tiền, shop chưa hoàn.</summary>
+    public int RefundsDue { get; set; }
     public int NewContacts { get; set; }
     public int PendingPosts { get; set; }
     public int PendingConsignments { get; set; }
-    public int Total => PendingOrders + NewContacts + PendingPosts + PendingConsignments;
+    public int Total => PendingOrders + RefundsDue + NewContacts + PendingPosts + PendingConsignments;
 }

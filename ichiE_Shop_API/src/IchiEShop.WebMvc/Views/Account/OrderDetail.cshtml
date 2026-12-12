@@ -109,7 +109,11 @@
         </section>
         <section class="account-card payment-method">
             <span><i class="fa-regular fa-credit-card"></i> Phương thức</span>
-            <strong>@paymentLabel(Model.PaymentMethod) · @(Model.PaymentStatus == "Paid" ? "Đã thanh toán" : "Chưa thanh toán")</strong>
+            <strong>@paymentLabel(Model.PaymentMethod) · @PaymentStatuses.CustomerLabel(Model.OrderStatus, Model.PaymentStatus)</strong>
+            @if (PaymentStatuses.NeedsRefund(Model.OrderStatus, Model.PaymentStatus))
+            {
+                <p>Shop sẽ hoàn lại @Model.GrandTotal.ToString("N0", Money.Vi)đ cho bạn và gửi thư khi hoàn xong.</p>
+            }
             @{
                 var zalo = string.Equals(Model.PaymentMethod, "ZALOPAY", StringComparison.OrdinalIgnoreCase);
                 var gateway = zalo || string.Equals(Model.PaymentMethod, "VNPAY", StringComparison.OrdinalIgnoreCase);
@@ -125,7 +129,8 @@
         </section>
         @if (Model.OrderStatus == "Pending")
         {
-            <form id="orderCancelForm" method="post" action="/Account/CancelOrder">
+            <form id="orderCancelForm" method="post" action="/Account/CancelOrder"
+                  data-confirm="Hủy đơn @Model.OrderCode? Đơn đã hủy không mở lại được.@(Model.PaymentStatus == PaymentStatuses.Paid ? $" Bạn đã thanh toán {Model.GrandTotal.ToString("N0", Money.Vi)}đ, shop sẽ liên hệ để hoàn tiền cho bạn." : "")">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="code" value="@Model.OrderCode" />
                 <button class="order-cancel-btn" type="submit"><i class="fa-regular fa-circle-xmark"></i> Hủy đơn hàng</button>
@@ -146,7 +151,7 @@
 
             form.addEventListener('submit', function (e) {
                 e.preventDefault();
-                if (!window.confirm('Bạn chắc chắn muốn hủy đơn hàng này? Thao tác không thể hoàn tác.')) return;
+                if (!window.confirm(form.dataset.confirm)) return;
                 btn.disabled = true;
                 msg.textContent = '';
                 fetch(form.action, {

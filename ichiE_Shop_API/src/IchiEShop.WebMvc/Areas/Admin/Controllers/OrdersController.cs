@@ -1,3 +1,4 @@
+using IchiEShop.Application.Common;
 using IchiEShop.Application.DTOs;
 using IchiEShop.WebMvc.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -14,6 +15,14 @@ public class OrdersController : AdminBaseController
         ("Completed", "Hoàn thành"),
         ("Cancelled", "Đã hủy")
     };
+
+    // Bộ lọc danh sách có thêm hai mục về tiền; không dùng cho ô đổi trạng thái đơn.
+    private static readonly (string Value, string Label)[] FilterOptions =
+    [
+        .. StatusOptions,
+        (PaymentStatuses.NeedsRefundFilter, "Cần hoàn tiền"),
+        (PaymentStatuses.Refunded, "Đã hoàn tiền")
+    ];
 
     private readonly ApiClient _api;
 
@@ -35,6 +44,7 @@ public class OrdersController : AdminBaseController
         ViewBag.Status = status;
         ViewBag.Search = search;
         ViewBag.StatusOptions = StatusOptions;
+        ViewBag.FilterOptions = FilterOptions;
 
         return View(paged);
     }
@@ -68,6 +78,15 @@ public class OrdersController : AdminBaseController
         return RedirectToAction(nameof(Detail), new { code });
     }
 
+    // Ghi nhận đã trả lại tiền cho đơn đã hủy (shop tự chuyển tiền ở ngoài, hệ thống chỉ lưu dấu vết).
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> MarkRefunded(string code, string? note)
+    {
+        var (ok, _, error) = await _api.PutAsync<OrderDto>($"api/orders/{code}/refund", new { note = note ?? "" });
+        TempData[ok ? "Success" : "Error"] = ok ? "Đã ghi nhận hoàn tiền." : (error ?? "Không ghi nhận được.");
+        return RedirectToAction(nameof(Detail), new { code });
+    }
 
     [HttpGet]
     public async Task<IActionResult> Export(string? status = null, string? search = null)
@@ -81,7 +100,7 @@ public class OrdersController : AdminBaseController
             items.Select(o => new object?[]
             {
                 o.OrderCode, o.RecipientName, o.RecipientPhone, o.ItemCount, o.GrandTotal,
-                o.PaymentStatus == "Paid" ? "Đã thanh toán" : "Chưa thanh toán", label(o.OrderStatus), IchiEShop.WebMvc.Helpers.VnTime.ToVn(o.CreatedAt)
+                PaymentStatuses.Label(o.OrderStatus, o.PaymentStatus), label(o.OrderStatus), IchiEShop.WebMvc.Helpers.VnTime.ToVn(o.CreatedAt)
             }));
     }
 }

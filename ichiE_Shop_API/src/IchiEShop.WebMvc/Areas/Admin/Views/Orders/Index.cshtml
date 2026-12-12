@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = "Quản lý đơn hàng";
     var statusOptions = ViewBag.StatusOptions as (string Value, string Label)[] ?? Array.Empty<(string, string)>();
+    var filterOptions = ViewBag.FilterOptions as (string Value, string Label)[] ?? statusOptions;
     string? currentStatus = ViewBag.Status as string;
     string? currentSearch = ViewBag.Search as string;
 
@@ -36,7 +37,7 @@
     <input type="text" name="search" value="@currentSearch" placeholder="Mã đơn, tên, SĐT..." class="admin-input">
     <select name="status" class="admin-select" onchange="this.form.submit()">
         <option value="">-- Tất cả trạng thái --</option>
-        @foreach (var opt in statusOptions)
+        @foreach (var opt in filterOptions)
         {
             <option value="@opt.Value" selected="@(currentStatus == opt.Value ? "selected" : null)">@opt.Label</option>
         }
@@ -73,7 +74,7 @@
                             </td>
                             <td>@item.ItemCount</td>
                             <td class="admin-accent">@item.GrandTotal.ToString("N0", Money.Vi) đ</td>
-                            <td><span class="admin-badge admin-badge--@(item.PaymentStatus == "Paid" ? "green" : "gray")">@(item.PaymentStatus == "Paid" ? "Đã thanh toán" : "Chưa thanh toán")</span></td>
+                            <td><span class="admin-badge admin-badge--@PaymentStatuses.Tone(item.OrderStatus, item.PaymentStatus)">@PaymentStatuses.Label(item.OrderStatus, item.PaymentStatus)</span></td>
                             <td><span class="admin-badge admin-badge--@badgeTone(item.OrderStatus)">@statusLabel</span></td>
                             <td class="admin-muted">@VnTime.Format(item.CreatedAt, "dd/MM/yyyy HH:mm")</td>
                             <td><a asp-action="Detail" asp-route-code="@item.OrderCode" class="admin-btn admin-btn--ghost"><i class="fa-solid fa-eye"></i> Xem</a></td>

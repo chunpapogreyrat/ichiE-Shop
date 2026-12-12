@@ -91,6 +91,18 @@ public class OrdersController : ControllerBase
         return updated is null ? NotFound() : Ok(updated);
     }
 
+    /// <summary>Ghi nhận đã hoàn tiền cho đơn đã hủy (không tự chuyển tiền) — ghi chú bắt buộc, kèm người thao tác.</summary>
+    [Authorize(Roles = "Admin,Staff")]
+    [HttpPut("{orderCode}/refund")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(OrderDto))]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<OrderDto>> MarkRefunded(string orderCode, [FromBody] RefundOrderDto dto)
+    {
+        var updated = await _service.MarkRefundedAsync(orderCode, dto.Note, ActorName());
+        return updated is null ? NotFound() : Ok(updated);
+    }
+
     // Tên người thao tác ghi vào lịch sử đơn (R7): họ tên (hoặc tên đăng nhập) + vai trò, lấy từ token — không tin client.
     private string ActorName()
     {
