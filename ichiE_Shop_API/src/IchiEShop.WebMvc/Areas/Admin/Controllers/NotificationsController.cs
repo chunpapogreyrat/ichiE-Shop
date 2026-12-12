@@ -19,6 +19,7 @@ public class NotificationsController : AdminBaseController
             pendingOrders = n.PendingOrders,
             newContacts = n.NewContacts,
             pendingPosts = n.PendingPosts,
+            refundsDue = n.RefundsDue,
             pendingConsignments = n.PendingConsignments,
             total = n.Total
         });

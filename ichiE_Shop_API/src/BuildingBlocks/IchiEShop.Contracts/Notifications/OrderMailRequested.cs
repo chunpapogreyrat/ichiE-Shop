@@ -24,4 +24,6 @@ public record OrderMailRequested
     public const string Placed = "Placed";
     public const string StatusChanged = "StatusChanged";
     public const string PaymentReceived = "PaymentReceived";
+    /// <summary>Shop đã trả lại tiền cho đơn đã hủy.</summary>
+    public const string Refunded = "Refunded";
 }

@@ -263,7 +263,11 @@ public class OrderService : IOrderService
     public async Task<PagedResult<OrderAdminListDto>> GetPagedAsync(OrderQueryParams query)
     {
         var q = _uow.Repository<Order>().Entities.AsNoTracking();
-        if (!string.IsNullOrWhiteSpace(query.Status))
+        if (query.Status == PaymentStatuses.NeedsRefundFilter)
+            q = q.Where(o => o.OrderStatus == PaymentStatuses.CancelledOrder && o.PaymentStatus == PaymentStatuses.Paid);
+        else if (query.Status == PaymentStatuses.Refunded)
+            q = q.Where(o => o.PaymentStatus == PaymentStatuses.Refunded);
+        else if (!string.IsNullOrWhiteSpace(query.Status))
             q = q.Where(o => o.OrderStatus == query.Status);
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
@@ -384,6 +388,44 @@ public class OrderService : IOrderService
             ChangedBy = Actor(changedBy)
         });
 
+        await _uow.SaveChangesAsync();
+        return MapToDto(order);
+    }
+
+    public const string RefundedLabel = "Đã hoàn tiền";
+
+    public async Task<OrderDto?> MarkRefundedAsync(string orderCode, string? note, string? changedBy)
+    {
+        if (string.IsNullOrWhiteSpace(note))
+            throw new BusinessException("Nhập mã giao dịch hoặc cách hoàn tiền để đối chiếu về sau.");
+
+        var order = await _uow.Repository<Order>().Entities
+            .Include(o => o.Items)
+            .Include(o => o.Histories)
+            .FirstOrDefaultAsync(o => o.OrderCode == orderCode);
+        if (order is null) return null;
+
+        if (order.OrderStatus != PaymentStatuses.CancelledOrder)
+            throw new BusinessException("Chỉ ghi nhận hoàn tiền cho đơn đã hủy.");
+        if (order.PaymentStatus == PaymentStatuses.Refunded)
+            throw new BusinessException("Đơn này đã được ghi nhận hoàn tiền trước đó.");
+        if (order.PaymentStatus != PaymentStatuses.Paid)
+            throw new BusinessException("Đơn này chưa nhận tiền nên không có gì để hoàn.");
+
+        order.PaymentStatus = PaymentStatuses.Refunded;
+        order.UpdatedAt = DateTime.UtcNow;
+        order.Histories.Add(new OrderStatusHistory
+        {
+            Status = RefundedLabel,
+            Note = note.Trim(),
+            IsEstimated = false,
+            ChangedAt = DateTime.UtcNow,
+            ChangedBy = Actor(changedBy)
+        });
+        await _events.PublishAsync(new OrderMailRequested
+        {
+            OrderId = order.Id, Kind = OrderMailRequested.Refunded, RequestedAt = DateTime.UtcNow
+        });
         await _uow.SaveChangesAsync();
         return MapToDto(order);
     }

@@ -176,7 +176,8 @@ public class HomeController : Controller
             success = true,
             code = order.OrderCode,
             status = OrderStatusText.Label(order.OrderStatus),
-            paid = order.PaymentStatus == "Paid",
+            payment = order.PaymentStatus == PaymentStatuses.Unpaid ? null
+                : PaymentStatuses.CustomerLabel(order.OrderStatus, order.PaymentStatus).ToLowerInvariant(),
             total = order.GrandTotal.ToString("N0", Money.Vi) + "đ",
             items = order.Items.Sum(i => i.Quantity),
             createdAt = VnTime.Format(order.CreatedAt, "dd/MM/yyyy HH:mm")

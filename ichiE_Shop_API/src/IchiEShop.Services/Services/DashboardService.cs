@@ -1,4 +1,5 @@
 using IchiEShop.UserDirectory;
+using IchiEShop.Application.Common;
 using IchiEShop.Application.DTOs;
 using IchiEShop.Application.Interfaces.Repositories;
 using IchiEShop.Application.Interfaces.Services;
@@ -29,6 +30,8 @@ public class DashboardService : IDashboardService
     public async Task<NotificationSummaryDto> GetNotificationsAsync() => new()
     {
         PendingOrders = await _uow.Repository<Order>().Entities.CountAsync(o => o.OrderStatus == "Pending"),
+        RefundsDue = await _uow.Repository<Order>().Entities.CountAsync(o =>
+            o.OrderStatus == PaymentStatuses.CancelledOrder && o.PaymentStatus == PaymentStatuses.Paid),
         NewContacts = await _uow.Repository<ContactRequest>().Entities.CountAsync(c => c.Status == "New"),
         PendingPosts = await _uow.Repository<BlogPost>().Entities.CountAsync(p => p.Status == "Pending"),
         PendingConsignments = await _uow.Repository<ConsignmentItem>().Entities.CountAsync(c => c.Status == "PendingPricing")

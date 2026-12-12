@@ -10,6 +10,10 @@
         "Completed" => "green", "Cancelled" => "red", _ => "gray"
     };
     var currentStatusLabel = statusOptions.FirstOrDefault(s => s.Value == Model.OrderStatus).Label ?? Model.OrderStatus;
+    var isCancelled = Model.OrderStatus == PaymentStatuses.CancelledOrder;
+    var needsRefund = PaymentStatuses.NeedsRefund(Model.OrderStatus, Model.PaymentStatus);
+    var isPaid = Model.PaymentStatus == PaymentStatuses.Paid;
+    var grandTotal = Model.GrandTotal.ToString("N0", Money.Vi) + " đ";
     string img(string? u) => ImageUrl.Resolve(u);
 }
 
@@ -42,7 +46,7 @@
                 <div class="admin-field"><span class="admin-field__label">Phương thức giao hàng</span><strong>@(string.IsNullOrEmpty(Model.ShippingMethod) ? IchiEShop.Application.Common.ShippingMethods.Standard : Model.ShippingMethod)</strong></div>
                 <div class="admin-field">
                     <span class="admin-field__label">Thanh toán</span>
-                    <strong>@PaymentMethods.Label(Model.PaymentMethod) &nbsp;<span class="admin-badge admin-badge--@(Model.PaymentStatus == "Paid" ? "green" : "gray")">@(Model.PaymentStatus == "Paid" ? "Đã thanh toán" : "Chưa thanh toán")</span></strong>
+                    <strong>@PaymentMethods.Label(Model.PaymentMethod) &nbsp;<span class="admin-badge admin-badge--@PaymentStatuses.Tone(Model.OrderStatus, Model.PaymentStatus)">@PaymentStatuses.Label(Model.OrderStatus, Model.PaymentStatus)</span></strong>
                 </div>
             </div>
         </section>
@@ -96,7 +100,13 @@
         <section class="admin-panel" data-aos="fade-left">
             <div class="admin-panel__head"><div><h2 class="admin-panel__title"><i class="fa-solid fa-pen-to-square"></i> Cập nhật trạng thái</h2></div></div>
             <div class="admin-panel__body">
-                <form asp-action="UpdateStatus" method="post" class="admin-entity-form">
+                @if (isCancelled)
+                {
+                    <p class="admin-muted">Đơn đã hủy và hàng đã trả về kho nên không mở lại được. Khách muốn mua tiếp thì tạo đơn mới.</p>
+                }
+                else
+                {
+                <form asp-action="UpdateStatus" method="post" class="admin-entity-form" id="orderStatusForm">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="code" value="@Model.OrderCode" />
                     <div class="admin-field">
@@ -114,6 +124,7 @@
                     </div>
                     <button type="submit" class="admin-btn admin-btn--primary"><i class="fa-solid fa-check"></i> Cập nhật trạng thái</button>
                 </form>
+                }
             </div>
         </section>
 
@@ -121,7 +132,27 @@
         <section class="admin-panel" data-aos="fade-left" data-aos-delay="30">
             <div class="admin-panel__head"><div><h2 class="admin-panel__title"><i class="fa-solid fa-money-check-dollar"></i> Thanh toán</h2></div></div>
             <div class="admin-panel__body">
-                @if (Model.PaymentStatus == "Paid")
+                @if (needsRefund)
+                {
+                    <div class="admin-refund">
+                        <p class="admin-refund__lead"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Cần hoàn lại cho khách <strong>@grandTotal</strong></p>
+                        <p class="admin-muted">Khách đã thanh toán (@PaymentMethods.Label(Model.PaymentMethod)) nhưng đơn đã hủy. Bạn chuyển tiền cho khách trước, rồi ghi nhận ở đây. Hệ thống không tự chuyển tiền. Nếu khách chuyển dư hoặc trả nhiều lần, xem số tiền thật ở lịch sử đơn.</p>
+                    </div>
+                    <form asp-action="MarkRefunded" method="post" class="admin-entity-form" onsubmit="return confirm('Xác nhận shop đã hoàn @Model.GrandTotal.ToString("N0", Money.Vi) đ cho đơn @Model.OrderCode? Nếu khách có để email, shop sẽ gửi thư báo.')">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="code" value="@Model.OrderCode" />
+                        <div class="admin-field">
+                            <label class="admin-field__label" for="refundNote">Mã giao dịch hoặc cách hoàn tiền (bắt buộc)</label>
+                            <input type="text" id="refundNote" name="note" maxlength="300" required placeholder="Ví dụ: chuyển khoản FT26346123456" class="admin-input" />
+                        </div>
+                        <button type="submit" class="admin-btn admin-btn--primary"><i class="fa-solid fa-hand-holding-dollar"></i> Đã hoàn tiền</button>
+                    </form>
+                }
+                else if (Model.PaymentStatus == PaymentStatuses.Refunded)
+                {
+                    <p class="admin-muted"><span class="admin-badge admin-badge--blue">Đã hoàn tiền</span> — xem người ghi nhận và mã giao dịch ở lịch sử đơn bên dưới.</p>
+                }
+                else if (isPaid)
                 {
                     <p class="admin-muted"><span class="admin-badge admin-badge--green">Đã thanh toán</span> — xem người xác nhận ở lịch sử đơn bên dưới.</p>
                 }
@@ -178,3 +209,44 @@
         </section>
     </div>
 </div>
+
+@if (!isCancelled)
+{
+    <dialog class="admin-confirm" id="cancelOrderDialog" aria-labelledby="cancelOrderTitle">
+        <h2 id="cancelOrderTitle">Hủy đơn @Model.OrderCode?</h2>
+        <dl class="admin-confirm__facts">
+            <div><dt>Khách hàng</dt><dd>@Model.RecipientName</dd></div>
+            <div><dt>Tổng tiền</dt><dd>@grandTotal</dd></div>
+            <div><dt>Thanh toán</dt><dd>@PaymentMethods.Label(Model.PaymentMethod), @PaymentStatuses.Label(Model.OrderStatus, Model.PaymentStatus).ToLowerInvariant()</dd></div>
+        </dl>
+        @if (isPaid)
+        {
+            <p class="admin-confirm__warn"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> <span>Khách đã trả <strong>@grandTotal</strong>. Sau khi hủy, shop phải hoàn tiền cho khách và ghi nhận ở mục Thanh toán.</span></p>
+        }
+        <p class="admin-muted">Hàng sẽ trả về kho và đơn không mở lại được.</p>
+        <div class="admin-confirm__actions">
+            <button type="button" class="admin-btn admin-btn--ghost" id="cancelOrderKeep" autofocus>Giữ đơn</button>
+            <button type="button" class="admin-btn admin-btn--danger-solid" id="cancelOrderConfirm">Hủy đơn</button>
+        </div>
+    </dialog>
+
+    @section Scripts {
+        <script>
+            (function () {
+                var form = document.getElementById('orderStatusForm');
+                var dialog = document.getElementById('cancelOrderDialog');
+                if (!form || !dialog || !dialog.showModal) return;
+                form.addEventListener('submit', function (e) {
+                    if (form.elements.status.value !== 'Cancelled') return;
+                    e.preventDefault();
+                    dialog.showModal();
+                });
+                document.getElementById('cancelOrderKeep').addEventListener('click', function () { dialog.close(); });
+                document.getElementById('cancelOrderConfirm').addEventListener('click', function () {
+                    this.disabled = true;
+                    form.submit();   // submit() không kích lại sự kiện 'submit' nên không hỏi lần nữa
+                });
+            })();
+        </script>
+    }
+}
