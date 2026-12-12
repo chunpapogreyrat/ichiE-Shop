@@ -1,0 +1,10 @@
+@* Component: điểm đánh giá trên thẻ sản phẩm. Chỉ hiện số sao khi đã có người đánh giá. *@
+@model IchiEShop.Application.DTOs.ProductDto
+@if (Model.ReviewCount > 0)
+{
+    <div class="product-card__rating"><i class="fa-solid fa-star"></i> <span>@Model.Rating.ToString("0.0") (@Model.ReviewCount)</span></div>
+}
+else
+{
+    <div class="product-card__rating product-card__rating--none"><i class="fa-regular fa-star"></i> <span>Chưa có đánh giá</span></div>
+}

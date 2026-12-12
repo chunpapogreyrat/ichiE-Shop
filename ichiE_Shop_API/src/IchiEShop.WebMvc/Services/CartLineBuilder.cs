@@ -1,3 +1,4 @@
+using IchiEShop.Application.Common;
 using IchiEShop.Application.DTOs;
 using IchiEShop.WebMvc.Models;
 
@@ -51,11 +52,12 @@ public class CartLineBuilder
             Name = p.Name,
             Image = p.PrimaryImageUrl,
             Price = p.SalePrice ?? p.Price,
-            OldPrice = p.OldPrice,
+            OldPrice = ProductPriceView.Old(p),
             ProductStatus = p.ProductStatus,
             Grade = p.Grade,
             Scale = p.Scale,
-            Quantity = it.Quantity
+            Quantity = it.Quantity,
+            Stock = p.StockQuantity
         };
 
         if (it.ConsignmentItemId.HasValue)
@@ -68,6 +70,7 @@ public class CartLineBuilder
             line.OldPrice = used.OriginalPrice;
             line.Image = used.ImageUrl ?? line.Image;
             line.Quantity = 1;
+            line.Stock = 1;
             return line;
         }
 
@@ -78,7 +81,8 @@ public class CartLineBuilder
             line.VariantId = v.Id;
             line.VariantName = v.Label;
             line.Price = v.EffectivePrice;
-            line.OldPrice = v.OldPrice;
+            line.OldPrice = ProductPriceView.Old(p, v);
+            line.Stock = v.StockQuantity;
             line.Image = v.ImageUrl ?? line.Image;
             return line;
         }

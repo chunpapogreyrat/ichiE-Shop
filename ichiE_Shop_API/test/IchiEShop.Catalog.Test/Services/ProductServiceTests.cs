@@ -55,6 +55,22 @@ public class ProductServiceTests
     }
 
     [Fact]
+    public async Task GetPagedAsync_SearchMatchesSeriesNameAndEveryWord()
+    {
+        var (ctx, uow) = TestUnitOfWork.Create();
+        ctx.Set<Category>().Add(new Category { Id = 71, Title = "Gunpla", Slug = "g71", Code = "g71" });
+        ctx.Set<Series>().Add(new Series { Id = 72, Name = "Gundam SEED", Slug = "gs72" });
+        ctx.SaveChanges();
+        Seed(ctx, "Blockcross Wing Zero", 71, 100m, seriesId: 72);
+        Seed(ctx, "Gundam Head Collection", 71, 100m);
+        var svc = Svc(uow);
+
+        Assert.Equal("Blockcross Wing Zero", Assert.Single((await svc.GetPagedAsync(new ProductQueryParams { Search = " Gundam  SEED " })).Items).Name);
+        Assert.Equal(2, (await svc.GetPagedAsync(new ProductQueryParams { Search = "Gundam" })).TotalItems);
+        Assert.Equal(0, (await svc.GetPagedAsync(new ProductQueryParams { Search = "Gundam Pokemon" })).TotalItems);
+    }
+
+    [Fact]
     public async Task GetPagedAsync_FiltersByStatus()
     {
         var (ctx, uow) = TestUnitOfWork.Create();

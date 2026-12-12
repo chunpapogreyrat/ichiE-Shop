@@ -7,7 +7,7 @@ namespace IchiEShop.ServiceDefaults;
 /// <item><c>X-Frame-Options: SAMEORIGIN</c> — chặn nhúng trang vào iframe của site khác (clickjacking trang Admin).</item>
 /// <item><c>Referrer-Policy: strict-origin-when-cross-origin</c> — không gửi đường dẫn đầy đủ (có thể chứa mã đơn) sang site khác.</item>
 /// </list>
-/// Chưa bật Content-Security-Policy vì giao diện còn script nội tuyến của bản thiết kế + CDN Font Awesome/Google Fonts.
+/// Content-Security-Policy chỉ cần cho trang HTML nên đặt riêng ở Web MVC (Helpers/ContentSecurityPolicy).
 /// </summary>
 public static class SecurityHeaders
 {

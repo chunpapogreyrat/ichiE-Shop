@@ -17,6 +17,11 @@ public class CartLine
     public string? Grade { get; set; }
     public string? Scale { get; set; }
     public int Quantity { get; set; }
+    /// <summary>Tồn kho của dòng (biến thể hoặc sản phẩm) — bản sao ở Catalog. Món 2nd luôn là 1.</summary>
+    public int Stock { get; set; }
+    public int MaxQuantity => IchiEShop.Application.Common.CartStock.Max(Stock);
+    /// <summary>Giỏ đang giữ nhiều hơn số còn bán (giỏ cũ, hoặc người khác vừa mua) → phải giảm mới đặt hàng được.</summary>
+    public bool OverStock => Quantity > MaxQuantity;
     public decimal LineTotal => Price * Quantity;
 }
 
@@ -25,6 +30,7 @@ public class CartVm
     public List<CartLine> Lines { get; set; } = new();
     public string? CouponCode { get; set; }
     public decimal DiscountAmount { get; set; }
+    public bool HasOverStock => Lines.Any(l => l.OverStock);
     public decimal Subtotal => Lines.Sum(l => l.LineTotal);
     public decimal Total => Math.Max(Subtotal - DiscountAmount, 0);
 }

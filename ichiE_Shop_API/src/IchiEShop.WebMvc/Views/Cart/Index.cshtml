@@ -22,6 +22,10 @@
     <h1>Giỏ hàng của bạn</h1>
     <p>Kiểm tra mô hình, số lượng và ưu đãi trước khi thanh toán.</p>
 </div>
+@if (TempData["CartNotice"] is string cartNotice)
+{
+    <p class="cart-notice" role="alert"><i class="fa-solid fa-triangle-exclamation"></i> @cartNotice</p>
+}
 <!-- #endregion -->
 
 <!-- #region CART-PAGE-CONTENT -->
@@ -80,8 +84,16 @@
                                     <div class="qty-control cart-page-item__qty" aria-label="Số lượng">
                                         <button type="button" class="cart-page-qty" data-step="-1" aria-label="Giảm số lượng">-</button>
                                         <span>@l.Quantity</span>
-                                        <button type="button" class="cart-page-qty" data-step="1" aria-label="Tăng số lượng">+</button>
+                                        <button type="button" class="cart-page-qty" data-step="1" aria-label="Tăng số lượng" disabled="@(l.Quantity >= l.MaxQuantity)">+</button>
                                     </div>
+                                    @if (l.OverStock)
+                                    {
+                                        <span class="cart-page-item__stock is-over">@(l.MaxQuantity == 0 ? "Tạm hết hàng, bạn xóa sản phẩm này để đặt hàng nhé" : $"Chỉ còn {l.MaxQuantity} sản phẩm, bạn giảm số lượng nhé")</span>
+                                    }
+                                    else if (l.Quantity == l.MaxQuantity)
+                                    {
+                                        <span class="cart-page-item__stock">@CartStock.LimitText(l.Stock)</span>
+                                    }
                                 }
                             </div>
                             <div class="cart-page-item__price">
@@ -200,7 +212,12 @@
                     var next = (parseInt(qtySpan.textContent, 10) || 1) + step;
                     var url = next <= 0 ? '/Cart/Remove' : '/Cart/Update';
                     var params = next <= 0 ? { key: key } : { key: key, quantity: next };
-                    postForm(url, params, row).then(function () { window.location.reload(); }).catch(failed);
+                    postForm(url, params, row).then(function (data) {
+                        if (data && data.notice && window.ichiToast) {   // tồn kho vừa đổi: để khách đọc câu báo rồi mới tải lại
+                            window.ichiToast(data.notice, 'info');
+                            setTimeout(function () { window.location.reload(); }, 1500);
+                        } else window.location.reload();
+                    }).catch(failed);
                     return;
                 }
                 if (e.target.closest('.cart-page-item__remove')) {

@@ -16,9 +16,12 @@
     var hasVariants = p.Variants.Count > 0;
     var hasUsed = p.UsedOptions.Count > 0;
     var firstVariant = p.Variants.FirstOrDefault(v => v.StockQuantity > 0) ?? p.Variants.FirstOrDefault();
-    var shownPrice = firstVariant?.EffectivePrice ?? (p.SalePrice.HasValue && p.SalePrice < p.Price ? p.SalePrice.Value : p.Price);
-    decimal? shownOld = firstVariant is not null ? firstVariant.OldPrice : (p.SalePrice.HasValue && p.SalePrice < p.Price ? p.Price : null);
+    var shownPrice = firstVariant?.EffectivePrice ?? ProductPriceView.Current(p);
+    decimal? shownOld = firstVariant is not null ? ProductPriceView.Old(p, firstVariant) : ProductPriceView.Old(p);
     var shownStock = firstVariant?.StockQuantity ?? p.StockQuantity;
+    // Điểm hiện trên trang tính từ chính các đánh giá đang hiện bên dưới — không có đánh giá thì không có điểm.
+    var reviewTotal = Model.Reviews.Count;
+    var avgRating = reviewTotal > 0 ? (decimal)Model.Reviews.Average(r => r.Rating) : 0m;
     string inv(decimal d) => d.ToString(System.Globalization.CultureInfo.InvariantCulture);
 }
 
@@ -38,8 +41,7 @@
     <div class="product-detail__gallery" id="detailGallery">
         @if (p.ProductStatus == "Sale" || (p.SalePrice.HasValue && p.SalePrice < p.Price))
         {
-            var pct = p.DiscountPercent > 0 ? p.DiscountPercent : (p.Price > 0 ? (int)Math.Round((1 - (p.SalePrice!.Value / p.Price)) * 100) : 0);
-            <span class="product-detail__sale badge badge--sale">-@(pct)%</span>
+            <span class="product-detail__sale badge badge--sale">@ProductPriceView.Badge(p)</span>
         }
         else if (p.ProductStatus == "PreOrder")
         {
@@ -97,11 +99,11 @@
             <span class="product-detail__stars">
                 @for (var s = 1; s <= 5; s++)
                 {
-                    if (p.Rating >= s)
+                    if (avgRating >= s)
                     {
                         <i class="fa-solid fa-star"></i>
                     }
-                    else if (p.Rating >= s - 0.5m)
+                    else if (avgRating >= s - 0.5m)
                     {
                         <i class="fa-solid fa-star-half-stroke"></i>
                     }
@@ -111,7 +113,7 @@
                     }
                 }
             </span>
-            <span>@p.Rating.ToString("0.0") · @(Model.Reviews.Count) đánh giá</span>
+            <span>@(reviewTotal > 0 ? $"{avgRating:0.0} · {reviewTotal} đánh giá" : "Chưa có đánh giá")</span>
 
             @if (p.ProductStatus == "PreOrder")
             {
@@ -135,11 +137,7 @@
             }
         </div>
 
-        @if (p.SalePrice.HasValue && p.SalePrice < p.Price)
-        {
-            var saving = p.Price - p.SalePrice.Value;
-            <span class="product-detail__saving"><i class="fa-solid fa-tag"></i> Tiết kiệm @saving.ToString("N0", Money.Vi)đ</span>
-        }
+        <span class="product-detail__saving" id="detailSaving" hidden="@(!shownOld.HasValue)"><i class="fa-solid fa-tag"></i> Tiết kiệm <span>@(((shownOld ?? shownPrice) - shownPrice).ToString("N0", Money.Vi))đ</span></span>
 
         <div class="product-detail__specs">
             <span><i class="fa-solid fa-layer-group"></i> @(string.IsNullOrEmpty(p.Grade) ? "Standard" : p.Grade)</span>
@@ -165,7 +163,7 @@
                 @foreach (var v in p.Variants)
                 {
                     <button type="button" class="detail-variant@(v == firstVariant ? " is-active" : "")" disabled="@(v.StockQuantity <= 0 ? "disabled" : null)"
-                            data-variant-id="@v.Id" data-price="@inv(v.EffectivePrice)" data-old="@(v.OldPrice.HasValue ? inv(v.OldPrice.Value) : "")"
+                            data-variant-id="@v.Id" data-price="@inv(v.EffectivePrice)" data-old="@(ProductPriceView.Old(p, v) is { } vOld ? inv(vOld) : "")"
                             data-stock="@v.StockQuantity" data-image="@(string.IsNullOrEmpty(v.ImageUrl) ? "" : ImageUrl.Resolve(v.ImageUrl))"
                             title="@(v.StockQuantity <= 0 ? "Tạm hết hàng" : $"Còn {v.StockQuantity}")">@v.Label</button>
                 }
@@ -277,8 +275,6 @@
             }
 
             @{
-                var reviewTotal = Model.Reviews.Count;
-                var avgRating = reviewTotal > 0 ? (decimal)Model.Reviews.Average(r => r.Rating) : p.Rating;
                 var starCounts = new int[6];
                 foreach (var r in Model.Reviews)
                 {
@@ -288,7 +284,7 @@
 
             <div class="review-summary">
                 <div class="review-summary__score">
-                    <strong>@avgRating.ToString("0.0")</strong>
+                    <strong>@(reviewTotal > 0 ? avgRating.ToString("0.0") : "–")</strong>
                     <div class="review-summary__stars">
                         @for (var s = 1; s <= 5; s++)
                         {
@@ -424,8 +420,7 @@
                         <a class="catalog-card__link product-card__media-link" href="/Products/Detail?id=@rp.Id" aria-label="Xem chi tiết @rp.Name">
                             @if (rp.ProductStatus == "Sale" || (rp.SalePrice.HasValue && rp.SalePrice < rp.Price))
                             {
-                                var rpct = rp.DiscountPercent.HasValue && rp.DiscountPercent > 0 ? rp.DiscountPercent.Value : (rp.OldPrice.HasValue && rp.OldPrice > 0 ? (int)Math.Round((1 - (rp.Price / rp.OldPrice.Value)) * 100) : 0);
-                                <span class="product-card__badge badge badge--sale">-@(rpct)%</span>
+                                <span class="product-card__badge badge badge--sale">@ProductPriceView.Badge(rp)</span>
                             }
                             else if (rp.ProductStatus == "New")
                             {
@@ -445,9 +440,9 @@
                             <span>@rp.Scale</span>
                         </div>
                         <a class="catalog-card__link product-card__title-link" href="/Products/Detail?id=@rp.Id"><h3 class="product-card__title">@rp.Name</h3></a>
-                        <div class="product-card__rating"><i class="fa-solid fa-star"></i> <span>@rp.Rating.ToString("0.0")</span></div>
+                        <partial name="_CardRating" model="rp" />
                         <div class="product-card__actions">
-                            <div class="product-card__price"><span class="product-card__price-current">@rp.Price.ToString("N0", Money.Vi)đ</span></div>
+                            <div class="product-card__price"><span class="product-card__price-current">@ProductPriceView.Current(rp).ToString("N0", Money.Vi)đ</span></div>
                             <form asp-controller="Cart" asp-action="Add" method="post" class="d-none-inline">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="productId" value="@rp.Id" />
@@ -559,7 +554,23 @@
             var fmt = function (n) { return Number(n).toLocaleString('vi-VN') + 'đ'; };
             var baseState = { price: @inv(shownPrice), old: @(shownOld.HasValue ? inv(shownOld.Value) : "null"), stock: @shownStock };
 
+            var savingEl = document.getElementById('detailSaving');
+            var MAX_PER_LINE = @InputRules.MaxQuantityPerLine;
+            var maxQty = Math.min(Math.max(baseState.stock, 1), MAX_PER_LINE);
+
+            function setQty(n) {
+                currentQty = Math.min(Math.max(1, n), maxQty);
+                if (qtyDisplay) qtyDisplay.textContent = currentQty;
+                if (qtyInput) qtyInput.value = currentQty;
+                var plus = document.querySelector('.detail-qty-btn[data-step="1"]');   // chạm mức còn hàng thì khóa nút +
+                if (plus) plus.disabled = currentQty >= maxQty;
+            }
+
             function showChoice(price, old, stock, image, isUsed) {
+                if (savingEl) {
+                    savingEl.hidden = !old;
+                    if (old) savingEl.querySelector('span').textContent = fmt(old - price);
+                }
                 if (priceRow) {
                     priceRow.innerHTML = '<strong>' + fmt(price) + '</strong>' + (old ? '<del>' + fmt(old) + '</del>' : '');
                 }
@@ -572,11 +583,8 @@
                 }
                 if (mainImg) mainImg.src = image || originalImg;
                 document.querySelectorAll('.detail-qty-btn').forEach(function (b) { b.disabled = !!isUsed; });
-                if (isUsed) {
-                    currentQty = 1;
-                    if (qtyDisplay) qtyDisplay.textContent = 1;
-                    if (qtyInput) qtyInput.value = 1;
-                }
+                maxQty = isUsed ? 1 : Math.min(Math.max(stock, 1), MAX_PER_LINE);
+                setQty(currentQty);   // đổi sang phiên bản còn ít hơn thì số lượng hạ theo
             }
 
             function pickVariant(btn) {
@@ -622,9 +630,9 @@
             qtyBtns.forEach(function (btn) {
                 btn.addEventListener('click', function () {
                     var step = parseInt(btn.getAttribute('data-step'), 10) || 0;
-                    currentQty = Math.max(1, currentQty + step);
-                    if (qtyDisplay) qtyDisplay.textContent = currentQty;
-                    if (qtyInput) qtyInput.value = currentQty;
+                    setQty(currentQty + step);
+                    if (step > 0 && currentQty >= maxQty && window.ichiToast)
+                        window.ichiToast(maxQty >= MAX_PER_LINE ? 'Mỗi sản phẩm mua tối đa ' + MAX_PER_LINE + ' cái.' : 'Chỉ còn ' + maxQty + ' sản phẩm.', 'info');
                 });
             });
 

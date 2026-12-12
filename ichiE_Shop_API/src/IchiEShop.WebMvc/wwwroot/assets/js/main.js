@@ -138,8 +138,9 @@
             <div class="cart-line__qty">
               ${it.isUsed ? '<span>1 chiếc</span>' : `<button class="js-dec" aria-label="Giảm">−</button>
               <span>${it.quantity}</span>
-              <button class="js-inc" aria-label="Tăng">+</button>`}
+              <button class="js-inc" aria-label="Tăng"${it.quantity >= it.max ? ' disabled' : ''}>+</button>`}
             </div>
+            ${it.overStock ? `<div class="cart-line__stock">${it.max > 0 ? `Chỉ còn ${it.max} sản phẩm` : 'Tạm hết hàng'}</div>` : ''}
           </div>
           <button class="cart-line__rm js-rm" aria-label="Xoá"><i class="fa-solid fa-trash-can"></i></button>
         </div>`).join('');
@@ -181,6 +182,19 @@
     return true;
   }
 
+  // Server không thêm được vì vượt tồn kho / hết hàng → báo lý do, giỏ giữ nguyên
+  function handleBlocked(data) {
+    if (!data || !data.blocked) return false;
+    if (window.ichiToast) window.ichiToast(data.message || 'Sản phẩm không đủ hàng.', 'error');
+    return true;
+  }
+
+  // Nhận giỏ mới sau khi đổi số lượng; có notice = số lượng đã bị hạ theo tồn kho
+  function applyCart(data) {
+    cartData = data; renderCart();
+    if (data && data.notice && window.ichiToast) window.ichiToast(data.notice, 'info');
+  }
+
   function initCart() {
     loadCart();
     $('#openCart')?.addEventListener('click', openCart);
@@ -202,7 +216,7 @@
       if (btn.dataset.busy === '1') return;   // chặn bấm dồn trong lúc đang gửi
       btn.dataset.busy = '1';
       postCart('/Cart/Add', params, form).then((data) => {
-        if (handleNeedVariant(data)) return;
+        if (handleNeedVariant(data) || handleBlocked(data)) return;
         cartData = data; renderCart();
         showAddedState(btn);
         flyToCart(btn);   // chỉ nảy icon + tăng số trên giỏ, KHÔNG tự mở ngăn giỏ hàng (đỡ làm phiền khách đang xem hàng)
@@ -222,7 +236,7 @@
         return;
       }
       postCart('/Cart/Add', params, form).then((data) => {
-        if (handleNeedVariant(data)) return;
+        if (handleNeedVariant(data) || handleBlocked(data)) return;
         window.location.href = '/Checkout';
       }).catch(cartError);
     });
@@ -245,12 +259,12 @@
       const current = (cartData.items || []).find((it) => it.key === key);
       if (!current) return;
       if (e.target.closest('.js-inc')) {
-        postCart('/Cart/Update', { key, quantity: current.quantity + 1 }).then((data) => { cartData = data; renderCart(); }).catch(cartUpdateError);
+        postCart('/Cart/Update', { key, quantity: current.quantity + 1 }).then(applyCart).catch(cartUpdateError);
       } else if (e.target.closest('.js-dec')) {
         const next = current.quantity - 1;
         const url = next <= 0 ? '/Cart/Remove' : '/Cart/Update';
         const params = next <= 0 ? { key } : { key, quantity: next };
-        postCart(url, params).then((data) => { cartData = data; renderCart(); }).catch(cartUpdateError);
+        postCart(url, params).then(applyCart).catch(cartUpdateError);
       } else if (e.target.closest('.js-rm')) {
         postCart('/Cart/Remove', { key }).then((data) => { cartData = data; renderCart(); }).catch(cartUpdateError);
       }

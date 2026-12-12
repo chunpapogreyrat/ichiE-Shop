@@ -897,7 +897,21 @@ Cách làm: nhánh `fix/known-issues-2026-10-14`, mỗi lỗi một commit, ch�
 ### 4.56 Đề tài còn một người thực hiện (2026-12-12)
 
 - Trang Giới thiệu chỉ còn thẻ Trần Đức Trung; 2 bài viết của shop (Id 2, 8) đổi tên tác giả sang Đức Trung (seed + CSDL máy + Azure).
-- Báo cáo, slide, kịch bản **giữa kỳ** đã nộp 21/11 giữ nguyên tên nhóm lúc nộp.
+- Báo cáo, slide, kịch bản **giữa kỳ** đã dựng lại chỉ còn Trần Đức Trung, xưng "em"; bản nộp 21/11 giữ ở `docs/bao-cao-giua-ky/ban-hai-ten-21-11/`. Video tập thuyết trình giữa kỳ chưa dựng lại.
+
+### 4.57 Sửa theo góp ý kiểm thử từ ngoài (2026-12-12)
+
+| Góp ý | Sửa |
+|---|---|
+| Giỏ nhận quá tồn kho (bước đặt hàng đã chặn sẵn, giỏ thì chưa) | `CartStock`: `/Cart/Add` từ chối khi vượt tồn (tính cả số đã có, theo từng biến thể), `/Cart/Update` hạ về số còn bán kèm câu báo; trang chi tiết, giỏ, ngăn giỏ khóa nút + ở mức tối đa; giỏ cũ vượt tồn thì cảnh báo và `/Checkout` đưa về giỏ |
+| Nhãn "-20%" nhưng không có giá gốc | `ProductPriceView`: một quy tắc giá bán / giá gạch / % giảm cho mọi trang. Trước đó trang chi tiết bỏ qua `OldPrice`, và sẽ lỗi 500 nếu hàng "Sale" không có cả `SalePrice` lẫn % giảm |
+| "4.5 · 0 đánh giá" | Điểm và lượt mẫu trong seed về 0; chưa có ai đánh giá thì hiện "Chưa có đánh giá". Hệ thống cài trước đó chạy `scripts/reset-product-ratings.sql` (tính lại từ bảng Reviews) |
+| "2000+ sản phẩm" ở trang đăng nhập | Lấy số thật từ API; "24/7 Hỗ trợ" đổi thành "7 ngày Đổi trả" |
+| `?page=999` ra lưới trống | Hiện trang cuối |
+| Tìm "Gundam SEED" ra 0 | Mỗi từ khớp tên, SKU, series, thương hiệu hoặc danh mục |
+| Thiếu robots.txt, sitemap.xml, CSP | `SeoController`; `ContentSecurityPolicy` (còn `unsafe-inline` vì giao diện có script nội tuyến; không đặt `form-action` để không chặn chuyển sang VNPay) |
+
+Thêm nguồn script / khung nhúng / phông từ site khác thì phải khai trong `Helpers/ContentSecurityPolicy.cs`, nếu không trình duyệt sẽ chặn. Test: 591/591.
 
 ## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24, bổ sung đến R31 ngày 2026-10-15) — trạng thái xử lý
 
