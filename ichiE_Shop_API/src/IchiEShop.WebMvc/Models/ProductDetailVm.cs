@@ -6,6 +6,7 @@ public class ProductDetailVm
 {
     public ProductDetailDto Product { get; set; } = null!;
     public List<ReviewDto> Reviews { get; set; } = new();
+    public ProductCommentsVm Comments { get; set; } = new();
     public List<ProductDto> Related { get; set; } = new();
 
     /// <summary>Khách chưa đăng nhập → false (hiện lời mời đăng nhập thay cho form đánh giá).</summary>

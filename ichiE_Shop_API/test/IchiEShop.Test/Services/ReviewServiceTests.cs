@@ -63,7 +63,7 @@ public class ReviewServiceTests
     }
 
     [Fact]
-    public async Task NameFallsBackToUserName_WhenNoFullName()
+    public async Task NameFallsBackToMaskedUserName_WhenNoFullName()
     {
         var (ctx, uow) = TestUnitOfWork.Create();
         var p = SeedProduct(ctx);
@@ -72,7 +72,7 @@ public class ReviewServiceTests
 
         var review = await new ReviewService(uow, new RecordingEvents()).CreateAsync("u1", Input(p.Id));
 
-        Assert.Equal("u1@ichie.test", review.AuthorName);
+        Assert.Equal("u1***", review.AuthorName);   // tên đăng nhập là email → không lộ ra trang công khai
     }
 
     [Theory]

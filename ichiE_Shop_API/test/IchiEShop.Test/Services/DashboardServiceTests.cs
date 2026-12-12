@@ -178,6 +178,11 @@ public class DashboardServiceTests
             new ContactRequest { FullName = "B", Message = "m", Status = "Resolved", CreatedAt = Now });
         ctx.Set<BlogPost>().Add(new BlogPost { Title = "t", Slug = "t", Status = "Pending", Source = "Community", CreatedAt = Now });
         ctx.Set<ConsignmentItem>().Add(new ConsignmentItem { Name = "n", Condition = "good", Status = "PendingPricing", CreatedAt = Now });
+        ProductComment Comment(string text, bool shop = false, string status = "Approved") =>
+            new() { ProductId = 1, UserId = "u", AuthorName = "A", Content = text, IsShop = shop, Status = status, CreatedAt = Now };
+        var answered = Comment("đã trả lời");
+        answered.Replies.Add(Comment("dạ", shop: true));
+        ctx.Set<ProductComment>().AddRange(Comment("chưa trả lời"), answered, Comment("đã ẩn", status: "Hidden"));
         ctx.SaveChanges();
 
         var n = await Svc(uow).GetNotificationsAsync();
@@ -186,6 +191,7 @@ public class DashboardServiceTests
         Assert.Equal(1, n.NewContacts);
         Assert.Equal(1, n.PendingPosts);
         Assert.Equal(1, n.PendingConsignments);
-        Assert.Equal(5, n.Total);
+        Assert.Equal(1, n.WaitingComments);
+        Assert.Equal(6, n.Total);
     }
 }

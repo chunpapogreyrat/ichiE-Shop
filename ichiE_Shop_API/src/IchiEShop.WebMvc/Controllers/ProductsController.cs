@@ -116,6 +116,7 @@ public class ProductsController : Controller
         {
             Product = product,
             Reviews = reviews,
+            Comments = await LoadCommentsAsync(id, 1),
             Related = related,
             IsAuthenticated = isAuthenticated,
             ReviewEligibility = isAuthenticated
@@ -124,6 +125,55 @@ public class ProductsController : Controller
         };
 
         return View(vm);
+    }
+
+    // ---- Bình luận / hỏi đáp (ai đăng nhập cũng viết được, khác với đánh giá sao chỉ dành cho khách đã mua) ----
+
+    private bool IsAjax() =>
+        string.Equals(Request.Headers["X-Requested-With"], "XMLHttpRequest", StringComparison.OrdinalIgnoreCase);
+
+    private async Task<ProductCommentsVm> LoadCommentsAsync(int productId, int page) => new()
+    {
+        ProductId = productId,
+        IsAuthenticated = User.Identity?.IsAuthenticated == true,
+        Comments = await _api.GetAsync<PagedResult<ProductCommentDto>>($"api/products/{productId}/comments?page={Math.Max(page, 1)}&pageSize=10") ?? new()
+    };
+
+    // AJAX: một trang bình luận (nút "Xem thêm", và tải lại danh sách sau khi gửi / xóa).
+    [HttpGet]
+    public async Task<IActionResult> Comments(int id, int page = 1) => PartialView("_ProductComments", await LoadCommentsAsync(id, page));
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(RateLimits.PublicForms)]
+    public async Task<IActionResult> AddComment(int productId, string? content, int? parentId = null)
+    {
+        if (User.Identity?.IsAuthenticated != true) return LoginForComment(productId);
+        var (ok, _, error) = await _api.PostAsync<ProductCommentDto>($"api/products/{productId}/comments", new { content = content?.Trim() ?? "", parentId });
+        return await CommentResultAsync(productId, ok, ok ? "Đã đăng bình luận." : error);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteComment(int productId, int id)
+    {
+        if (User.Identity?.IsAuthenticated != true) return LoginForComment(productId);
+        var (ok, error) = await _api.DeleteAsync($"api/products/{productId}/comments/{id}");
+        return await CommentResultAsync(productId, ok, ok ? "Đã xóa bình luận." : error);
+    }
+
+    private static string CommentsUrl(int productId) => $"/Products/Detail?id={productId}#binh-luan";
+
+    private IActionResult LoginForComment(int productId) => IsAjax()
+        ? Unauthorized(new { success = false, needLogin = true, message = "Bạn đăng nhập để bình luận nhé." })
+        : Redirect($"/Auth/Login?returnUrl={Uri.EscapeDataString(CommentsUrl(productId))}");
+
+    private async Task<IActionResult> CommentResultAsync(int productId, bool ok, string? message)
+    {
+        if (IsAjax())
+            return Json(new { success = ok, message, total = ok ? (await LoadCommentsAsync(productId, 1)).Comments.TotalItems : (int?)null });
+        TempData[ok ? "CommentSuccess" : "CommentError"] = message;   // trình duyệt tắt JS: gửi form thường rồi quay lại tab bình luận
+        return Redirect(CommentsUrl(productId));
     }
 
     [HttpPost]

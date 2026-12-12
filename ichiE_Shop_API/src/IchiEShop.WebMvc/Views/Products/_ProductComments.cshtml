@@ -1,0 +1,51 @@
+@* Component: danh sách bình luận của sản phẩm + nút "Xem thêm". Hành vi (gửi, trả lời, xóa, tải thêm) ở assets/js/product-comments.js. *@
+@model ProductCommentsVm
+@{
+    string initials(string name) =>
+        string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).TakeLast(2).Select(w => w[0])).ToUpper() is { Length: > 0 } s ? s : "K";
+    var totalPages = (int)Math.Ceiling(Model.Comments.TotalItems / (double)Math.Max(Model.Comments.PageSize, 1));
+}
+@if (Model.Comments.TotalItems == 0)
+{
+    <p class="comment-empty"><i class="fa-regular fa-comments"></i> Chưa có bình luận nào. Bạn hỏi shop hoặc chia sẻ cảm nhận đầu tiên nhé.</p>
+}
+@foreach (var thread in Model.Comments.Items)
+{
+    <article class="comment-thread" data-comment-thread="@thread.Id">
+        @foreach (var c in thread.Replies.Prepend(thread))
+        {
+            <div class="comment@(c == thread ? "" : " comment--reply")@(c.IsShop ? " comment--shop" : "")" data-comment-id="@c.Id">
+                <span class="review-card__avatar" aria-hidden="true">@if (c.IsShop) { <i class="fa-solid fa-store"></i> } else { @initials(c.AuthorName) }</span>
+                <div class="comment__body">
+                    <div class="comment__head">
+                        <strong>@c.AuthorName</strong>
+                        @if (c.IsShop)
+                        {
+                            <span class="review-card__tag">Shop</span>
+                        }
+                        else if (c.IsBuyer)
+                        {
+                            <span class="review-card__tag review-card__tag--buyer"><i class="fa-solid fa-circle-check"></i> Đã mua hàng</span>
+                        }
+                        <time datetime="@c.CreatedAt.ToString("s")Z">@VnTime.Format(c.CreatedAt)</time>
+                    </div>
+                    <p>@c.Content</p>
+                    @if (Model.IsAuthenticated)
+                    {
+                        <div class="comment__actions">
+                            <button type="button" data-comment-reply="@c.Id" data-comment-author="@c.AuthorName">Trả lời</button>
+                            @if (c.IsMine)
+                            {
+                                <button type="button" class="is-danger" data-comment-delete="@c.Id">Xóa</button>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </article>
+}
+@if (Model.Comments.Page < totalPages)
+{
+    <button class="btn btn--outline comment-more" type="button" data-comment-more="@(Model.Comments.Page + 1)">Xem thêm bình luận</button>
+}

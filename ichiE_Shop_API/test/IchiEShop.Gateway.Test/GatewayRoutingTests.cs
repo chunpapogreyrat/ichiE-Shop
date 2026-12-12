@@ -57,6 +57,8 @@ public class GatewayRoutingTests(GatewayFactory factory) : IClassFixture<Gateway
     [InlineData("/api/Products/5/images", "catalog")]          // không phân biệt hoa thường
     [InlineData("/api/products/5/reviews", "core")]            // đánh giá ở Core dù nằm dưới /api/products
     [InlineData("/api/products/5/reviews/eligibility", "core")]
+    [InlineData("/api/products/5/comments", "core")]
+    [InlineData("/api/products/5/comments/7", "core")]
     [InlineData("/api/categories", "catalog")]
     [InlineData("/api/brands/3", "catalog")]
     [InlineData("/api/series", "catalog")]

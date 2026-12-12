@@ -1,0 +1,97 @@
+@using IchiEShop.Application.DTOs
+@model PagedResult<ProductCommentAdminDto>
+@{
+    ViewData["Title"] = "Bình luận sản phẩm";
+    var filterOptions = ViewBag.FilterOptions as (string Value, string Label)[] ?? Array.Empty<(string, string)>();
+    string? currentFilter = ViewBag.Filter as string;
+    string? currentSearch = ViewBag.Search as string;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="admin-alert admin-alert--success"><i class="fa-solid fa-circle-check"></i> @TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="admin-alert admin-alert--error"><i class="fa-solid fa-circle-exclamation"></i> @TempData["Error"]</div>
+}
+
+<div class="admin-page-head" data-aos="fade-down">
+    <div>
+        <h1>Bình luận sản phẩm</h1>
+        <p>@Model.TotalItems cuộc trò chuyện. Trả lời ở đây sẽ hiện dưới tên ichiE Shop ngay trên trang sản phẩm</p>
+    </div>
+</div>
+
+<form method="get" asp-action="Index" class="admin-toolbar" data-aos="fade-up">
+    <input type="text" name="search" value="@currentSearch" placeholder="Tìm sản phẩm, người viết, nội dung..." class="admin-input">
+    <select name="filter" class="admin-select" onchange="this.form.submit()" aria-label="Lọc bình luận">
+        <option value="">-- Tất cả bình luận --</option>
+        @foreach (var opt in filterOptions)
+        {
+            <option value="@opt.Value" selected="@(currentFilter == opt.Value ? "selected" : null)">@opt.Label</option>
+        }
+    </select>
+    <div class="admin-toolbar__spacer"></div>
+    <button type="submit" class="admin-btn admin-btn--ghost"><i class="fa-solid fa-filter"></i> Lọc</button>
+    @if (!string.IsNullOrWhiteSpace(currentSearch) || !string.IsNullOrWhiteSpace(currentFilter))
+    {
+        <a asp-action="Index" class="admin-btn admin-btn--ghost" title="Xóa bộ lọc"><i class="fa-solid fa-xmark"></i> Xóa lọc</a>
+    }
+</form>
+
+@if (Model.Items.Count == 0)
+{
+    <section class="admin-panel"><div class="admin-empty"><i class="fa-regular fa-comments"></i><br>Không có bình luận nào phù hợp.</div></section>
+}
+@foreach (var thread in Model.Items)
+{
+    <section class="admin-panel admin-comment-thread">
+        <div class="admin-panel__head">
+            <h2 class="admin-panel__title"><a href="/Products/Detail?id=@thread.ProductId#binh-luan" target="_blank" rel="noopener">@thread.ProductName</a></h2>
+            @if (thread.Waiting)
+            {
+                <span class="admin-badge admin-badge--amber">Chờ trả lời</span>
+            }
+        </div>
+        @foreach (var c in thread.Replies.Prepend(thread))
+        {
+            var hidden = c.Status == "Hidden";
+            <div class="admin-comment@(c == thread ? "" : " admin-comment--reply")@(hidden ? " is-hidden" : "")">
+                <div>
+                    <div class="admin-comment__head">
+                        <strong>@c.AuthorName</strong>
+                        @if (c.IsShop)
+                        {
+                            <span class="admin-badge admin-badge--blue">Shop</span>
+                        }
+                        @if (hidden)
+                        {
+                            <span class="admin-badge admin-badge--gray">Đã ẩn</span>
+                        }
+                        <span class="admin-table__muted">@VnTime.Format(c.CreatedAt)</span>
+                    </div>
+                    <p>@c.Content</p>
+                </div>
+                <form asp-action="SetStatus" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@c.Id" />
+                    <input type="hidden" name="status" value="@(hidden ? "Approved" : "Hidden")" />
+                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                    <button type="submit" class="admin-icon-btn@(hidden ? "" : " admin-icon-btn--danger")" title="@(hidden ? "Hiện lại" : "Ẩn bình luận")" aria-label="@(hidden ? "Hiện lại" : "Ẩn bình luận")"><i class="fa-solid @(hidden ? "fa-eye" : "fa-eye-slash")"></i></button>
+                </form>
+            </div>
+        }
+        <form asp-action="Reply" method="post" class="admin-comment__reply">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="productId" value="@thread.ProductId" />
+            <input type="hidden" name="parentId" value="@thread.Id" />
+            <input type="hidden" name="returnUrl" value="@returnUrl" />
+            <textarea name="content" class="admin-textarea" rows="2" maxlength="1000" required placeholder="Trả lời khách với tên ichiE Shop..." aria-label="Trả lời bình luận của @thread.AuthorName"></textarea>
+            <button type="submit" class="admin-btn admin-btn--primary"><i class="fa-solid fa-reply"></i> Trả lời</button>
+        </form>
+    </section>
+}
+
+@await Html.PartialAsync("_AdminPagination", (Model.Page, Model.TotalPages, Model.TotalItems), new ViewDataDictionary(ViewData) { { "Unit", "cuộc trò chuyện" } })

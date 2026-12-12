@@ -44,6 +44,8 @@ public class NotificationSummaryDto
     public int RefundsDue { get; set; }
     public int NewContacts { get; set; }
     public int PendingPosts { get; set; }
+    /// <summary>Bình luận sản phẩm chưa được shop trả lời.</summary>
+    public int WaitingComments { get; set; }
     public int PendingConsignments { get; set; }
-    public int Total => PendingOrders + RefundsDue + NewContacts + PendingPosts + PendingConsignments;
+    public int Total => PendingOrders + RefundsDue + NewContacts + PendingPosts + WaitingComments + PendingConsignments;
 }

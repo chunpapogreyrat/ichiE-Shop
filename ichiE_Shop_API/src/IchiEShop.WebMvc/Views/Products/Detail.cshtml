@@ -225,7 +225,10 @@
             <i class="fa-solid fa-table-list"></i> Thông số kỹ thuật
         </button>
         <button class="detail-tabs__btn" type="button" data-tab="review">
-            <i class="fa-solid fa-star"></i> Đánh giá (<span id="detailReviewCount">@Model.Reviews.Count</span>)
+            <i class="fa-solid fa-star"></i> <span>Đánh giá (<span id="detailReviewCount">@Model.Reviews.Count</span>)</span>
+        </button>
+        <button class="detail-tabs__btn" type="button" data-tab="comment">
+            <i class="fa-solid fa-comments"></i> <span>Bình luận (<span id="detailCommentCount">@Model.Comments.Comments.TotalItems</span>)</span>
         </button>
     </div>
 
@@ -339,7 +342,7 @@
                         <article class="review-card">
                             <span class="review-card__avatar">@initials</span>
                             <div>
-                                <h3>@author</h3>
+                                <h3>@author <span class="review-card__tag review-card__tag--buyer"><i class="fa-solid fa-circle-check"></i> Đã mua hàng</span></h3>
                                 <div class="review-card__stars">
                                     @for (var s = 1; s <= 5; s++)
                                     {
@@ -347,22 +350,23 @@
                                     }
                                 </div>
                                 <p>@rev.Content</p>
+                                <time class="review-card__date">@VnTime.Format(rev.CreatedAt, "dd/MM/yyyy")</time>
                             </div>
                         </article>
                     }
                 }
             </div>
 
-            <!-- Form gửi đánh giá: chỉ khách đã mua & nhận hàng -->
+            <!-- Form gửi đánh giá: chỉ khách đã mua & nhận hàng (ai cũng hỏi được ở tab Bình luận) -->
             <div class="review-write">
-                <h3><i class="fa-solid fa-pen"></i> Viết bình luận của bạn</h3>
+                <h3><i class="fa-solid fa-pen"></i> Viết đánh giá của bạn</h3>
                 @if (!Model.IsAuthenticated)
                 {
-                    <p class="review-write__note">Vui lòng <a href="/Auth/Login?returnUrl=@Uri.EscapeDataString("/Products/Detail?id=" + p.Id)">đăng nhập</a> để đánh giá. Chỉ khách đã mua và nhận sản phẩm này mới được gửi đánh giá.</p>
+                    <p class="review-write__note">Vui lòng <a href="/Auth/Login?returnUrl=@Uri.EscapeDataString("/Products/Detail?id=" + p.Id)">đăng nhập</a> để đánh giá. Chỉ khách đã mua và nhận sản phẩm này mới được gửi đánh giá. Bạn muốn hỏi shop? <a href="#binh-luan" data-open-tab="comment">Viết bình luận</a></p>
                 }
                 else if (Model.ReviewEligibility is { CanReview: false } blocked)
                 {
-                    <p class="review-write__note">@blocked.Reason</p>
+                    <p class="review-write__note">@blocked.Reason Bạn vẫn có thể <a href="#binh-luan" data-open-tab="comment">viết bình luận</a>.</p>
                 }
                 else
                 {
@@ -386,11 +390,43 @@
                             <textarea name="content" id="reviewText" class="review-write__text" rows="3" maxlength="1000" placeholder="Chia sẻ cảm nhận của bạn về sản phẩm này..." required></textarea>
 
                             <button class="btn btn--primary" type="submit">
-                                <i class="fa-solid fa-paper-plane"></i> Gửi bình luận
+                                <i class="fa-solid fa-paper-plane"></i> Gửi đánh giá
                             </button>
                         </div>
                     </form>
                 }
+            </div>
+        </div>
+
+        <!-- Tab 4: Bình luận / hỏi đáp -->
+        @{ var commentLogin = "/Auth/Login?returnUrl=" + Uri.EscapeDataString($"/Products/Detail?id={p.Id}#binh-luan"); }
+        <div class="detail-tabs__panel" data-tab="comment" id="detailComments" data-product-id="@p.Id" data-login-url="@commentLogin">
+            @if (TempData["CommentSuccess"] != null)
+            {
+                <p class="review-write__msg is-ok">@TempData["CommentSuccess"]</p>
+            }
+            @if (TempData["CommentError"] != null)
+            {
+                <p class="review-write__msg is-err">@TempData["CommentError"]</p>
+            }
+            @if (Model.IsAuthenticated)
+            {
+                <form method="post" action="/Products/AddComment" id="commentForm" class="review-write comment-write">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="productId" value="@p.Id" />
+                    <h3><i class="fa-solid fa-comment-dots"></i> Hỏi shop hoặc chia sẻ về sản phẩm</h3>
+                    <textarea name="content" class="review-write__text" rows="3" minlength="2" maxlength="1000" required aria-label="Nội dung bình luận" placeholder="Ví dụ: Sản phẩm có kèm giá đỡ không shop?"></textarea>
+                    <button class="btn btn--primary" type="submit"><i class="fa-solid fa-paper-plane"></i> Gửi bình luận</button>
+                </form>
+            }
+            else
+            {
+                <div class="review-write comment-write">
+                    <p class="review-write__note">Bạn <a href="@commentLogin">đăng nhập</a> để hỏi shop hoặc bình luận nhé. Không cần mua hàng trước.</p>
+                </div>
+            }
+            <div class="comment-list" id="commentList">
+                <partial name="_ProductComments" model="Model.Comments" />
             </div>
         </div>
     </div>
@@ -642,16 +678,25 @@
                 var tabBtns = tabsNav.querySelectorAll('.detail-tabs__btn');
                 var tabPanels = tabsNav.querySelectorAll('.detail-tabs__panel');
 
-                tabBtns.forEach(function (btn) {
-                    btn.addEventListener('click', function () {
-                        var tabKey = btn.getAttribute('data-tab');
-                        tabBtns.forEach(function (b) {
-                            b.classList.toggle('is-active', b === btn);
-                        });
-                        tabPanels.forEach(function (p) {
-                            p.classList.toggle('is-active', p.getAttribute('data-tab') === tabKey);
-                        });
+                var openTab = function (tabKey) {
+                    tabBtns.forEach(function (b) {
+                        b.classList.toggle('is-active', b.getAttribute('data-tab') === tabKey);
                     });
+                    tabPanels.forEach(function (p) {
+                        p.classList.toggle('is-active', p.getAttribute('data-tab') === tabKey);
+                    });
+                };
+                tabBtns.forEach(function (btn) {
+                    btn.addEventListener('click', function () { openTab(btn.getAttribute('data-tab')); });
+                });
+                // Liên kết mở thẳng một tab: /Products/Detail?id=…#binh-luan (từ trang quản trị, sau khi đăng nhập) hoặc #danh-gia
+                var goTab = function (tabKey) { openTab(tabKey); tabsNav.scrollIntoView({ block: 'start' }); };
+                var fromHash = { '#binh-luan': 'comment', '#danh-gia': 'review' }[window.location.hash];
+                if (fromHash) goTab(fromHash);
+                tabsNav.addEventListener('click', function (e) {
+                    var link = e.target.closest('[data-open-tab]'); if (!link) return;
+                    e.preventDefault();
+                    goTab(link.getAttribute('data-open-tab'));
                 });
             }
 
@@ -692,4 +737,5 @@
             }
         })();
     </script>
+    <script src="~/assets/js/product-comments.js" asp-append-version="true"></script>
 }

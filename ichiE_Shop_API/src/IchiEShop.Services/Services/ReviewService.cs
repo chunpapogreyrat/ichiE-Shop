@@ -51,7 +51,7 @@ public class ReviewService : IReviewService
         {
             ProductId = dto.ProductId,
             UserId = userId,
-            AuthorName = string.IsNullOrWhiteSpace(user.FullName) ? user.UserName : user.FullName!.Trim(),
+            AuthorName = PublicName.Of(user),
             Rating = dto.Rating,
             Content = content,
             Status = "Approved",   // hiện ngay; admin ẩn/hiện ở trang kiểm duyệt đánh giá (Sprint C2)
