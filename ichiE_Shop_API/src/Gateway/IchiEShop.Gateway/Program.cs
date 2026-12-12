@@ -1,5 +1,9 @@
+using System.Net;
+using System.Net.Sockets;
+using IchiEShop.Gateway;
 using IchiEShop.ServiceDefaults;
 using Serilog;
+using Yarp.ReverseProxy.ServiceDiscovery;
 
 // API Gateway (YARP): cửa vào duy nhất của các service phía sau. Web MVC và trình duyệt (ảnh /uploads) chỉ biết địa chỉ
 // Gateway (cổng 5100, giữ cổng cũ của Web API nên ApiBaseUrl của MVC và URL ảnh đã lưu trong CSDL không phải đổi);
@@ -15,17 +19,18 @@ try
     builder.AddIchiEForwardedHeaders();
 
     builder.Services.AddHealthChecks();
-    var proxy = builder.Services.AddReverseProxy()
+    builder.Services.AddReverseProxy()
         .LoadFromConfig(builder.Configuration.GetSection("Yarp"));
     // Docker Compose (G5): địa chỉ "http://catalog:8080/" là TÊN service; chạy "--scale catalog=3" thì DNS nội bộ của Docker
-    // trả 3 IP. Bộ phân giải DNS của YARP tách một địa chỉ thành mọi IP (làm mới 10 giây/lần — bản mới bật lên / bản tắt
-    // đi đều được nhận ra) để Gateway chia tải giữa các bản. Chạy dev thường (localhost) thì tắt.
+    // trả 3 IP. Bộ phân giải tách một địa chỉ thành mọi IP và làm mới đều đặn (bản mới bật lên / bản tắt đi đều được nhận ra)
+    // để Gateway chia tải giữa các bản. Không dùng AddDnsDestinationResolver có sẵn của YARP: gặp đúng lúc container đang bị
+    // thay thì nó làm Gateway giữ IP cũ 5 phút — xem ResilientDnsDestinationResolver. Chạy dev thường (localhost) thì tắt.
     if (builder.Configuration.GetValue<bool>("Gateway:DnsDiscovery"))
-        proxy.AddDnsDestinationResolver(o =>
-        {
-            o.RefreshPeriod = TimeSpan.FromSeconds(10);
-            o.AddressFamily = System.Net.Sockets.AddressFamily.InterNetwork;
-        });
+    {
+        builder.Services.AddSingleton(new DnsDiscoveryOptions());
+        builder.Services.AddSingleton<HostLookup>((host, ct) => Dns.GetHostAddressesAsync(host, AddressFamily.InterNetwork, ct));
+        builder.Services.AddSingleton<IDestinationResolver, ResilientDnsDestinationResolver>();
+    }
 
     var app = builder.Build();
     // Sau Cloudflare: sửa IP/giao thức trước khi chuyển tiếp — YARP gửi X-Forwarded-For/Proto theo giá trị đã sửa,

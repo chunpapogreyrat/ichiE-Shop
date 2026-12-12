@@ -321,9 +321,10 @@ docker compose down            # dừng (giữ dữ liệu)   ·   docker compos
 - **Khởi động theo thứ tự nhờ health check:** sqlserver + rabbitmq khỏe → 4 service (mỗi service tự tạo CSDL riêng và nạp
   mẫu) → gateway → mvc. Mỗi container có `/health` (curl) và `restart: unless-stopped`.
 - **Nhân bản Catalog:** service `catalog` không đặt tên container / cổng cố định nên Compose tạo được nhiều bản. Địa chỉ
-  `http://catalog:8080/` trong Gateway là TÊN; bật `Gateway:DnsDiscovery` thì bộ phân giải DNS của YARP tách tên đó thành
-  mọi IP (làm mới 10 giây/lần), chia `RoundRobin`, kiểm chủ động `/health` mỗi 5 giây để loại bản hỏng. Mỗi phản hồi có
-  `X-Instance` (mã container — chỉ bật khi `App:InstanceHeader=true`) để `demo-scale.ps1` đếm bản nào trả lời.
+  `http://catalog:8080/` trong Gateway là TÊN; bật `Gateway:DnsDiscovery` thì `ResilientDnsDestinationResolver` tách tên đó
+  thành mọi IP (làm mới 10 giây/lần; tên nào chưa phân giải được thì tạm gọi theo tên và tra lại sau 2 giây, không kéo theo
+  service khác — bộ phân giải có sẵn của YARP sẽ giữ địa chỉ cũ 5 phút), chia `RoundRobin`, kiểm chủ động `/health` mỗi
+  5 giây để loại bản hỏng. Mỗi phản hồi có `X-Instance` (mã container — chỉ bật khi `App:InstanceHeader=true`) để `demo-scale.ps1` đếm bản nào trả lời.
 - **Vì sao nhân bản được an toàn:** Catalog không giữ trạng thái trong tiến trình (bỏ cache ở G4); ảnh tải lên nằm trên volume
   dùng chung `catalog-uploads`; các bản cùng đọc / ghi một CSDL; consumer RabbitMQ của 3 bản là "competing consumers" trên
   cùng hàng đợi (mỗi sự kiện chỉ một bản xử lý); outbox của MassTransit chạy được nhiều bản. Lần đầu cả 3 bản cùng gặp CSDL
