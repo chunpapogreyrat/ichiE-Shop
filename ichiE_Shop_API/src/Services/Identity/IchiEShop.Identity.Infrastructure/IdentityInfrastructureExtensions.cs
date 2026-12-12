@@ -50,6 +50,7 @@ public static class IdentityInfrastructureExtensions
         services.AddHttpClient<IFacebookTokenValidator, FacebookTokenValidator>(c => c.Timeout = TimeSpan.FromSeconds(10))
             .RemoveAllLoggers();
 
+        services.AddScoped<IExternalEmailOtpService, ExternalEmailOtpService>();
         services.AddScoped<IExternalSignInService, ExternalSignInService>();
 
         // Identity chỉ PHÁT sự kiện (UserAccountChanged), chưa nhận sự kiện nào.

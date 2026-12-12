@@ -89,8 +89,8 @@ public class AuthController : ControllerBase
         Ok(await ToDtoAsync(await _external.GoogleAsync(dto)));
 
     /// <summary>
-    /// Đăng nhập / đăng ký bằng Facebook (access token từ Facebook JavaScript SDK). Như Google, thêm trạng thái
-    /// <c>EmailRequired</c> khi Facebook không trả email (khách bỏ quyền email / tài khoản chỉ có số điện thoại).
+    /// Đăng nhập / đăng ký bằng Facebook (access token từ Facebook JavaScript SDK). Như Google; Facebook không trả email thì
+    /// <c>EmailRequired</c> → gọi lại kèm <c>email</c> (<c>CodeSent</c>, gửi mã 6 số) → gọi lại kèm <c>email</c> + <c>code</c>.
     /// </summary>
     [HttpPost("facebook")]
     public async Task<ActionResult<ExternalLoginResultDto>> Facebook([FromBody] FacebookLoginDto dto) =>

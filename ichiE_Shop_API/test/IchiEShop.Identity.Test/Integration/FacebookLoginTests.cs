@@ -102,18 +102,101 @@ public class FacebookLoginTests : IClassFixture<IdentityTestFactory>
         Assert.Equal("Created", created.GetProperty("status").GetString());
     }
 
-    [Fact]
-    public async Task PermissionGrantedButNoEmailOnFacebook_ExplainsHowToAddEmail()
+    private Task<HttpResponseMessage> TypedAsync(string accessToken, string email, string? code = null, string? password = null)
     {
-        // Khách đã cho quyền email nhưng tài khoản Facebook không có email → bấm lại vô ích, chỉ đường thêm email.
-        var message = await ErrorAsync(await FacebookAsync(Facebook.Issue("fb-no-email-acc", null, emailGranted: true)));
-        Assert.Contains("chưa có email đã xác nhận", message);
-        Assert.Contains("Trung tâm tài khoản", message);
+        _client.DefaultRequestHeaders.Authorization = null;
+        return _client.PostAsJsonAsync("/api/auth/facebook", new { accessToken, email, code, password });
+    }
 
-        // Tài khoản đã liên kết thì vẫn vào được dù Facebook không trả email.
-        await DataAsync(await FacebookAsync(Facebook.Issue("fb-linked-noemail", "lk.noemail@ichie.test")));
-        var again = await DataAsync(await FacebookAsync(Facebook.Issue("fb-linked-noemail", null, emailGranted: true)));
-        Assert.Equal("SignedIn", again.GetProperty("status").GetString());
+    private static string Wrong(string code) => code == "000000" ? "111111" : "000000";
+
+    /// <summary>Xin mã cho email khách nhập và lấy mã trong thư.</summary>
+    private async Task<string> CodeAsync(string token, string email)
+    {
+        var sent = await DataAsync(await TypedAsync(token, email));
+        Assert.Equal("CodeSent", sent.GetProperty("status").GetString());
+        Assert.Equal(JsonValueKind.Null, sent.GetProperty("auth").ValueKind);
+        return _factory.Mail.LastCodeTo(email)!;
+    }
+
+    [Fact]
+    public async Task NoEmailFromFacebook_TypedNewEmail_CodeProvesIt_ThenAccountCreated()
+    {
+        // Đã cho quyền email mà Facebook vẫn không trả (gặp thật 12/12/2026) → hỏi email như khi bỏ quyền.
+        var token = Facebook.Issue("fb-otp-new", null, "Khách Không Email", emailGranted: true);
+        Assert.Equal("EmailRequired", (await DataAsync(await FacebookAsync(token))).GetProperty("status").GetString());
+
+        var code = await CodeAsync(token, "otp.moi@ichie.test");
+        Assert.DoesNotContain(code, _factory.Mail.Sent.Last(m => m.To == "otp.moi@ichie.test").Subject);
+
+        Assert.Contains("không đúng", await ErrorAsync(await TypedAsync(token, "otp.moi@ichie.test", Wrong(code))));
+        // Mã gắn với đúng email và đúng tài khoản Facebook đã xin.
+        Assert.Contains("không đúng", await ErrorAsync(await TypedAsync(token, "nguoi.khac@ichie.test", code)));
+        var otherFacebook = Facebook.Issue("fb-otp-thief", null);
+        Assert.Contains("không đúng", await ErrorAsync(await TypedAsync(otherFacebook, "otp.moi@ichie.test", code)));
+
+        var created = await DataAsync(await TypedAsync(token, "otp.moi@ichie.test", code));
+        Assert.Equal("Created", created.GetProperty("status").GetString());
+        Assert.Equal("otp.moi@ichie.test", created.GetProperty("auth").GetProperty("userName").GetString());
+
+        // Lần sau vào thẳng dù Facebook vẫn không trả email; mã cũ không dùng lại được cho Facebook khác.
+        Assert.Equal("SignedIn", (await DataAsync(await FacebookAsync(Facebook.Issue("fb-otp-new", null, emailGranted: true))))
+            .GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task TypedEmail_OfGoogleAccountWithoutPassword_LinksRightAfterCode()
+    {
+        _client.DefaultRequestHeaders.Authorization = null;
+        var google = await DataAsync(await _client.PostAsJsonAsync("/api/auth/google",
+            new { idToken = _factory.Google.Issue("g-otp", "otp.google@ichie.test") }));
+        var token = Facebook.Issue("fb-otp-google", null, emailGranted: true);
+
+        var linked = await DataAsync(await TypedAsync(token, "otp.google@ichie.test", await CodeAsync(token, "otp.google@ichie.test")));
+
+        Assert.Equal("Linked", linked.GetProperty("status").GetString());
+        Assert.Equal(google.GetProperty("auth").GetProperty("userName").GetString(), linked.GetProperty("auth").GetProperty("userName").GetString());
+        Assert.Equal(new[] { "Facebook", "Google" }, linked.GetProperty("auth").GetProperty("externalLogins")
+            .EnumerateArray().Select(x => x.GetString()).OrderBy(x => x).ToArray());
+    }
+
+    [Fact]
+    public async Task TypedEmail_OfPasswordAccount_CodeAloneIsNotEnough_PasswordStillRequired()
+    {
+        // Ai cũng đăng ký được bằng email người khác (đăng ký không xác minh email) → mã đúng vẫn phải biết mật khẩu, nếu không
+        // chủ hộp thư sẽ rơi vào tài khoản kẻ khác đang biết mật khẩu.
+        await RegisterAsync("otppw", "otp.matkhau@ichie.test", "Test@1234");
+        var token = Facebook.Issue("fb-otp-pw", null);
+        var code = await CodeAsync(token, "otp.matkhau@ichie.test");
+
+        var pending = await DataAsync(await TypedAsync(token, "otp.matkhau@ichie.test", code));
+        Assert.Equal("LinkRequired", pending.GetProperty("status").GetString());
+        Assert.Equal(JsonValueKind.Null, pending.GetProperty("auth").ValueKind);
+
+        // Biết mật khẩu nhưng không có mã thì cũng không qua được.
+        Assert.Contains("không đúng", await ErrorAsync(await TypedAsync(token, "otp.matkhau@ichie.test", Wrong(code), "Test@1234")));
+        Assert.Contains("Mật khẩu chưa đúng", await ErrorAsync(await TypedAsync(token, "otp.matkhau@ichie.test", code, "Sai@1234")));
+        Assert.Equal("Linked", (await DataAsync(await TypedAsync(token, "otp.matkhau@ichie.test", code, "Test@1234")))
+            .GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task TypedEmail_StaffGetsCodeLikeAnyoneElse_ButIsRefusedAfterwards()
+    {
+        // Bước gửi mã không được tiết lộ email nào là của quản trị; chỉ người có mã (chủ hộp thư) mới thấy lời từ chối.
+        var token = Facebook.Issue("fb-otp-admin", null);
+        var code = await CodeAsync(token, "admin@ichie.vn");
+        Assert.Contains("quản trị", await ErrorAsync(await TypedAsync(token, "admin@ichie.vn", code, "Admin@123")));
+    }
+
+    [Fact]
+    public async Task EmailFromFacebook_WinsOverTypedEmail()
+    {
+        // Facebook có trả email thì không cho thay bằng email khác để lách bước xác nhận.
+        var created = await DataAsync(await TypedAsync(Facebook.Issue("fb-real-mail", "that@ichie.test"), "gia@ichie.test"));
+        Assert.Equal("Created", created.GetProperty("status").GetString());
+        Assert.Equal("that@ichie.test", created.GetProperty("email").GetString());
+        Assert.Null(_factory.Mail.LastCodeTo("gia@ichie.test"));
     }
 
     [Fact]

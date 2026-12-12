@@ -930,7 +930,7 @@ body[data-auth-view="register"] .auth-view--login,body[data-auth-view="forgot"] 
 /* Quên mật khẩu bước 2: mã OTP + mật khẩu mới hiện ngay dưới ô email */
 .auth-otp-step{display:flex;flex-direction:column;gap:16px;}
 .auth-otp-step[hidden],.auth-switch[hidden]{display:none;}
-.auth-otp-step #forgotCode{letter-spacing:.5em;font-size:1.15rem;font-weight:800;}
+.auth-otp-step #forgotCode,.auth-otp-step #extCode{letter-spacing:.5em;font-size:1.15rem;font-weight:800;}
 .auth-views:has(.auth-otp-step:not([hidden])){min-height:760px;}
 .auth-switch .auth-link:disabled{color:var(--c-text-faint);cursor:default;text-decoration:none;}
 .auth-link,.auth-switch button{color:var(--c-blue-dark);font-weight:800;}

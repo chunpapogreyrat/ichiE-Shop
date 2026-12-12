@@ -138,7 +138,7 @@ public class SePayServiceTests
         var info = await c.Pay.GetInfoAsync(order.OrderCode, Owner);
         Assert.Contains("100.000đ", info!.Notice);
         Assert.Equal(PaymentTransaction.StatusFailed, (await c.Db.Set<PaymentTransaction>().SingleAsync()).Status);
-        Assert.Empty(c.Events.Of<OrderMailRequested>().Where(m => m.Kind == OrderMailRequested.PaymentReceived));
+        Assert.DoesNotContain(c.Events.Of<OrderMailRequested>(), m => m.Kind == OrderMailRequested.PaymentReceived);
     }
 
     [Fact]

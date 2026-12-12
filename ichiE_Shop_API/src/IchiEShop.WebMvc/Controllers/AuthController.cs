@@ -67,12 +67,14 @@ public class AuthController : Controller
     /// <summary>
     /// Nút "Tiếp tục với Facebook": Facebook JavaScript SDK trả access token cho trình duyệt rồi gửi về đây; Identity hỏi
     /// Facebook (token có thuộc đúng ứng dụng của shop không, tên, email) và đăng nhập / tạo tài khoản như Google. Thêm
-    /// trường hợp Facebook không trả email → <c>emailRequired</c>, trang mời bấm lại và giữ quyền email.
+    /// trường hợp Facebook không trả email → <c>emailRequired</c>: trang hỏi <paramref name="email"/> (Identity gửi mã 6 số →
+    /// <c>codeSent</c>) rồi gửi lại kèm <paramref name="code"/>.
     /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(IchiEShop.WebMvc.Services.RateLimits.Auth)]
-    public async Task<IActionResult> Facebook(string? accessToken, string? password, string? returnUrl = null)
+    public async Task<IActionResult> Facebook(string? accessToken, string? password, string? email = null, string? code = null,
+        string? returnUrl = null)
     {
         if (FacebookAppId is null)
             return Json(new { success = false, message = "Đăng nhập bằng Facebook chưa được bật." });
@@ -82,7 +84,9 @@ public class AuthController : Controller
         return await ExternalAsync("Facebook", "api/auth/facebook", new
         {
             accessToken,
-            password = string.IsNullOrEmpty(password) ? null : password
+            password = string.IsNullOrEmpty(password) ? null : password,
+            email = string.IsNullOrWhiteSpace(email) ? null : email.Trim(),
+            code = string.IsNullOrWhiteSpace(code) ? null : code.Trim()
         }, returnUrl);
     }
 
@@ -95,13 +99,9 @@ public class AuthController : Controller
         if (data.Status == ExternalLoginResultDto.LinkRequired)
             return Json(new { success = false, linkRequired = true, email = data.Email });
         if (data.Status == ExternalLoginResultDto.EmailRequired)
-            return Json(new
-            {
-                success = false,
-                emailRequired = true,
-                message = $"ichiE cần email của tài khoản {provider} để tạo tài khoản cho bạn. Bạn bấm lại nút {provider} và " +
-                          "giữ quyền \"Địa chỉ email\" nhé — hoặc đăng ký bằng email ở ô Đăng ký."
-            });
+            return Json(new { success = false, emailRequired = true });
+        if (data.Status == ExternalLoginResultDto.CodeSent)
+            return Json(new { success = false, codeSent = true, email = data.Email });
         if (data.Auth?.Token is null)
             return Json(new { success = false, message = $"Đăng nhập bằng {provider} thất bại." });
 

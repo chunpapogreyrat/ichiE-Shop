@@ -322,10 +322,9 @@ và Web MVC.
   tắt Shields cho trang, bật "Allow Facebook logins" trong cài đặt chặn mạng xã hội) hoặc khách đóng cửa sổ.
 - Bấm nút mà cửa sổ Facebook dừng ở **trang chủ Facebook**, kèm hộp thoại "Sign in to … with facebook.com" của trình duyệt → SDK đang dùng
   FedCM (chỉ xảy ra trên https). `FB.init` phải có `fedCM: false` (đã đặt sẵn trong `Views/Auth/Login.cshtml`).
-- Trang báo *"Tài khoản Facebook của bạn chưa có email đã xác nhận…"* → khách đã cho quyền email nhưng Facebook không có
-  email (tài khoản đăng ký bằng SĐT / email chưa xác nhận): thêm email ở Facebook → Cài đặt → Trung tâm tài khoản →
-  Thông tin cá nhân → Thông tin liên hệ. Nhật ký Identity ghi *"quyền email của khách: granted/declined"* để phân biệt
-  với trường hợp khách bỏ quyền email (thông báo *"ichiE cần email…"*).
+- Trang hiện khung **"Email của bạn"** → Facebook không trả email (bỏ quyền email, tài khoản chỉ có SĐT, hoặc không trả dù đã
+  cho quyền). Khách nhập email, nhận mã 6 số rồi đăng nhập tiếp; cần SMTP hoạt động. Nhật ký Identity ghi *"quyền email của
+  khách: granted/declined"* để biết trường hợp nào.
 - Giao diện Meta for Developers có thể là **tiếng Việt**: quyền ở *Trường hợp sử dụng → Tùy chỉnh → Quyền và tính
   năng*; "Login with the JavaScript SDK" = *Đăng nhập bằng JavaScript SDK*, bắt buộc điền ít nhất một *Miền được phép cho
   JavaScript SDK* (`http://localhost:5200`); ô *Miền ứng dụng* ở Thông tin cơ bản **không nhận `localhost`** — để trống.

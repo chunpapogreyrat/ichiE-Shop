@@ -207,6 +207,41 @@
                     </p>
                     <p class="auth-switch"><button type="button" data-auth-target="login"><i class="fa-solid fa-arrow-left"></i> Quay lại đăng nhập</button></p>
                 </form>
+
+                @if (facebookAppId is not null)
+                {
+                    @* Facebook không trả email: (1) khách nhập email → gửi mã 6 số; (2) nhập mã → tạo tài khoản / gắn Facebook. *@
+                    <form class="auth-view" id="extEmailForm" data-view="verify-email" method="post" action="/Auth/Facebook">
+                        @Html.AntiForgeryToken()
+                        <span class="auth-view__badge"><i class="fa-brands fa-facebook"></i> Còn một bước nữa</span>
+                        <h2>Email của bạn</h2>
+                        <p id="extIntro"></p>
+                        <label class="auth-field">
+                            <span>Email của bạn</span>
+                            <div>
+                                <i class="fa-regular fa-envelope"></i>
+                                <input type="email" id="extEmail" placeholder="collector@ichie.vn" autocomplete="email" maxlength="150" required>
+                            </div>
+                        </label>
+                        <div class="auth-otp-step" id="extStep2" hidden>
+                            <label class="auth-field">
+                                <span>Mã xác nhận (6 số trong email)</span>
+                                <div>
+                                    <i class="fa-solid fa-hashtag"></i>
+                                    <input type="text" id="extCode" placeholder="••••••" inputmode="numeric" autocomplete="one-time-code"
+                                           maxlength="6" pattern="\d{6}" title="Mã xác nhận gồm 6 chữ số">
+                                </div>
+                            </label>
+                        </div>
+                        <button class="btn btn--primary auth-submit" type="submit" id="extSubmit">Gửi mã xác nhận</button>
+                        <p class="auth-switch" id="extStep2Links" hidden>
+                            <button type="button" class="auth-link" id="extResend">Gửi lại mã</button>
+                            <span aria-hidden="true"> · </span>
+                            <button type="button" class="auth-link" id="extChangeEmail">Đổi email</button>
+                        </p>
+                        <p class="auth-switch"><button type="button" data-auth-target="login"><i class="fa-solid fa-arrow-left"></i> Quay lại đăng nhập</button></p>
+                    </form>
+                }
             </div>
 
             <div class="auth-overlay-box" aria-label="Chuyển chế độ tài khoản">
@@ -431,7 +466,8 @@
                 google: { label: 'Google', url: '/Auth/Google', field: 'credential' },
                 facebook: { label: 'Facebook', url: '/Auth/Facebook', field: 'accessToken' }
             };
-            // Token đang chờ liên kết { provider, token }; null = ô Đăng nhập chạy như bình thường.
+            // Token đang chờ { provider, token, email?, code? }; null = ô Đăng nhập chạy như bình thường. email + code chỉ có
+            // khi Facebook không trả email và khách đã tự nhập (xem bước xác nhận email bên dưới).
             var pendingExternal = null;
             var linkCancel = null;
 
@@ -442,6 +478,8 @@
                 body.set(p.field, pendingExternal.token);
                 body.set('returnUrl', document.getElementById('loginReturnUrl').value);
                 if (password) body.set('password', password);
+                if (pendingExternal.email) body.set('email', pendingExternal.email);
+                if (pendingExternal.code) body.set('code', pendingExternal.code);
                 return fetch(p.url, {
                     method: 'POST',
                     headers: { 'X-Requested-With': 'XMLHttpRequest' },
@@ -510,8 +548,106 @@
                 });
             }
 
-            // Facebook không trả email (khách bỏ quyền email) → lần bấm sau xin lại quyền (auth_type: 'rerequest').
+            // Facebook không trả email → lần bấm sau xin lại quyền (auth_type: 'rerequest').
             var facebookRerequest = false;
+
+            // ── Facebook không trả email: khách tự nhập email, nhận mã 6 số, nhập mã → tạo tài khoản / gắn Facebook ──
+            var extForm = document.getElementById('extEmailForm');
+            var extEmail = document.getElementById('extEmail');
+            var extCode = document.getElementById('extCode');
+            var extSubmit = document.getElementById('extSubmit');
+            var extResend = document.getElementById('extResend');
+            var extOnCode = false, extTimer = null;
+
+            function openView(view) {
+                // Đi qua đúng hàm chuyển khung của main.js (nghe click [data-auth-target] trong #authCard).
+                var b = document.createElement('button');
+                b.type = 'button'; b.hidden = true; b.dataset.authTarget = view;
+                authCardEl.appendChild(b); b.click(); b.remove();
+            }
+
+            function setExtStep(code) {
+                extOnCode = code;
+                document.getElementById('extStep2').hidden = !code;
+                document.getElementById('extStep2Links').hidden = !code;
+                extEmail.readOnly = code;
+                extCode.required = code;
+                if (!code) extCode.value = '';
+                extSubmit.disabled = false;
+                extSubmit.textContent = code ? 'Xác nhận & đăng nhập' : 'Gửi mã xác nhận';
+                document.getElementById('extIntro').textContent = code
+                    ? 'Nhập mã 6 số vừa gửi tới email (xem cả mục Spam). Mã có hiệu lực 10 phút.'
+                    : 'Facebook không gửi email của bạn cho ichiE. Bạn nhập email để nhận đơn hàng và hóa đơn nhé.';
+                window.setTimeout(function () { (code ? extCode : extEmail).focus(); }, 350);
+            }
+
+            function clearExtMessage() {
+                var m = extForm.querySelector('.auth-message');
+                if (m) m.remove();
+            }
+
+            function enterEmailStep() {
+                window.clearInterval(extTimer);
+                clearExtMessage();
+                extEmail.value = '';
+                setExtStep(false);
+                openView('verify-email');
+            }
+
+            function extCountdown() {
+                var left = 60;
+                extResend.disabled = true;
+                extResend.textContent = 'Gửi lại mã (' + left + 's)';
+                window.clearInterval(extTimer);
+                extTimer = window.setInterval(function () {
+                    left -= 1;
+                    if (left <= 0) window.clearInterval(extTimer);
+                    extResend.disabled = left > 0;
+                    extResend.textContent = left > 0 ? 'Gửi lại mã (' + left + 's)' : 'Gửi lại mã';
+                }, 1000);
+            }
+
+            function sendExt(btn, code) {
+                if (!pendingExternal) { openView('login'); return; }
+                pendingExternal.email = extEmail.value.trim();
+                pendingExternal.code = code;
+                btn.disabled = true;
+                postExternal(null).then(function (data) {
+                    btn.disabled = false;
+                    if (data.success) { extSubmit.disabled = true; finishExternal(extForm, data); }
+                    else if (data.codeSent) {
+                        setExtStep(true);
+                        extCountdown();
+                        showMessage(extForm, 'ok', 'Đã gửi mã tới ' + data.email + '.');
+                    }
+                    else if (data.linkRequired) enterLinkMode(data.email);   // mã đúng, tài khoản có mật khẩu → hỏi mật khẩu một lần
+                    else {
+                        pendingExternal.code = null;
+                        showMessage(extForm, 'err', data.message || 'Chưa xác nhận được email, bạn thử lại nhé.');
+                    }
+                }).catch(function () {
+                    btn.disabled = false;
+                    showMessage(extForm, 'err', 'Không kết nối được máy chủ.');
+                });
+            }
+
+            if (extForm) {
+                extForm.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    extCode.value = extCode.value.replace(/\D/g, '');
+                    sendExt(extSubmit, extOnCode ? extCode.value : null);
+                });
+                extResend.addEventListener('click', function () { sendExt(extResend, null); });
+                document.getElementById('extChangeEmail').addEventListener('click', function () {
+                    window.clearInterval(extTimer);
+                    clearExtMessage();
+                    setExtStep(false);
+                });
+                // Khách tự bấm sang khung khác → bỏ phiên Facebook đang dở, nếu không ô Đăng nhập sẽ tưởng đang liên kết.
+                authCardEl.addEventListener('click', function (e) {
+                    if (e.isTrusted && e.target.closest('[data-auth-target]') && extForm.classList.contains('is-active')) pendingExternal = null;
+                }, true);
+            }
 
             function onExternalToken(provider, token) {
                 if (pendingExternal) exitLinkMode();   // đang dở bước liên kết của nút kia → bỏ, làm theo nút vừa bấm
@@ -522,9 +658,14 @@
                 postExternal(null).then(function (data) {
                     if (data.success) finishExternal(form, data);
                     else if (data.linkRequired) enterLinkMode(data.email);
+                    else if (data.emailRequired && extForm) {
+                        facebookRerequest = true;
+                        var waiting = form.querySelector('.auth-message');
+                        if (waiting) waiting.remove();
+                        enterEmailStep();
+                    }
                     else {
                         pendingExternal = null;
-                        if (data.emailRequired && provider === 'facebook') facebookRerequest = true;
                         showMessage(form, 'err', data.message || ('Đăng nhập bằng ' + label + ' thất bại.'));
                     }
                 }).catch(function () {
