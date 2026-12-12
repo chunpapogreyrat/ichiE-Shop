@@ -33,7 +33,7 @@ public class ApiTestFactory : WebApplicationFactory<Program>
     /// <summary>Thư Core gửi trong lúc chạy test (không ghi file, không gửi thật).</summary>
     public RecordingMail Mail { get; } = new();
 
-    /// <summary>Thay lời gọi Claude API: luôn gợi ý sản phẩm số 5, không ra mạng.</summary>
+    /// <summary>Thay lời gọi AI thật: luôn gợi ý sản phẩm số 5, không ra mạng.</summary>
     private sealed class FakeAssistantModel : IAssistantModel
     {
         public Task<AssistantModelAnswer> AskAsync(string instructions, IReadOnlyList<AssistantModelTurn> history, string question, CancellationToken ct) =>

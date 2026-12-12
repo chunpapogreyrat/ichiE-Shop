@@ -221,7 +221,7 @@
   /* ==================== FLOATING CHATBOT ==================== */
   function initChatbot() {
     if (!doc.body || doc.querySelector('.chatbot-widget')) return;
-    // Hai hướng: hỏi nhanh trợ lý AI (Claude, giới hạn câu mỗi ngày) hoặc nhắn thẳng người của shop qua Zalo / Messenger.
+    // Hai hướng: hỏi nhanh trợ lý AI (giới hạn câu mỗi ngày) hoặc nhắn thẳng người của shop qua Zalo / Messenger.
     var contactButtons =
       '<div class="chatbot-people">' +
         '<a class="chatbot-person chatbot-person--zalo" href="' + (doc.body.dataset.zalo || '/Home/Contact') + '" target="_blank" rel="noopener noreferrer" aria-label="Nhắn Zalo cho shop"><i class="fa-solid fa-comment" aria-hidden="true"></i> Zalo</a>' +
@@ -263,7 +263,7 @@
               '<input class="chatbot-input" id="chatbotText" type="text" maxlength="500" placeholder="Nhập câu hỏi của bạn" aria-label="Câu hỏi cho trợ lý AI" autocomplete="off" enterkeyhint="send">' +
               '<button type="submit" aria-label="Gửi câu hỏi"><i class="fa-solid fa-paper-plane"></i></button>' +
             '</form>' +
-            '<p class="chatbot-note"><strong data-chat-quota></strong> AI của Claude soạn câu trả lời nên có thể sai. Đừng nhập mật khẩu, số thẻ hay số điện thoại.</p>' +
+            '<p class="chatbot-note"><strong data-chat-quota></strong> <span data-chat-provider>AI</span> soạn câu trả lời nên có thể sai. Đừng nhập tên, số điện thoại hay địa chỉ.</p>' +
           '</div>' +
           '<div class="chatbot-view" data-chat-view="track">' +
             '<div class="chatbot-card">' +
@@ -351,11 +351,16 @@
     var send = root.querySelector('#chatbotSend');
     var input = root.querySelector('#chatbotText');
     var sendBtn = send.querySelector('button');
+    var ADULT = 'ichie-assistant-18';   // khách đã trả lời câu hỏi tuổi trong tab này: 'yes' | 'no'
     var STORE = 'ichie-assistant';   // sessionStorage: bấm xem món được gợi ý rồi mở lại khung chat vẫn còn cuộc trò chuyện
     var SUGGESTIONS = ['Gundam dưới 500k cho người mới', 'Đang có món nào giảm giá?', 'Phí giao hàng và đổi trả thế nào?'];
     var turns = [];
-    var statusAsked = false;
+    var statusLoad = null;
     var chatReady = false;
+    var provider = 'AI';
+    var adultsOnly = true;   // chưa hỏi được máy chủ thì cứ coi như cần xác nhận tuổi
+    var adult = null;
+    try { adult = sessionStorage.getItem(ADULT); } catch (err) { /* trình duyệt chặn lưu: hỏi lại mỗi trang */ }
     var pending = false;
     var remaining = null;
 
@@ -372,22 +377,29 @@
     }
     function syncComposer() {
       var out = remaining === 0;
-      input.disabled = out;
-      input.placeholder = out ? 'Bạn đã dùng hết lượt hôm nay' : 'Nhập câu hỏi của bạn';
-      sendBtn.disabled = out || pending;
+      var locked = adultsOnly && adult !== 'yes';
+      input.disabled = out || locked;
+      input.placeholder = out ? 'Bạn đã dùng hết lượt hôm nay' : locked ? 'Dành cho người từ 18 tuổi' : 'Nhập câu hỏi của bạn';
+      sendBtn.disabled = out || locked || pending;
     }
     // Hỏi máy chủ một lần khi khách sắp mở khung: shop chưa đặt khóa AI thì giấu hẳn phần AI, chỉ còn Zalo / Messenger.
     function loadStatus() {
-      if (statusAsked) return;
-      statusAsked = true;
-      fetch('/Home/AssistantStatus', { credentials: 'same-origin', cache: 'no-store' })
+      if (statusLoad) return statusLoad;
+      statusLoad = fetch('/Home/AssistantStatus', { credentials: 'same-origin', cache: 'no-store' })
         .then(function (r) { return r.json(); })
         .then(function (d) {
-          if (d.enabled) { setQuota(d.remaining, d.limit); return; }
+          if (d.enabled) {
+            provider = d.provider || provider;
+            adultsOnly = d.adultsOnly;
+            $$('[data-chat-provider]', root).forEach(function (n) { n.textContent = provider; });
+            setQuota(d.remaining, d.limit);
+            return;
+          }
           $$('[data-chat-ai]', root).forEach(function (n) { n.hidden = true; });
           if (panel.dataset.view === 'chat') setView('home');
         })
-        .catch(function () { statusAsked = false; });
+        .catch(function () { statusLoad = null; });
+      return statusLoad;
     }
     function addMessage(text, who) {
       var msg = list.appendChild(el('div', 'chatbot-message chatbot-message--' + who, text));
@@ -417,9 +429,34 @@
       }
       if (turn.contact) addPeople();
     }
-    function openChat() {
+    // Điều khoản Gemini API: chỉ người từ 18 tuổi được dùng, và phải nói rõ câu hỏi được gửi cho ai.
+    function showAgeCheck() {
+      list.textContent = '';
+      syncComposer();
+      if (adult === 'no') {
+        addMessage('Trợ lý AI chỉ dành cho người từ 18 tuổi. Bạn nhắn shop nhé, có người thật trả lời bạn.', 'bot');
+        addPeople();
+        return;
+      }
+      addMessage('Trợ lý dùng ' + provider + ', chỉ dành cho người từ 18 tuổi. Google có thể đọc câu hỏi để cải thiện dịch vụ, nên bạn đừng nhập tên, số điện thoại hay địa chỉ nhé.', 'bot');
+      var choices = list.appendChild(el('div', 'chatbot-chips'));
+      [['yes', 'Mình đủ 18 tuổi'], ['no', 'Mình chưa đủ 18 tuổi']].forEach(function (c) {
+        var chip = choices.appendChild(el('button', 'chatbot-chip', c[1]));
+        chip.type = 'button';
+        chip.addEventListener('click', function () {
+          adult = c[0];
+          try { sessionStorage.setItem(ADULT, adult); } catch (err) { /* hỏi lại ở trang sau */ }
+          renderChat();
+        });
+      });
+    }
+    function openChat() { loadStatus().then(renderChat); }
+    function renderChat() {
+      if (!chatReady && adultsOnly && adult !== 'yes') { showAgeCheck(); return; }
       if (!chatReady) {
         chatReady = true;
+        list.textContent = '';
+        syncComposer();
         try { turns = JSON.parse(sessionStorage.getItem(STORE)) || []; } catch (err) { turns = []; }
         addMessage('Xin chào, mình là Ichi, trợ lý AI của ichiE Shop. Bạn cho mình biết dòng mô hình hoặc tầm giá, mình gợi ý vài món đang có nhé.', 'bot');
         if (turns.length) {
@@ -454,7 +491,7 @@
       var history = turns.slice(-3).map(function (t) {
         return { question: t.q, reply: t.reply, productIds: (t.products || []).map(function (p) { return p.id; }), contactShop: !!t.contact };
       });
-      postWithToken('/Home/AskAssistant', { question: text, history: JSON.stringify(history) }).then(function (d) {
+      postWithToken('/Home/AskAssistant', { question: text, history: JSON.stringify(history), adult: adult === 'yes' }).then(function (d) {
         typing.remove();
         if (!d.success) throw new Error(d.message || '');
         var turn = { q: text, reply: d.reply, products: d.products, contact: d.contactShop };

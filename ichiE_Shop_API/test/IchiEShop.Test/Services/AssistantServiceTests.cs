@@ -46,11 +46,12 @@ public class AssistantServiceTests
         public int Calls { get; private set; }
         public string Instructions { get; private set; } = "";
         public IReadOnlyList<AssistantModelTurn> History { get; private set; } = [];
+        public string Question { get; private set; } = "";
 
         public Task<AssistantModelAnswer> AskAsync(string instructions, IReadOnlyList<AssistantModelTurn> history, string question, CancellationToken ct)
         {
             Calls++;
-            (Instructions, History) = (instructions, history);
+            (Instructions, History, Question) = (instructions, history, question);
             return Task.FromResult(Reply());
         }
     }
@@ -82,7 +83,7 @@ public class AssistantServiceTests
         return new Shop(new AssistantService(uow, quota, model, Options.Create(options), NullLogger<AssistantService>.Instance), model, quota, ids);
     }
 
-    private static AskAssistantDto Ask(string question = "Gundam dưới 500k?", string ip = "203.0.113.7") => new() { Question = question, ClientIp = ip };
+    private static AskAssistantDto Ask(string question = "Gundam dưới 500k?", string ip = "203.0.113.7") => new() { Question = question, ClientIp = ip, AdultConfirmed = true };
 
     [Fact]
     public async Task SuggestsOnlyRealProducts_AtMostThree_WithShopPrices()
@@ -146,6 +147,48 @@ public class AssistantServiceTests
         s.Model.Reply = () => throw new InvalidOperationException();
         await Assert.ThrowsAsync<InvalidOperationException>(() => s.Svc.AskAsync(Ask(), "khach"));
         Assert.Equal((0, 0), (s.Quota.Used["u:khach"], s.Quota.ShopUsed));
+    }
+
+    [Fact]
+    public async Task FreeTierUsedUp_SaysSo_AndGivesTheTurnBack()
+    {
+        var s = Setup();
+        s.Model.Reply = () => throw new AssistantModelException("hết lượt") { QuotaExhausted = true };
+        var answer = await s.Svc.AskAsync(Ask(), "khach");
+        Assert.Equal((AssistantOutcomes.ShopLimit, true, 10, 0), (answer.Outcome, answer.ContactShop, answer.Remaining, s.Quota.ShopUsed));
+        Assert.Contains("hết lượt", answer.Reply);
+    }
+
+    [Theory]
+    [InlineData("gemini-3.5-flash-lite,gemini-3.6-flash", "Gemini của Google", true)]
+    [InlineData("claude-haiku-5-5", "Claude của Anthropic", false)]
+    public async Task Gemini_NeedsAgeConfirmation_BeforeAnythingIsSent(string model, string provider, bool adultsOnly)
+    {
+        var s = Setup(o => o.Model = model);
+        var status = await s.Svc.GetStatusAsync("khach", null);
+        Assert.Equal((provider, adultsOnly), (status.Provider, status.AdultsOnly));
+
+        var dto = Ask();
+        dto.AdultConfirmed = false;
+        if (adultsOnly)
+        {
+            await Assert.ThrowsAsync<BusinessException>(() => s.Svc.AskAsync(dto, "khach"));
+            Assert.Equal((0, 0), (s.Model.Calls, s.Quota.Used.Count));
+        }
+        else Assert.Equal(AssistantOutcomes.Answered, (await s.Svc.AskAsync(dto, "khach")).Outcome);
+    }
+
+    [Theory]
+    [InlineData("Gọi mình 0909 877 520 nhé", "Gọi mình [đã ẩn] nhé")]
+    [InlineData("sđt +84909877520, mail khach.a+1@gmail.com", "sđt [đã ẩn], mail [đã ẩn]")]
+    [InlineData("Đơn ICE261211481497 tầm 1.380.000đ", "Đơn ICE261211481497 tầm 1.380.000đ")]
+    public async Task PhoneAndEmail_AreHidden_BeforeLeavingTheShop(string typed, string sent)
+    {
+        var s = Setup();
+        var dto = Ask(typed);
+        dto.History = [new AssistantTurnDto { Question = typed, Reply = "Chào bạn." }];
+        await s.Svc.AskAsync(dto, "khach");
+        Assert.Equal((sent, sent), (s.Model.Question, s.Model.History.Single().Question));
     }
 
     [Fact]
@@ -219,11 +262,10 @@ public class ClaudeAssistantModelTests
     private static HttpResponseMessage Json(HttpStatusCode status, object body) =>
         new(status) { Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json") };
 
-    private static (ClaudeAssistantModel Model, FakeApi Api) Setup(Func<HttpResponseMessage> reply, string? modelId = null)
+    private static (ClaudeAssistantModel Model, FakeApi Api) Setup(Func<HttpResponseMessage> reply, string modelId = "claude-haiku-5-5")
     {
         var api = new FakeApi(reply);
-        var options = new AssistantOptions { ApiKey = " khoa-thu\n" };
-        if (modelId != null) options.Model = modelId;
+        var options = new AssistantOptions { ApiKey = " khoa-thu\n", Model = modelId };
         return (new ClaudeAssistantModel(new HttpClient(api), Options.Create(options), NullLogger<ClaudeAssistantModel>.Instance), api);
     }
 

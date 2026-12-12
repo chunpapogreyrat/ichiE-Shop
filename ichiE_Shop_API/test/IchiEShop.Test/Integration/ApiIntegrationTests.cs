@@ -1069,7 +1069,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
             return GetData(await JsonDocument.ParseAsync(await resp.Content.ReadAsStreamAsync()));
         }
 
-        var answers = await Task.WhenAll(Enumerable.Range(0, 25).Select(i => PostAsync("ask", new { question = "Câu " + i, clientIp = "198.51.100.1" })));
+        var answers = await Task.WhenAll(Enumerable.Range(0, 25).Select(i => PostAsync("ask", new { question = "Câu " + i, clientIp = "198.51.100.1", adultConfirmed = true })));
         var outcomes = answers.Select(a => a.GetProperty("outcome").GetString()).ToList();
         Assert.Equal((10, 15), (outcomes.Count(o => o == "Answered"), outcomes.Count(o => o == "VisitorLimit")));
         var product = answers.First(a => a.GetProperty("outcome").GetString() == "Answered").GetProperty("products")[0];
@@ -1078,7 +1078,8 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
 
         Assert.Equal(0, (await PostAsync("status", new { clientIp = "198.51.100.1" })).GetProperty("remaining").GetInt32());
         Assert.Equal(10, (await PostAsync("status", new { clientIp = "198.51.100.2" })).GetProperty("remaining").GetInt32());
-        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync("/api/assistant/ask", new { question = "", clientIp = "198.51.100.2" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync("/api/assistant/ask", new { question = "", clientIp = "198.51.100.2", adultConfirmed = true })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync("/api/assistant/ask", new { question = "Câu 1", clientIp = "198.51.100.2" })).StatusCode);
     }
 
     [Fact]
@@ -1113,7 +1114,7 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         var untouched = await db.StaticPages.SingleAsync(p => p.Slug == "chinh-sach-bao-mat");
         var edited = await db.StaticPages.SingleAsync(p => p.Slug == "dieu-khoan-dich-vu");
         var (sample, original, author) = (untouched.Content, edited.Content, edited.UpdatedBy);
-        Assert.Contains("Claude của Anthropic", sample);
+        Assert.Contains("Gemini của Google", sample);
         (untouched.Content, edited.Content, edited.UpdatedBy) = ("Bản cũ", "Admin tự viết", "admin");
         await db.SaveChangesAsync();
 

@@ -407,46 +407,50 @@ Test mode không có app điện thoại: demo trên điện thoại bằng các
 **Chạy thật (Live):** tắt Test mode, liên kết tài khoản ngân hàng thật, tạo token Live, đổi `SEPAY_API_BASE`. Tiền là tiền thật.
 Webhook (realtime, cần địa chỉ công khai) chưa làm — quét nền đủ cho shop nhỏ.
 
-### 4.1j. Trợ lý AI trong khung chat (Core) — Claude API
+### 4.1j. Trợ lý AI trong khung chat (Core) — Gemini miễn phí, hoặc Claude
 
 **Là gì:** khung chat góc phải có hai hướng. *Hỏi nhanh trợ lý AI* trả lời ngay và gợi ý tối đa 3 món đang bán. *Gặp nhân viên
 hoặc chủ shop* mở thẳng Zalo / Messenger (địa chỉ ở `Web MVC/Helpers/ShopContact.cs`). Chưa có khóa API thì phần AI tự ẩn.
 
 **Luồng:** trình duyệt → `POST /Home/AskAssistant` (MVC, chống CSRF, 6 câu/phút/IP) → Core `api/assistant/ask` → giữ một lượt
-trong bảng `AssistantUsages` → gửi Claude danh sách hàng đang bán + 3 trang chính sách → nhận lời đáp và **mã** sản phẩm.
+trong bảng `AssistantUsages` → gửi AI danh sách hàng đang bán + 3 trang chính sách → nhận lời đáp và **mã** sản phẩm.
 Tên, giá, ảnh trên thẻ gợi ý lấy từ CSDL của shop, mã lạ bị bỏ. Gọi AI lỗi thì trả lại lượt cho khách.
 
 | Khóa (.env) | Mặc định | Ý nghĩa |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | trống = tắt AI | Khóa tạo ở Claude Console. **Bí mật** — nhập bằng `scripts/docker/set-claude-key.ps1` |
-| `ASSISTANT_MODEL` | `claude-haiku-5-5` (chủ shop chọn 13/12/2026) | `claude-haiku-5-5`, `claude-sonnet-5-5` hoặc `claude-opus-5-5` |
+| `ASSISTANT_API_KEY` | trống = tắt AI | Khóa Gemini hoặc Claude. **Bí mật** — nhập bằng `scripts/docker/set-ai-key.ps1` |
+| `ASSISTANT_MODEL` | `gemini-3.5-flash-lite,gemini-3.6-flash` | Tên bắt đầu bằng `gemini` thì gọi Google, `claude` thì gọi Anthropic. Gemini ghi được nhiều mô hình: cái đầu hết lượt hoặc quá tải thì dùng cái sau |
 | `ASSISTANT_DAILY_LIMIT` | `10` | Số câu mỗi khách mỗi ngày (giờ Việt Nam). Đăng nhập đếm theo tài khoản, khách vãng lai đếm theo IP |
-| `ASSISTANT_SHOP_DAILY_LIMIT` | `100` | Tổng số câu cả shop mỗi ngày — chặn chi phí |
+| `ASSISTANT_SHOP_DAILY_LIMIT` | `100` | Tổng số câu cả shop mỗi ngày |
 
-**Chi phí ước tính** (40 sản phẩm, khoảng 9.000 ký tự hướng dẫn mỗi câu; **chưa đo bằng khóa thật**, xem số token thật trong nhật ký Core):
-
-| Mô hình | Giá mỗi 1 triệu token (vào / ra) | Một câu | Tối đa 100 câu/ngày |
-|---|---|---|---|
-| Opus 5.5 | 4 / 20 USD | khoảng 0,03 USD | khoảng 3 USD |
-| Sonnet 5.5 | 2 / 10 USD | khoảng 0,015 USD | khoảng 1,5 USD |
-| Haiku 5.5 | 0,10 / 0,50 USD | dưới 0,001 USD | dưới 0,1 USD |
-
-Câu hỏi sau trong vòng vài phút rẻ hơn vì phần danh sách hàng được Claude lưu đệm. Sonnet và Opus có mô hình dự phòng khi bộ lọc
-an toàn từ chối nhầm; Haiku không có, khách nhận câu từ chối lịch sự.
-
-**Bật (chủ dự án tự làm):** `https://platform.claude.com` → đăng ký, nạp tiền → đặt giới hạn chi tiêu theo tháng → **API keys** →
-tạo khóa, rồi:
+**Gemini miễn phí (chủ shop chọn 13/12/2026, không có thẻ ngân hàng):**
+- **Bật:** `https://aistudio.google.com/apikey` → đăng nhập Google → **Create API key** → chạy lệnh bên dưới. Không bật thanh toán cho dự án đó.
+- **Hạn mức** Google không công bố, chỉ xem được ở `https://aistudio.google.com/rate-limit` sau khi đăng nhập. Tính theo dự án và theo từng
+  mô hình, làm mới lúc nửa đêm giờ Thái Bình Dương (14–15 giờ Việt Nam). Hết lượt thì khách được mời sang Zalo / Messenger.
+- **Điều khoản** (`https://aistudio.google.com/docs/terms`): người dùng phải từ 18 tuổi, và ứng dụng không được nhắm tới hoặc dễ có người dưới 18 tuổi
+  dùng → khung chat hỏi tuổi trước câu đầu tiên, Core từ chối câu hỏi chưa xác nhận. Khách tự khai nên **chỉ giảm chứ không hết rủi ro** Google khóa API.
+  Không được dùng bậc miễn phí cho khách ở EU, Anh, Thụy Sĩ.
+- **Riêng tư:** ở bậc miễn phí Google được dùng câu hỏi để cải thiện sản phẩm và nhân viên có thể đọc. Core che số điện thoại, email trước khi gửi
+  và gửi `store: false`; khung chat và trang Chính sách bảo mật nói rõ điều này.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts/docker/set-claude-key.ps1   # mặc định haiku; đổi bằng -Model sonnet hoặc -Model opus
+powershell -ExecutionPolicy Bypass -File scripts/docker/set-ai-key.ps1
 docker compose up -d --no-deps core
 ```
 
-**Tắt:** chạy lại script với `-Off`. **Trên Azure:** thêm `ANTHROPIC_API_KEY` và `ASSISTANT_MODEL` vào `~/ichie/.env`, chép
+**Claude (trả tiền, khi có thẻ):** `https://platform.claude.com` → nạp tiền → **API keys**, rồi chạy script với `-Model haiku` (hoặc `sonnet`, `opus`).
+Không cần xác nhận tuổi trong khung chat. Nhớ sửa mục trợ lý AI ở trang Chính sách bảo mật. Chi phí ước tính, **chưa đo bằng khóa thật**:
+
+| Mô hình | Giá mỗi 1 triệu token (vào / ra) | Một câu | Tối đa 100 câu/ngày |
+|---|---|---|---|
+| Haiku 5.5 | 0,10 / 0,50 USD | dưới 0,001 USD | dưới 0,1 USD |
+| Sonnet 5.5 | 2 / 10 USD | khoảng 0,015 USD | khoảng 1,5 USD |
+| Opus 5.5 | 4 / 20 USD | khoảng 0,03 USD | khoảng 3 USD |
+
+**Tắt:** chạy script với `-Off`. **Trên Azure:** thêm `ASSISTANT_API_KEY` (và `ASSISTANT_MODEL` nếu khác mặc định) vào `~/ichie/.env`, chép
 `docker-compose.yml` mới lên, rồi `docker compose --profile public up -d --no-build --no-deps core`.
 
-**Riêng tư:** câu hỏi được gửi tới Anthropic để trả lời; shop không lưu nội dung, nhật ký chỉ ghi số token. Khung chat và trang
-Chính sách bảo mật đều nói rõ. IP của khách vãng lai chỉ lưu dạng băm có khóa, đổi mỗi ngày, xóa sau 7 ngày.
+Shop không lưu nội dung câu hỏi, nhật ký chỉ ghi số token và mã lỗi. IP của khách vãng lai chỉ lưu dạng băm có khóa, đổi mỗi ngày, xóa sau 7 ngày.
 
 ### 4.2. Web MVC
 

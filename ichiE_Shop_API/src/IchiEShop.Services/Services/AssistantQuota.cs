@@ -39,13 +39,16 @@ public class AssistantQuota : IAssistantQuota
     private async Task<bool> TryIncrementAsync(DateOnly day, string key, int limit)
     {
         if (limit <= 0) return false;
-        // Vòng 2 chỉ chạy khi một yêu cầu khác vừa tạo dòng này trước mình.
-        for (var attempt = 0; attempt < 2; attempt++)
+        // Vòng sau chỉ chạy khi một yêu cầu khác vừa tạo dòng này trước mình.
+        for (var attempt = 0; attempt < 3; attempt++)
         {
             var updated = await Usages.Where(x => x.Day == day && x.VisitorKey == key && x.Count < limit)
                 .ExecuteUpdateAsync(s => s.SetProperty(x => x.Count, x => x.Count + 1));
             if (updated > 0) return true;
-            if (await Usages.AnyAsync(x => x.Day == day && x.VisitorKey == key)) return false;
+            // Dòng có thể vừa được tạo sau câu UPDATE ở trên: phải xem số đếm, đừng thấy có dòng là kết luận hết lượt.
+            var used = await Usages.Where(x => x.Day == day && x.VisitorKey == key).Select(x => (int?)x.Count).FirstOrDefaultAsync();
+            if (used >= limit) return false;
+            if (used != null) continue;
 
             var row = new AssistantUsage { Day = day, VisitorKey = key, Count = 1 };
             try
