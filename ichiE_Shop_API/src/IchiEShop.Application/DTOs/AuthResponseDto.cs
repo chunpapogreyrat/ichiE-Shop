@@ -26,12 +26,13 @@ public class AuthResponseDto
 
 /// <summary>
 /// Kết quả <c>POST api/auth/google</c> và <c>api/auth/facebook</c>. <see cref="Status"/>: SignedIn | Created | Linked |
-/// LinkRequired | EmailRequired (chỉ Facebook).
+/// LinkRequired | EmailRequired | CodeSent (hai trạng thái cuối chỉ Facebook: hỏi email, rồi hỏi mã 6 số).
 /// </summary>
 public class ExternalLoginResultDto
 {
     public const string LinkRequired = "LinkRequired";
     public const string EmailRequired = "EmailRequired";
+    public const string CodeSent = "CodeSent";
     public const string Created = "Created";
 
     public string Status { get; set; } = null!;

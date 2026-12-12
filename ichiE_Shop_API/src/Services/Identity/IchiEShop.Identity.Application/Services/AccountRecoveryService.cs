@@ -55,6 +55,7 @@ public class AccountRecoveryService : IAccountRecoveryService
     private readonly IMemoryCache _cache;
     private readonly ILogger<AccountRecoveryService> _logger;
     private readonly TimeProvider _time;
+    private readonly RateWindow _rate;
 
     /// <summary>Mã đang chờ của một tài khoản: chỉ giữ bản băm, không giữ mã gốc.</summary>
     private sealed class PendingCode
@@ -62,14 +63,6 @@ public class AccountRecoveryService : IAccountRecoveryService
         public required byte[] Hash { get; init; }
         public required DateTime ExpiresAt { get; init; }
         public int Failed;
-    }
-
-    /// <summary>Bộ đếm trong một khung thời gian (bắt đầu từ lần đầu được đếm). So thời gian bằng <see cref="_time"/>;
-    /// hạn của mục trong bộ nhớ chỉ để dọn rác.</summary>
-    private sealed class Window
-    {
-        public DateTimeOffset Start;
-        public int Count;
     }
 
     public AccountRecoveryService(
@@ -88,6 +81,7 @@ public class AccountRecoveryService : IAccountRecoveryService
         _cache = cache;
         _logger = logger;
         _time = time ?? TimeProvider.System;
+        _rate = new RateWindow(cache, _time);
     }
 
     private static string CodeKey(AppUser user) => $"pwotp:{user.Id}";
@@ -100,26 +94,8 @@ public class AccountRecoveryService : IAccountRecoveryService
 
     private DateTimeOffset Now => _time.GetUtcNow();
 
-    /// <summary>Số đếm hiện tại của khung (0 nếu chưa có hoặc khung đã hết).</summary>
-    private int CountIn(string key, TimeSpan length)
-    {
-        if (!_cache.TryGetValue(key, out Window? w) || w is null) return 0;
-        lock (w) return Now - w.Start >= length ? 0 : w.Count;
-    }
-
-    /// <summary>Cộng 1 vào khung (mở khung mới nếu khung cũ đã hết) và trả số đếm sau khi cộng.</summary>
-    private int Hit(string key, TimeSpan length)
-    {
-        var w = _cache.GetOrCreate(key, e => { e.AbsoluteExpirationRelativeToNow = length; return new Window { Start = Now }; })!;
-        lock (w)
-        {
-            if (Now - w.Start >= length) { w.Start = Now; w.Count = 0; }
-            return ++w.Count;
-        }
-    }
-
     /// <summary>Tài khoản đang bị khóa quên mật khẩu vì nhập sai quá nhiều lần.</summary>
-    private bool RecoveryLocked(AppUser user) => CountIn(FailKey(user), FailureWindow) >= MaxFailedPerDay;
+    private bool RecoveryLocked(AppUser user) => _rate.Count(FailKey(user), FailureWindow) >= MaxFailedPerDay;
 
     public async Task RequestPasswordResetAsync(string email)
     {
@@ -138,13 +114,13 @@ public class AccountRecoveryService : IAccountRecoveryService
         var cooldownKey = $"pwreset:{user.Id}";
         if (_cache.TryGetValue(cooldownKey, out DateTimeOffset lastSent) && Now - lastSent < ResendCooldown)
             return;
-        if (CountIn(SentKey(user), CodeWindow) >= MaxCodesPerHour)
+        if (_rate.Count(SentKey(user), CodeWindow) >= MaxCodesPerHour)
         {
             _logger.LogWarning("Bỏ qua yêu cầu mã đặt lại mật khẩu cho tài khoản {UserId}: đã gửi {Max} mã trong một giờ.", user.Id, MaxCodesPerHour);
             return;
         }
         _cache.Set(cooldownKey, Now, ResendCooldown);
-        Hit(SentKey(user), CodeWindow);
+        _rate.Hit(SentKey(user), CodeWindow);
 
         // 000000–999999 từ bộ sinh số ngẫu nhiên mật mã (không dùng Random — đoán được).
         var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
@@ -186,7 +162,7 @@ public class AccountRecoveryService : IAccountRecoveryService
         {
             // Sai quá số lần cho một mã → hủy mã; sai dồn quá ngưỡng trong ngày → khóa quên mật khẩu của tài khoản.
             // Vẫn trả cùng một thông báo để không lộ tài khoản nào đang có mã hay đang bị khóa.
-            var failedToday = Hit(FailKey(user), FailureWindow);
+            var failedToday = _rate.Hit(FailKey(user), FailureWindow);
             if (Interlocked.Increment(ref pending.Failed) >= MaxAttempts || failedToday >= MaxFailedPerDay)
                 _cache.Remove(key);
             if (failedToday == MaxFailedPerDay)
@@ -224,7 +200,7 @@ public class AccountRecoveryService : IAccountRecoveryService
             Hero(Pill("Bảo mật tài khoản"), "Mã đặt lại mật khẩu",
                 $"Chào <b style=\"color:{Ink}\">{E(name)}</b>, bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu cho tài khoản ichiE Shop gắn với email này. Mã xác nhận của bạn là:") +
             // Mã nằm riêng trong một ô (>123456<) — chữ to, giãn cách để dễ đọc và chép.
-            Section($"""<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="background:{SoftBlue};border:1px solid #CFE2F6;border-radius:16px;padding:18px 10px;font-family:Consolas,'Courier New',monospace;font-size:36px;line-height:40px;font-weight:800;letter-spacing:12px;color:{Blue}">{code}</td></tr></table>""", 20) +
+            Section(ExternalEmailOtpService.CodeBox(code), 20) +
             Section($"""<p style="margin:0;font-size:15px;line-height:24px;color:{Muted}">Nhập mã này ở mục <b style="color:{Ink}">Quên mật khẩu</b> trên trang đăng nhập để đặt mật khẩu mới. Mã hết hạn sau <b style="color:{Ink}">{minutes} phút</b>, chỉ dùng được <b style="color:{Ink}">một lần</b> và bị hủy nếu nhập sai {MaxAttempts} lần.</p>""", 18) +
             Section(Notice("<b>Không chia sẻ mã này cho bất kỳ ai</b>, kể cả người tự xưng là nhân viên ichiE Shop. Shop không bao giờ hỏi mã qua điện thoại hay tin nhắn.", Tone.Orange), 18) +
             Section($"""<p style="margin:0;font-size:13px;line-height:20px;color:{Faint}">Nếu bạn không yêu cầu, cứ bỏ qua email này — mật khẩu hiện tại vẫn giữ nguyên.</p>""", 16);

@@ -953,13 +953,14 @@
   function setAuthView(view) {
     const body = document.body;
     const card = $('#authCard');
-    if (!card || !['login', 'register', 'forgot'].includes(view)) return;
+    // 'verify-email' (nhập email + mã khi Facebook không trả email) chỉ mở từ script của trang, không mở bằng #hash.
+    if (!card || !['login', 'register', 'forgot', 'verify-email'].includes(view)) return;
 
     body.dataset.authView = view;
     $$('.auth-view', card).forEach((form) => form.classList.toggle('is-active', form.dataset.view === view));
     $$('.auth-tabs [data-auth-target]', card).forEach((btn) => btn.classList.toggle('is-active', btn.dataset.authTarget === view));
     $$('.auth-overlay [data-auth-target]', card).forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.authTarget === view)));
-    try { history.replaceState(null, '', '#' + view); } catch (err) {}
+    try { history.replaceState(null, '', '#' + (view === 'verify-email' ? 'login' : view)); } catch (err) {}
   }
 
   // Hàm bật tắt mật khẩu auth

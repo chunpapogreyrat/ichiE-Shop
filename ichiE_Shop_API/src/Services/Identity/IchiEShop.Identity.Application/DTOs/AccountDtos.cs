@@ -44,8 +44,10 @@ public static class ExternalLoginStatuses
     public const string Linked = "Linked";
     /// <summary>Email đã có tài khoản (đăng ký bằng mật khẩu) — cần nhập mật khẩu một lần để liên kết.</summary>
     public const string LinkRequired = "LinkRequired";
-    /// <summary>Facebook không trả email (khách bỏ quyền email / tài khoản chỉ có số điện thoại) — chưa tạo được tài khoản.</summary>
+    /// <summary>Facebook không trả email — trang hỏi khách nhập email, gọi lại kèm <see cref="FacebookLoginDto.Email"/>.</summary>
     public const string EmailRequired = "EmailRequired";
+    /// <summary>Đã gửi mã 6 số tới email khách nhập — gọi lại kèm cả <see cref="FacebookLoginDto.Code"/>.</summary>
+    public const string CodeSent = "CodeSent";
 }
 
 public class GoogleLoginDto
@@ -70,6 +72,15 @@ public class FacebookLoginDto
     /// <summary>Mật khẩu tài khoản ichiE cũ — chỉ gửi ở bước liên kết (khi lần trước trả <see cref="ExternalLoginStatuses.LinkRequired"/>).</summary>
     [StringLength(100)]
     public string? Password { get; set; }
+
+    /// <summary>Email khách tự nhập khi Facebook không trả email. Facebook có trả email thì bỏ qua trường này.</summary>
+    [EmailAddress(ErrorMessage = "Email không hợp lệ.")]
+    [StringLength(150, ErrorMessage = "Email không quá 150 ký tự.")]
+    public string? Email { get; set; }
+
+    /// <summary>Mã 6 số đã gửi tới <see cref="Email"/>. Trống = yêu cầu gửi mã.</summary>
+    [StringLength(10, ErrorMessage = "Mã xác nhận gồm 6 chữ số.")]
+    public string? Code { get; set; }
 }
 
 public class ExternalLoginResultDto

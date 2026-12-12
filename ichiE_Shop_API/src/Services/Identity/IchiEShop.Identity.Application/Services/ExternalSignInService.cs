@@ -32,25 +32,22 @@ public class ExternalSignInService : IExternalSignInService
     private readonly IGoogleTokenValidator _google;
     private readonly IFacebookTokenValidator _facebook;
     private readonly IAccountTransaction _accounts;
+    private readonly IExternalEmailOtpService _emailOtp;
     private readonly ILogger<ExternalSignInService> _logger;
 
     public ExternalSignInService(UserManager<AppUser> users, IGoogleTokenValidator google, IFacebookTokenValidator facebook,
-        IAccountTransaction accounts, ILogger<ExternalSignInService> logger)
+        IAccountTransaction accounts, IExternalEmailOtpService emailOtp, ILogger<ExternalSignInService> logger)
     {
         _users = users;
         _google = google;
         _facebook = facebook;
         _accounts = accounts;
+        _emailOtp = emailOtp;
         _logger = logger;
     }
 
     public static string InvalidTokenMessage(string provider) =>
         $"Phiên đăng nhập {provider} không hợp lệ hoặc đã hết hạn. Bạn bấm lại nút {provider} nhé.";
-
-    public const string FacebookNoEmailMessage =
-        "Tài khoản Facebook của bạn chưa có email đã xác nhận nên ichiE chưa tạo được tài khoản. Bạn thêm email trong " +
-        "Facebook (Cài đặt → Trung tâm tài khoản → Thông tin cá nhân → Thông tin liên hệ) rồi bấm lại, hoặc đăng ký " +
-        "bằng email ở ô Đăng ký.";
 
     public static string StaffMessage(string provider) =>
         $"Tài khoản nhân viên / quản trị không đăng nhập bằng {provider}. Vui lòng đăng nhập bằng mật khẩu.";
@@ -68,8 +65,9 @@ public class ExternalSignInService : IExternalSignInService
     }
 
     /// <remarks>
-    /// Facebook chỉ trả email chính đã xác nhận của tài khoản; tài khoản chỉ có số điện thoại hoặc khách bỏ quyền email
-    /// thì không có email → <see cref="ExternalLoginStatuses.EmailRequired"/> (trang mời bấm lại và giữ quyền email). Tài
+    /// Facebook không phải lúc nào cũng trả email: khách bỏ quyền email, tài khoản chỉ có số điện thoại, hoặc email chỉ nằm ở
+    /// "Tài khoản Meta" dùng chung (gặp thật 12/12/2026 dù khách đã cho quyền). Khi đó khách tự nhập email và xác nhận bằng mã
+    /// 6 số: <see cref="ExternalLoginStatuses.EmailRequired"/> → <see cref="ExternalLoginStatuses.CodeSent"/> → đăng nhập. Tài
     /// khoản ĐÃ liên kết thì không cần email.
     /// </remarks>
     public async Task<ExternalSignInResult> FacebookAsync(FacebookLoginDto dto)
@@ -79,16 +77,31 @@ public class ExternalSignInService : IExternalSignInService
 
         var facebook = await _facebook.ValidateAsync(dto.AccessToken) ?? throw new BusinessException(InvalidTokenMessage(Facebook));
 
-        // Đã cho quyền email mà Facebook vẫn không trả email = tài khoản Facebook chưa có email đã xác nhận → bấm lại vô
-        // ích, chỉ đường thêm email trên Facebook. (Tài khoản đã liên kết thì vẫn cho vào — không cần email.)
-        if (facebook.Email is null && facebook.EmailGranted && await _users.FindByLoginAsync(Facebook, facebook.Subject) is null)
-            throw new BusinessException(FacebookNoEmailMessage);
+        if (facebook.Email is not null || string.IsNullOrWhiteSpace(dto.Email)
+            || await _users.FindByLoginAsync(Facebook, facebook.Subject) is not null)
+            return await SignInAsync(Facebook, facebook.Subject, facebook.Email, facebook.Name, dto.Password);
 
-        return await SignInAsync(Facebook, facebook.Subject, facebook.Email, facebook.Name, dto.Password);
+        var typed = dto.Email.Trim();
+        if (string.IsNullOrWhiteSpace(dto.Code))
+        {
+            await _emailOtp.SendAsync(Facebook, facebook.Subject, typed);
+            return new ExternalSignInResult(ExternalLoginStatuses.CodeSent, null, typed);
+        }
+
+        _emailOtp.Verify(Facebook, facebook.Subject, typed, dto.Code);
+        var result = await SignInAsync(Facebook, facebook.Subject, typed, facebook.Name, dto.Password, provenByCode: true);
+        // Còn chờ nhập mật khẩu (LinkRequired) thì giữ mã để lần gọi sau khỏi xin lại; đăng nhập xong mới hủy.
+        if (result.User is not null) _emailOtp.Consume(Facebook, facebook.Subject, typed);
+        return result;
     }
 
+    /// <param name="provenByCode">
+    /// Khách vừa chứng minh sở hữu hộp thư bằng mã 6 số. Tài khoản chưa có mật khẩu (tạo bằng Google — email đã xác minh) thì
+    /// liên kết luôn. Tài khoản CÓ mật khẩu vẫn phải nhập mật khẩu: người khác có thể đã đăng ký trước bằng email này (đăng ký
+    /// không xác minh email) và đang biết mật khẩu đó.
+    /// </param>
     private async Task<ExternalSignInResult> SignInAsync(string provider, string subject, string? rawEmail, string? name,
-        string? password)
+        string? password, bool provenByCode = false)
     {
         // 1. Đã liên kết từ trước.
         var linked = await _users.FindByLoginAsync(provider, subject);
@@ -116,6 +129,7 @@ public class ExternalSignInService : IExternalSignInService
         // Tài khoản tạo bằng nút kia (vd. Google) chưa có mật khẩu → không hỏi mật khẩu (khách không có), chỉ đường.
         if (!await _users.HasPasswordAsync(existing))
         {
+            if (provenByCode) return await LinkAsync(existing, provider, subject, email);
             var others = logins.Count > 0 ? string.Join(" / ", logins) : "tài khoản ngoài";
             throw new BusinessException(
                 $"Email này đã có tài khoản ichiE đăng nhập bằng {others}. Bạn đăng nhập bằng {others}, vào Tài khoản → " +
@@ -133,14 +147,18 @@ public class ExternalSignInService : IExternalSignInService
             throw new BusinessException($"Mật khẩu chưa đúng. Nếu quên, bạn chọn \"Quên mật khẩu\" để đặt lại rồi liên kết {provider} sau.");
         }
         await _users.ResetAccessFailedCountAsync(existing);
+        return await LinkAsync(existing, provider, subject, email);
+    }
 
+    private async Task<ExternalSignInResult> LinkAsync(AppUser user, string provider, string subject, string email)
+    {
         await _accounts.RunAsync(async () =>
         {
-            Check(await _users.AddLoginAsync(existing, new UserLoginInfo(provider, subject, provider)));
-            return existing;
+            Check(await _users.AddLoginAsync(user, new UserLoginInfo(provider, subject, provider)));
+            return user;
         });
-        _logger.LogInformation("Đã liên kết {Provider} vào tài khoản {UserId}.", provider, existing.Id);
-        return new ExternalSignInResult(ExternalLoginStatuses.Linked, existing, email);
+        _logger.LogInformation("Đã liên kết {Provider} vào tài khoản {UserId}.", provider, user.Id);
+        return new ExternalSignInResult(ExternalLoginStatuses.Linked, user, email);
     }
 
     private async Task<AppUser> CreateAsync(string provider, string subject, string email, string? name)
@@ -151,7 +169,7 @@ public class ExternalSignInService : IExternalSignInService
             UserName = await FreeUserNameAsync(email, provider, subject),
             Email = email,
             FullName = fullName.Length > 100 ? fullName[..100] : fullName,
-            EmailConfirmed = true,   // Google: email_verified; Facebook: chỉ trả email chính đã xác nhận
+            EmailConfirmed = true,   // Google: email_verified; Facebook: email chính đã xác nhận, hoặc khách vừa xác nhận bằng mã 6 số
             Status = AccountStatuses.Active,
             CreatedAt = DateTime.UtcNow
         };

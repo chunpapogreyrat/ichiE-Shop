@@ -40,7 +40,7 @@ public interface IGoogleTokenValidator
 /// <param name="Email">Email chính đã xác nhận trên Facebook; <c>null</c> khi tài khoản Facebook chỉ có số điện thoại hoặc khách không cho quyền email.</param>
 /// <param name="EmailGranted">
 /// Khách có cho quyền <c>email</c> không (đọc từ <c>/me/permissions</c> khi Facebook không trả email). <c>true</c> mà vẫn
-/// không có email = tài khoản Facebook chưa có email đã xác nhận — bấm lại cũng vô ích, phải thêm email trên Facebook.
+/// không có email = xin lại quyền cũng vô ích. Chỉ để chẩn đoán trong nhật ký; cả hai trường hợp trang đều hỏi khách nhập email.
 /// </param>
 public sealed record FacebookIdentity(string Subject, string? Email, string? Name, bool EmailGranted = true);
 
@@ -61,6 +61,19 @@ public interface IExternalSignInService
 {
     Task<ExternalSignInResult> GoogleAsync(GoogleLoginDto dto);
     Task<ExternalSignInResult> FacebookAsync(FacebookLoginDto dto);
+}
+
+/// <summary>Xác nhận email khách tự nhập (khi Facebook không trả email) bằng mã 6 số gửi vào hộp thư đó.</summary>
+public interface IExternalEmailOtpService
+{
+    /// <summary>Gửi mã cho đúng cặp tài khoản ngoài + email. Vượt giới hạn / gửi lỗi → <see cref="BusinessException"/>.</summary>
+    Task SendAsync(string provider, string subject, string email);
+
+    /// <summary>Mã sai / hết hạn / nhập sai quá nhiều → <see cref="BusinessException"/>. Mã đúng vẫn giữ tới khi <see cref="Consume"/>.</summary>
+    void Verify(string provider, string subject, string email, string code);
+
+    /// <summary>Hủy mã sau khi đăng nhập xong (mỗi mã chỉ dùng cho một lần đăng nhập).</summary>
+    void Consume(string provider, string subject, string email);
 }
 
 /// <param name="Status">Một trong <see cref="ExternalLoginStatuses"/>.</param>
