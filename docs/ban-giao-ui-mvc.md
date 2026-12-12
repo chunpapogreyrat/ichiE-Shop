@@ -848,6 +848,7 @@ Cách làm: nhánh `fix/known-issues-2026-10-14`, mỗi lỗi một commit, ch�
 - **Bảo mật trước khi mở:** đổi mật khẩu `admin`, khóa `khach` khi web còn đóng (mật khẩu mẫu đã thử lại, không vào được). Mật khẩu admin mới ở `ichiE_Shop_API/.env` trên máy chủ dự án, dòng `AZURE_ADMIN_PASSWORD` (không vào git).
 - **Đã kiểm từ Internet:** HTTPS Let's Encrypt, http → https, trang chủ / sản phẩm / đăng nhập 200; `/api`, `/swagger` 404; cổng 1433, 14333, 5100, 5200, 15672, 5080 đóng. Đặt đơn thử `ICE261212293893` qua VNPay: sang trang VNPay, hủy, quay về đúng tên miền với lý do "Khách hủy giao dịch". CSDL trên máy chủ là dữ liệu mẫu mới, không chép tài khoản/đơn từ máy dev.
 - **Chưa kiểm:** thanh toán VNPay thành công, SePay, Google/Facebook trên tên miền này. Google và Facebook cần chủ dự án khai báo tên miền mới trước.
+- **Google/Facebook trên tên miền Azure (12/12):** đã khai `https://ichie-shop.eastasia.cloudapp.azure.com` ở Google (*Authorized JavaScript origins*) và Facebook (*Miền được phép cho JavaScript SDK*). **Google đăng nhập thật được** (tạo tài khoản mới). Facebook: trên https SDK tự dùng FedCM của trình duyệt, khách bị đưa tới trang chủ Facebook rồi dừng → `FB.init` thêm `fedCM: false` (PR #70), chờ chủ dự án thử lại.
 - **Nhớ:** sau bảo vệ xóa bằng `az group delete -n ichie-rg`. Vận hành: `ichiE_Shop_API/docs/trien-khai.md` §12.
 
 ## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24, bổ sung đến R31 ngày 2026-10-15) — trạng thái xử lý
