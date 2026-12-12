@@ -887,6 +887,7 @@ Cách làm: nhánh `fix/known-issues-2026-10-14`, mỗi lỗi một commit, ch�
 - **Hiển thị:** trang Tài khoản và menu trái; không có ảnh hoặc ảnh hỏng thì hiện chữ cái đầu của tên. URL ảnh ghi trong cookie đăng nhập nên các trang không phải gọi thêm API.
 - **Triển khai:** Identity có thêm `App__SelfUrl` và volume `identity-uploads`; Gateway có route `/uploads/avatars/**`.
 - **Test:** +25 (Identity 122, Gateway 29), tổng **579/579**. Đã đổi, xóa, gửi file hỏng trên trình duyệt ở bản chạy trên máy.
+- **Chạy thật trên Azure (chủ dự án thử 12/12, đã đối chiếu CSDL + file + nhật ký):** đăng nhập Facebook 18:45 lấy được ảnh; đăng nhập Google cùng tài khoản 18:46 giữ nguyên ảnh đó; tài khoản Google mới lấy được ảnh lúc tạo, rồi tự đổi ảnh 18:47 → file cũ đã xóa, ảnh mới 512×512. Trên máy chủ còn đúng 2 file cho 2 tài khoản có ảnh. Nút xóa ảnh chưa thử trên Azure (đã thử ở máy). Trang Chính sách bảo mật đã ghi thêm "ảnh đại diện".
 
 ## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24, bổ sung đến R31 ngày 2026-10-15) — trạng thái xử lý
 
