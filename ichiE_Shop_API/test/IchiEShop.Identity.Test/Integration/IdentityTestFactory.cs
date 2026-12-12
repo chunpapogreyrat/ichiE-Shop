@@ -35,6 +35,10 @@ public class IdentityTestFactory : WebApplicationFactory<Program>
     /// <summary>Bộ kiểm access token Facebook giả — test tự phát token (không gọi tới Facebook).</summary>
     public FakeFacebookTokenValidator Facebook { get; } = new();
 
+    /// <summary>"Máy chủ ảnh" Google/Facebook giả: địa chỉ → nội dung ảnh.</summary>
+    public FakeAvatarDownloader Pictures { get; } = new();
+    public FakeAvatarStore Avatars { get; } = new();
+
     public IdentityTestFactory()
     {
         using var ctx = new IdentityServiceDbContext(new DbContextOptionsBuilder<IdentityServiceDbContext>()
@@ -58,6 +62,10 @@ public class IdentityTestFactory : WebApplicationFactory<Program>
             services.AddSingleton<IGoogleTokenValidator>(Google);
             services.RemoveAll<IFacebookTokenValidator>();
             services.AddSingleton<IFacebookTokenValidator>(Facebook);
+            services.RemoveAll<IExternalAvatarDownloader>();
+            services.AddSingleton<IExternalAvatarDownloader>(Pictures);
+            services.RemoveAll<IAvatarStore>();
+            services.AddSingleton<IAvatarStore>(Avatars);
             services.AddMassTransitTestHarness();
         });
     }

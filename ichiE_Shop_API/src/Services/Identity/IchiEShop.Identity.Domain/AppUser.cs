@@ -6,6 +6,7 @@ namespace IchiEShop.Identity.Domain;
 public class AppUser : IdentityUser
 {
     public string? FullName { get; set; }
+    /// <summary>URL ảnh đại diện. <c>null</c> = chưa từng có; chuỗi rỗng = khách đã xóa (xem <c>AvatarService</c>).</summary>
     public string? Avatar { get; set; }
     public bool? Gender { get; set; }
     public DateTime? DateOfBirth { get; set; }

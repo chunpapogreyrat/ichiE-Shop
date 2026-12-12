@@ -26,6 +26,7 @@ public class CookieSignInService
             new("access_token", data.Token!),
             new("fullName", data.FullName ?? string.Empty)
         };
+        if (!string.IsNullOrEmpty(data.Avatar)) claims.Add(new(AvatarClaim, data.Avatar));
         var userId = ExtractUserId(data.Token);
         if (!string.IsNullOrEmpty(userId))
             claims.Add(new(ClaimTypes.NameIdentifier, userId));
@@ -37,6 +38,24 @@ public class CookieSignInService
             new ClaimsPrincipal(identity),
             // Cookie hết hạn CÙNG LÚC với JWT (không gia hạn trượt) → phiên MVC không thể sống lâu hơn token API.
             new AuthenticationProperties { IsPersistent = persistent.Value, ExpiresUtc = ExpiryOf(data) });
+    }
+
+    public const string AvatarClaim = "avatar";
+
+    /// <summary>Cập nhật ảnh đại diện ghi trong cookie (menu trái đọc từ đây, khỏi gọi API ở mọi trang). Giữ nguyên hạn phiên.</summary>
+    public async Task SyncAvatarAsync(string? avatar)
+    {
+        var ctx = _http.HttpContext!;
+        var value = string.IsNullOrEmpty(avatar) ? null : avatar;
+        if (ctx.User.FindFirst(AvatarClaim)?.Value == value) return;
+
+        var current = await ctx.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        if (!current.Succeeded) return;
+        var claims = current.Principal.Claims.Where(c => c.Type != AvatarClaim).ToList();
+        if (value is not null) claims.Add(new Claim(AvatarClaim, value));
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
+        await ctx.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, current.Properties);
+        ctx.User = principal;   // trang đang dựng cũng hiện đúng ảnh
     }
 
     private static DateTimeOffset ExpiryOf(AuthResponseDto data) =>

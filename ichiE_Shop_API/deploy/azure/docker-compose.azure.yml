@@ -35,6 +35,7 @@ services:
     environment:
       <<: *production
       App__PublicUrl: https://${SHOP_DOMAIN:?Thiếu SHOP_DOMAIN trong .env}
+      App__SelfUrl: https://${SHOP_DOMAIN}   # URL ảnh đại diện
       Email__SiteUrl: https://${SHOP_DOMAIN}
       Email__AssetBaseUrl: https://${SHOP_DOMAIN}
 

@@ -72,8 +72,12 @@ public sealed class GoogleTokenValidator : IGoogleTokenValidator
         if (string.IsNullOrEmpty(subject)) return null;
         var verified = result.Claims.TryGetValue("email_verified", out var ev)
                        && (ev is bool b ? b : string.Equals(ev?.ToString(), "true", StringComparison.OrdinalIgnoreCase));
-        return new GoogleIdentity(subject, Text("email") ?? string.Empty, verified, Text("name"));
+        return new GoogleIdentity(subject, Text("email") ?? string.Empty, verified, Text("name"), LargerPicture(Text("picture")));
     }
+
+    /// <summary>Google trả ảnh 96px (<c>…=s96-c</c>); đổi đuôi kích thước để lấy bản 256px cho trang Hồ sơ khỏi mờ.</summary>
+    public static string? LargerPicture(string? url) =>
+        url is null ? null : System.Text.RegularExpressions.Regex.Replace(url, @"=s\d+-c$", "=s256-c");
 
     private async Task<TokenValidationResult> ValidateOnceAsync(string idToken, CancellationToken ct)
     {

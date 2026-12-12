@@ -32,7 +32,8 @@ public sealed class FacebookAuthOptions
 /// <list type="number">
 /// <item><c>GET /app</c> bằng chính token đó → token phải thuộc <b>đúng App ID của shop</b>. Thiếu bước này, kẻ xấu
 /// lấy token khách cấp cho một ứng dụng Facebook khác (của kẻ xấu) đem tới đây là đăng nhập được vào tài khoản khách.</item>
-/// <item><c>GET /me?fields=id,name,email</c> → mã người dùng theo ứng dụng, tên, email.</item>
+/// <item><c>GET /me?fields=id,name,email,picture</c> → mã người dùng theo ứng dụng, tên, email, ảnh đại diện (ảnh thuộc
+/// quyền <c>public_profile</c>, không phải xin thêm).</item>
 /// </list>
 /// Token Facebook không phải JWT nên không tự kiểm chữ ký được — phải hỏi Facebook. Token nằm trong query string (cách
 /// Meta ghi trong tài liệu) nên HttpClient này tắt ghi nhật ký yêu cầu (xem <c>IdentityInfrastructureExtensions</c>).
@@ -72,20 +73,31 @@ public sealed class FacebookTokenValidator : IFacebookTokenValidator
         }
 
         // 2. Thông tin người dùng.
-        using var me = await GetAsync("me", "id,name,email", accessToken, ct);
+        using var me = await GetAsync("me", "id,name,email,picture.width(256).height(256){url,is_silhouette}", accessToken, ct);
         if (me is null) return null;
         var id = Text(me.RootElement, "id");
         if (string.IsNullOrEmpty(id)) return null;
         var email = Text(me.RootElement, "email");
         var name = Text(me.RootElement, "name");
+        var picture = PictureOf(me.RootElement);
         if (!string.IsNullOrWhiteSpace(email))
-            return new FacebookIdentity(id, email.Trim(), name);
+            return new FacebookIdentity(id, email.Trim(), name, PictureUrl: picture);
 
         // 3. Không có email → hỏi khách có cho quyền email không, để báo đúng cách sửa (bấm lại & giữ quyền, hay thêm
         //    email trên Facebook).
         var emailStatus = await EmailPermissionStatusAsync(accessToken, ct);
         _logger.LogInformation("Facebook không trả email; quyền email của khách: {Status}.", emailStatus ?? "chưa xin");
-        return new FacebookIdentity(id, null, name, EmailGranted: emailStatus == "granted");
+        return new FacebookIdentity(id, null, name, EmailGranted: emailStatus == "granted", PictureUrl: picture);
+    }
+
+    /// <returns>Địa chỉ ảnh; <c>null</c> khi khách dùng hình người mặc định của Facebook (không đáng lấy).</returns>
+    private static string? PictureOf(JsonElement me)
+    {
+        if (!me.TryGetProperty("picture", out var p) || p.ValueKind != JsonValueKind.Object
+            || !p.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object)
+            return null;
+        var isDefault = data.TryGetProperty("is_silhouette", out var s) && s.ValueKind == JsonValueKind.True;
+        return isDefault ? null : Text(data, "url");
     }
 
     /// <returns><c>granted</c> / <c>declined</c> / <c>expired</c>, hoặc <c>null</c> khi chưa xin hay không đọc được.</returns>

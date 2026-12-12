@@ -1,5 +1,6 @@
 using IchiEShop.Identity.Api.Auth;
 using IchiEShop.Identity.Infrastructure;
+using IchiEShop.Identity.Infrastructure.Avatars;
 using IchiEShop.Identity.Infrastructure.Persistence;
 using IchiEShop.Identity.Infrastructure.Security;
 using IchiEShop.ServiceDefaults;
@@ -43,6 +44,15 @@ try
     app.UseCorrelationId();
     app.UseIchiEInstanceHeader();   // X-Instance khi chạy nhiều bản (Docker) — demo chia tải
     app.UseIchiESecurityHeaders();
+
+    // Ảnh đại diện (Gateway chuyển /uploads/avatars/** về đây). Chỉ phục vụ đúng thư mục này, không phải cả wwwroot.
+    var avatarDir = LocalAvatarStore.DirectoryOf(app.Environment);
+    Directory.CreateDirectory(avatarDir);
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(avatarDir),
+        RequestPath = LocalAvatarStore.RequestPath
+    });
     app.UseSerilogRequestLogging();
 
     await IdentitySeeder.SeedAsync(app.Services);

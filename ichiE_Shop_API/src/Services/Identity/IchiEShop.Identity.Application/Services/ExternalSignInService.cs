@@ -33,16 +33,19 @@ public class ExternalSignInService : IExternalSignInService
     private readonly IFacebookTokenValidator _facebook;
     private readonly IAccountTransaction _accounts;
     private readonly IExternalEmailOtpService _emailOtp;
+    private readonly IAvatarService _avatars;
     private readonly ILogger<ExternalSignInService> _logger;
 
     public ExternalSignInService(UserManager<AppUser> users, IGoogleTokenValidator google, IFacebookTokenValidator facebook,
-        IAccountTransaction accounts, IExternalEmailOtpService emailOtp, ILogger<ExternalSignInService> logger)
+        IAccountTransaction accounts, IExternalEmailOtpService emailOtp, IAvatarService avatars,
+        ILogger<ExternalSignInService> logger)
     {
         _users = users;
         _google = google;
         _facebook = facebook;
         _accounts = accounts;
         _emailOtp = emailOtp;
+        _avatars = avatars;
         _logger = logger;
     }
 
@@ -61,7 +64,8 @@ public class ExternalSignInService : IExternalSignInService
         if (!google.EmailVerified || string.IsNullOrWhiteSpace(google.Email))
             throw new BusinessException("Email của tài khoản Google này chưa được Google xác minh nên chưa dùng để đăng nhập được.");
 
-        return await SignInAsync(Google, google.Subject, google.Email, google.Name, dto.Password);
+        return await WithAvatarAsync(Google, google.PictureUrl,
+            await SignInAsync(Google, google.Subject, google.Email, google.Name, dto.Password));
     }
 
     /// <remarks>
@@ -79,7 +83,8 @@ public class ExternalSignInService : IExternalSignInService
 
         if (facebook.Email is not null || string.IsNullOrWhiteSpace(dto.Email)
             || await _users.FindByLoginAsync(Facebook, facebook.Subject) is not null)
-            return await SignInAsync(Facebook, facebook.Subject, facebook.Email, facebook.Name, dto.Password);
+            return await WithAvatarAsync(Facebook, facebook.PictureUrl,
+                await SignInAsync(Facebook, facebook.Subject, facebook.Email, facebook.Name, dto.Password));
 
         var typed = dto.Email.Trim();
         if (string.IsNullOrWhiteSpace(dto.Code))
@@ -92,6 +97,13 @@ public class ExternalSignInService : IExternalSignInService
         var result = await SignInAsync(Facebook, facebook.Subject, typed, facebook.Name, dto.Password, provenByCode: true);
         // Còn chờ nhập mật khẩu (LinkRequired) thì giữ mã để lần gọi sau khỏi xin lại; đăng nhập xong mới hủy.
         if (result.User is not null) _emailOtp.Consume(Facebook, facebook.Subject, typed);
+        return await WithAvatarAsync(Facebook, facebook.PictureUrl, result);
+    }
+
+    /// <summary>Đăng nhập xong mà tài khoản chưa có ảnh → lấy ảnh đại diện từ Google/Facebook.</summary>
+    private async Task<ExternalSignInResult> WithAvatarAsync(string provider, string? pictureUrl, ExternalSignInResult result)
+    {
+        if (result.User is not null) await _avatars.ImportAsync(result.User, pictureUrl, provider);
         return result;
     }
 

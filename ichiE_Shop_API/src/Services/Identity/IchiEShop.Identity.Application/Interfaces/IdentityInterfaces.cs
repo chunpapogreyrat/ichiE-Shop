@@ -24,7 +24,7 @@ public interface IAccountRecoveryService
 
 /// <summary>Thông tin lấy từ ID token Google (đã kiểm chữ ký, người phát, hạn và client ID).</summary>
 /// <param name="Subject">Mã tài khoản Google (<c>sub</c>) — cố định suốt đời tài khoản, dùng làm khóa liên kết.</param>
-public sealed record GoogleIdentity(string Subject, string Email, bool EmailVerified, string? Name);
+public sealed record GoogleIdentity(string Subject, string Email, bool EmailVerified, string? Name, string? PictureUrl = null);
 
 public interface IGoogleTokenValidator
 {
@@ -42,7 +42,7 @@ public interface IGoogleTokenValidator
 /// Khách có cho quyền <c>email</c> không (đọc từ <c>/me/permissions</c> khi Facebook không trả email). <c>true</c> mà vẫn
 /// không có email = xin lại quyền cũng vô ích. Chỉ để chẩn đoán trong nhật ký; cả hai trường hợp trang đều hỏi khách nhập email.
 /// </param>
-public sealed record FacebookIdentity(string Subject, string? Email, string? Name, bool EmailGranted = true);
+public sealed record FacebookIdentity(string Subject, string? Email, string? Name, bool EmailGranted = true, string? PictureUrl = null);
 
 public interface IFacebookTokenValidator
 {
@@ -74,6 +74,33 @@ public interface IExternalEmailOtpService
 
     /// <summary>Hủy mã sau khi đăng nhập xong (mỗi mã chỉ dùng cho một lần đăng nhập).</summary>
     void Consume(string provider, string subject, string email);
+}
+
+/// <summary>Ảnh đại diện của tài khoản.</summary>
+public interface IAvatarService
+{
+    /// <summary>Đặt ảnh mới (JPG/PNG/WebP), xóa file ảnh cũ. Ảnh không hợp lệ → <see cref="BusinessException"/>.</summary>
+    Task SetAsync(AppUser user, byte[] image);
+
+    /// <summary>Xóa ảnh theo ý khách — các lần đăng nhập Google/Facebook sau không tự lấy lại.</summary>
+    Task RemoveAsync(AppUser user);
+
+    /// <summary>Lấy ảnh từ Google/Facebook nếu tài khoản chưa từng có ảnh. Không bao giờ ném lỗi (không chặn đăng nhập).</summary>
+    Task ImportAsync(AppUser user, string? pictureUrl, string provider);
+}
+
+/// <summary>Nơi cất file ảnh đại diện.</summary>
+public interface IAvatarStore
+{
+    /// <returns>URL công khai của ảnh.</returns>
+    Task<string> SaveAsync(byte[] image, string extension);
+    void Delete(string? url);
+}
+
+public interface IExternalAvatarDownloader
+{
+    /// <returns>Nội dung ảnh; <c>null</c> khi địa chỉ không thuộc Google/Facebook, tải lỗi hoặc lớn hơn <paramref name="maxBytes"/>.</returns>
+    Task<byte[]?> DownloadAsync(string url, int maxBytes, CancellationToken ct = default);
 }
 
 /// <param name="Status">Một trong <see cref="ExternalLoginStatuses"/>.</param>

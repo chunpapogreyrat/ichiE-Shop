@@ -181,6 +181,9 @@ khởi động Inventory lần đầu. Thiếu sản phẩm ở kho về sau: Ad
 | `RabbitMq__Host` / `__Username` / `__Password` | ✅ | `localhost` | Phát sự kiện danh mục cho Core / Inventory; nhận tồn, lượt bán, điểm đánh giá |
 | `App__SelfUrl` | ✅ | `https://api.ichie.vn` | Địa chỉ công khai **của Gateway** — URL tuyệt đối cho ảnh sản phẩm tải lên |
 
+Ảnh đại diện nằm ở `wwwroot/uploads/avatars` của Identity (Gateway chuyển `/uploads/avatars/**`); Identity cũng cần `App__SelfUrl`
+như Catalog và quyền ghi thư mục này, sao lưu cùng các thư mục ảnh khác.
+
 Ảnh sản phẩm tải lên nằm ở `wwwroot/uploads/products` của Catalog (Gateway chuyển `/uploads/products/**` sang Catalog).
 
 **Nâng cấp hệ thống đang chạy lên bản có Catalog service:** (1) chạy Core bản mới một lần — migration
