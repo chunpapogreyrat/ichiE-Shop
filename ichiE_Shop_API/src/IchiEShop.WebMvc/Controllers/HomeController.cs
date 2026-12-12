@@ -192,19 +192,23 @@ public class HomeController : Controller
     public async Task<IActionResult> AssistantStatus()
     {
         var (ok, status, _) = await _api.PostAsync<AssistantStatusDto>("api/assistant/status", new AssistantVisitorDto { ClientIp = ClientIp });
-        return Json(new { enabled = ok && status!.Enabled, limit = status?.Limit ?? 0, remaining = status?.Remaining ?? 0 });
+        return Json(new
+        {
+            enabled = ok && status!.Enabled, limit = status?.Limit ?? 0, remaining = status?.Remaining ?? 0,
+            provider = status?.Provider, adultsOnly = status?.AdultsOnly ?? false
+        });
     }
 
-    // Khách hỏi trợ lý AI. Hạn mức theo ngày, gọi Claude và chọn sản phẩm đều ở Core; ở đây chỉ đổi giá, ảnh, đường dẫn ra
+    // Khách hỏi trợ lý AI. Hạn mức theo ngày, gọi AI và chọn sản phẩm đều ở Core; ở đây chỉ đổi giá, ảnh, đường dẫn ra
     // dạng hiển thị. history = các câu vừa hỏi trong khung chat (JSON) để hiểu câu nối tiếp như "còn cái nào rẻ hơn không".
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(RateLimits.Assistant)]
-    public async Task<IActionResult> AskAssistant(string? question, string? history)
+    public async Task<IActionResult> AskAssistant(string? question, string? history, bool adult = false)
     {
         var (ok, answer, error) = await _api.PostAsync<AssistantAnswerDto>("api/assistant/ask", new AskAssistantDto
         {
-            Question = question?.Trim() ?? "", History = ParseHistory(history), ClientIp = ClientIp
+            Question = question?.Trim() ?? "", History = ParseHistory(history), ClientIp = ClientIp, AdultConfirmed = adult
         });
         if (!ok || answer is null) return Json(new { success = false, message = error });
 

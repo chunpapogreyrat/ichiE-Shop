@@ -71,9 +71,14 @@ public static class ServiceCollectionExtensions
         services.Configure<IchiEShop.Application.Common.SePayOptions>(configuration.GetSection(IchiEShop.Application.Common.SePayOptions.Section));
         services.AddHttpClient<ISePayGateway, SePayGateway>(c => c.Timeout = TimeSpan.FromSeconds(15)).RemoveAllLoggers();
         services.AddHostedService<SePayPollingWorker>();
-        // Trợ lý AI trong khung chat: khóa Claude API từ Assistant__ApiKey; để trống thì khung chat chỉ dẫn sang Zalo / Messenger.
+        // Trợ lý AI trong khung chat: khóa từ Assistant__ApiKey; để trống thì khung chat chỉ dẫn sang Zalo / Messenger.
+        // Gemini hay Claude tùy tên mô hình. Gemini có thể thử hai mô hình lần lượt nên mỗi lần chờ ngắn hơn.
         services.Configure<IchiEShop.Application.Common.AssistantOptions>(configuration.GetSection(IchiEShop.Application.Common.AssistantOptions.Section));
-        services.AddHttpClient<IAssistantModel, ClaudeAssistantModel>(c => c.Timeout = TimeSpan.FromSeconds(35)).RemoveAllLoggers();
+        services.AddHttpClient<GeminiAssistantModel>(c => c.Timeout = TimeSpan.FromSeconds(18)).RemoveAllLoggers();
+        services.AddHttpClient<ClaudeAssistantModel>(c => c.Timeout = TimeSpan.FromSeconds(35)).RemoveAllLoggers();
+        services.AddTransient<IAssistantModel>(sp =>
+            sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<IchiEShop.Application.Common.AssistantOptions>>().Value.UsesGemini
+                ? sp.GetRequiredService<GeminiAssistantModel>() : sp.GetRequiredService<ClaudeAssistantModel>());
 
         return services;
     }

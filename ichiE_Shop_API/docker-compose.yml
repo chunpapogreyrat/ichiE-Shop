@@ -193,11 +193,11 @@ services:
       SePay__AccountNumber: ${SEPAY_ACCOUNT_NUMBER:-}
       SePay__AccountName: ${SEPAY_ACCOUNT_NAME:-}
       SePay__PollSeconds: ${SEPAY_POLL_SECONDS:-30}
-      # Trợ lý AI trong khung chat (Claude API): đặt ANTHROPIC_API_KEY bằng scripts/docker/set-claude-key.ps1 — để trống thì
+      # Trợ lý AI trong khung chat (Gemini miễn phí): đặt ASSISTANT_API_KEY bằng scripts/docker/set-ai-key.ps1 — để trống thì
       # khung chat chỉ dẫn khách sang Zalo / Messenger. Mô hình và hạn mức đổi bằng các dòng ASSISTANT_* trong .env.
       # Xem docs/trien-khai.md §4.1j.
-      Assistant__ApiKey: ${ANTHROPIC_API_KEY:-}
-      Assistant__Model: ${ASSISTANT_MODEL:-claude-haiku-5-5}
+      Assistant__ApiKey: ${ASSISTANT_API_KEY:-}
+      Assistant__Model: ${ASSISTANT_MODEL:-gemini-3.5-flash-lite,gemini-3.6-flash}
       Assistant__DailyLimit: ${ASSISTANT_DAILY_LIMIT:-10}
       Assistant__ShopDailyLimit: ${ASSISTANT_SHOP_DAILY_LIMIT:-100}
     volumes:

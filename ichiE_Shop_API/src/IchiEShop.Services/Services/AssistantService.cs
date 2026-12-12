@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using IchiEShop.Application.Common;
 using IchiEShop.Application.DTOs;
 using IchiEShop.Application.Interfaces.Repositories;
@@ -14,7 +15,7 @@ using Microsoft.Extensions.Options;
 namespace IchiEShop.Services.Services;
 
 /// <summary>
-/// Trợ lý AI trong khung chat. Mỗi câu hỏi: giữ một lượt của khách → gửi Claude danh sách hàng đang bán kèm chính sách shop →
+/// Trợ lý AI trong khung chat. Mỗi câu hỏi: giữ một lượt của khách → gửi AI danh sách hàng đang bán kèm chính sách shop →
 /// chỉ nhận lại lời đáp và MÃ sản phẩm; tên, giá, ảnh trên thẻ gợi ý luôn lấy từ CSDL nên không có món hay giá bịa.
 /// </summary>
 public class AssistantService : IAssistantService
@@ -25,6 +26,9 @@ public class AssistantService : IAssistantService
     private const int MaxReplyLength = 1500;
     private const int MaxPolicyLength = 3000;
     private static readonly string[] PolicyPages = ["huong-dan-mua-hang", "chinh-sach-van-chuyen", "chinh-sach-doi-tra"];
+
+    /// <summary>Email và số điện thoại Việt Nam (0… hoặc 84… đủ 10 số, có thể cách bằng dấu chấm, gạch, khoảng trắng).</summary>
+    private static readonly Regex PersonalInfo = new(@"[\w.+-]+@[\w-]+(?:\.[\w-]+)+|(?<!\d)(?:\+?84|0)(?:[ .-]?\d){9}(?!\d)", RegexOptions.Compiled);
 
     private readonly IUnitOfWork _uow;
     private readonly IAssistantQuota _quota;
@@ -48,6 +52,8 @@ public class AssistantService : IAssistantService
         return new AssistantStatusDto
         {
             Enabled = true,
+            Provider = _options.UsesGemini ? "Gemini của Google" : "Claude của Anthropic",
+            AdultsOnly = _options.AdultsOnly,
             Limit = _options.DailyLimit,
             Remaining = await RemainingAsync(day, VisitorKey(day, userId, clientIp))
         };
@@ -62,6 +68,9 @@ public class AssistantService : IAssistantService
         if (question.Length == 0) throw new BusinessException("Bạn nhập câu hỏi giúp mình nhé.");
         if (question.Length > AssistantOptions.MaxQuestionLength)
             throw new BusinessException($"Câu hỏi dài quá, bạn rút gọn dưới {AssistantOptions.MaxQuestionLength} ký tự nhé.");
+
+        if (_options.AdultsOnly && !dto.AdultConfirmed)
+            throw new BusinessException("Trợ lý AI chỉ dành cho người từ 18 tuổi. Bạn xác nhận tuổi trong khung chat, hoặc nhắn Zalo / Messenger của shop nhé.");
 
         var day = Today();
         var visitor = VisitorKey(day, userId, dto.ClientIp);
@@ -78,7 +87,7 @@ public class AssistantService : IAssistantService
         try
         {
             var products = await LoadCatalogAsync(ct);
-            var answer = await _model.AskAsync(await BuildInstructionsAsync(products, ct), History(dto.History), question, ct);
+            var answer = await _model.AskAsync(await BuildInstructionsAsync(products, ct), History(dto.History), HidePersonalInfo(question), ct);
             var byId = products.ToDictionary(p => p.Id);
             return new AssistantAnswerDto
             {
@@ -96,6 +105,9 @@ public class AssistantService : IAssistantService
             await _quota.ReturnAsync(day, visitor);
             if (ex is not AssistantModelException) throw;
             _logger.LogWarning("Trợ lý AI không trả lời được: {Reason}", ex.Message);
+            if (ex is AssistantModelException { QuotaExhausted: true })
+                return Contact(AssistantOutcomes.ShopLimit,
+                    "Hôm nay trợ lý AI đã hết lượt trả lời, câu này không tính cho bạn. Bạn nhắn Zalo hoặc Messenger để gặp người thật nhé.", await RemainingAsync(day, visitor));
             return Contact(AssistantOutcomes.Unavailable,
                 "Trợ lý AI đang bận, câu này chưa tính lượt. Bạn thử lại sau ít phút, hoặc nhắn Zalo / Messenger của shop nhé.", await RemainingAsync(day, visitor));
         }
@@ -135,7 +147,7 @@ public class AssistantService : IAssistantService
             .Where(p => !p.IsDeleted && (p.StockQuantity > 0 || p.ProductStatus == "PreOrder"))
             .OrderByDescending(p => p.IsFeatured).ThenByDescending(p => p.SoldCount).ThenBy(p => p.Id)
             .Take(MaxCatalog).ToListAsync(ct);
-        // Thứ tự cố định theo mã: cùng một danh sách thì ra cùng một đoạn văn bản, Claude mới dùng lại được bộ đệm.
+        // Thứ tự cố định theo mã: cùng một danh sách thì ra cùng một đoạn văn bản, AI mới dùng lại được bộ đệm.
         return list.OrderBy(p => p.Id).ToList();
     }
 
@@ -178,7 +190,7 @@ public class AssistantService : IAssistantService
     private static List<AssistantModelTurn> History(List<AssistantTurnDto>? turns) =>
         (turns ?? []).Where(t => !string.IsNullOrWhiteSpace(t.Question) && !string.IsNullOrWhiteSpace(t.Reply))
         .TakeLast(MaxHistory)
-        .Select(t => new AssistantModelTurn(Truncate(t.Question!.Trim(), AssistantOptions.MaxQuestionLength),
+        .Select(t => new AssistantModelTurn(HidePersonalInfo(Truncate(t.Question!.Trim(), AssistantOptions.MaxQuestionLength)),
             new AssistantModelAnswer(Truncate(t.Reply!.Trim(), MaxReplyLength), (t.ProductIds ?? []).Take(MaxSuggestions).ToList(), t.ContactShop)))
         .ToList();
 
@@ -192,6 +204,9 @@ public class AssistantService : IAssistantService
     {
         Id = p.Id, Name = p.Name, Price = Current(p), OldPrice = Old(p), ImageUrl = p.PrimaryImageUrl, IsPreOrder = p.ProductStatus == "PreOrder"
     };
+
+    /// <summary>Khách lỡ gõ số điện thoại hay email thì che đi trước khi gửi ra ngoài.</summary>
+    private static string HidePersonalInfo(string s) => PersonalInfo.Replace(s, "[đã ẩn]");
 
     private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max];
 }

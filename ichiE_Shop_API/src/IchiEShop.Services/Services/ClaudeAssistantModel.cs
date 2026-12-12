@@ -69,7 +69,7 @@ public class ClaudeAssistantModel : IAssistantModel
 
         var request = new MessageCreateParams
         {
-            Model = _options.Model.Trim(),
+            Model = _options.ModelIds[0],
             MaxTokens = MaxTokens,
             // Phần hướng dẫn + danh sách hàng giống nhau ở mọi câu hỏi → lưu đệm, câu sau trong vài phút rẻ hơn nhiều.
             System = new List<BetaTextBlockParam> { new() { Text = instructions, CacheControl = new BetaCacheControlEphemeral() } },
@@ -92,7 +92,7 @@ public class ClaudeAssistantModel : IAssistantModel
         }
         catch (AnthropicUnauthorizedException ex)
         {
-            _logger.LogError("Claude API từ chối khóa (401) — kiểm tra ANTHROPIC_API_KEY trong .env.");
+            _logger.LogError("Claude API từ chối khóa (401) — kiểm tra ASSISTANT_API_KEY trong .env.");
             throw new AssistantModelException("Khóa Claude API không hợp lệ.", ex);
         }
         catch (AnthropicApiException ex)

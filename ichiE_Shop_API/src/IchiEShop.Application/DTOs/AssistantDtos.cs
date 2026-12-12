@@ -26,12 +26,19 @@ public class AskAssistantDto : AssistantVisitorDto
     public string Question { get; set; } = string.Empty;
 
     public List<AssistantTurnDto>? History { get; set; }
+
+    /// <summary>Khách đã xác nhận đủ 18 tuổi — bắt buộc khi <see cref="AssistantStatusDto.AdultsOnly"/>.</summary>
+    public bool AdultConfirmed { get; set; }
 }
 
 public class AssistantStatusDto
 {
     /// <summary>false = shop chưa bật trợ lý AI → khung chat chỉ hiện Zalo / Messenger.</summary>
     public bool Enabled { get; set; }
+    /// <summary>Bên làm ra AI, để nói rõ với khách câu hỏi được gửi đi đâu.</summary>
+    public string Provider { get; set; } = string.Empty;
+    /// <summary>true = khách phải xác nhận đủ 18 tuổi trước câu đầu tiên (điều khoản Gemini API).</summary>
+    public bool AdultsOnly { get; set; }
     public int Limit { get; set; }
     public int Remaining { get; set; }
 }

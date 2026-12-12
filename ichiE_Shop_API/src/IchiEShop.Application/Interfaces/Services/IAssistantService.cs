@@ -34,4 +34,7 @@ public record AssistantModelAnswer(string Reply, IReadOnlyList<int> ProductIds, 
 public class AssistantModelException : Exception
 {
     public AssistantModelException(string message, Exception? inner = null) : base(message, inner) { }
+
+    /// <summary>Bậc miễn phí đã hết lượt trong ngày — thử lại ngay cũng không được.</summary>
+    public bool QuotaExhausted { get; init; }
 }
