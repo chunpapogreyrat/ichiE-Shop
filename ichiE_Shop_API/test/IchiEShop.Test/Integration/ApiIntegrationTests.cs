@@ -8,6 +8,7 @@ using IchiEShop.Contracts.Identity;
 using IchiEShop.Contracts.Inventory;
 using IchiEShop.Contracts.Notifications;
 using IchiEShop.Contracts.Ordering;
+using IchiEShop.Infrastructure.Persistence;
 using IchiEShop.Test.TestSupport;
 using MassTransit.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -1054,5 +1055,75 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         var sales = await BusWait.PublishedAsync<ProductSalesChanged>(harness, m => m.OrderId == orderId, count: 2);
         Assert.Contains(sales, m => m.Items.Single().QuantityDelta == -2);
         Assert.Equal(2, (await ReplicaAsync(id))!.SoldCount);
+    }
+
+    /// <summary>Trợ lý AI trên SQL Server thật: 25 câu gửi cùng lúc từ một khách vẫn chỉ 10 câu được trả lời.</summary>
+    [Fact]
+    public async Task Assistant_TenQuestionsPerGuestPerDay_EvenInParallel()
+    {
+        SetBearer(null);
+        async Task<JsonElement> PostAsync(string action, object body)
+        {
+            var resp = await _client.PostAsJsonAsync("/api/assistant/" + action, body);
+            Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+            return GetData(await JsonDocument.ParseAsync(await resp.Content.ReadAsStreamAsync()));
+        }
+
+        var answers = await Task.WhenAll(Enumerable.Range(0, 25).Select(i => PostAsync("ask", new { question = "Câu " + i, clientIp = "198.51.100.1" })));
+        var outcomes = answers.Select(a => a.GetProperty("outcome").GetString()).ToList();
+        Assert.Equal((10, 15), (outcomes.Count(o => o == "Answered"), outcomes.Count(o => o == "VisitorLimit")));
+        var product = answers.First(a => a.GetProperty("outcome").GetString() == "Answered").GetProperty("products")[0];
+        Assert.Equal(5, product.GetProperty("id").GetInt32());
+        Assert.True(product.GetProperty("price").GetDecimal() > 0);
+
+        Assert.Equal(0, (await PostAsync("status", new { clientIp = "198.51.100.1" })).GetProperty("remaining").GetInt32());
+        Assert.Equal(10, (await PostAsync("status", new { clientIp = "198.51.100.2" })).GetProperty("remaining").GetInt32());
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync("/api/assistant/ask", new { question = "", clientIp = "198.51.100.2" })).StatusCode);
+    }
+
+    [Fact]
+    public async Task AssistantQuota_ShopCap_ReturnsTurns_AndClearsOldDays()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var quota = scope.ServiceProvider.GetRequiredService<IchiEShop.Application.Interfaces.Services.IAssistantQuota>();
+        var db = scope.ServiceProvider.GetRequiredService<IchiEShopDbContext>();
+        var day = new DateOnly(2099, 1, 1);   // ngày riêng, không đụng các test khác
+
+        Assert.Equal("Taken", (await quota.TakeAsync(day, "u:a", 10, 2)).ToString());
+        Assert.Equal("Taken", (await quota.TakeAsync(day, "u:b", 10, 2)).ToString());
+        Assert.Equal("ShopLimit", (await quota.TakeAsync(day, "u:a", 10, 2)).ToString());
+        Assert.Equal(1, await quota.UsedAsync(day, "u:a"));   // shop hết lượt thì khách không bị trừ
+
+        await quota.ReturnAsync(day, "u:a");
+        Assert.Equal((0, 1), (await quota.UsedAsync(day, "u:a"), await quota.UsedAsync(day, "shop")));
+        Assert.Equal("Taken", (await quota.TakeAsync(day, "u:b", 10, 2)).ToString());
+
+        var later = day.AddDays(30);
+        await quota.TakeAsync(later, "u:a", 10, 2);
+        Assert.False(await db.AssistantUsages.AnyAsync(x => x.Day == day));
+        await db.AssistantUsages.Where(x => x.Day == later).ExecuteDeleteAsync();
+    }
+
+    /// <summary>Câu chữ mẫu của trang chính sách được làm mới khi khởi động, trừ trang admin đã tự sửa.</summary>
+    [Fact]
+    public async Task SamplePages_AreRefreshedOnStartup_UnlessAdminEditedThem()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IchiEShopDbContext>();
+        var untouched = await db.StaticPages.SingleAsync(p => p.Slug == "chinh-sach-bao-mat");
+        var edited = await db.StaticPages.SingleAsync(p => p.Slug == "dieu-khoan-dich-vu");
+        var (sample, original, author) = (untouched.Content, edited.Content, edited.UpdatedBy);
+        Assert.Contains("Claude của Anthropic", sample);
+        (untouched.Content, edited.Content, edited.UpdatedBy) = ("Bản cũ", "Admin tự viết", "admin");
+        await db.SaveChangesAsync();
+
+        await IchiEShop.Infrastructure.Seed.DbInitializer.SeedAsync(_factory.Services);
+
+        db.ChangeTracker.Clear();
+        Assert.Equal(sample, (await db.StaticPages.SingleAsync(p => p.Slug == "chinh-sach-bao-mat")).Content);
+        edited = await db.StaticPages.SingleAsync(p => p.Slug == "dieu-khoan-dich-vu");
+        Assert.Equal("Admin tự viết", edited.Content);
+        (edited.Content, edited.UpdatedBy) = (original, author);
+        await db.SaveChangesAsync();
     }
 }

@@ -40,6 +40,24 @@ public static class DbInitializer
             db.StaticPages.AddRange(StaticPageDefaults.All(DateTime.UtcNow));
             await db.SaveChangesAsync();
         }
+        else await RefreshSamplePagesAsync(db);
+    }
+
+    /// <summary>
+    /// Câu chữ mẫu đổi theo chức năng mới (vd chính sách bảo mật thêm mục trợ lý AI) → cập nhật các trang chưa ai sửa tay.
+    /// Trang admin đã lưu lại thì giữ nguyên.
+    /// </summary>
+    private static async Task RefreshSamplePagesAsync(IchiEShopDbContext db)
+    {
+        var samples = StaticPageDefaults.All(DateTime.UtcNow).ToDictionary(p => p.Slug);
+        var untouched = await db.StaticPages.Where(p => p.UpdatedBy == StaticPageDefaults.SampleAuthor).ToListAsync();
+        foreach (var page in untouched)
+        {
+            if (!samples.TryGetValue(page.Slug, out var sample) || page.Content == sample.Content) continue;
+            page.Content = sample.Content;
+            page.UpdatedAt = DateTime.UtcNow;
+        }
+        await db.SaveChangesAsync();
     }
 
     private static async Task EnsureDirectoryEntryAsync(IchiEShopDbContext db,

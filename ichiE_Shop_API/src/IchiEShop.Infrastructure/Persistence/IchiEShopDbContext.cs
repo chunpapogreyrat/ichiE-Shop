@@ -36,6 +36,7 @@ public class IchiEShopDbContext : DbContext
     public DbSet<MailCampaignRecipient> MailCampaignRecipients => Set<MailCampaignRecipient>();
     public DbSet<Banner> Banners => Set<Banner>();
     public DbSet<StaticPage> StaticPages => Set<StaticPage>();
+    public DbSet<AssistantUsage> AssistantUsages => Set<AssistantUsage>();
     public DbSet<UserAccount> UserAccounts => Set<UserAccount>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -221,6 +222,12 @@ public class IchiEShopDbContext : DbContext
             e.HasIndex(x => new { x.ProductId, x.ParentId, x.CreatedAt });
             e.HasIndex(x => new { x.UserId, x.CreatedAt });   // đếm bình luận trong một giờ qua
             e.HasOne(x => x.Parent).WithMany(x => x.Replies).HasForeignKey(x => x.ParentId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<AssistantUsage>(e =>
+        {
+            e.HasKey(x => new { x.Day, x.VisitorKey });
+            e.Property(x => x.VisitorKey).HasMaxLength(460).IsUnicode(false);   // "u:" + mã tài khoản (tối đa 450)
         });
 
         builder.Entity<BlogCategory>(e =>

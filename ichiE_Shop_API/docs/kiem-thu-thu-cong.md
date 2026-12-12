@@ -140,6 +140,8 @@ Rà bằng: quét phân quyền từng endpoint API, CSRF của 61 action POST, 
 | TC-AU-09 | Chatbot — link | Bấm biểu tượng Liên hệ / Pre-order | `/Home/Contact`, `/Products?status=PreOrder` | ❌ `contact.html`, `products.html` (404) | ✅ |
 | TC-AU-10 | Chatbot — tra đơn | Khách vãng lai nhập mã + SĐT đúng / sai | Đúng: trạng thái thật; sai: "Không tìm thấy" | ❌ luôn "Đơn demo đang đóng gói" | ✅ |
 | TC-AU-11 | Chatbot — nhắn tin | Nhập email + tin nhắn | Tạo yêu cầu liên hệ `LH-…`, admin thấy | ❌ "Đây là chat demo", không lưu | ✅ |
+| TC-AU-11b | Khung chat — hai hướng (13/12/2026, thay TC-AU-09 và TC-AU-11) | Mở khung chat: bấm Zalo, Messenger; hỏi AI "Gundam dưới 500k"; bấm một món gợi ý rồi mở lại khung | Zalo / Messenger mở tab mới đúng địa chỉ shop; AI trả lời kèm thẻ sản phẩm giá thật, đếm "Còn 9/10 câu hôm nay"; mở lại vẫn còn cuộc trò chuyện | — | ✅ máy chủ Claude giả |
+| TC-AU-11c | Khung chat — hết lượt, lỗi, chưa có khóa | Hỏi đủ 10 câu; làm AI lỗi 529; tắt mạng; để trống khóa API | Hết lượt: ô nhập khóa lại, hiện Zalo / Messenger; lỗi: không trừ lượt, câu hỏi còn trong ô; chưa có khóa: ẩn phần AI | — | ✅ máy chủ Claude giả |
 | TC-AU-12 | Đăng ký nhận tin (footer) | Nhập email, Gửi | Lưu vào hộp thư hỗ trợ, báo thành công | ❌ báo thành công nhưng không lưu | ✅ |
 | TC-AU-13 | Form Liên hệ lỗi | Gửi SĐT sai | Chỉ hiện lỗi đỏ | ❌ kèm toast "Đã gửi thông tin thành công" | ✅ |
 | TC-AU-14 | Giới hạn tần suất | Gửi 9 lần/phút vào tra đơn / form công khai | Lần 9: 429 + "Bạn thao tác quá nhanh…" | ❌ không giới hạn | ✅ |

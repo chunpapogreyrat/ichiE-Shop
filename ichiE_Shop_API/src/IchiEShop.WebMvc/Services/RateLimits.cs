@@ -14,6 +14,8 @@ public static class RateLimits
     public const string PublicForms = "public-forms";
     /// <summary>Đăng nhập, đăng ký, quên/đặt lại mật khẩu (khóa tài khoản của Identity vẫn chạy song song).</summary>
     public const string Auth = "auth";
+    /// <summary>Hỏi trợ lý AI trong khung chat (hạn mức 10 câu / ngày do Core đếm, đây chỉ chặn bấm dồn dập).</summary>
+    public const string Assistant = "assistant";
 
     public static IServiceCollection AddIchiERateLimits(this IServiceCollection services) =>
         services.AddRateLimiter(o =>
@@ -21,6 +23,7 @@ public static class RateLimits
             o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             o.AddPolicy(PublicForms, ctx => PerIp(ctx, permitPerMinute: 8));
             o.AddPolicy(Auth, ctx => PerIp(ctx, permitPerMinute: 10));
+            o.AddPolicy(Assistant, ctx => PerIp(ctx, permitPerMinute: 6));
             o.OnRejected = async (ctx, token) =>
             {
                 ctx.HttpContext.Response.ContentType = "application/json; charset=utf-8";

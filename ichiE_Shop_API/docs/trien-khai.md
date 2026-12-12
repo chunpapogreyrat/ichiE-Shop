@@ -407,6 +407,46 @@ Test mode không có app điện thoại: demo trên điện thoại bằng các
 **Chạy thật (Live):** tắt Test mode, liên kết tài khoản ngân hàng thật, tạo token Live, đổi `SEPAY_API_BASE`. Tiền là tiền thật.
 Webhook (realtime, cần địa chỉ công khai) chưa làm — quét nền đủ cho shop nhỏ.
 
+### 4.1j. Trợ lý AI trong khung chat (Core) — Claude API
+
+**Là gì:** khung chat góc phải có hai hướng. *Hỏi nhanh trợ lý AI* trả lời ngay và gợi ý tối đa 3 món đang bán. *Gặp nhân viên
+hoặc chủ shop* mở thẳng Zalo / Messenger (địa chỉ ở `Web MVC/Helpers/ShopContact.cs`). Chưa có khóa API thì phần AI tự ẩn.
+
+**Luồng:** trình duyệt → `POST /Home/AskAssistant` (MVC, chống CSRF, 6 câu/phút/IP) → Core `api/assistant/ask` → giữ một lượt
+trong bảng `AssistantUsages` → gửi Claude danh sách hàng đang bán + 3 trang chính sách → nhận lời đáp và **mã** sản phẩm.
+Tên, giá, ảnh trên thẻ gợi ý lấy từ CSDL của shop, mã lạ bị bỏ. Gọi AI lỗi thì trả lại lượt cho khách.
+
+| Khóa (.env) | Mặc định | Ý nghĩa |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | trống = tắt AI | Khóa tạo ở Claude Console. **Bí mật** — nhập bằng `scripts/docker/set-claude-key.ps1` |
+| `ASSISTANT_MODEL` | `claude-opus-5-5` | `claude-opus-5-5`, `claude-sonnet-5-5` hoặc `claude-haiku-5-5` |
+| `ASSISTANT_DAILY_LIMIT` | `10` | Số câu mỗi khách mỗi ngày (giờ Việt Nam). Đăng nhập đếm theo tài khoản, khách vãng lai đếm theo IP |
+| `ASSISTANT_SHOP_DAILY_LIMIT` | `100` | Tổng số câu cả shop mỗi ngày — chặn chi phí |
+
+**Chi phí ước tính** (40 sản phẩm, khoảng 9.000 ký tự hướng dẫn mỗi câu; **chưa đo bằng khóa thật**, xem số token thật trong nhật ký Core):
+
+| Mô hình | Giá mỗi 1 triệu token (vào / ra) | Một câu | Tối đa 100 câu/ngày |
+|---|---|---|---|
+| Opus 5.5 | 4 / 20 USD | khoảng 0,03 USD | khoảng 3 USD |
+| Sonnet 5.5 | 2 / 10 USD | khoảng 0,015 USD | khoảng 1,5 USD |
+| Haiku 5.5 | 0,10 / 0,50 USD | dưới 0,001 USD | dưới 0,1 USD |
+
+Câu hỏi sau trong vòng vài phút rẻ hơn vì phần danh sách hàng được Claude lưu đệm.
+
+**Bật (chủ dự án tự làm):** `https://platform.claude.com` → đăng ký, nạp tiền → đặt giới hạn chi tiêu theo tháng → **API keys** →
+tạo khóa, rồi:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/docker/set-claude-key.ps1 -Model opus   # hoặc sonnet, haiku
+docker compose up -d --no-deps core
+```
+
+**Tắt:** chạy lại script với `-Off`. **Trên Azure:** thêm `ANTHROPIC_API_KEY` và `ASSISTANT_MODEL` vào `~/ichie/.env`, chép
+`docker-compose.yml` mới lên, rồi `docker compose --profile public up -d --no-build --no-deps core`.
+
+**Riêng tư:** câu hỏi được gửi tới Anthropic để trả lời; shop không lưu nội dung, nhật ký chỉ ghi số token. Khung chat và trang
+Chính sách bảo mật đều nói rõ. IP của khách vãng lai chỉ lưu dạng băm có khóa, đổi mỗi ngày, xóa sau 7 ngày.
+
 ### 4.2. Web MVC
 
 | Khóa | Bắt buộc | Ví dụ |

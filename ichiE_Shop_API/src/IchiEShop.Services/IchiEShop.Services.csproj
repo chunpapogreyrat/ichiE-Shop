@@ -21,4 +21,8 @@
     <Using Include="IchiEShop.SharedKernel" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Anthropic" Version="13.20.0" />
+  </ItemGroup>
+
 </Project>

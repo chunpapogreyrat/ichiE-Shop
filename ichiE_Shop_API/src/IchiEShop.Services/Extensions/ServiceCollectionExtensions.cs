@@ -71,6 +71,9 @@ public static class ServiceCollectionExtensions
         services.Configure<IchiEShop.Application.Common.SePayOptions>(configuration.GetSection(IchiEShop.Application.Common.SePayOptions.Section));
         services.AddHttpClient<ISePayGateway, SePayGateway>(c => c.Timeout = TimeSpan.FromSeconds(15)).RemoveAllLoggers();
         services.AddHostedService<SePayPollingWorker>();
+        // Trợ lý AI trong khung chat: khóa Claude API từ Assistant__ApiKey; để trống thì khung chat chỉ dẫn sang Zalo / Messenger.
+        services.Configure<IchiEShop.Application.Common.AssistantOptions>(configuration.GetSection(IchiEShop.Application.Common.AssistantOptions.Section));
+        services.AddHttpClient<IAssistantModel, ClaudeAssistantModel>(c => c.Timeout = TimeSpan.FromSeconds(35)).RemoveAllLoggers();
 
         return services;
     }
@@ -95,6 +98,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IBlogService, BlogService>();
         services.AddScoped<IConsignmentService, ConsignmentService>();
         services.AddScoped<IContactService, ContactService>();
+        services.AddScoped<IAssistantQuota, AssistantQuota>();
+        services.AddScoped<IAssistantService, AssistantService>();
         services.AddScoped<INewsletterService, NewsletterService>();
         services.AddScoped<IMailCampaignService, MailCampaignService>();
         services.AddUserDirectory<IchiEShopDbContext>();

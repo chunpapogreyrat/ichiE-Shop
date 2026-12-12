@@ -33,6 +33,13 @@ public class ApiTestFactory : WebApplicationFactory<Program>
     /// <summary>Thư Core gửi trong lúc chạy test (không ghi file, không gửi thật).</summary>
     public RecordingMail Mail { get; } = new();
 
+    /// <summary>Thay lời gọi Claude API: luôn gợi ý sản phẩm số 5, không ra mạng.</summary>
+    private sealed class FakeAssistantModel : IAssistantModel
+    {
+        public Task<AssistantModelAnswer> AskAsync(string instructions, IReadOnlyList<AssistantModelTurn> history, string question, CancellationToken ct) =>
+            Task.FromResult(new AssistantModelAnswer("Mẫu này hợp nè.", [5], false));
+    }
+
     public ApiTestFactory()
     {
         // Drop the test DB before the host boots — DbInitializer will Migrate+seed fresh.
@@ -53,6 +60,7 @@ public class ApiTestFactory : WebApplicationFactory<Program>
         // Cổng VNPay giả cho test: mã website + chuỗi bí mật tự đặt (test tự ký dữ liệu "VNPay gửi về" bằng cùng khóa).
         builder.UseSetting("VnPay:TmnCode", VnPayTmnCode);
         builder.UseSetting("VnPay:HashSecret", VnPaySecret);
+        builder.UseSetting("Assistant:ApiKey", "khoa-thu");
 
         builder.ConfigureTestServices(services =>
         {
@@ -60,6 +68,8 @@ public class ApiTestFactory : WebApplicationFactory<Program>
             services.AddSingleton<IFileStorage>(Storage);
             services.RemoveAll<IMailSender>();
             services.AddSingleton<IMailSender>(Mail);
+            services.RemoveAll<IAssistantModel>();
+            services.AddSingleton<IAssistantModel, FakeAssistantModel>();
             services.AddMassTransitTestHarness();
         });
     }
