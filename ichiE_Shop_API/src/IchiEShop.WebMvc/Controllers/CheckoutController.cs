@@ -15,11 +15,15 @@ public class CheckoutController : Controller
     private readonly ApiClient _api;
     private readonly CartLineBuilder _lines;
 
-    public CheckoutController(CartService cart, ApiClient api, CartLineBuilder lines)
+    /// <summary>Ví ZaloPay chỉ mở khi đã có mã ứng dụng (ZaloPay:AppId, cùng biến ZALOPAY_APP_ID với Core).</summary>
+    private readonly bool _zaloPayEnabled;
+
+    public CheckoutController(CartService cart, ApiClient api, CartLineBuilder lines, IConfiguration config)
     {
         _cart = cart;
         _api = api;
         _lines = lines;
+        _zaloPayEnabled = !string.IsNullOrWhiteSpace(config["ZaloPay:AppId"]);
     }
 
     private async Task<CartVm> BuildCartAsync() => new() { Lines = await _lines.BuildAsync() };
@@ -74,6 +78,7 @@ public class CheckoutController : Controller
             }
         }
         ViewBag.Addresses = addresses;
+        ViewBag.ZaloPayEnabled = _zaloPayEnabled;
 
         return View(vm);
     }
@@ -84,6 +89,9 @@ public class CheckoutController : Controller
     {
         var items = _cart.GetItems();
         if (items.Count == 0) return RedirectToAction("Index", "Cart");
+        // Trang mở từ trước khi ẩn ví (hoặc form tự sửa): báo ngay, đừng tạo đơn không trả tiền được.
+        if (!_zaloPayEnabled && string.Equals(vm.PaymentMethod?.Trim(), ZaloPay, StringComparison.OrdinalIgnoreCase))
+            ModelState.AddModelError(nameof(vm.PaymentMethod), "Ví ZaloPay đang tạm ngưng. Bạn chọn phương thức thanh toán khác nhé.");
         if (!ModelState.IsValid)
             return await ReRenderIndexAsync(vm);
 
@@ -270,6 +278,7 @@ public class CheckoutController : Controller
         ViewBag.Addresses = User.Identity?.IsAuthenticated == true
             ? await _api.GetAsync<List<AddressDto>>("api/addresses") ?? new()
             : new List<AddressDto>();
+        ViewBag.ZaloPayEnabled = _zaloPayEnabled;
         return View("Index", vm);
     }
 
