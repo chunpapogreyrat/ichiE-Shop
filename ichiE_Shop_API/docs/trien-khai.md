@@ -320,6 +320,8 @@ và Web MVC.
 - Trang báo *"Chưa tải xong Facebook"* → trình chặn quảng cáo / mạng chặn `connect.facebook.net`.
 - Trang báo *"Bạn chưa hoàn tất đăng nhập Facebook…"* ngay sau khi bấm → trình duyệt chặn cửa sổ Facebook (Brave:
   tắt Shields cho trang, bật "Allow Facebook logins" trong cài đặt chặn mạng xã hội) hoặc khách đóng cửa sổ.
+- Bấm nút mà cửa sổ Facebook dừng ở **trang chủ Facebook**, kèm hộp thoại "Sign in to … with facebook.com" của trình duyệt → SDK đang dùng
+  FedCM (chỉ xảy ra trên https). `FB.init` phải có `fedCM: false` (đã đặt sẵn trong `Views/Auth/Login.cshtml`).
 - Trang báo *"Tài khoản Facebook của bạn chưa có email đã xác nhận…"* → khách đã cho quyền email nhưng Facebook không có
   email (tài khoản đăng ký bằng SĐT / email chưa xác nhận): thêm email ở Facebook → Cài đặt → Trung tâm tài khoản →
   Thông tin cá nhân → Thông tin liên hệ. Nhật ký Identity ghi *"quyền email của khách: granted/declined"* để phân biệt

@@ -542,7 +542,9 @@
             var facebookReady = false;
             window.fbAsyncInit = function () {
                 if (!facebookAppId || !window.FB) return;
-                FB.init({ appId: facebookAppId, cookie: false, xfbml: false, version: facebookVersion });
+                // fedCM: false — trên trang https, SDK tự chuyển sang FedCM của trình duyệt: khách chưa đăng nhập Facebook thì bị
+                // đưa tới trang chủ Facebook và không quay về shop (gặp thật trên Edge 12/12/2026). Tắt để luôn dùng cửa sổ xin quyền.
+                FB.init({ appId: facebookAppId, cookie: false, xfbml: false, fedCM: false, version: facebookVersion });
                 facebookReady = true;
             };
 
