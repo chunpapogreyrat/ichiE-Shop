@@ -107,6 +107,7 @@ mất phương thức vận chuyển và tỉnh/phường khách vừa chọn. S
 | TC-QT-12 | Doanh thu | `/Admin/Revenue` | Doanh thu tháng, top bán chạy, danh sách tồn ≤ 5 | ✅ | PR #24 |
 | TC-QT-13 | Đổi vai trò | Đổi `khach` sang Staff khi đang đăng nhập | Token cũ hết hiệu lực, đăng nhập lại mới có quyền mới | ✅ | PR #27 |
 | TC-QT-14 | Xuất CSV | Xuất đơn hàng | File UTF-8 mở được bằng Excel, giờ theo giờ Việt Nam | ✅ | PR #29 |
+| TC-QT-15 | Bình luận sản phẩm | Khách đăng nhập hỏi ở tab Bình luận; admin trả lời rồi ẩn ở `/Admin/Comments` | Câu hỏi hiện ngay, trả lời mang tên ichiE Shop; ẩn thì cả cuộc trò chuyện biến mất ở trang sản phẩm; chuông báo giảm 1 | ✅ | §4.58 |
 
 ## 8. Phi chức năng (CNPM NFR-01…08)
 

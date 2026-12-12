@@ -913,6 +913,16 @@ Cách làm: nhánh `fix/known-issues-2026-10-14`, mỗi lỗi một commit, ch�
 
 Thêm nguồn script / khung nhúng / phông từ site khác thì phải khai trong `Helpers/ContentSecurityPolicy.cs`, nếu không trình duyệt sẽ chặn. Test: 591/591.
 
+### 4.58 Bình luận sản phẩm (2026-12-12)
+
+- **Khác đánh giá sao:** đánh giá chỉ dành cho khách có đơn `Completed`, tính vào điểm. Bình luận thì ai đăng nhập cũng viết được, không tính điểm, để hỏi đáp với shop.
+- **Dữ liệu:** bảng `ProductComments` ở Core (migration `AddProductComments`), hai cấp; trả lời một trả lời vẫn nằm dưới bình luận gốc. Ẩn bình luận gốc là ẩn cả cuộc trò chuyện.
+- **API:** `GET/POST api/products/{id}/comments`, `DELETE …/comments/{id}` (chỉ của mình); quản trị `GET api/comments/admin`, `PUT api/comments/{id}/status`. Gateway có route riêng `core-product-comments` (Order 5); thiếu route này thì yêu cầu rơi vào Catalog.
+- **Tên hiển thị:** Admin/Staff gửi thì hiện "ichiE Shop" kèm nhãn Shop. Tài khoản chưa đặt họ tên mà tên đăng nhập là email thì che còn `abc***` (`PublicName`, dùng chung cho đánh giá mới).
+- **Chống spam:** MVC 8 lần/phút theo IP (`RateLimits.PublicForms`), service 20 bình luận/giờ theo tài khoản và không nhận trùng nội dung. Bình luận hiện ngay, admin ẩn sau.
+- **Admin:** `/Admin/Comments` (lọc "Chờ shop trả lời"), chuông báo có dòng "Bình luận chờ trả lời". Khách chưa nhận email khi shop trả lời.
+- Không tạo bình luận mẫu: mục này trống cho tới khi có người thật viết. Test: 598/598.
+
 ## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24, bổ sung đến R31 ngày 2026-10-15) — trạng thái xử lý
 
 | # | Mức | Vấn đề (đã kiểm trong code) | Đề xuất |

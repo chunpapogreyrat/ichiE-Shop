@@ -666,7 +666,33 @@ html{overflow-x:clip;}
 .review-card--mine{border-color:var(--c-blue);box-shadow:0 0 0 2px var(--c-blue-pale);animation:detailFade .35s ease;}
 .review-card__tag{font-size:.68rem;font-weight:800;background:var(--c-blue-pale);color:var(--c-blue-dark);padding:2px 8px;border-radius:var(--radius-pill);vertical-align:middle;}
 
+.review-card__tag--buyer{background:#e7f6ee;color:#1c7a45;white-space:nowrap;}
+.review-card__date{display:block;margin-top:8px;font-size:.8rem;color:var(--c-text-faint);}
+
+/* Bình luận / hỏi đáp dưới sản phẩm */
+#detailTabs{scroll-margin-top:140px;}   /* mở bằng #binh-luan: chừa chỗ cho thanh đầu trang dính trên cùng */
+.comment-write{margin:0 0 22px;}
+.comment-list{display:flex;flex-direction:column;gap:14px;}
+.comment-empty{margin:0;padding:28px;text-align:center;color:var(--c-text-muted);background:var(--c-surface-2);border-radius:var(--radius-lg);}
+.comment-thread{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--radius-lg);padding:18px 20px;display:flex;flex-direction:column;gap:16px;}
+.comment{display:flex;gap:12px;}
+.comment--reply{margin-left:54px;}
+.comment--reply .review-card__avatar{width:34px;height:34px;font-size:.8rem;}
+.comment--shop .review-card__avatar{background:var(--c-blue);color:#fff;}
+.comment__body{flex:1;min-width:0;}
+.comment__head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;}
+.comment__head time{font-size:.8rem;color:var(--c-text-faint);}
+.comment__body p{margin:4px 0 0;color:var(--c-text);white-space:pre-line;overflow-wrap:anywhere;}
+.comment__actions{display:flex;gap:16px;margin-top:4px;}
+.comment__actions button{min-height:32px;font-size:.84rem;font-weight:800;color:var(--c-blue-dark);}
+.comment__actions button:hover{text-decoration:underline;}
+.comment__actions .is-danger{color:var(--c-red-dark);}
+.comment-reply-form{margin-left:54px;display:flex;flex-direction:column;gap:10px;}
+.comment-reply-form>div{display:flex;gap:8px;}
+.comment-more{align-self:center;}
+
 @media (max-width:767px){
+  .comment--reply,.comment-reply-form{margin-left:24px;}
   .breadcrumb{font-size:.82rem;white-space:nowrap;min-width:0;}
   .breadcrumb a,.breadcrumb i{flex:none;}
   .breadcrumb span{min-width:0;overflow:hidden;text-overflow:ellipsis;} /* tên sản phẩm dài: cắt "…" thay vì bắt cuộn ngang */

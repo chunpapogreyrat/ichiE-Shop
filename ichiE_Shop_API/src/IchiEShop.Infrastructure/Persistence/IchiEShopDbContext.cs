@@ -24,6 +24,7 @@ public class IchiEShopDbContext : DbContext
     public DbSet<OrderStatusHistory> OrderStatusHistories => Set<OrderStatusHistory>();
     public DbSet<PaymentTransaction> PaymentTransactions => Set<PaymentTransaction>();
     public DbSet<Review> Reviews => Set<Review>();
+    public DbSet<ProductComment> ProductComments => Set<ProductComment>();
     public DbSet<BlogCategory> BlogCategories => Set<BlogCategory>();
     public DbSet<BlogPost> BlogPosts => Set<BlogPost>();
     public DbSet<BlogPostImage> BlogPostImages => Set<BlogPostImage>();
@@ -208,6 +209,18 @@ public class IchiEShopDbContext : DbContext
             e.Property(x => x.UserId).HasMaxLength(450);
             e.HasIndex(x => x.UserId);
             e.ToTable(t => t.HasCheckConstraint("CK_Reviews_Rating", "[Rating] >= 1 AND [Rating] <= 5"));
+        });
+
+        builder.Entity<ProductComment>(e =>
+        {
+            e.Property(x => x.UserId).HasMaxLength(450);
+            e.Property(x => x.AuthorName).HasMaxLength(100);
+            e.Property(x => x.Content).HasMaxLength(1000);
+            e.Property(x => x.Status).HasMaxLength(20).IsUnicode(false).HasDefaultValue("Approved");
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("sysutcdatetime()");
+            e.HasIndex(x => new { x.ProductId, x.ParentId, x.CreatedAt });
+            e.HasIndex(x => new { x.UserId, x.CreatedAt });   // đếm bình luận trong một giờ qua
+            e.HasOne(x => x.Parent).WithMany(x => x.Replies).HasForeignKey(x => x.ParentId).OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<BlogCategory>(e =>

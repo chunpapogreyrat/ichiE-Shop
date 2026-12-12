@@ -79,6 +79,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IBannerService, BannerService>();
         services.AddScoped<IStaticPageService, StaticPageService>();
         services.AddScoped<IReviewService, ReviewService>();
+        services.AddScoped<IProductCommentService, ProductCommentService>();
         services.AddScoped<ICouponService, CouponService>();
         services.AddScoped<IRevenueService, RevenueService>();
         services.AddScoped<IDashboardService, DashboardService>();

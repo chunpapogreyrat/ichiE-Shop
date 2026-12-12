@@ -34,6 +34,7 @@ public class DashboardService : IDashboardService
             o.OrderStatus == PaymentStatuses.CancelledOrder && o.PaymentStatus == PaymentStatuses.Paid),
         NewContacts = await _uow.Repository<ContactRequest>().Entities.CountAsync(c => c.Status == "New"),
         PendingPosts = await _uow.Repository<BlogPost>().Entities.CountAsync(p => p.Status == "Pending"),
+        WaitingComments = await _uow.Repository<ProductComment>().Entities.CountAsync(ProductCommentService.WaitingThread),
         PendingConsignments = await _uow.Repository<ConsignmentItem>().Entities.CountAsync(c => c.Status == "PendingPricing")
     };
 
