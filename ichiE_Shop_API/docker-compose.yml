@@ -51,7 +51,7 @@ x-mail-env: &mail-env
   Email__SiteUrl: ${SHOP_PUBLIC_URL:-http://localhost:5200}
   Email__AssetBaseUrl: http://mvc:8080
   Email__UploadBaseUrl: http://gateway:8080
-  Email__Hotline: "${SHOP_HOTLINE:-1900 1234}"
+  Email__Hotline: "${SHOP_HOTLINE:-}"
 
 services:
   sqlserver:

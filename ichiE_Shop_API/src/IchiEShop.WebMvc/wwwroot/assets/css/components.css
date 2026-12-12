@@ -1213,6 +1213,10 @@ body[data-auth-view="register"] .auth-overlay{transform:translateX(50%);}
 /* Đội ngũ chuyên gia — card ảnh + dàn social bung hình quạt (style SKT, recolor ichiE) */
 .team-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:26px;max-width:760px;margin-inline:auto;}
 .team-grid--single{max-width:380px;}
+/* Luôn hiện đủ 4 kênh (không chờ rê chuột) — điện thoại mới bấm được */
+.team-grid--single .team-card .team-card__socials{width:auto;display:flex;justify-content:center;gap:10px;}
+.team-grid--single .team-card .team-card__socials li{position:static;transform:none!important;}
+.team-card__socials li a.is-zalo{background:#0068ff;font-size:.78rem;font-weight:900;}
 .team-card{position:relative;background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);overflow:hidden;text-align:center;transition:transform .35s ease,box-shadow .35s ease,border-color .35s ease;}
 .team-card::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,var(--c-blue-dark),var(--c-blue),var(--c-amber));z-index:2;}
 .team-card:hover{transform:translateY(-8px);box-shadow:var(--shadow-lg);border-color:var(--c-blue);}

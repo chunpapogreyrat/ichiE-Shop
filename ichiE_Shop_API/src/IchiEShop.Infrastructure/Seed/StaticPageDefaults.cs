@@ -4,7 +4,7 @@ namespace IchiEShop.Infrastructure.Seed;
 
 /// <summary>
 /// 5 trang tĩnh mẫu, tạo một lần khi bảng còn trống (kể cả DB đã có dữ liệu từ trước — không phụ thuộc seed-catalog.sql).
-/// Nội dung CHỈ dựa trên thông tin shop đang công bố trên web (phí ship, đổi trả 7 ngày, giờ hỗ trợ, hotline, email,
+/// Nội dung CHỈ dựa trên thông tin shop đang công bố trên web (phí ship, đổi trả 7 ngày, giờ hỗ trợ, Zalo, email,
 /// phương thức thanh toán, hủy đơn) — chủ shop cần đọc lại và sửa cho đúng thực tế trong Admin → Trang tĩnh.
 /// </summary>
 internal static class StaticPageDefaults
@@ -84,7 +84,7 @@ Bạn chịu trách nhiệm bảo mật mật khẩu tài khoản của mình. T
 Đánh giá, bài viết cộng đồng và tin ký gửi được kiểm duyệt trước khi hiển thị. Shop có quyền ẩn nội dung không phù hợp.
 
 ## Liên hệ
-Hotline 1900 1234 · Email support@ichie.vn · Hỗ trợ từ 8:30 đến 21:00 mỗi ngày.
+Zalo 0909 877 520 · Email bigbosss2k5@gmail.com · Hỗ trợ từ 8:30 đến 21:00 mỗi ngày.
 """)
     };
 

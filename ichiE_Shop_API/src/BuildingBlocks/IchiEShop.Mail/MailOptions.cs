@@ -39,7 +39,7 @@ public class MailOptions
     public bool EmbedImages { get; set; } = true;
 
     /// <summary>Đường dây nóng in ở cuối thư. Để trống thì không in.</summary>
-    public string? Hotline { get; set; } = "1900 1234";
+    public string? Hotline { get; set; }
 
     /// <summary>Email hỗ trợ in ở cuối thư. Để trống = địa chỉ trong <see cref="From"/> (khách trả lời thư cũng tới đó).</summary>
     public string? SupportEmail { get; set; }
