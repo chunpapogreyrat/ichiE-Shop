@@ -19,7 +19,7 @@
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
     <link rel="stylesheet" href="~/assets/vendor/aos/aos.css">
 </head>
-<body data-auth="@(User.Identity?.IsAuthenticated == true ? "1" : "0")">
+<body data-auth="@(User.Identity?.IsAuthenticated == true ? "1" : "0")" data-zalo="@ShopContact.ZaloUrl" data-messenger="@ShopContact.MessengerUrl">
     <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
     <partial name="_SiteHeader" />
     <div class="rail-backdrop" id="railBackdrop"></div>

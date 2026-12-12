@@ -74,6 +74,24 @@ namespace IchiEShop.Infrastructure.Migrations
                     b.ToTable("Addresses");
                 });
 
+            modelBuilder.Entity("IchiEShop.Entity.Models.AssistantUsage", b =>
+                {
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<string>("VisitorKey")
+                        .HasMaxLength(460)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(460)");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("int");
+
+                    b.HasKey("Day", "VisitorKey");
+
+                    b.ToTable("AssistantUsages");
+                });
+
             modelBuilder.Entity("IchiEShop.Entity.Models.Banner", b =>
                 {
                     b.Property<int>("Id")

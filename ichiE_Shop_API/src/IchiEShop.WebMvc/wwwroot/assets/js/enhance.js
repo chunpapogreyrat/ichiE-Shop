@@ -221,6 +221,12 @@
   /* ==================== FLOATING CHATBOT ==================== */
   function initChatbot() {
     if (!doc.body || doc.querySelector('.chatbot-widget')) return;
+    // Hai hướng: hỏi nhanh trợ lý AI (Claude, giới hạn câu mỗi ngày) hoặc nhắn thẳng người của shop qua Zalo / Messenger.
+    var contactButtons =
+      '<div class="chatbot-people">' +
+        '<a class="chatbot-person chatbot-person--zalo" href="' + (doc.body.dataset.zalo || '/Home/Contact') + '" target="_blank" rel="noopener noreferrer" aria-label="Nhắn Zalo cho shop"><i class="fa-solid fa-comment" aria-hidden="true"></i> Zalo</a>' +
+        '<a class="chatbot-person chatbot-person--messenger" href="' + (doc.body.dataset.messenger || '/Home/Contact') + '" target="_blank" rel="noopener noreferrer" aria-label="Nhắn Messenger cho shop"><i class="fa-brands fa-facebook-messenger" aria-hidden="true"></i> Messenger</a>' +
+      '</div>';
     var root = doc.createElement('section');
     root.className = 'chatbot-widget';
     root.setAttribute('aria-label', 'Trợ lý hỗ trợ ichiE Shop');
@@ -228,41 +234,36 @@
       '<div class="chatbot-panel" id="ichiChatbotPanel" data-view="home" aria-hidden="true">' +
         '<div class="chatbot-header">' +
           '<button class="chatbot-head-btn chatbot-back" type="button" aria-label="Quay lại"><i class="fa-solid fa-arrow-left"></i></button>' +
-          '<div class="chatbot-title"><strong id="chatbotTitle">ichiE Support</strong><span class="chatbot-status">Đang ngoại tuyến - Trả lời trong giờ làm việc</span></div>' +
+          '<div class="chatbot-title"><strong id="chatbotTitle">ichiE Support</strong><span class="chatbot-status">Nhân viên: 8:30 – 21:00</span></div>' +
           '<button class="chatbot-head-btn" type="button" data-chat-go="track" aria-label="Theo dõi đơn hàng"><i class="fa-solid fa-bag-shopping"></i></button>' +
           '<button class="chatbot-head-btn chatbot-close" type="button" aria-label="Đóng chatbot"><i class="fa-solid fa-xmark"></i></button>' +
         '</div>' +
         '<div class="chatbot-body">' +
           '<div class="chatbot-view is-active" data-chat-view="home">' +
             '<h3 class="chatbot-hello">Xin chào!</h3>' +
-            '<p class="chatbot-muted">Tụi mình có thể giúp bạn tìm sản phẩm, theo dõi đơn hàng và liên hệ hỗ trợ nhanh.</p>' +
+            '<p class="chatbot-muted">Shop giúp gì được cho bạn?</p>' +
+            '<div class="chatbot-card" data-chat-ai>' +
+              '<h4><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Hỏi nhanh trợ lý AI</h4>' +
+              '<p class="chatbot-muted">Gợi ý vài món hợp ý bạn, trả lời về giá, giao hàng và đổi trả. <span data-chat-quota></span></p>' +
+              '<div class="chatbot-actions"><button class="chatbot-action" type="button" data-chat-go="chat">Hỏi ngay</button></div>' +
+            '</div>' +
             '<div class="chatbot-card">' +
-              '<h4>Liên hệ chúng tôi</h4>' +
-              '<p class="chatbot-muted">Hỗ trợ từ 8:30 đến 21:00 mỗi ngày.</p>' +
-              '<div class="chatbot-actions">' +
-                '<button class="chatbot-action" type="button" data-chat-go="chat"><i class="fa-regular fa-comment-dots"></i> Trò chuyện</button>' +
-                '<a class="chatbot-icon-btn" href="/Home/Contact" aria-label="Liên hệ"><i class="fa-regular fa-envelope"></i></a>' +
-                '<a class="chatbot-icon-btn" href="/Products?status=PreOrder" aria-label="Pre-order"><i class="fa-solid fa-bolt"></i></a>' +
-              '</div>' +
+              '<h4><i class="fa-solid fa-user-group" aria-hidden="true"></i> Gặp nhân viên hoặc chủ shop</h4>' +
+              '<p class="chatbot-muted">Nhắn trực tiếp để đặt hàng, hỏi đơn hay nhờ tư vấn kỹ hơn.</p>' +
+              contactButtons +
             '</div>' +
             '<div class="chatbot-card">' +
               '<button class="chatbot-row" type="button" data-chat-go="track"><span><strong>Theo dõi đơn hàng</strong><span>Kiểm tra trạng thái giao hàng của bạn</span></span><i class="fa-solid fa-chevron-right"></i></button>' +
               '<button class="chatbot-row" type="button" data-chat-go="help"><span><strong>Trung tâm trợ giúp</strong><span>Chính sách đổi trả, bảo quản, pre-order</span></span><i class="fa-solid fa-chevron-right"></i></button>' +
             '</div>' +
           '</div>' +
-          '<div class="chatbot-view" data-chat-view="chat">' +
-            '<div class="chatbot-chat" id="chatbotMessages">' +
-              '<div class="chatbot-message chatbot-message--bot">Xin chào, mình là Ichi - trợ lý của ichiE Shop. Bạn cần tìm model, figure hay hỗ trợ đơn hàng?</div>' +
-            '</div>' +
-            '<div class="chatbot-contact" id="chatbotContact">' +
-              '<p class="chatbot-muted">Nhập email để shop trả lời bạn. Tin nhắn được chuyển vào hộp thư hỗ trợ, shop phản hồi qua email trong giờ làm việc.</p>' +
-              '<input class="chatbot-input" id="chatbotEmail" type="email" placeholder="email@example.com" autocomplete="email">' +
-              '<button type="button" id="chatbotStart" disabled>Bắt đầu trò chuyện</button>' +
-            '</div>' +
-            '<form class="chatbot-send" id="chatbotSend" hidden>' +
-              '<input class="chatbot-input" id="chatbotText" type="text" placeholder="Nhập nội dung cần hỗ trợ">' +
-              '<button type="submit" aria-label="Gửi tin nhắn"><i class="fa-solid fa-paper-plane"></i></button>' +
+          '<div class="chatbot-view chatbot-view--chat" data-chat-view="chat">' +
+            '<div class="chatbot-chat" id="chatbotMessages" role="log" aria-live="polite" tabindex="0" aria-label="Cuộc trò chuyện với trợ lý AI"></div>' +
+            '<form class="chatbot-send" id="chatbotSend">' +
+              '<input class="chatbot-input" id="chatbotText" type="text" maxlength="500" placeholder="Nhập câu hỏi của bạn" aria-label="Câu hỏi cho trợ lý AI" autocomplete="off" enterkeyhint="send">' +
+              '<button type="submit" aria-label="Gửi câu hỏi"><i class="fa-solid fa-paper-plane"></i></button>' +
             '</form>' +
+            '<p class="chatbot-note"><strong data-chat-quota></strong> AI của Claude soạn câu trả lời nên có thể sai. Đừng nhập mật khẩu, số thẻ hay số điện thoại.</p>' +
           '</div>' +
           '<div class="chatbot-view" data-chat-view="track">' +
             '<div class="chatbot-card">' +
@@ -285,7 +286,7 @@
           '</div>' +
           '<div class="chatbot-tabbar" role="tablist" aria-label="Điều hướng chatbot">' +
             '<button class="chatbot-tab is-active" type="button" data-chat-tab="home"><i class="fa-solid fa-house"></i><span>Trang chủ</span></button>' +
-            '<button class="chatbot-tab" type="button" data-chat-tab="chat"><i class="fa-regular fa-comment-dots"></i><span>Tin nhắn</span></button>' +
+            '<button class="chatbot-tab" type="button" data-chat-tab="chat" data-chat-ai><i class="fa-solid fa-wand-magic-sparkles"></i><span>Hỏi AI</span></button>' +
             '<button class="chatbot-tab" type="button" data-chat-tab="track"><i class="fa-solid fa-truck-fast"></i><span>Theo dõi</span></button>' +
             '<button class="chatbot-tab" type="button" data-chat-tab="help"><i class="fa-regular fa-circle-question"></i><span>Trợ giúp</span></button>' +
           '</div>' +
@@ -299,12 +300,14 @@
     var title = root.querySelector('#chatbotTitle');
     var views = $$('.chatbot-view', root);
     var tabs = $$('.chatbot-tab', root);
-    var titles = { home: 'ichiE Support', chat: 'Trò chuyện', track: 'Theo dõi đơn hàng', help: 'Trợ giúp' };
+    var titles = { home: 'ichiE Support', chat: 'Trợ lý AI', track: 'Theo dõi đơn hàng', help: 'Trợ giúp' };
 
     function setOpen(on) {
       panel.classList.toggle('is-open', on);
+      root.classList.toggle('is-open', on);
       panel.setAttribute('aria-hidden', on ? 'false' : 'true');
       toggle.setAttribute('aria-expanded', on ? 'true' : 'false');
+      if (on) loadStatus();
     }
     function setView(name) {
       panel.dataset.view = name;
@@ -312,16 +315,9 @@
       views.forEach(function (view) { view.classList.toggle('is-active', view.dataset.chatView === name); });
       tabs.forEach(function (tab) { tab.classList.toggle('is-active', tab.dataset.chatTab === name); });
       setOpen(true);
+      if (name === 'chat') openChat();
     }
-    function appendMessage(text, who) {
-      var list = root.querySelector('#chatbotMessages');
-      var msg = doc.createElement('div');
-      msg.className = 'chatbot-message chatbot-message--' + who;
-      msg.textContent = text;
-      list.appendChild(msg);
-      list.scrollTop = list.scrollHeight;
-    }
-
+    toggle.addEventListener('pointerenter', loadStatus);
     toggle.addEventListener('click', function () { setOpen(!panel.classList.contains('is-open')); });
     root.querySelector('.chatbot-close').addEventListener('click', function () { setOpen(false); });
     root.querySelector('.chatbot-back').addEventListener('click', function () { setView('home'); });
@@ -335,17 +331,6 @@
     });
     doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
 
-    var email = root.querySelector('#chatbotEmail');
-    var start = root.querySelector('#chatbotStart');
-    var send = root.querySelector('#chatbotSend');
-    var contact = root.querySelector('#chatbotContact');
-    email.addEventListener('input', function () { start.disabled = !email.validity.valid; });
-    start.addEventListener('click', function () {
-      if (!email.validity.valid) return;
-      contact.hidden = true;
-      send.hidden = false;
-      appendMessage('Mình đã nhận email ' + email.value.trim() + '. Bạn hãy gửi câu hỏi nhé.', 'bot');
-    });
     // POST kèm token chống CSRF: lấy token mới qua GET /Cart/Token (widget có mặt ở mọi trang, kể cả trang không có form).
     function postWithToken(url, fields) {
       return fetch('/Cart/Token', { credentials: 'same-origin', cache: 'no-store' })
@@ -361,20 +346,142 @@
         .then(function (r) { return r.json(); });
     }
 
+    /* ---------- Trợ lý AI ---------- */
+    var list = root.querySelector('#chatbotMessages');
+    var send = root.querySelector('#chatbotSend');
+    var input = root.querySelector('#chatbotText');
+    var sendBtn = send.querySelector('button');
+    var STORE = 'ichie-assistant';   // sessionStorage: bấm xem món được gợi ý rồi mở lại khung chat vẫn còn cuộc trò chuyện
+    var SUGGESTIONS = ['Gundam dưới 500k cho người mới', 'Đang có món nào giảm giá?', 'Phí giao hàng và đổi trả thế nào?'];
+    var turns = [];
+    var statusAsked = false;
+    var chatReady = false;
+    var pending = false;
+    var remaining = null;
+
+    function el(tag, className, text) {
+      var node = doc.createElement(tag);
+      if (className) node.className = className;
+      if (text) node.textContent = text;
+      return node;
+    }
+    function setQuota(left, limit) {
+      remaining = left;
+      $$('[data-chat-quota]', root).forEach(function (n) { n.textContent = 'Còn ' + left + '/' + limit + ' câu hôm nay.'; });
+      syncComposer();
+    }
+    function syncComposer() {
+      var out = remaining === 0;
+      input.disabled = out;
+      input.placeholder = out ? 'Bạn đã dùng hết lượt hôm nay' : 'Nhập câu hỏi của bạn';
+      sendBtn.disabled = out || pending;
+    }
+    // Hỏi máy chủ một lần khi khách sắp mở khung: shop chưa đặt khóa AI thì giấu hẳn phần AI, chỉ còn Zalo / Messenger.
+    function loadStatus() {
+      if (statusAsked) return;
+      statusAsked = true;
+      fetch('/Home/AssistantStatus', { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (d.enabled) { setQuota(d.remaining, d.limit); return; }
+          $$('[data-chat-ai]', root).forEach(function (n) { n.hidden = true; });
+          if (panel.dataset.view === 'chat') setView('home');
+        })
+        .catch(function () { statusAsked = false; });
+    }
+    function addMessage(text, who) {
+      var msg = list.appendChild(el('div', 'chatbot-message chatbot-message--' + who, text));
+      list.scrollTop = list.scrollHeight;
+      return msg;
+    }
+    function addPeople() {
+      var box = el('div');
+      box.innerHTML = contactButtons;
+      list.appendChild(box.firstChild);
+    }
+    function addAnswer(turn) {
+      addMessage(turn.reply, 'bot');
+      if (turn.products && turn.products.length) {
+        var group = list.appendChild(el('div', 'chatbot-products'));
+        turn.products.forEach(function (p) {
+          var card = group.appendChild(el('a', 'chatbot-product'));
+          card.href = p.url;
+          var img = card.appendChild(el('img'));
+          img.src = p.image; img.alt = ''; img.width = 56; img.height = 56; img.loading = 'lazy';
+          var info = card.appendChild(el('span', 'chatbot-product__info'));
+          info.appendChild(el('strong', '', p.name));
+          var price = info.appendChild(el('span', 'chatbot-product__price', p.price));
+          if (p.oldPrice) price.appendChild(el('del', '', p.oldPrice));
+          if (p.preOrder) price.appendChild(el('em', '', 'Pre-order'));
+        });
+      }
+      if (turn.contact) addPeople();
+    }
+    function openChat() {
+      if (!chatReady) {
+        chatReady = true;
+        try { turns = JSON.parse(sessionStorage.getItem(STORE)) || []; } catch (err) { turns = []; }
+        addMessage('Xin chào, mình là Ichi, trợ lý AI của ichiE Shop. Bạn cho mình biết dòng mô hình hoặc tầm giá, mình gợi ý vài món đang có nhé.', 'bot');
+        if (turns.length) {
+          turns.forEach(function (t) { addMessage(t.q, 'user'); addAnswer(t); });
+        } else {
+          var chips = list.appendChild(el('div', 'chatbot-chips'));
+          SUGGESTIONS.forEach(function (text) {
+            var chip = chips.appendChild(el('button', 'chatbot-chip', text));
+            chip.type = 'button';
+            chip.addEventListener('click', function () { ask(text); });
+          });
+        }
+        if (remaining === 0) addPeople();
+      }
+      list.scrollTop = list.scrollHeight;
+      // Máy tính: đặt sẵn con trỏ. Điện thoại thì không, kẻo bàn phím bật lên che mất nội dung.
+      if (window.matchMedia('(hover: hover)').matches) input.focus({ preventScroll: true });
+    }
+    function ask(text) {
+      if (pending || remaining === 0 || !text) return;
+      pending = true;
+      syncComposer();
+      var chips = list.querySelector('.chatbot-chips');
+      if (chips) chips.remove();
+      var mine = addMessage(text, 'user');
+      input.value = '';
+      var typing = addMessage('', 'bot');
+      typing.classList.add('chatbot-message--typing');
+      typing.setAttribute('aria-label', 'Ichi đang trả lời');
+      typing.innerHTML = '<i></i><i></i><i></i>';
+
+      var history = turns.slice(-3).map(function (t) {
+        return { question: t.q, reply: t.reply, productIds: (t.products || []).map(function (p) { return p.id; }), contactShop: !!t.contact };
+      });
+      postWithToken('/Home/AskAssistant', { question: text, history: JSON.stringify(history) }).then(function (d) {
+        typing.remove();
+        if (!d.success) throw new Error(d.message || '');
+        var turn = { q: text, reply: d.reply, products: d.products, contact: d.contactShop };
+        addAnswer(turn);
+        setQuota(d.remaining, d.limit);
+        if (d.remaining === 0 && !turn.contact) addPeople();   // vừa dùng câu cuối cùng trong ngày
+        if (d.answered) {
+          turns = turns.concat(turn).slice(-10);
+          try { sessionStorage.setItem(STORE, JSON.stringify(turns)); } catch (err) { /* trình duyệt chặn lưu: bỏ qua */ }
+        } else {
+          input.value = text;
+        }
+      }).catch(function (err) {
+        typing.remove();
+        // Lỗi mạng là TypeError của trình duyệt (tiếng Anh); lỗi từ máy chủ mang sẵn câu tiếng Việt.
+        addMessage((err instanceof TypeError || err instanceof SyntaxError ? '' : err.message) || 'Chưa gửi được câu hỏi. Bạn kiểm tra kết nối rồi thử lại nhé.', 'bot');
+        input.value = text;
+      }).then(function () {
+        pending = false;
+        syncComposer();
+        // Câu hỏi lên đầu khung để đọc câu trả lời từ trên xuống.
+        list.scrollTop = mine.offsetTop - 10;
+      });
+    }
     send.addEventListener('submit', function (e) {
       e.preventDefault();
-      var input = root.querySelector('#chatbotText');
-      var text = input.value.trim();
-      if (!text) return;
-      appendMessage(text, 'user');
-      input.value = '';
-      postWithToken('/Home/Contact', {
-        FullName: 'Khách (chatbot)', Email: email.value.trim(), Subject: 'Tin nhắn từ chatbot', Message: text
-      }).then(function (data) {
-        appendMessage(data.success
-          ? 'Shop đã nhận tin nhắn (mã ' + data.code + ') và sẽ trả lời qua email ' + email.value.trim() + '.'
-          : (data.message || 'Chưa gửi được tin nhắn, bạn thử lại sau nhé.'), 'bot');
-      }).catch(function () { appendMessage('Chưa gửi được tin nhắn. Bạn kiểm tra kết nối rồi thử lại nhé.', 'bot'); });
+      ask(input.value.trim());
     });
 
     root.querySelector('#chatbotTrackForm').addEventListener('submit', function (e) {

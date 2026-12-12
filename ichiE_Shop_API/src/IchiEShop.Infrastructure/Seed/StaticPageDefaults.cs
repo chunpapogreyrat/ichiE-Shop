@@ -9,6 +9,9 @@ namespace IchiEShop.Infrastructure.Seed;
 /// </summary>
 internal static class StaticPageDefaults
 {
+    /// <summary>Người sửa cuối của trang chưa ai đụng tới — admin lưu trang thì ghi tên admin vào đây.</summary>
+    public const string SampleAuthor = "Hệ thống (mẫu)";
+
     public static IReadOnlyList<StaticPage> All(DateTime now) => new[]
     {
         Page(1, "huong-dan-mua-hang", "Hướng dẫn mua hàng", "Các bước đặt hàng tại ichiE Shop, từ chọn sản phẩm đến nhận hàng.", now, """
@@ -58,7 +61,8 @@ Sản phẩm pre-order được cập nhật tiến độ theo đợt hàng; sho
 - Thông tin tài khoản: họ tên, email, số điện thoại, ngày sinh (nếu bạn cung cấp).
 - Khi đăng nhập bằng Google hoặc Facebook: họ tên, email, ảnh đại diện và mã tài khoản do Google / Facebook cung cấp (ảnh đổi hoặc xóa được ở trang Tài khoản) — shop không nhận và không lưu mật khẩu Google / Facebook của bạn, không đăng bài hay đọc bạn bè trên Facebook của bạn. Muốn xóa tài khoản và dữ liệu này, bạn liên hệ shop qua trang Liên hệ hoặc email ở cuối trang.
 - Thông tin giao hàng: tên người nhận, số điện thoại, địa chỉ.
-- Nội dung bạn gửi: liên hệ hỗ trợ, đánh giá sản phẩm, bài viết cộng đồng, yêu cầu ký gửi kèm ảnh.
+- Nội dung bạn gửi: liên hệ hỗ trợ, đánh giá và bình luận sản phẩm, bài viết cộng đồng, yêu cầu ký gửi kèm ảnh.
+- Câu hỏi cho trợ lý AI trong khung chat: được chuyển tới dịch vụ Claude của Anthropic để soạn câu trả lời. Shop chỉ lưu số câu đã hỏi trong ngày, không lưu nội dung. Bạn đừng nhập mật khẩu, số thẻ, địa chỉ hay số điện thoại vào khung này.
 
 ## Mục đích sử dụng
 Xử lý và giao đơn hàng, hỗ trợ khách hàng, gửi email đặt lại mật khẩu khi bạn yêu cầu, và gửi thông báo nếu bạn đăng ký nhận tin.
@@ -91,6 +95,6 @@ Zalo 0909 877 520 · Email bigbosss2k5@gmail.com · Hỗ trợ từ 8:30 đến 
     private static StaticPage Page(int position, string slug, string title, string summary, DateTime now, string content) => new()
     {
         Slug = slug, Title = title, Summary = summary, Content = content.Trim(),
-        ShowInFooter = true, IsPublished = true, Position = position, CreatedAt = now, UpdatedBy = "Hệ thống (mẫu)"
+        ShowInFooter = true, IsPublished = true, Position = position, CreatedAt = now, UpdatedBy = SampleAuthor
     };
 }

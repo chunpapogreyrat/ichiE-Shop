@@ -183,4 +183,62 @@ public class HomeController : Controller
             createdAt = VnTime.Format(order.CreatedAt, "dd/MM/yyyy HH:mm")
         });
     }
+
+    private string? ClientIp => HttpContext.Connection.RemoteIpAddress?.ToString();
+
+    // Khung chat mở lần đầu: shop có bật trợ lý AI không, khách còn mấy câu hôm nay.
+    [HttpGet]
+    [ResponseCache(NoStore = true)]
+    public async Task<IActionResult> AssistantStatus()
+    {
+        var (ok, status, _) = await _api.PostAsync<AssistantStatusDto>("api/assistant/status", new AssistantVisitorDto { ClientIp = ClientIp });
+        return Json(new { enabled = ok && status!.Enabled, limit = status?.Limit ?? 0, remaining = status?.Remaining ?? 0 });
+    }
+
+    // Khách hỏi trợ lý AI. Hạn mức theo ngày, gọi Claude và chọn sản phẩm đều ở Core; ở đây chỉ đổi giá, ảnh, đường dẫn ra
+    // dạng hiển thị. history = các câu vừa hỏi trong khung chat (JSON) để hiểu câu nối tiếp như "còn cái nào rẻ hơn không".
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(RateLimits.Assistant)]
+    public async Task<IActionResult> AskAssistant(string? question, string? history)
+    {
+        var (ok, answer, error) = await _api.PostAsync<AssistantAnswerDto>("api/assistant/ask", new AskAssistantDto
+        {
+            Question = question?.Trim() ?? "", History = ParseHistory(history), ClientIp = ClientIp
+        });
+        if (!ok || answer is null) return Json(new { success = false, message = error });
+
+        return Json(new
+        {
+            success = true,
+            answered = answer.Outcome == AssistantOutcomes.Answered,
+            reply = answer.Reply,
+            contactShop = answer.ContactShop,
+            limit = answer.Limit,
+            remaining = answer.Remaining,
+            products = answer.Products.Select(p => new
+            {
+                id = p.Id,
+                name = p.Name,
+                price = p.Price.ToString("N0", Money.Vi) + "đ",
+                oldPrice = p.OldPrice is { } old ? old.ToString("N0", Money.Vi) + "đ" : null,
+                image = ImageUrl.Resolve(p.ImageUrl),
+                url = $"/Products/Detail?id={p.Id}",
+                preOrder = p.IsPreOrder
+            })
+        });
+    }
+
+    private static List<AssistantTurnDto>? ParseHistory(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json) || json.Length > 20_000) return null;
+        try
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<List<AssistantTurnDto>>(json, System.Text.Json.JsonSerializerOptions.Web);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return null;   // hỏng thì trả lời như câu đầu tiên
+        }
+    }
 }

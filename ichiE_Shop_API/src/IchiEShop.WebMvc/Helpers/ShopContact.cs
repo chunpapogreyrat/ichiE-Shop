@@ -9,4 +9,5 @@ public static class ShopContact
     public const string GitHubUrl = "https://github.com/chunpapogreyrat";
     public const string FacebookDisplay = "facebook.com/genos.koz";
     public const string FacebookUrl = "https://www.facebook.com/genos.koz";
+    public const string MessengerUrl = "https://m.me/genos.koz";   // mở thẳng cuộc trò chuyện với Facebook ở trên
 }

@@ -932,6 +932,17 @@ Thêm nguồn script / khung nhúng / phông từ site khác thì phải khai tr
 - **Liên kết trong thư:** `/Products/Detail?id=…#binh-luan-12` mở tab Bình luận, tự tải thêm trang nếu cần, cuộn tới và viền sáng cuộc trò chuyện 12. Khách chưa đăng nhập bấm "Trả lời" thì đăng nhập xong quay lại đúng chỗ.
 - **Lưu ý khi thử trên máy:** `.env` đang trỏ Gmail thật. Chuyển Core sang Mailpit trước khi trả lời tài khoản mẫu (bẫy 88). Test: 611/611.
 
+### 4.60 Khung chat hai hướng: hỏi nhanh trợ lý AI hoặc gặp người của shop (2026-12-13)
+
+- **Chủ shop yêu cầu:** hỏi nhanh thì AI (Claude) gợi ý vài món đơn giản, mỗi khách 10 câu/ngày; muốn gặp người thì sang thẳng Zalo / Messenger. Thay cho ô nhắn tin qua email cũ của chatbot (form Liên hệ vẫn còn ở `/Home/Contact`).
+- **Giao diện** (`enhance.js`, `components.css`): trang đầu có hai thẻ; tab "Hỏi AI" có câu gợi ý sẵn, thẻ sản phẩm, số câu còn lại. Cuộc trò chuyện giữ trong tab trình duyệt (`sessionStorage`) nên xem món rồi quay lại vẫn còn. Sửa luôn lỗi cũ: thanh đầu trang che mất nút đóng của khung chat ở màn hình thấp.
+- **Máy chủ** (Core): `AssistantService` → `ClaudeAssistantModel` (SDK chính thức `Anthropic` 13.20.0). AI chỉ trả lời đáp + mã sản phẩm; giá, tên, ảnh lấy từ CSDL. Bảng mới `AssistantUsages` (migration `AddAssistantUsage`) chỉ giữ số đếm, không lưu câu hỏi.
+- **Hạn mức:** 10 câu/khách/ngày (tài khoản hoặc IP), thêm mức chung 100 câu/ngày cho cả shop để chặn chi phí. Trừ lượt bằng một câu UPDATE có điều kiện nên bấm dồn cũng không vượt; AI lỗi thì trả lại lượt.
+- **Cấu hình, chi phí, cách bật:** `ichiE_Shop_API/docs/trien-khai.md` §4.1j. **Chưa có khóa API thì phần AI tự ẩn**, Zalo / Messenger vẫn chạy.
+- **Trang chính sách mẫu tự cập nhật:** khi khởi động, trang nào admin chưa từng sửa sẽ nhận câu chữ mẫu mới (`DbInitializer.RefreshSamplePagesAsync`). Trang Chính sách bảo mật thêm mục trợ lý AI.
+- **Giới hạn đã biết:** nhiều khách dùng chung một mạng (quán net, ký túc xá) mà chưa đăng nhập thì dùng chung 10 câu. Mới thử bằng máy chủ Claude giả, **chưa thử chất lượng câu trả lời bằng khóa thật**.
+- Test: 630/630 (thêm 19).
+
 ## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24, bổ sung đến R31 ngày 2026-10-15) — trạng thái xử lý
 
 | # | Mức | Vấn đề (đã kiểm trong code) | Đề xuất |
@@ -1180,7 +1191,7 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 3. Kiểm DTO/API có đủ field; kiểm dữ liệu thật trong DB (`sqlcmd -I`) — tránh lọc ra rỗng.
 4. Backend: DTO ở `Application/DTOs`, interface ở `Application/Interfaces/Services`, service ở `Services/Services`, đăng ký DI ở `Services/Extensions/ServiceCollectionExtensions.cs`; lỗi nghiệp vụ ném `BusinessException`; API luôn lọc theo `UserId` trong token khi là dữ liệu cá nhân.
 5. View bám nguyên markup, đổi id nguy hiểm, JS riêng trong `@section Scripts`; grep `style="` = 0.
-6. Dừng server → `dotnet build` (0 warning — riêng cảnh báo NuGet audit xem R20) → `dotnet test` (hiện 611/611: Core 358 + Identity 122 + Catalog 74 + Gateway 31 + Inventory 26).
+6. Dừng server → `dotnet build` (0 warning — riêng cảnh báo NuGet audit xem R20) → `dotnet test` (hiện 630/630: Core 377 + Identity 122 + Catalog 74 + Gateway 31 + Inventory 26).
 7. Chạy 2 app, kiểm bằng DOM/console + chụp ảnh; test luồng ghi thật rồi **dọn dữ liệu test**.
 8. **Git:** tạo nhánh `feature/<việc>` từ `main` → commit phạm vi `ichiE_Shop_API/` + `docs/ban-giao-ui-mvc.md` (không kéo file tĩnh ở root) → push → PR vào `main` → merge (merge commit) → kéo `main` → xóa nhánh local + remote.
 9. Cập nhật README, `doi-chieu-de-cuong.md`, `kiem-thu-thu-cong.md` (nếu thêm/đổi chức năng), văn bản này (Definition of Done §7.1).
