@@ -12,6 +12,10 @@
 
     string img(string? u) => ImageUrl.Resolve(u);
     string inv(decimal d) => d.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    // Cổng chưa có khóa thì không hiện: khách chọn vào chỉ nhận được thông báo "chưa cấu hình".
+    var zaloPayEnabled = ViewBag.ZaloPayEnabled as bool? ?? false;
+    var paymentMethod = PaymentMethods.Normalize(Model.PaymentMethod) ?? PaymentMethods.Cod;
+    if (paymentMethod is not ("COD" or "BANK" or "VNPAY") && !(paymentMethod == "ZALOPAY" && zaloPayEnabled)) paymentMethod = PaymentMethods.Cod;
     var savedAddresses = ViewBag.Addresses as List<IchiEShop.Application.DTOs.AddressDto> ?? new();
 }
 
@@ -38,7 +42,6 @@
     @Html.AntiForgeryToken()
     <div asp-validation-summary="All" class="checkout-validation-summary"></div>
     <input type="hidden" name="ShippingMethod" id="checkoutShippingMethod" value="@shippingMethod" />
-    <input type="hidden" name="PaymentMethod" id="checkoutPaymentMethod" value="@(string.IsNullOrEmpty(Model.PaymentMethod) ? "COD" : Model.PaymentMethod)" />
     <input type="hidden" name="CouponCode" id="checkoutCouponHidden" value="@Model.CouponCode" />
 
     <section class="checkout-layout">
@@ -116,28 +119,47 @@
 
             <section class="checkout-card">
                 <h2><i class="fa-regular fa-credit-card"></i> Phương thức thanh toán</h2>
-                <div class="payment-options" id="paymentOptions">
-                    <button class="payment-option is-active" type="button" data-payment="COD">
-                        <span class="payment-option__radio"></span>
-                        <i class="fa-regular fa-money-bill-1"></i>
-                        <strong>COD (Nhận hàng trả tiền)</strong>
-                    </button>
-                    <button class="payment-option" type="button" data-payment="BANK">
-                        <span class="payment-option__radio"></span>
-                        <i class="fa-solid fa-building-columns"></i>
-                        <strong>Chuyển khoản ngân hàng</strong>
-                    </button>
-                    @* MoMo đã đóng môi trường thử cho nhà phát triển → thay bằng ví ZaloPay (sandbox). *@
-                    <button class="payment-option" type="button" data-payment="ZALOPAY">
-                        <span class="payment-option__radio"></span>
-                        <i class="payment-option__wallet payment-option__wallet--zalo">Z</i>
-                        <strong>Ví ZaloPay</strong>
-                    </button>
-                    <button class="payment-option" type="button" data-payment="VNPAY">
-                        <span class="payment-option__radio"></span>
-                        <i class="payment-option__wallet payment-option__wallet--blue">V</i>
-                        <strong>Cổng VNPay</strong>
-                    </button>
+                <p class="payment-lead" id="paymentLead">Chọn cách thanh toán phù hợp với bạn.</p>
+                <div class="payment-options" id="paymentOptions" role="radiogroup" aria-labelledby="paymentLead">
+                    <label class="payment-option">
+                        <input class="payment-option__input" type="radio" name="PaymentMethod" value="COD" data-submit="Đặt hàng" checked="@(paymentMethod == "COD")">
+                        <span class="payment-option__icon payment-option__icon--cod"><i class="fa-solid fa-hand-holding-dollar" aria-hidden="true"></i></span>
+                        <span class="payment-option__text">
+                            <strong>Thanh toán khi nhận hàng (COD)</strong>
+                            <small>Trả tiền mặt cho nhân viên giao hàng</small>
+                        </span>
+                        <span class="payment-option__detail">Bạn chuẩn bị đúng số tiền ở mục Tổng cộng khi nhận hàng nhé.</span>
+                    </label>
+                    <label class="payment-option">
+                        <input class="payment-option__input" type="radio" name="PaymentMethod" value="BANK" data-submit="Đặt hàng và chuyển khoản" checked="@(paymentMethod == "BANK")">
+                        <span class="payment-option__icon payment-option__icon--bank"><i class="fa-solid fa-building-columns" aria-hidden="true"></i></span>
+                        <span class="payment-option__text">
+                            <strong>Chuyển khoản ngân hàng</strong>
+                            <small>Chuyển bằng ứng dụng ngân hàng của bạn</small>
+                        </span>
+                        <span class="payment-option__detail">Thông tin chuyển khoản hiện ra ngay sau khi bạn đặt hàng. Bạn giữ nguyên nội dung chuyển khoản để shop nhận ra đơn của bạn.</span>
+                    </label>
+                    <label class="payment-option">
+                        <input class="payment-option__input" type="radio" name="PaymentMethod" value="VNPAY" data-submit="Đặt hàng và thanh toán" checked="@(paymentMethod == "VNPAY")">
+                        <span class="payment-option__icon payment-option__icon--vnpay"><i class="fa-solid fa-credit-card" aria-hidden="true"></i></span>
+                        <span class="payment-option__text">
+                            <strong>Cổng VNPay</strong>
+                            <small>Thẻ ATM, thẻ quốc tế hoặc mã QR</small>
+                        </span>
+                        <span class="payment-option__detail">Bạn được chuyển sang trang VNPay để thanh toán rồi quay lại shop. ichiE không nhìn thấy và không lưu thông tin thẻ của bạn.</span>
+                    </label>
+                    @if (zaloPayEnabled)
+                    {
+                        <label class="payment-option">
+                            <input class="payment-option__input" type="radio" name="PaymentMethod" value="ZALOPAY" data-submit="Đặt hàng và thanh toán" checked="@(paymentMethod == "ZALOPAY")">
+                            <span class="payment-option__icon payment-option__icon--zalo"><i class="fa-solid fa-wallet" aria-hidden="true"></i></span>
+                            <span class="payment-option__text">
+                                <strong>Ví ZaloPay</strong>
+                                <small>Thanh toán bằng ứng dụng ZaloPay</small>
+                            </span>
+                            <span class="payment-option__detail">Bạn được chuyển sang trang ZaloPay để thanh toán rồi quay lại shop.</span>
+                        </label>
+                    }
                 </div>
             </section>
         </div>
@@ -173,7 +195,7 @@
                     <strong id="checkoutTotalReal">@total.ToString("N0", Money.Vi)đ</strong>
                     <small>Đã bao gồm VAT</small>
                 </div>
-                <button class="btn btn--primary btn--block checkout-submit" id="checkoutSubmitReal" type="submit">Đặt hàng ngay <i class="fa-solid fa-arrow-right"></i></button>
+                <button class="btn btn--primary btn--block checkout-submit" id="checkoutSubmitReal" type="submit"><span id="checkoutSubmitLabel">Đặt hàng</span> <i class="fa-solid fa-arrow-right"></i></button>
                 <div class="checkout-summary__trust">
                     <span><i class="fa-solid fa-shield-halved"></i> Bảo mật SSL</span>
                     <span><i class="fa-solid fa-rotate-left"></i> Đổi trả 7 ngày</span>
@@ -268,14 +290,15 @@
                 });
             }
 
-            var paymentOptions = document.getElementById('paymentOptions');
-            var paymentMethodInput = document.getElementById('checkoutPaymentMethod');
-            if (paymentOptions && paymentMethodInput) {
-                paymentOptions.addEventListener('click', function (e) {
-                    var opt = e.target.closest('.payment-option'); if (!opt) return;
-                    paymentMethodInput.value = opt.dataset.payment || 'COD';
-                });
-            }
+            // Nút đặt hàng nói trước bước tiếp theo của phương thức đang chọn (radio tự gửi giá trị cùng form).
+            var submitLabel = document.getElementById('checkoutSubmitLabel');
+            var syncSubmitLabel = function () {
+                var picked = form.querySelector('input[name="PaymentMethod"]:checked');
+                if (picked && submitLabel) submitLabel.textContent = picked.dataset.submit;
+            };
+            form.addEventListener('change', function (e) { if (e.target.name === 'PaymentMethod') syncSubmitLabel(); });
+            window.addEventListener('pageshow', syncSubmitLabel);   // bấm Quay lại: trình duyệt khôi phục lựa chọn cũ
+            syncSubmitLabel();
 
             // Áp mã giảm giá thật — dùng chung endpoint /Cart/ApplyCoupon (coupon gắn theo session, không riêng trang)
             // Lưu ý: input hiển thị chỉ để gõ/áp mã — giá trị THẬT gửi khi đặt hàng luôn lấy từ

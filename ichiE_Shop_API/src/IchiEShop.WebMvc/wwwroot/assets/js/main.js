@@ -497,7 +497,7 @@
       setAos('.cart-mini-card', 'fade-up', 55);
       setAos('.coupon-box, .summary-card, .cart-trust, .ship-progress', 'fade-left', 60);
       setAos('.checkout-card', 'fade-up', 70);
-      setAos('.shipping-option, .payment-option', 'fade-up', 55);
+      setAos('.shipping-option', 'fade-up', 55);
       setAos('.checkout-summary__card', 'fade-left', 0);
       setAos('.related-grid .product-card, .related-carousel .product-card', 'fade-up', 55);
       setAos('.review-card', 'fade-up', 55);
@@ -724,24 +724,11 @@
     });
   }
 
-  // Hàm khởi tạo lựa chọn thanh toán
-  // Công dụng: Đổi trạng thái chọn giữa các phương thức (giá trị gửi server do script của Views/Checkout/Index.cshtml ghi vào ô ẩn)
-  function initCheckoutPayment() {
-    const wrap = $('#paymentOptions'); if (!wrap) return;
-    wrap.addEventListener('click', (e) => {
-      const option = e.target.closest('.payment-option'); if (!option) return;
-      $$('.payment-option', wrap).forEach((item) => item.classList.remove('is-active'));
-      option.classList.add('is-active');
-    });
-  }
-
   // Hàm khởi tạo trang thanh toán
-  // Công dụng: Gắn tương tác chọn vận chuyển/thanh toán (coupon, tổng tiền, đặt hàng do Views/Checkout/Index.cshtml + server lo)
+  // Công dụng: Gắn tương tác chọn vận chuyển (chọn thanh toán là radio thuần, coupon, tổng tiền, đặt hàng do Views/Checkout/Index.cshtml + server lo)
   function initCheckoutPage() {
     if (!$('.checkout-page')) return;
-    initCheckoutShipping();
-    initCheckoutPayment();
-  }
+    initCheckoutShipping();  }
   /* #endregion */
 
   /* #region ACCOUNT-PAGES */

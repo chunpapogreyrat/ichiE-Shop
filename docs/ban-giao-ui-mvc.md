@@ -859,6 +859,13 @@ Cách làm: nhánh `fix/known-issues-2026-10-14`, mỗi lỗi một commit, ch�
 - **Test:** +9 → Identity 98, tổng **549/549**. Giao diện đã đi hết các bước với phản hồi giả lập; đã đưa lên Azure. **Chủ dự án đăng nhập Facebook thật thành công lúc 17:17 ngày 12/12**: Facebook không trả email (quyền granted) → nhập email → nhận mã qua Gmail → Facebook gắn vào đúng tài khoản tạo bằng Google trước đó (1 tài khoản, liên kết Facebook + Google, chưa có mật khẩu; Core có 1 bản sao).
 - **Hạn chế:** mã và bộ đếm nằm trong bộ nhớ Identity (khởi động lại là mất), như quên mật khẩu.
 
+### 4.52 Thiết kế lại phương thức thanh toán, tạm ẩn ví ZaloPay (2026-12-12)
+
+- Trang thanh toán: 4 ô bấm → **một danh sách radio thật** (bàn phím và trình đọc màn hình dùng được), mỗi dòng có biểu tượng, tên, mô tả; dòng đang chọn mở lời giải thích. Nút đặt hàng đổi chữ theo phương thức. Chủ shop yêu cầu, được phép lệch thiết kế tĩnh.
+- **Ví ZaloPay ẩn khi `ZALOPAY_APP_ID` trống** (Web MVC đọc `ZaloPay__AppId`); gửi thẳng `ZALOPAY` thì `/Checkout/Place` từ chối, không tạo đơn. Có khóa thì ví tự hiện lại (`docker compose up -d core mvc`).
+- Dải thông báo đầu trang bỏ "MoMo", thay bằng "Chuyển khoản".
+- Đã xem ở 375, 800 và 1440px. Không có test tự động cho phần này (chưa có dự án test cho Web MVC).
+
 ## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24, bổ sung đến R31 ngày 2026-10-15) — trạng thái xử lý
 
 | # | Mức | Vấn đề (đã kiểm trong code) | Đề xuất |

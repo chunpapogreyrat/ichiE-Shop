@@ -175,7 +175,7 @@ services:
       VnPay__ReturnUrl: ${VNPAY_RETURN_URL:-http://localhost:5200/Checkout/VnPayReturn}
       VnPay__PaymentUrl: ${VNPAY_PAYMENT_URL:-https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html}
       # Ví ZaloPay (sandbox, thay MoMo): đặt ZALOPAY_APP_ID / ZALOPAY_KEY1 / ZALOPAY_KEY2 trong .env (lấy ở sbmc.zalopay.vn) —
-      # để trống thì nút ZaloPay báo "chưa cấu hình". Callback cần địa chỉ công khai (Cloudflare Tunnel): xem docs/trien-khai.md §4.1h.
+      # để trống thì trang thanh toán ẩn ví ZaloPay. Callback cần địa chỉ công khai (Cloudflare Tunnel): xem docs/trien-khai.md §4.1h.
       ZaloPay__AppId: ${ZALOPAY_APP_ID:-}
       ZaloPay__Key1: ${ZALOPAY_KEY1:-}
       ZaloPay__Key2: ${ZALOPAY_KEY2:-}
@@ -239,6 +239,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ApiBaseUrl: http://gateway:8080
+      ZaloPay__AppId: ${ZALOPAY_APP_ID:-}   # trống thì trang thanh toán ẩn ví ZaloPay
       Google__ClientId: ${GOOGLE_CLIENT_ID:-}   # nút "Đăng nhập bằng Google" — cùng giá trị với identity
       Facebook__AppId: ${FACEBOOK_APP_ID:-}     # nút "Tiếp tục với Facebook" — cùng giá trị với identity
     volumes:

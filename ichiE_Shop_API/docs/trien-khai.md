@@ -355,7 +355,8 @@ khách về `/Checkout/ZaloPayReturn` → Core kiểm **checksum** (key2) rồi 
 | `ZaloPay__ExpireMinutes` | không | `15` | Thời hạn đơn ZaloPay (5–60 phút) |
 
 Docker: `.env` thêm `ZALOPAY_APP_ID`, `ZALOPAY_KEY1`, `ZALOPAY_KEY2` (tùy chọn `ZALOPAY_CALLBACK_URL`), rồi
-`docker compose up -d core`. Để trống thì đơn ZaloPay vẫn lưu, trang thành công báo "cổng chưa được cấu hình".
+`docker compose up -d core`. Để trống `ZALOPAY_APP_ID` thì trang thanh toán **ẩn ví ZaloPay** (Web MVC đọc cùng biến qua `ZaloPay__AppId`); đặt khóa xong chạy
+`docker compose up -d core mvc` là ví hiện lại.
 
 **Lấy khóa sandbox — chủ dự án tự làm:** theo tài liệu ZaloPay, tài khoản sandbox do ZaloPay cấp: đăng ký ở trang merchant
 sandbox `https://sbmc.zalopay.vn/mso-v3/register` (số điện thoại + OTP) hoặc gửi số điện thoại + email cho bộ phận kinh doanh
