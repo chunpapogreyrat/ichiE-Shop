@@ -728,7 +728,8 @@
   // Công dụng: Gắn tương tác chọn vận chuyển (chọn thanh toán là radio thuần, coupon, tổng tiền, đặt hàng do Views/Checkout/Index.cshtml + server lo)
   function initCheckoutPage() {
     if (!$('.checkout-page')) return;
-    initCheckoutShipping();  }
+    initCheckoutShipping();
+  }
   /* #endregion */
 
   /* #region ACCOUNT-PAGES */
