@@ -1,0 +1,100 @@
+# Lớp phủ khi chạy trên máy ảo Azure (bản công khai để demo / bảo vệ). Dùng CHUNG với docker-compose.yml gốc:
+#   docker compose -f docker-compose.yml -f deploy/azure/docker-compose.azure.yml up -d --no-build
+# Khác bản chạy trên máy cá nhân:
+#   - Chỉ Caddy mở cổng (80/443, tự xin chứng chỉ HTTPS). SQL Server, RabbitMQ, Mailpit, Gateway chỉ nghe ở 127.0.0.1
+#     của máy ảo — muốn xem thì mở đường hầm SSH.
+#   - Chế độ Production (cookie Secure, HSTS, không có Swagger), địa chỉ công khai theo SHOP_DOMAIN trong .env.
+#   - Caddy nằm sau profile "public": chạy shop trước, đổi mật khẩu admin xong mới mở ra ngoài.
+# Các bước: docs/trien-khai.md §12.
+x-production: &production
+  ASPNETCORE_ENVIRONMENT: Production
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24   # cố định để Web MVC biết dải IP của Caddy mà tin (ReverseProxy__ExtraTrustedNetworks)
+
+services:
+  sqlserver:
+    environment:
+      MSSQL_PID: Express            # bản miễn phí được phép chạy thật (Developer chỉ để phát triển)
+      MSSQL_MEMORY_LIMIT_MB: "1536" # máy ảo 4 GB RAM dùng chung 10 container
+    ports: !override
+      - "127.0.0.1:14333:1433"
+
+  rabbitmq:
+    ports: !override
+      - "127.0.0.1:15672:15672"
+
+  mailserver:
+    ports: !override
+      - "127.0.0.1:5080:8025"
+
+  identity:
+    environment:
+      <<: *production
+      App__PublicUrl: https://${SHOP_DOMAIN:?Thiếu SHOP_DOMAIN trong .env}
+      Email__SiteUrl: https://${SHOP_DOMAIN}
+      Email__AssetBaseUrl: https://${SHOP_DOMAIN}
+
+  catalog:
+    environment:
+      <<: *production
+      App__SelfUrl: https://${SHOP_DOMAIN}   # URL tuyệt đối của ảnh tải lên — Caddy chuyển /uploads/* về Gateway
+
+  inventory:
+    environment:
+      <<: *production
+
+  core:
+    environment:
+      <<: *production
+      App__SelfUrl: https://${SHOP_DOMAIN}
+      App__PublicUrl: https://${SHOP_DOMAIN}
+      Email__SiteUrl: https://${SHOP_DOMAIN}
+      Email__AssetBaseUrl: https://${SHOP_DOMAIN}
+      VnPay__ReturnUrl: https://${SHOP_DOMAIN}/Checkout/VnPayReturn
+      ZaloPay__RedirectUrl: https://${SHOP_DOMAIN}/Checkout/ZaloPayReturn
+      ZaloPay__CallbackUrl: https://${SHOP_DOMAIN}/Checkout/ZaloPayCallback
+
+  gateway:
+    environment:
+      <<: *production
+    ports: !override
+      - "127.0.0.1:5100:8080"
+
+  mvc:
+    environment:
+      <<: *production
+      # "Cloudflare" = đọc IP khách từ CF-Connecting-IP. Ở đây Caddy tự ghi đè header đó bằng IP thật của kết nối, và chỉ
+      # dải mạng nội bộ bên dưới được tin — khách tự gắn header cũng không giả được.
+      ReverseProxy__Mode: Cloudflare
+      ReverseProxy__ExtraTrustedNetworks__0: 172.30.0.0/24
+    ports: !override
+      - "127.0.0.1:5200:8080"
+
+  caddy:
+    image: caddy:2
+    profiles: ["public"]
+    restart: unless-stopped
+    environment:
+      SHOP_DOMAIN: ${SHOP_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/azure/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data      # chứng chỉ HTTPS — giữ lại để không xin lại mỗi lần khởi động (Let's Encrypt giới hạn số lần)
+      - caddy-config:/config
+    networks:
+      default:
+        aliases:
+          - ${SHOP_DOMAIN}    # container khác gọi tên miền công khai (lấy ảnh gắn vào thư) đi thẳng tới Caddy
+    depends_on:
+      mvc:
+        condition: service_healthy
+
+volumes:
+  caddy-data:
+  caddy-config:

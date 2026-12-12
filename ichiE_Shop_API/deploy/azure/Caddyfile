@@ -1,0 +1,16 @@
+# Cửa vào duy nhất từ Internet: HTTPS tự động (Let's Encrypt), chuyển http -> https.
+{$SHOP_DOMAIN} {
+	encode zstd gzip
+
+	# Ảnh sản phẩm / ảnh khách tải lên nằm ở Catalog và Core, đi qua Gateway. Các đường /api khác KHÔNG mở ra ngoài.
+	handle /uploads/* {
+		reverse_proxy gateway:8080
+	}
+
+	handle {
+		reverse_proxy mvc:8080 {
+			# Ghi đè (không nối thêm) bằng IP thật của kết nối: giới hạn tần suất đếm đúng từng khách.
+			header_up CF-Connecting-IP {remote_host}
+		}
+	}
+}
