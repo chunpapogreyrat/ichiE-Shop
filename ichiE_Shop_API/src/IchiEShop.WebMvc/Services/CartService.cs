@@ -105,6 +105,7 @@ public class CartService
     }
 
     public void Remove(string key) { var items = GetItems(); items.RemoveAll(x => x.Key == key); SaveItems(items); }
+    public int QuantityOf(string key) => GetItems().FirstOrDefault(x => x.Key == key)?.Quantity ?? 0;
     public void Clear() => Save(CartCookieFormat.Empty);
     public int Count() => State.Lines.Sum(x => x.Quantity);
 

@@ -67,6 +67,7 @@ services:
 
   mvc:
     environment:
+      App__SelfUrl: https://${SHOP_DOMAIN}
       <<: *production
       # "Cloudflare" = đọc IP khách từ CF-Connecting-IP. Ở đây Caddy tự ghi đè header đó bằng IP thật của kết nối, và chỉ
       # dải mạng nội bộ bên dưới được tin — khách tự gắn header cũng không giả được.

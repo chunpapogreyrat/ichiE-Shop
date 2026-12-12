@@ -53,6 +53,11 @@ public class CheckoutController : Controller
     {
         var cart = await BuildCartAsync();
         if (cart.Lines.Count == 0) return RedirectToAction("Index", "Cart");
+        if (cart.HasOverStock)
+        {
+            TempData["CartNotice"] = "Có sản phẩm vượt số lượng còn bán. Bạn giảm số lượng hoặc xóa bớt rồi thanh toán nhé.";
+            return RedirectToAction("Index", "Cart");
+        }
 
         var (shippingFee, discount, total, couponCode) = await BuildTotalsAsync(cart, _cart.GetCouponCode(), null);
 

@@ -138,8 +138,7 @@ public class ReviewService : IReviewService
     }
 
     /// <summary>
-    /// Cập nhật điểm trung bình + số lượt đánh giá theo kiểu cộng dồn. Không tính lại từ đầu vì Rating/ReviewCount trong seed
-    /// là số liệu mẫu của thiết kế (vd 159 lượt nhưng chưa có bản ghi) — tính lại sẽ làm gần như mọi sản phẩm về 0 sao.
+    /// Cập nhật điểm trung bình + số lượt đánh giá theo kiểu cộng dồn. Sản phẩm chưa có đánh giá là 0 điểm, 0 lượt.
     /// </summary>
     private async Task AdjustProductStatsAsync(int productId, int rating, int delta)
     {

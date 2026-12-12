@@ -241,6 +241,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ApiBaseUrl: http://gateway:8080
+      App__SelfUrl: http://localhost:5100   # nơi trình duyệt tải ảnh /uploads — cho phép trong CSP
       ZaloPay__AppId: ${ZALOPAY_APP_ID:-}   # trống thì trang thanh toán ẩn ví ZaloPay
       Google__ClientId: ${GOOGLE_CLIENT_ID:-}   # nút "Đăng nhập bằng Google" — cùng giá trị với identity
       Facebook__AppId: ${FACEBOOK_APP_ID:-}     # nút "Tiếp tục với Facebook" — cùng giá trị với identity

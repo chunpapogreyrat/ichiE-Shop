@@ -64,6 +64,14 @@ public class ProductsController : Controller
         if (max is decimal mx) qs["maxPrice"] = mx.ToString(CultureInfo.InvariantCulture);
 
         var paged = await _api.GetAsync<PagedResult<ProductDto>>($"api/products?{qs}") ?? new PagedResult<ProductDto>();
+
+        // Số trang lớn hơn trang cuối (?page=999, liên kết cũ) → hiện trang cuối thay vì lưới trống.
+        var lastPage = (int)Math.Ceiling(paged.TotalItems / (double)PageSize);
+        if (lastPage > 0 && paged.Page > lastPage)
+        {
+            qs["page"] = lastPage.ToString();
+            paged = await _api.GetAsync<PagedResult<ProductDto>>($"api/products?{qs}") ?? paged;
+        }
         return (paged, cats);
     }
 

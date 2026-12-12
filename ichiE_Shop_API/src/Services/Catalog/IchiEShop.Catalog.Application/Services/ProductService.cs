@@ -72,8 +72,13 @@ public class ProductService : IProductService
             q = q.Where(p => p.Rating >= minRating);
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
-            var s = query.Search.Trim();
-            q = q.Where(p => p.Name.Contains(s) || p.SKU.Contains(s));
+            // Mỗi từ phải khớp tên, SKU, series, thương hiệu hoặc danh mục — "Gundam SEED" ra hàng thuộc series Gundam SEED
+            // dù tên sản phẩm không có chữ "SEED".
+            foreach (var s in query.Search.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct().Take(8))
+                q = q.Where(p => p.Name.Contains(s) || p.SKU.Contains(s)
+                    || (p.Series != null && p.Series.Name.Contains(s))
+                    || (p.Brand != null && p.Brand.Name.Contains(s))
+                    || p.Category.Title.Contains(s));
         }
 
         q = query.Sort switch
@@ -374,8 +379,7 @@ public class ProductService : IProductService
     }
 
     /// <summary>
-    /// Cộng dồn, không tính lại từ đầu: Rating/ReviewCount trong dữ liệu mẫu là số liệu của thiết kế (vd 159 lượt nhưng chưa có
-    /// bản ghi đánh giá) — tính lại sẽ làm gần như mọi sản phẩm về 0 sao.
+    /// Cộng dồn theo từng đánh giá Core báo sang (bản ghi đánh giá nằm ở Core). Sản phẩm chưa có đánh giá là 0 điểm, 0 lượt.
     /// </summary>
     public async Task ApplyRatingAsync(int productId, int rating, int countDelta)
     {

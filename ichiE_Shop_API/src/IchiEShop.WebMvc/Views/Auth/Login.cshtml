@@ -44,9 +44,12 @@
                 <h1>Mở kho mô hình của bạn</h1>
                 <p>Đăng nhập để theo dõi đơn hàng, lưu wishlist, nhận thông tin pre-order và ưu đãi dành riêng cho collector.</p>
                 <div class="auth-visual__stats">
-                    <span><strong>2000+</strong>Sản phẩm</span>
+                    @if (ViewData["ProductCount"] is int productCount and > 0)
+                    {
+                        <span><strong>@productCount</strong>Sản phẩm</span>
+                    }
                     <span><strong>100%</strong>Chính hãng</span>
-                    <span><strong>24/7</strong>Hỗ trợ</span>
+                    <span><strong>7 ngày</strong>Đổi trả</span>
                 </div>
             </div>
         </section>

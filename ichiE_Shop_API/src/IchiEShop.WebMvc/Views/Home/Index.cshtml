@@ -52,15 +52,12 @@
         <div class="sale-carousel" id="dealGrid">
             @foreach (var p in Model.Deals)
             {
-                var off = p.DiscountPercent.HasValue && p.DiscountPercent > 0
-                    ? p.DiscountPercent.Value
-                    : (p.OldPrice.HasValue && p.OldPrice > 0 ? (int)Math.Round((1 - (p.Price / p.OldPrice.Value)) * 100) : 0);
-                var oldPrice = p.OldPrice.HasValue && p.OldPrice > p.Price ? p.OldPrice.Value : (decimal?)null;
+                var oldPrice = ProductPriceView.Old(p);
                 var img = ImageUrl.Resolve(p.PrimaryImageUrl);
                 <article class="product-card sale-card product-card--sale" data-detail-href="/Products/Detail?id=@p.Id">
                     <div class="product-card__media">
                         <a class="product-card__media-link" href="/Products/Detail?id=@p.Id" aria-label="Xem chi tiết @p.Name">
-                            <span class="product-card__badge badge badge--sale">-@(off)%</span>
+                            <span class="product-card__badge badge badge--sale">@ProductPriceView.Badge(p)</span>
                             <img class="product-card__image" src="@img" alt="@p.Name" onerror="this.src='/assets/images/placeholder.svg'" loading="lazy">
                         </a>
                         <partial name="_CardQuick" model="(p.Id, p.Name)" />
@@ -68,14 +65,14 @@
                     <div class="product-card__body">
                         <div class="product-card__meta"><span class="product-card__brand">@p.Grade</span></div>
                         <a class="product-card__title-link" href="/Products/Detail?id=@p.Id"><h3 class="product-card__title">@p.Name</h3></a>
-                        <div class="product-card__rating"><i class="fa-solid fa-star"></i> <span>@p.Rating.ToString("0.0")</span></div>
+                        <partial name="_CardRating" model="p" />
                         <div class="product-card__actions">
                             <div class="product-card__price">
                                 @if (oldPrice.HasValue)
                                 {
                                     <span class="product-card__old">@oldPrice.Value.ToString("N0", Money.Vi)đ</span>
                                 }
-                                <span class="product-card__price-current">@p.Price.ToString("N0", Money.Vi)đ</span>
+                                <span class="product-card__price-current">@ProductPriceView.Current(p).ToString("N0", Money.Vi)đ</span>
                             </div>
                             <form asp-controller="Cart" asp-action="Add" method="post" class="d-none-inline">
                                 @Html.AntiForgeryToken()
@@ -135,8 +132,7 @@
                         <a class="catalog-card__link product-card__media-link" href="/Products/Detail?id=@p.Id" aria-label="Xem chi tiết @p.Name">
                             @if (p.ProductStatus == "Sale" || (p.SalePrice.HasValue && p.SalePrice < p.Price))
                             {
-                                var pct = p.DiscountPercent > 0 ? p.DiscountPercent : (p.Price > 0 ? (int)Math.Round((1 - (p.SalePrice!.Value / p.Price)) * 100) : 0);
-                                <span class="product-card__badge badge badge--sale">-@(pct)%</span>
+                                <span class="product-card__badge badge badge--sale">@ProductPriceView.Badge(p)</span>
                             }
                             else if (p.ProductStatus == "New")
                             {
@@ -156,17 +152,13 @@
                             <span>@p.Scale</span>
                         </div>
                         <a class="catalog-card__link product-card__title-link" href="/Products/Detail?id=@p.Id"><h3 class="product-card__title">@p.Name</h3></a>
-                        <div class="product-card__rating"><i class="fa-solid fa-star"></i> <span>@p.Rating.ToString("0.0")</span></div>
+                        <partial name="_CardRating" model="p" />
                         <div class="product-card__actions">
                             <div class="product-card__price">
-                                @if (p.SalePrice.HasValue && p.SalePrice < p.Price)
+                                <span class="product-card__price-current">@ProductPriceView.Current(p).ToString("N0", Money.Vi)đ</span>
+                                @if (ProductPriceView.Old(p) is { } old)
                                 {
-                                    <span class="product-card__price-current">@p.SalePrice.Value.ToString("N0", Money.Vi)đ</span>
-                                    <span class="product-card__price-old product-card__old">@p.Price.ToString("N0", Money.Vi)đ</span>
-                                }
-                                else
-                                {
-                                    <span class="product-card__price-current">@p.Price.ToString("N0", Money.Vi)đ</span>
+                                    <span class="product-card__price-old product-card__old">@old.ToString("N0", Money.Vi)đ</span>
                                 }
                             </div>
                             <form asp-controller="Cart" asp-action="Add" method="post" class="d-none-inline">

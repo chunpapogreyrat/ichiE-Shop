@@ -1,3 +1,4 @@
+using IchiEShop.Application.Common;
 using IchiEShop.Application.DTOs;
 using IchiEShop.WebMvc.Models;
 using IchiEShop.WebMvc.Services;
@@ -32,10 +33,11 @@ public class AuthController : Controller
         ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).FirstOrDefault();
 
     [HttpGet]
-    public IActionResult Login(string? returnUrl = null, string? expired = null)
+    public async Task<IActionResult> Login(string? returnUrl = null, string? expired = null)
     {
         if (expired is "1" || string.Equals(expired, "true", StringComparison.OrdinalIgnoreCase)) TempData["AuthError"] = "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.";
         ViewData["ReturnUrl"] = returnUrl;
+        ViewData["ProductCount"] = (await _api.GetAsync<PagedResult<ProductDto>>("api/products?pageSize=1"))?.TotalItems ?? 0;
         ViewData["GoogleClientId"] = GoogleClientId;
         ViewData["FacebookAppId"] = FacebookAppId;
         ViewData["FacebookGraphVersion"] = _config["Facebook:GraphApiVersion"] is { Length: > 0 } v ? v.Trim() : "v26.0";

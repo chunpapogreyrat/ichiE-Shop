@@ -67,6 +67,12 @@ var app = builder.Build();
 app.UseForwardedHeaders();
 app.UseCorrelationId();
 app.UseIchiESecurityHeaders();   // header bảo mật cơ bản cho mọi phản hồi (ServiceDefaults/SecurityHeaders)
+var csp = IchiEShop.WebMvc.Helpers.ContentSecurityPolicy.Build(builder.Configuration["App:SelfUrl"] ?? builder.Configuration["ApiBaseUrl"]);
+app.Use((ctx, next) =>
+{
+    ctx.Response.Headers.ContentSecurityPolicy = csp;
+    return next(ctx);
+});
 
 
 if (!app.Environment.IsDevelopment())

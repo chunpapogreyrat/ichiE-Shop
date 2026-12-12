@@ -29,10 +29,8 @@
     {
         var slug = catSlug.TryGetValue(p.CategoryId, out var sv) ? sv : "";
         var isSale = p.ProductStatus == "Sale" || (p.SalePrice.HasValue && p.SalePrice < p.Price);
-        var eff = (p.SalePrice.HasValue && p.SalePrice < p.Price) ? p.SalePrice.Value : p.Price;
-        var oldPrice = p.OldPrice.HasValue && p.OldPrice > p.Price
-            ? p.OldPrice.Value
-            : (p.SalePrice.HasValue && p.SalePrice < p.Price ? p.Price : (decimal?)null);
+        var eff = ProductPriceView.Current(p);
+        var oldPrice = ProductPriceView.Old(p);
 
         var stateClass = "product-card--standard";
         if (p.StockQuantity <= 0 && p.ProductStatus != "PreOrder") { stateClass = "product-card--out"; }
@@ -45,10 +43,7 @@
                 <a class="catalog-card__link product-card__media-link" href="/Products/Detail?id=@p.Id" aria-label="Xem chi tiết @p.Name">
                     @if (isSale)
                     {
-                        var pct = p.DiscountPercent.HasValue && p.DiscountPercent > 0
-                            ? p.DiscountPercent.Value
-                            : (p.OldPrice.HasValue && p.OldPrice > 0 ? (int)Math.Round((1 - (p.Price / p.OldPrice.Value)) * 100) : 0);
-                        <span class="product-card__badge badge badge--sale">-@(pct)%</span>
+                        <span class="product-card__badge badge badge--sale">@ProductPriceView.Badge(p)</span>
                     }
                     else if (p.ProductStatus == "PreOrder")
                     {
@@ -69,7 +64,7 @@
                     <span>@(p.StockQuantity > 0 || p.ProductStatus == "PreOrder" ? "Còn hàng" : "Tạm hết")</span>
                 </div>
                 <a class="catalog-card__link product-card__title-link" href="/Products/Detail?id=@p.Id"><h3 class="product-card__title">@p.Name</h3></a>
-                <div class="product-card__rating"><i class="fa-solid fa-star"></i> <span>@p.Rating.ToString("0.0")</span></div>
+                <partial name="_CardRating" model="p" />
                 <div class="product-card__actions">
                     <div class="product-card__price">
                         @if (oldPrice.HasValue)

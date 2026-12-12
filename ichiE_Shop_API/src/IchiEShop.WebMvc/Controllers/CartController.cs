@@ -37,7 +37,7 @@ public class CartController : Controller
         return vm;
     }
 
-    private object BuildSummaryPayload(List<CartLine> lines)
+    private object BuildSummaryPayload(List<CartLine> lines, string? notice = null)
     {
         var subtotal = lines.Sum(l => l.LineTotal);
         var count = lines.Sum(l => l.Quantity);
@@ -52,15 +52,22 @@ public class CartController : Controller
                 variant = l.VariantName ?? "",
                 price = l.Price,
                 quantity = l.Quantity,
+                max = l.MaxQuantity,
+                overStock = l.OverStock,
                 isUsed = l.IsUsed,
                 lineTotal = l.LineTotal,
                 href = $"/Products/Detail?id={l.ProductId}"
             }),
             subtotal,
             count,
+            notice,   // câu báo khi số lượng bị hạ theo tồn kho
             freeship = ShippingMethods.FreeShipThreshold   // ngưỡng miễn ship THẬT của server, ngăn giỏ dùng thay hằng JS (R16)
         };
     }
+
+    // Tồn của đúng thứ khách chọn: biến thể (còn bật bán) hoặc sản phẩm. null = biến thể không còn bán.
+    private static int? StockOf(ProductDetailDto p, int? variantId) =>
+        variantId is int id ? p.Variants.FirstOrDefault(v => v.Id == id)?.StockQuantity : p.StockQuantity;
 
     private bool IsAjax() =>
         string.Equals(Request.Headers["X-Requested-With"], "XMLHttpRequest", StringComparison.OrdinalIgnoreCase);
@@ -101,14 +108,24 @@ public class CartController : Controller
     public async Task<IActionResult> Add(int productId, int quantity = 1, int? variantId = null, int? consignmentItemId = null)
     {
         // Sản phẩm có biến thể mà chưa chọn (bấm "Thêm giỏ" từ thẻ ở trang chủ/danh sách) → đưa khách sang trang chi tiết để chọn.
-        if (variantId is null && consignmentItemId is null)
+        // Hàng mới: không cho giỏ vượt tồn kho (tính cả số đã có trong giỏ, theo từng biến thể).
+        if (consignmentItemId is null && await _api.GetAsync<ProductDetailDto>($"api/products/{productId}") is { } p)
         {
-            var p = await _api.GetAsync<ProductDetailDto>($"api/products/{productId}");
-            if (p is not null && p.Variants.Count > 0)
+            if (variantId is null && p.Variants.Count > 0)
             {
                 var url = $"/Products/Detail?id={productId}";
                 if (IsAjax()) return Json(new { needVariant = true, url, message = "Sản phẩm có nhiều phiên bản — chọn phiên bản bạn muốn nhé." });
                 return Redirect(url);
+            }
+
+            var error = StockOf(p, variantId) is { } stock
+                ? CartStock.AddError(stock, _cart.QuantityOf(CartItem.MakeKey(productId, variantId, null)), quantity)
+                : "Phiên bản này không còn bán.";
+            if (error is not null)
+            {
+                if (IsAjax()) return Json(new { blocked = true, message = error });
+                TempData["CartNotice"] = error;
+                return RedirectToAction("Index");
             }
         }
 
@@ -121,9 +138,21 @@ public class CartController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Update(string? key, int quantity, int? productId = null)
     {
-        _cart.Update(key ?? CartItem.MakeKey(productId ?? 0, null, null), quantity);
+        key ??= CartItem.MakeKey(productId ?? 0, null, null);
+        string? notice = null;
+        var item = _cart.GetItems().FirstOrDefault(i => i.Key == key);
+        if (quantity > 0 && item is { ConsignmentItemId: null }
+            && await _api.GetAsync<ProductDetailDto>($"api/products/{item.ProductId}") is { } p
+            && StockOf(p, item.VariantId) is { } stock && quantity > CartStock.Max(stock))
+        {
+            // Hạ về số còn bán. Vừa hết hàng thì giữ dòng (số 1) kèm cảnh báo, khách tự quyết định xóa.
+            notice = stock > 0 ? CartStock.LimitText(stock) + "." : "Sản phẩm này tạm hết hàng.";
+            quantity = Math.Max(1, CartStock.Max(stock));
+        }
+        _cart.Update(key, quantity);
         if (_cart.GetItems().Count == 0) _cart.SetCouponCode(null); // giỏ rỗng thì bỏ luôn mã đang áp
-        if (IsAjax()) return Json(BuildSummaryPayload(await GetLinesAsync()));
+        if (IsAjax()) return Json(BuildSummaryPayload(await GetLinesAsync(), notice));
+        if (notice is not null) TempData["CartNotice"] = notice;
         return RedirectToAction("Index");
     }
 
