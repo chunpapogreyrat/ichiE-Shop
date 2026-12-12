@@ -40,6 +40,8 @@ public class GatewayFactory : WebApplicationFactory<Program>
     }
 }
 
+// Cùng collection = không chạy song song: logger khởi động của Serilog là biến tĩnh, hai Gateway dựng cùng lúc sẽ giẫm nhau.
+[Collection("Gateway")]
 public class GatewayRoutingTests(GatewayFactory factory) : IClassFixture<GatewayFactory>
 {
     private readonly HttpClient _client = factory.CreateClient();

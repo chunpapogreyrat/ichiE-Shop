@@ -442,7 +442,7 @@ docker compose up -d --no-deps core
 ```
 
 **Tắt:** chạy lại script với `-Off`. **Trên Azure:** thêm `ANTHROPIC_API_KEY` và `ASSISTANT_MODEL` vào `~/ichie/.env`, chép
-`docker-compose.yml` mới lên, rồi `docker compose --profile public up -d --no-build --no-deps core` và `docker compose restart gateway`.
+`docker-compose.yml` mới lên, rồi `docker compose --profile public up -d --no-build --no-deps core`.
 
 **Riêng tư:** câu hỏi được gửi tới Anthropic để trả lời; shop không lưu nội dung, nhật ký chỉ ghi số token. Khung chat và trang
 Chính sách bảo mật đều nói rõ. IP của khách vãng lai chỉ lưu dạng băm có khóa, đổi mỗi ngày, xóa sau 7 ngày.
@@ -790,8 +790,9 @@ File: `deploy/azure/docker-compose.azure.yml` (lớp phủ lên `docker-compose.
 **Vận hành** (SSH `ichie@ichie-shop.eastasia.cloudapp.azure.com`, thư mục `~/ichie`):
 
 - Cập nhật phiên bản: build trên máy dev → chép image như bước 3 → `docker compose --profile public up -d --no-build`.
-  Cập nhật xong mà API báo 404/502 dù các container đều `healthy`: `docker compose restart gateway` (Gateway còn giữ địa chỉ
-  container cũ, để yên thì tối đa 5 phút mới tự hết).
+  Trong lúc Core/Identity khởi động lại, API trả 502; service lên xong thì Gateway tự gọi được sau vài giây, **không cần**
+  `docker compose restart gateway`. Riêng lần cập nhật đầu tiên từ bản trước PR #86 (Gateway cũ giữ địa chỉ container cũ tối
+  đa 5 phút) thì phải chép cả image `ichie-gateway` mới; xem bẫy 89 trong `docs/ban-giao-ui-mvc.md`.
 - Xem log: `docker compose logs --tail 100 core`. Xem Mailpit / RabbitMQ: `ssh -L 5081:localhost:5080 -L 15673:localhost:15672 ichie@…`
   rồi mở `localhost:5081`, `localhost:15673` trên máy mình.
 - Tạm dừng để đỡ tốn credit: `az vm deallocate -g ichie-rg -n ichie-shop` (chỉ tắt bên trong Ubuntu thì **vẫn tính tiền máy**);
