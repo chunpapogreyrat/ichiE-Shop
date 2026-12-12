@@ -894,6 +894,11 @@ Cách làm: nhánh `fix/known-issues-2026-10-14`, mỗi lỗi một commit, ch�
 - Chân trang và trang Liên hệ dùng Zalo `0909 877 520` và `facebook.com/genos.koz` (chủ dự án cung cấp), thay icon Facebook trỏ tạm và Messenger giả `m.me/ichieshop`. Đổi sau này: sửa `WebMvc/Helpers/ShopContact.cs`.
 - Hotline `1900 1234` và email `support@ichie.vn` vẫn là dữ liệu mẫu.
 
+### 4.56 Đề tài còn một người thực hiện (2026-12-12)
+
+- Trang Giới thiệu chỉ còn thẻ Trần Đức Trung; 2 bài viết của shop (Id 2, 8) đổi tên tác giả sang Đức Trung (seed + CSDL máy + Azure).
+- Báo cáo, slide, kịch bản **giữa kỳ** đã nộp 21/11 giữ nguyên tên nhóm lúc nộp.
+
 ## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24, bổ sung đến R31 ngày 2026-10-15) — trạng thái xử lý
 
 | # | Mức | Vấn đề (đã kiểm trong code) | Đề xuất |
