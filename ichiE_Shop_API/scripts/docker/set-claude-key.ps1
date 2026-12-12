@@ -7,12 +7,12 @@
   Cần một khóa API tạo ở Claude Console (https://platform.claude.com) → API keys; tài khoản phải nạp tiền trước.
   Nên đặt thêm giới hạn chi tiêu theo tháng ở Claude Console → Limits. Giải thích chi phí: docs/trien-khai.md §4.1j.
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File scripts/docker/set-claude-key.ps1                  # hỏi khóa, dùng Opus 5.5
-  powershell -ExecutionPolicy Bypass -File scripts/docker/set-claude-key.ps1 -Model haiku     # rẻ nhất (opus | sonnet | haiku)
+  powershell -ExecutionPolicy Bypass -File scripts/docker/set-claude-key.ps1                  # hỏi khóa, dùng Haiku 5.5 (rẻ nhất)
+  powershell -ExecutionPolicy Bypass -File scripts/docker/set-claude-key.ps1 -Model sonnet    # đổi mô hình (haiku | sonnet | opus)
   powershell -ExecutionPolicy Bypass -File scripts/docker/set-claude-key.ps1 -Off             # tắt AI, khung chat chỉ còn Zalo / Messenger
   Sau đó:  docker compose up -d --no-deps core
 #>
-param([switch]$Off, [ValidateSet('opus', 'sonnet', 'haiku')][string]$Model = 'opus')
+param([switch]$Off, [ValidateSet('haiku', 'sonnet', 'opus')][string]$Model = 'haiku')
 $ErrorActionPreference = 'Stop'
 $root = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 $envFile = Join-Path $root '.env'

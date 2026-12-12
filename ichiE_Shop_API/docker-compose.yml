@@ -197,7 +197,7 @@ services:
       # khung chat chỉ dẫn khách sang Zalo / Messenger. Mô hình và hạn mức đổi bằng các dòng ASSISTANT_* trong .env.
       # Xem docs/trien-khai.md §4.1j.
       Assistant__ApiKey: ${ANTHROPIC_API_KEY:-}
-      Assistant__Model: ${ASSISTANT_MODEL:-claude-opus-5-5}
+      Assistant__Model: ${ASSISTANT_MODEL:-claude-haiku-5-5}
       Assistant__DailyLimit: ${ASSISTANT_DAILY_LIMIT:-10}
       Assistant__ShopDailyLimit: ${ASSISTANT_SHOP_DAILY_LIMIT:-100}
     volumes:
