@@ -874,6 +874,7 @@ Cách làm: nhánh `fix/known-issues-2026-10-14`, mỗi lỗi một commit, ch�
 - **Quản trị:** hộp xác nhận hủy ghi mã đơn, khách, số tiền, cảnh báo khi khách đã trả; nút "Giữ đơn" được chọn sẵn. Danh sách lọc được "Cần hoàn tiền" / "Đã hoàn tiền", chuông báo có số đơn cần hoàn. Đơn đã hủy ẩn ô đổi trạng thái.
 - **Khách:** trang đơn và tra cứu đơn hiện "Đang chờ hoàn tiền" / "Đã hoàn tiền"; thư báo hủy nêu rõ số tiền sẽ hoàn.
 - **Test:** +5 → Core 329, tổng **554/554**. Đã đi hết luồng trên trình duyệt ở bản chạy trên máy.
+- **Chạy thật trên Azure (chủ dự án thử 12/12, đã đối chiếu CSDL + nhật ký):** đơn SePay `ICE261212600029` 1.450.000đ, nhận tiền 17:22 → hủy 17:51 → ghi nhận hoàn tiền 18:10:19 (`Refunded`, người ghi nhận Admin ichiE). Lịch sử ghi một lần, kho đã trả hàng, máy chủ thư đã nhận thư "Đã hoàn tiền" lúc 18:10:25, không còn đơn nào cần hoàn. Tiền SePay ở Test mode là giả lập, mã giao dịch hoàn là mã ví dụ.
 - **Hạn chế:** số tiền hiển thị là tổng đơn. Khách chuyển dư, trả trùng thì xem số thật ở lịch sử đơn; chuyển **thiếu** rồi hủy thì đơn không có nhãn "Cần hoàn tiền" (lịch sử vẫn ghi khoản đã nhận).
 
 ## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24, bổ sung đến R31 ngày 2026-10-15) — trạng thái xử lý
