@@ -20,7 +20,7 @@
 <div class="admin-page-head" data-aos="fade-down">
     <div>
         <h1>Bình luận sản phẩm</h1>
-        <p>@Model.TotalItems cuộc trò chuyện. Trả lời ở đây sẽ hiện dưới tên ichiE Shop ngay trên trang sản phẩm</p>
+        <p>@Model.TotalItems cuộc trò chuyện. Trả lời ở đây hiện dưới tên ichiE Shop trên trang sản phẩm, khách được báo qua email</p>
     </div>
 </div>
 
@@ -49,7 +49,7 @@
 {
     <section class="admin-panel admin-comment-thread">
         <div class="admin-panel__head">
-            <h2 class="admin-panel__title"><a href="/Products/Detail?id=@thread.ProductId#binh-luan" target="_blank" rel="noopener">@thread.ProductName</a></h2>
+            <h2 class="admin-panel__title"><a href="/Products/Detail?id=@thread.ProductId#binh-luan-@thread.Id" target="_blank" rel="noopener">@thread.ProductName</a></h2>
             @if (thread.Waiting)
             {
                 <span class="admin-badge admin-badge--amber">Chờ trả lời</span>
@@ -83,7 +83,7 @@
                 </form>
             </div>
         }
-        <form asp-action="Reply" method="post" class="admin-comment__reply">
+        <form asp-action="Reply" method="post" class="admin-comment__reply" onsubmit="this.querySelector('button').disabled = true">
             @Html.AntiForgeryToken()
             <input type="hidden" name="productId" value="@thread.ProductId" />
             <input type="hidden" name="parentId" value="@thread.Id" />

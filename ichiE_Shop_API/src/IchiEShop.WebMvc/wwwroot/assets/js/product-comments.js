@@ -42,7 +42,7 @@
       if (!d.success) { toast(d.message || 'Chưa gửi được bình luận.', 'error'); return null; }
       text.value = '';
       setCount(d.total);
-      toast(params.parentId ? 'Đã gửi trả lời' : 'Đã đăng bình luận', 'success');
+      toast(d.message, 'success');
       return refresh();
     }).catch((e) => fail(e, 'Chưa gửi được bình luận. Bạn kiểm tra kết nối rồi thử lại nhé.'))
       .finally(() => { btn.disabled = false; });
@@ -85,15 +85,33 @@
     }).catch((e) => { btn.disabled = false; fail(e, 'Chưa xóa được bình luận. Bạn thử lại nhé.'); });
   }
 
+  const loadMore = (btn) => {
+    btn.disabled = true;
+    return page(btn.dataset.commentMore).then((html) => { btn.insertAdjacentHTML('beforebegin', html); btn.remove(); })
+      .catch((err) => { btn.disabled = false; throw err; });
+  };
+
+  // …#binh-luan-12 (thư báo "shop đã trả lời", trang quản trị): cuộn tới đúng cuộc trò chuyện, nằm ở trang sau thì tải thêm.
+  async function showThread(id) {
+    const find = () => list.querySelector(`[data-comment-thread="${id}"]`);
+    for (let i = 0; i < 20 && !find(); i += 1) {
+      const more = list.querySelector('[data-comment-more]');
+      if (!more) return;   // đã bị ẩn hoặc xóa
+      await loadMore(more);
+    }
+    const thread = find();
+    if (!thread) return;
+    thread.classList.add('is-target');
+    thread.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
+  const target = /^#binh-luan-(\d+)$/.exec(window.location.hash);
+  if (target) showThread(target[1]).catch(() => {});
+
   list.addEventListener('click', (e) => {
     const reply = e.target.closest('[data-comment-reply]'); if (reply) { openReply(reply); return; }
     const del = e.target.closest('[data-comment-delete]'); if (del) { remove(del); return; }
     if (e.target.closest('[data-comment-cancel]')) { e.target.closest('form').remove(); return; }
     const more = e.target.closest('[data-comment-more]');
-    if (more) {
-      more.disabled = true;
-      page(more.dataset.commentMore).then((html) => { more.insertAdjacentHTML('beforebegin', html); more.remove(); })
-        .catch((err) => { more.disabled = false; fail(err, 'Chưa tải thêm được bình luận.'); });
-    }
+    if (more) loadMore(more).catch((err) => fail(err, 'Chưa tải thêm được bình luận.'));
   });
 })();

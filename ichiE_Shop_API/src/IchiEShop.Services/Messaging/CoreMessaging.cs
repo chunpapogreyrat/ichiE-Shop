@@ -69,3 +69,12 @@ public class OrderMailRequestedConsumer : IConsumer<OrderMailRequested>
     public Task Consume(ConsumeContext<OrderMailRequested> context) =>
         _mail.SendAsync(context.Message, context.CancellationToken);
 }
+
+/// <summary>Gửi thư báo khách khi shop trả lời bình luận (hàng đợi <c>core-comment-reply-mail-requested</c>) — xem <see cref="CommentReplyMailService"/>.</summary>
+public class CommentReplyMailRequestedConsumer : IConsumer<CommentReplyMailRequested>
+{
+    private readonly CommentReplyMailService _mail;
+    public CommentReplyMailRequestedConsumer(CommentReplyMailService mail) => _mail = mail;
+    public Task Consume(ConsumeContext<CommentReplyMailRequested> context) =>
+        _mail.SendAsync(context.Message, context.CancellationToken);
+}

@@ -416,7 +416,13 @@
                     <input type="hidden" name="productId" value="@p.Id" />
                     <h3><i class="fa-solid fa-comment-dots"></i> Hỏi shop hoặc chia sẻ về sản phẩm</h3>
                     <textarea name="content" class="review-write__text" rows="3" minlength="2" maxlength="1000" required aria-label="Nội dung bình luận" placeholder="Ví dụ: Sản phẩm có kèm giá đỡ không shop?"></textarea>
-                    <button class="btn btn--primary" type="submit"><i class="fa-solid fa-paper-plane"></i> Gửi bình luận</button>
+                    <div class="comment-write__foot">
+                        <button class="btn btn--primary" type="submit"><i class="fa-solid fa-paper-plane"></i> Gửi bình luận</button>
+                        @if (!User.IsInRole("Admin") && !User.IsInRole("Staff"))
+                        {
+                            <span><i class="fa-regular fa-envelope"></i> Shop trả lời sẽ báo qua email của bạn.</span>
+                        }
+                    </div>
                 </form>
             }
             else
@@ -689,10 +695,17 @@
                 tabBtns.forEach(function (btn) {
                     btn.addEventListener('click', function () { openTab(btn.getAttribute('data-tab')); });
                 });
-                // Liên kết mở thẳng một tab: /Products/Detail?id=…#binh-luan (từ trang quản trị, sau khi đăng nhập) hoặc #danh-gia
-                var goTab = function (tabKey) { openTab(tabKey); tabsNav.scrollIntoView({ block: 'start' }); };
-                var fromHash = { '#binh-luan': 'comment', '#danh-gia': 'review' }[window.location.hash];
-                if (fromHash) goTab(fromHash);
+                // Liên kết mở thẳng một tab: /Products/Detail?id=…#binh-luan (sau khi đăng nhập), #binh-luan-12 (từ thư báo và trang
+                // quản trị; product-comments.js cuộn tiếp tới cuộc trò chuyện 12) hoặc #danh-gia
+                var goTab = function (tabKey, behavior) { openTab(tabKey); tabsNav.scrollIntoView({ block: 'start', behavior: behavior || 'auto' }); };
+                var hash = window.location.hash;
+                var fromHash = /^#binh-luan(-\d+)?$/.test(hash) ? 'comment' : hash === '#danh-gia' ? 'review' : null;
+                if (fromHash) {
+                    // Nhảy thẳng tới nơi và bỏ hiệu ứng trượt lên 100px mà enhance.js tự gắn (có data-aos rồi thì nó bỏ qua):
+                    // cuộn mượt trong lúc khối còn đang trượt sẽ dừng lệch, nội dung khuất sau thanh đầu trang.
+                    tabsNav.setAttribute('data-aos', 'none');
+                    goTab(fromHash, 'instant');
+                }
                 tabsNav.addEventListener('click', function (e) {
                     var link = e.target.closest('[data-open-tab]'); if (!link) return;
                     e.preventDefault();

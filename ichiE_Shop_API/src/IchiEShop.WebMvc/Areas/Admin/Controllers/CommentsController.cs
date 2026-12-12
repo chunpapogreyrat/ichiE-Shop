@@ -1,4 +1,5 @@
 using IchiEShop.Application.DTOs;
+using IchiEShop.WebMvc.Models;
 using IchiEShop.WebMvc.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -28,8 +29,8 @@ public class CommentsController : AdminBaseController
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Reply(int productId, int parentId, string? content, string? returnUrl)
     {
-        var (ok, _, error) = await _api.PostAsync<ProductCommentDto>($"api/products/{productId}/comments", new { content = content?.Trim() ?? "", parentId });
-        TempData[ok ? "Success" : "Error"] = ok ? "Đã gửi trả lời của shop." : (error ?? "Chưa gửi được trả lời.");
+        var (ok, sent, error) = await _api.PostAsync<ProductCommentDto>($"api/products/{productId}/comments", new { content = content?.Trim() ?? "", parentId });
+        TempData[ok ? "Success" : "Error"] = ok ? "Đã gửi trả lời của shop." + ProductCommentsVm.NotifiedText(sent) : (error ?? "Chưa gửi được trả lời.");
         return Back(returnUrl);
     }
 

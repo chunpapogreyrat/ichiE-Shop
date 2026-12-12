@@ -920,8 +920,17 @@ Thêm nguồn script / khung nhúng / phông từ site khác thì phải khai tr
 - **API:** `GET/POST api/products/{id}/comments`, `DELETE …/comments/{id}` (chỉ của mình); quản trị `GET api/comments/admin`, `PUT api/comments/{id}/status`. Gateway có route riêng `core-product-comments` (Order 5); thiếu route này thì yêu cầu rơi vào Catalog.
 - **Tên hiển thị:** Admin/Staff gửi thì hiện "ichiE Shop" kèm nhãn Shop. Tài khoản chưa đặt họ tên mà tên đăng nhập là email thì che còn `abc***` (`PublicName`, dùng chung cho đánh giá mới).
 - **Chống spam:** MVC 8 lần/phút theo IP (`RateLimits.PublicForms`), service 20 bình luận/giờ theo tài khoản và không nhận trùng nội dung. Bình luận hiện ngay, admin ẩn sau.
-- **Admin:** `/Admin/Comments` (lọc "Chờ shop trả lời"), chuông báo có dòng "Bình luận chờ trả lời". Khách chưa nhận email khi shop trả lời.
+- **Admin:** `/Admin/Comments` (lọc "Chờ shop trả lời"), chuông báo có dòng "Bình luận chờ trả lời". Shop trả lời thì khách nhận email (§4.59).
 - Không tạo bình luận mẫu: mục này trống cho tới khi có người thật viết. Test: 598/598.
+
+### 4.59 Email báo khách khi shop trả lời bình luận (2026-12-13)
+
+- **Luồng:** `ProductCommentService` lưu câu trả lời và phát `CommentReplyMailRequested` trong cùng giao dịch (outbox) → hàng đợi `core-comment-reply-mail-requested` → `CommentReplyMailService` gửi thư. Máy chủ thư hỏng thì câu trả lời vẫn lưu; thư được thử lại trong vài giây, vẫn hỏng thì nằm ở `core-comment-reply-mail-requested_error` chờ chuyển lại bằng tay.
+- **Gửi cho ai:** bấm "Trả lời" ở một câu cụ thể thì báo người viết câu đó. Trả lời cả cuộc trò chuyện (form ở `/Admin/Comments`) thì báo mọi khách đã viết sau lần shop trả lời gần nhất, mỗi người một thư. Không gửi khi khách trả lời nhau, khi cuộc trò chuyện đang ẩn, tài khoản bị khóa hoặc không có email.
+- **Đọc lại lúc gửi:** câu trả lời bị ẩn hay câu hỏi bị xóa trong lúc thư còn chờ thì bỏ qua, không gửi.
+- **Bấm đúp:** shop gửi lại đúng câu vừa gửi trong cùng cuộc trò chuyện thì bị từ chối, nên khách không nhận hai thư giống nhau.
+- **Liên kết trong thư:** `/Products/Detail?id=…#binh-luan-12` mở tab Bình luận, tự tải thêm trang nếu cần, cuộn tới và viền sáng cuộc trò chuyện 12. Khách chưa đăng nhập bấm "Trả lời" thì đăng nhập xong quay lại đúng chỗ.
+- **Lưu ý khi thử trên máy:** `.env` đang trỏ Gmail thật. Chuyển Core sang Mailpit trước khi trả lời tài khoản mẫu (bẫy 88). Test: 611/611.
 
 ## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24, bổ sung đến R31 ngày 2026-10-15) — trạng thái xử lý
 
@@ -1159,6 +1168,8 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 86. **`docker compose up -d` không dựng lại image.** Sửa mã xong phải `docker compose build <service>` (hoặc `up -d --build`), nếu không container vẫn chạy mã cũ và bạn sẽ đi tìm lỗi ở chỗ không có lỗi.
 87. **Đừng đánh giá tiếng Việt qua PowerShell 5.1** — nó hiện chữ rác (mojibake) dù dữ liệu hoàn toàn đúng. Mở bằng trình duyệt hoặc ghi ra file UTF-8 rồi xem.
 84. **Sơ đồ Mermaid: tránh dấu `;` trong câu thoại của sequence** (Mermaid hiểu là hết câu → lỗi parse) và **đừng để `http://` trong nhãn** (bị hiểu thành link markdown, hiện chữ "Unsupported markdown: link" ngay trên hình). Sửa xong nên render thử thật, đừng chỉ nhìn code.
+88. **`docker compose up -d mvc` dựng lại cả Core và Identity theo `.env`.** Đang cho Core gửi vào Mailpit bằng biến tạm (`SMTP_HOST=mailserver …`) mà gõ lệnh này không kèm các biến đó thì Core quay về Gmail thật. Chỉ thay một service thì thêm `--no-deps`; trước khi thử gửi thư thì xem `docker exec ichie-core-1 printenv Email__Smtp__Host`.
+89. **Thay container Core/Identity xong, Gateway có thể gửi nhầm chỗ tối đa 5 phút.** YARP phân giải lại tên mỗi 10 giây; trúng lúc container đang bị thay thì báo "Failed to reload config" rồi 5 phút sau mới thử lại. Trong lúc đó Core và Identity có thể đổi IP cho nhau: API trả 404 hoặc 502, đăng nhập hỏng, dù mọi container đều `healthy`. Xử lý: `docker compose restart gateway`.
 
 ---
 
@@ -1169,7 +1180,7 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 3. Kiểm DTO/API có đủ field; kiểm dữ liệu thật trong DB (`sqlcmd -I`) — tránh lọc ra rỗng.
 4. Backend: DTO ở `Application/DTOs`, interface ở `Application/Interfaces/Services`, service ở `Services/Services`, đăng ký DI ở `Services/Extensions/ServiceCollectionExtensions.cs`; lỗi nghiệp vụ ném `BusinessException`; API luôn lọc theo `UserId` trong token khi là dữ liệu cá nhân.
 5. View bám nguyên markup, đổi id nguy hiểm, JS riêng trong `@section Scripts`; grep `style="` = 0.
-6. Dừng server → `dotnet build` (0 warning — riêng cảnh báo NuGet audit xem R20) → `dotnet test` (hiện 427/427: Core 256 + Catalog 73 + Identity 44 + Gateway 28 + Inventory 26).
+6. Dừng server → `dotnet build` (0 warning — riêng cảnh báo NuGet audit xem R20) → `dotnet test` (hiện 611/611: Core 358 + Identity 122 + Catalog 74 + Gateway 31 + Inventory 26).
 7. Chạy 2 app, kiểm bằng DOM/console + chụp ảnh; test luồng ghi thật rồi **dọn dữ liệu test**.
 8. **Git:** tạo nhánh `feature/<việc>` từ `main` → commit phạm vi `ichiE_Shop_API/` + `docs/ban-giao-ui-mvc.md` (không kéo file tĩnh ở root) → push → PR vào `main` → merge (merge commit) → kéo `main` → xóa nhánh local + remote.
 9. Cập nhật README, `doi-chieu-de-cuong.md`, `kiem-thu-thu-cong.md` (nếu thêm/đổi chức năng), văn bản này (Definition of Done §7.1).
