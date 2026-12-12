@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace IchiEShop.Application.DTOs;
 
@@ -15,6 +16,9 @@ public class ProductCommentDto
     public bool IsMine { get; set; }
     public DateTime CreatedAt { get; set; }
     public List<ProductCommentDto> Replies { get; set; } = new();
+    /// <summary>Chỉ có trong kết quả gửi trả lời của shop: số khách được báo qua email.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int NotifiedCustomers { get; set; }
 }
 
 public class CreateProductCommentDto

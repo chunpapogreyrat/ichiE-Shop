@@ -3,6 +3,7 @@ using IchiEShop.Application.Common;
 using IchiEShop.Application.DTOs;
 using IchiEShop.Application.Interfaces.Repositories;
 using IchiEShop.Application.Interfaces.Services;
+using IchiEShop.Contracts.Notifications;
 using IchiEShop.Entity.Models;
 using IchiEShop.Services.Mappings;
 using IchiEShop.UserDirectory;
@@ -26,7 +27,13 @@ public class ProductCommentService : IProductCommentService
             : !c.IsShop);
 
     private readonly IUnitOfWork _uow;
-    public ProductCommentService(IUnitOfWork uow) => _uow = uow;
+    private readonly IIntegrationEvents _events;
+
+    public ProductCommentService(IUnitOfWork uow, IIntegrationEvents events)
+    {
+        _uow = uow;
+        _events = events;
+    }
 
     private IQueryable<ProductComment> Comments => _uow.Repository<ProductComment>().Entities;
 
@@ -84,6 +91,13 @@ public class ProductCommentService : IProductCommentService
             if (recent.Count >= MaxPerHour)
                 throw new BusinessException("Bạn đã bình luận nhiều trong một giờ qua. Nghỉ một chút rồi quay lại nhé.");
         }
+        else if (rootId is not null)
+        {
+            // Shop bấm đúp nút gửi: câu sau trùng hệt câu shop vừa gửi thì bỏ, để khách không nhận hai thư giống nhau.
+            var last = await Comments.AsNoTracking().Where(c => c.ParentId == rootId && c.Status == Approved)
+                .OrderByDescending(c => c.Id).Select(c => new { c.IsShop, c.Content }).FirstOrDefaultAsync();
+            if (last is { IsShop: true } && last.Content == content) throw new BusinessException("Shop vừa gửi câu trả lời này rồi.");
+        }
 
         var user = await _uow.Repository<UserAccount>().Entities.AsNoTracking().FirstAsync(u => u.Id == userId);
         var comment = new ProductComment
@@ -91,11 +105,50 @@ public class ProductCommentService : IProductCommentService
             ProductId = productId, ParentId = rootId, UserId = userId, IsShop = isShop,
             AuthorName = isShop ? ShopName : PublicName.Of(user), Content = content, Status = Approved, CreatedAt = now
         };
-        await _uow.Repository<ProductComment>().InsertAsync(comment);
+        var answered = isShop && rootId is int thread ? await QuestionsToNotifyAsync(thread, dto.ParentId!.Value, userId) : [];
+
+        // Thư báo khách đi qua outbox: lưu cùng giao dịch với câu trả lời, consumer gửi sau nên shop không phải chờ máy chủ thư.
+        await _uow.BeginTransactionAsync();
+        try
+        {
+            await _uow.Repository<ProductComment>().InsertAsync(comment);   // cần Id cho sự kiện
+            foreach (var questionId in answered)
+                await _events.PublishAsync(new CommentReplyMailRequested { ReplyId = comment.Id, QuestionId = questionId, RequestedAt = now });
+            await _uow.CommitTransactionAsync();
+        }
+        catch
+        {
+            await _uow.RollbackTransactionAsync();
+            throw;
+        }
         return new ProductCommentDto
         {
-            Id = comment.Id, ProductId = productId, AuthorName = comment.AuthorName, Content = content, IsShop = isShop, IsMine = true, CreatedAt = now
+            Id = comment.Id, ProductId = productId, AuthorName = comment.AuthorName, Content = content, IsShop = isShop, IsMine = true, CreatedAt = now,
+            NotifiedCustomers = answered.Count
         };
+    }
+
+    /// <summary>
+    /// Những bình luận của khách mà câu trả lời mới của shop đáp lại, mỗi khách một bình luận → mỗi người một thư báo.
+    /// Shop bấm "Trả lời" ở đúng một trả lời của khách thì chỉ báo người đó. Trả lời chung cuộc trò chuyện thì báo những
+    /// khách đã viết sau lần shop trả lời trước; chưa ai viết gì mới (shop nhắn thêm) thì báo khách viết gần nhất.
+    /// </summary>
+    private async Task<List<int>> QuestionsToNotifyAsync(int rootId, int clickedId, string shopUserId)
+    {
+        var thread = await Comments.AsNoTracking()
+            .Where(c => (c.Id == rootId || c.ParentId == rootId) && c.Status == Approved)
+            .OrderByDescending(c => c.Id).Select(c => new { c.Id, c.UserId, c.IsShop }).ToListAsync();
+        if (thread.All(c => c.Id != rootId)) return [];   // cuộc trò chuyện đang ẩn: khách mở ra cũng không thấy câu trả lời
+
+        var asked = thread.Where(c => c.Id == clickedId && c.Id != rootId && !c.IsShop).ToList();
+        if (asked.Count == 0) asked = thread.TakeWhile(c => !c.IsShop).ToList();
+        if (asked.Count == 0) asked = thread.Where(c => !c.IsShop).Take(1).ToList();
+
+        var userIds = asked.Select(c => c.UserId).Where(id => id != shopUserId).Distinct().ToList();
+        var reachable = await _uow.Repository<UserAccount>().Entities
+            .Where(u => userIds.Contains(u.Id) && u.Status == "Active" && u.Email != null && u.Email != "")
+            .Select(u => u.Id).ToListAsync();
+        return asked.Where(c => reachable.Contains(c.UserId)).DistinctBy(c => c.UserId).Select(c => c.Id).ToList();
     }
 
     public async Task<bool> DeleteOwnAsync(string userId, int productId, int id)

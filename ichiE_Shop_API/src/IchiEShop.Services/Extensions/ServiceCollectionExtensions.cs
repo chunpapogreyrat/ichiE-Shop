@@ -47,10 +47,13 @@ public static class ServiceCollectionExtensions
             x.AddConsumer<CategoryCatalogChangedConsumer>();
             // Thư về đơn hàng (gửi qua outbox nên khách không phải chờ máy chủ thư).
             x.AddConsumer<OrderMailRequestedConsumer>();
+            // Thư báo khách khi shop trả lời bình luận sản phẩm.
+            x.AddConsumer<CommentReplyMailRequestedConsumer>();
         });
         services.AddScoped<IIntegrationEvents, OutboxIntegrationEvents>();
         services.AddIchiEMail(configuration);
         services.AddScoped<OrderMailService>();
+        services.AddScoped<CommentReplyMailService>();
         // Thư quảng cáo: bộ gửi chạy nền trong Core, giãn cách + hạn mức theo mục "Newsletter".
         services.Configure<IchiEShop.Application.Common.NewsletterOptions>(configuration.GetSection(IchiEShop.Application.Common.NewsletterOptions.Section));
         services.AddSingleton<MailCampaignRenderCache>();

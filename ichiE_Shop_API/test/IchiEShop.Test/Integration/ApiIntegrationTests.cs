@@ -6,6 +6,7 @@ using System.Text.Json;
 using IchiEShop.Contracts.Catalog;
 using IchiEShop.Contracts.Identity;
 using IchiEShop.Contracts.Inventory;
+using IchiEShop.Contracts.Notifications;
 using IchiEShop.Contracts.Ordering;
 using IchiEShop.Test.TestSupport;
 using MassTransit.Testing;
@@ -615,6 +616,50 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         await BusWait.PublishedAsync<OrderPlaced>(_factory.Services.GetTestHarness(),
             m => m.Lines.Any(l => l.ProductId == productId), count: created1);
         Assert.Equal(1, (await ReplicaAsync(productId))!.StockQuantity);
+    }
+
+    // ─────────────────────── bình luận sản phẩm ───────────────────
+
+    /// <summary>Khách hỏi → admin thấy ở mục chờ trả lời → trả lời → khách nhận đúng một thư có liên kết tới cuộc trò chuyện.</summary>
+    [Fact]
+    public async Task ProductComment_ShopReply_MailsCustomer()
+    {
+        async Task<JsonElement> Read(HttpResponseMessage resp)
+        {
+            Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+            return GetData(await JsonDocument.ParseAsync(await resp.Content.ReadAsStreamAsync()));
+        }
+        var text = "IT hỏi " + Guid.NewGuid().ToString("N")[..8];
+        const string url = "/api/products/5/comments";
+
+        SetBearer(null);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.PostAsJsonAsync(url, new { content = text })).StatusCode);
+
+        SetBearer(TestTokens.Khach());
+        var question = (await Read(await _client.PostAsJsonAsync(url, new { content = text }))).GetProperty("id").GetInt32();
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.GetAsync("/api/comments/admin")).StatusCode);
+
+        SetBearer(TestTokens.Admin());
+        var waiting = $"/api/comments/admin?filter=waiting&search={Uri.EscapeDataString(text)}";
+        Assert.Equal(1, (await Read(await _client.GetAsync(waiting))).GetProperty("totalItems").GetInt32());
+        var reply = await Read(await _client.PostAsJsonAsync(url, new { content = "Shop trả lời đây ạ", parentId = question }));
+        Assert.Equal(1, reply.GetProperty("notifiedCustomers").GetInt32());
+        Assert.Equal(0, (await Read(await _client.GetAsync(waiting))).GetProperty("totalItems").GetInt32());
+        SetBearer(null);
+
+        var replyId = reply.GetProperty("id").GetInt32();
+        await BusWait.ConsumedAsync<CommentReplyMailRequested>(_factory.Services.GetTestHarness(), m => m.ReplyId == replyId);
+        var mail = Assert.Single(_factory.Mail.Full, m => m.Html.Contains($"#binh-luan-{question}"));
+        Assert.Equal((await AccountAsync("demo-user")).Email, mail.To);
+        Assert.Contains(text, WebUtility.HtmlDecode(mail.Html));
+        Assert.Contains("Shop trả lời đây ạ", WebUtility.HtmlDecode(mail.Html));
+    }
+
+    private async Task<IchiEShop.UserDirectory.UserAccount> AccountAsync(string userId)
+    {
+        using var scope = _factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<IchiEShop.Infrastructure.Persistence.IchiEShopDbContext>()
+            .Set<IchiEShop.UserDirectory.UserAccount>().AsNoTracking().SingleAsync(u => u.Id == userId);
     }
 
     // ─────────────────────── trang tĩnh (CNPM FR-12) ───────────────────

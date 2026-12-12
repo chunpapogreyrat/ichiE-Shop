@@ -108,6 +108,7 @@ mất phương thức vận chuyển và tỉnh/phường khách vừa chọn. S
 | TC-QT-13 | Đổi vai trò | Đổi `khach` sang Staff khi đang đăng nhập | Token cũ hết hiệu lực, đăng nhập lại mới có quyền mới | ✅ | PR #27 |
 | TC-QT-14 | Xuất CSV | Xuất đơn hàng | File UTF-8 mở được bằng Excel, giờ theo giờ Việt Nam | ✅ | PR #29 |
 | TC-QT-15 | Bình luận sản phẩm | Khách đăng nhập hỏi ở tab Bình luận; admin trả lời rồi ẩn ở `/Admin/Comments` | Câu hỏi hiện ngay, trả lời mang tên ichiE Shop; ẩn thì cả cuộc trò chuyện biến mất ở trang sản phẩm; chuông báo giảm 1 | ✅ | §4.58 |
+| TC-QT-16 | Email báo trả lời bình luận | Khách hỏi ở tab Bình luận; admin trả lời ở `/Admin/Comments`; khách mở thư, bấm "Xem và trả lời shop" | Admin thấy "Khách sẽ nhận được email báo."; khách nhận đúng một thư có câu hỏi, câu trả lời và ảnh sản phẩm; nút trong thư mở đúng cuộc trò chuyện | ✅ | §4.59 |
 
 ## 8. Phi chức năng (CNPM NFR-01…08)
 

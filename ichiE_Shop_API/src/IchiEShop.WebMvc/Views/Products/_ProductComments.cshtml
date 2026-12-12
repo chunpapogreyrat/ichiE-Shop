@@ -40,6 +40,12 @@
                             }
                         </div>
                     }
+                    else
+                    {
+                        // Đăng nhập xong quay lại đúng cuộc trò chuyện này
+                        var back = Uri.EscapeDataString($"/Products/Detail?id={Model.ProductId}#binh-luan-{thread.Id}");
+                        <div class="comment__actions"><a href="/Auth/Login?returnUrl=@back" rel="nofollow">Trả lời</a></div>
+                    }
                 </div>
             </div>
         }

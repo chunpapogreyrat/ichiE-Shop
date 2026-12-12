@@ -149,8 +149,9 @@ public class ProductsController : Controller
     public async Task<IActionResult> AddComment(int productId, string? content, int? parentId = null)
     {
         if (User.Identity?.IsAuthenticated != true) return LoginForComment(productId);
-        var (ok, _, error) = await _api.PostAsync<ProductCommentDto>($"api/products/{productId}/comments", new { content = content?.Trim() ?? "", parentId });
-        return await CommentResultAsync(productId, ok, ok ? "Đã đăng bình luận." : error);
+        var (ok, sent, error) = await _api.PostAsync<ProductCommentDto>($"api/products/{productId}/comments", new { content = content?.Trim() ?? "", parentId });
+        var done = parentId is null ? "Đã đăng bình luận." : "Đã gửi trả lời." + ProductCommentsVm.NotifiedText(sent);
+        return await CommentResultAsync(productId, ok, ok ? done : error);
     }
 
     [HttpPost]

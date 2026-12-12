@@ -1,6 +1,7 @@
 using IchiEShop.Testing;
 using IchiEShop.Application.Interfaces.Services;
 using IchiEShop.Infrastructure.Persistence;
+using IchiEShop.Mail;
 using IchiEShop.Test.TestSupport;
 using MassTransit;
 using Microsoft.AspNetCore.Hosting;
@@ -29,6 +30,9 @@ public class ApiTestFactory : WebApplicationFactory<Program>
     /// <summary>Ảnh tải lên trong lúc chạy test (thay cho LocalFileStorage — không ghi file thật vào wwwroot/uploads).</summary>
     public FakeFileStorage Storage { get; } = new();
 
+    /// <summary>Thư Core gửi trong lúc chạy test (không ghi file, không gửi thật).</summary>
+    public RecordingMail Mail { get; } = new();
+
     public ApiTestFactory()
     {
         // Drop the test DB before the host boots — DbInitializer will Migrate+seed fresh.
@@ -54,6 +58,8 @@ public class ApiTestFactory : WebApplicationFactory<Program>
         {
             services.RemoveAll<IFileStorage>();
             services.AddSingleton<IFileStorage>(Storage);
+            services.RemoveAll<IMailSender>();
+            services.AddSingleton<IMailSender>(Mail);
             services.AddMassTransitTestHarness();
         });
     }
