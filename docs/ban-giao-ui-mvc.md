@@ -969,6 +969,8 @@ Tìm thấy khi rà toàn hệ thống; không lỗi nào do một PR riêng gâ
 - **Đổi hành vi cần nhớ:** đơn đã Hoàn thành không hủy được nữa, nên khách trả hàng sau khi nhận thì hoàn tiền ngoài hệ thống. Shop xác nhận tiền bằng tay cho đơn trả trước thì khách cũng nhận thư "Đã nhận thanh toán".
 - **Bẫy:** không dùng `ChangeTracker.Clear()` rồi phát lại sự kiện trong cùng một scope: outbox của MassTransit nằm trong DbContext nên thư/sự kiện sẽ mất. Vì vậy chọn khóa dòng thay cho "xung đột thì thử lại".
 - **Đã thử trên máy:** gửi ba yêu cầu đặt cùng lúc ra một đơn; tắt Catalog thì giỏ còn nguyên và hiện lại khi bật; mã hết lượt ngay trước lúc bấm; admin lùi/hủy đơn đã hoàn thành bị từ chối; ghi chú 300 ký tự ở cả bốn chỗ; bốn đơn cũ quá hạn tự hủy, thư vào Mailpit.
+- **Đã lên Azure (13/12/2026, PR #95):** thay image Core, MVC và `docker-compose.yml`; web gián đoạn 1–2 giây, migration tự chạy. Lúc lên không có đơn trả trước nào chưa trả tiền nên không đơn nào bị tự hủy. Một đơn COD thật đặt ngay sau đó: kho giữ hàng và thư xác nhận đều chạy.
+- **Quay lại bản cũ nếu cần** (trên máy chủ): image `ichie-core:truoc-pr95`, `ichie-mvc:truoc-pr95`, tệp `docker-compose.yml.truoc-pr95`, bản sao lưu `IchiEShopDb_truoc_pr95.bak` trong thư mục dữ liệu SQL. Bản cũ chạy được với CSDL đã nâng cấp nên thường không cần khôi phục CSDL.
 - **Test:** 724/724 (thêm 51). Có project mới `test/IchiEShop.WebMvc.Test` chạy web MVC thật với API giả. Test thanh toán song song đã kiểm ngược: bỏ khóa dòng thì test hỏng.
 
 ### 4.62 Trợ lý AI qua Cloudflare Workers AI cho web trên Azure (2026-12-13)
