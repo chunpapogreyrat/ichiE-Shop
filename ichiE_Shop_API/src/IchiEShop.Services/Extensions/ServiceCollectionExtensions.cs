@@ -72,13 +72,17 @@ public static class ServiceCollectionExtensions
         services.AddHttpClient<ISePayGateway, SePayGateway>(c => c.Timeout = TimeSpan.FromSeconds(15)).RemoveAllLoggers();
         services.AddHostedService<SePayPollingWorker>();
         // Trợ lý AI trong khung chat: khóa từ Assistant__ApiKey; để trống thì khung chat chỉ dẫn sang Zalo / Messenger.
-        // Gemini hay Claude tùy tên mô hình. Gemini có thể thử hai mô hình lần lượt nên mỗi lần chờ ngắn hơn.
+        // Gemini, Cloudflare hay Claude tùy tên mô hình. Hai bên đầu có thể thử hai mô hình lần lượt nên mỗi lần chờ ngắn hơn.
         services.Configure<IchiEShop.Application.Common.AssistantOptions>(configuration.GetSection(IchiEShop.Application.Common.AssistantOptions.Section));
         services.AddHttpClient<GeminiAssistantModel>(c => c.Timeout = TimeSpan.FromSeconds(18)).RemoveAllLoggers();
+        services.AddHttpClient<CloudflareAssistantModel>(c => c.Timeout = TimeSpan.FromSeconds(18)).RemoveAllLoggers();
         services.AddHttpClient<ClaudeAssistantModel>(c => c.Timeout = TimeSpan.FromSeconds(35)).RemoveAllLoggers();
         services.AddTransient<IAssistantModel>(sp =>
-            sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<IchiEShop.Application.Common.AssistantOptions>>().Value.UsesGemini
-                ? sp.GetRequiredService<GeminiAssistantModel>() : sp.GetRequiredService<ClaudeAssistantModel>());
+        {
+            var options = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<IchiEShop.Application.Common.AssistantOptions>>().Value;
+            if (options.UsesGemini) return sp.GetRequiredService<GeminiAssistantModel>();
+            return options.UsesCloudflare ? sp.GetRequiredService<CloudflareAssistantModel>() : sp.GetRequiredService<ClaudeAssistantModel>();
+        });
 
         return services;
     }

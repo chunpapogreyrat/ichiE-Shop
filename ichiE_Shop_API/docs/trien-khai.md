@@ -407,7 +407,7 @@ Test mode không có app điện thoại: demo trên điện thoại bằng các
 **Chạy thật (Live):** tắt Test mode, liên kết tài khoản ngân hàng thật, tạo token Live, đổi `SEPAY_API_BASE`. Tiền là tiền thật.
 Webhook (realtime, cần địa chỉ công khai) chưa làm — quét nền đủ cho shop nhỏ.
 
-### 4.1j. Trợ lý AI trong khung chat (Core) — Gemini miễn phí, hoặc Claude
+### 4.1j. Trợ lý AI trong khung chat (Core) — Cloudflare hoặc Gemini miễn phí, hoặc Claude
 
 **Là gì:** khung chat góc phải có hai hướng. *Hỏi nhanh trợ lý AI* trả lời ngay và gợi ý tối đa 3 món đang bán. *Gặp nhân viên
 hoặc chủ shop* mở thẳng Zalo / Messenger (địa chỉ ở `Web MVC/Helpers/ShopContact.cs`). Chưa có khóa API thì phần AI tự ẩn.
@@ -418,12 +418,22 @@ Tên, giá, ảnh trên thẻ gợi ý lấy từ CSDL của shop, mã lạ bị
 
 | Khóa (.env) | Mặc định | Ý nghĩa |
 |---|---|---|
-| `ASSISTANT_API_KEY` | trống = tắt AI | Khóa Gemini hoặc Claude. **Bí mật** — nhập bằng `scripts/docker/set-ai-key.ps1` |
-| `ASSISTANT_MODEL` | `gemini-3.5-flash-lite,gemini-3.6-flash` | Tên bắt đầu bằng `gemini` thì gọi Google, `claude` thì gọi Anthropic. Gemini ghi được nhiều mô hình: cái đầu hết lượt hoặc quá tải thì dùng cái sau |
+| `ASSISTANT_API_KEY` | trống = tắt AI | Khóa Cloudflare, Gemini hoặc Claude. **Bí mật** — máy dev nhập bằng `scripts/docker/set-ai-key.ps1`, Azure bằng `deploy/azure/set-ai-key.sh` |
+| `ASSISTANT_MODEL` | `gemini-3.5-flash-lite,gemini-3.6-flash` | Tên bắt đầu bằng `gemini` thì gọi Google, `@cf/` thì gọi Cloudflare, `claude` thì gọi Anthropic. Gemini và Cloudflare ghi được nhiều mô hình: cái đầu hết lượt hoặc quá tải thì dùng cái sau |
+| `ASSISTANT_CLOUDFLARE_ACCOUNT_ID` | trống | Bắt buộc khi dùng mô hình `@cf/…`, thiếu thì AI tắt. Không bí mật |
 | `ASSISTANT_DAILY_LIMIT` | `10` | Số câu mỗi khách mỗi ngày (giờ Việt Nam). Đăng nhập đếm theo tài khoản, khách vãng lai đếm theo IP |
 | `ASSISTANT_SHOP_DAILY_LIMIT` | `100` | Tổng số câu cả shop mỗi ngày |
 
-**Gemini miễn phí (chủ shop chọn 13/12/2026, không có thẻ ngân hàng):**
+**Cloudflare Workers AI (dùng trên Azure, miễn phí, không cần thẻ):**
+- **Lý do:** gọi được từ máy chủ ở Hồng Kông, nơi Google không phục vụ Gemini (thử bằng khóa thật 13/12/2026).
+- **Bật:** `dash.cloudflare.com` → **AI → Workers AI → Use REST API** → **Create a Workers AI API Token**. Account ID nằm cùng trang. Không nâng lên gói Workers Paid.
+- **Hạn mức:** 10.000 đơn vị (Neuron) mỗi ngày cho cả tài khoản, làm mới lúc 7 giờ sáng Việt Nam. Mô hình `@cf/google/gemma-4-26b-a4b-it` tốn khoảng 33 đơn vị/câu
+  (tính từ số token đo được) → khoảng 300 câu/ngày, dư cho mức 100 câu/ngày của shop. Hết thì khách được mời sang Zalo / Messenger.
+- **Tốc độ:** 2–5 giây/câu khi tắt phần suy nghĩ của mô hình; để bật thì 15–30 giây.
+- **Riêng tư:** Cloudflare không giữ lại và không dùng câu hỏi để huấn luyện (`developers.cloudflare.com/workers-ai/platform/data-usage`). Không cần xác nhận tuổi.
+- **Mô hình có thể bị gỡ** (gặp `qwen3-30b` trả 410): nhật ký Core ghi `trả lỗi 410`, khi đó đổi `ASSISTANT_MODEL`. SEA-LION, Mistral Small, GLM 4.7 đã thử nhưng tự bịa số ngày giao hàng.
+
+**Gemini miễn phí (dùng trên máy dev; chủ shop chọn 13/12/2026, không có thẻ ngân hàng):**
 - **Bật:** `https://aistudio.google.com/apikey` → đăng nhập Google → **Create API key** → chạy lệnh bên dưới. Không bật thanh toán cho dự án đó.
 - **Hạn mức** Google không công bố, chỉ xem được ở `https://aistudio.google.com/rate-limit` sau khi đăng nhập. Tính theo dự án và theo từng
   mô hình, làm mới lúc nửa đêm giờ Thái Bình Dương (14–15 giờ Việt Nam). Hết lượt thì khách được mời sang Zalo / Messenger.
@@ -432,7 +442,7 @@ Tên, giá, ảnh trên thẻ gợi ý lấy từ CSDL của shop, mã lạ bị
   Không được dùng bậc miễn phí cho khách ở EU, Anh, Thụy Sĩ.
 - **Vùng đặt máy chủ:** Google xét nơi **máy chủ** gọi đi, không xét nơi khách ở. Danh sách: `https://aistudio.google.com/docs/available-regions`. Việt Nam, Nhật,
   Ấn Độ, UAE có; **Hồng Kông không có**, mà Azure `eastasia` nằm ở Hồng Kông → trên Azure hiện tại Gemini trả 400 `User location is not supported for the API use`
-  dù khóa đúng (gặp thật 13/12/2026). Muốn có AI trên web thật phải đặt máy ảo ở vùng khác (`japaneast`, `centralindia`…).
+  dù khóa đúng (gặp thật 13/12/2026). Vì vậy trên Azure dùng Cloudflare.
 - **Riêng tư:** ở bậc miễn phí Google được dùng câu hỏi để cải thiện sản phẩm và nhân viên có thể đọc. Core che số điện thoại, email trước khi gửi
   và gửi `store: false`; khung chat và trang Chính sách bảo mật nói rõ điều này.
 
@@ -452,8 +462,8 @@ Không cần xác nhận tuổi trong khung chat. Nhớ sửa mục trợ lý AI
 
 **Tắt:** chạy script với `-Off`.
 
-**Trên Azure** dùng bản cho máy chủ, chạy từ máy mình. Script hỏi khóa (chỉ hiện dấu `*`), thử khóa với Google, ghi vào `~/ichie/.env` rồi tự tạo lại container Core. Đổi khóa mới
-cũng chạy lại đúng lệnh này; thêm `haiku` hoặc `off` ở cuối để đổi sang Claude hoặc tắt:
+**Trên Azure** dùng bản cho máy chủ, chạy từ máy mình. Script hỏi khóa (chỉ hiện dấu `*`), thử khóa với Cloudflare, ghi vào `~/ichie/.env` rồi tự tạo lại container Core. Đổi khóa mới
+cũng chạy lại đúng lệnh này; thêm `gemini`, `haiku` hoặc `off` ở cuối để đổi sang bên khác hoặc tắt:
 
 ```powershell
 ssh -t -o ServerAliveInterval=30 ichie@ichie-shop.eastasia.cloudapp.azure.com bash ichie/deploy/azure/set-ai-key.sh
