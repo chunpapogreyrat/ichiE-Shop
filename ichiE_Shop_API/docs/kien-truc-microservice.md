@@ -324,12 +324,15 @@ docker compose down            # dừng (giữ dữ liệu)   ·   docker compos
   `http://catalog:8080/` trong Gateway là TÊN; bật `Gateway:DnsDiscovery` thì `ResilientDnsDestinationResolver` tách tên đó
   thành mọi IP (làm mới 10 giây/lần; tên nào chưa phân giải được thì tạm gọi theo tên và tra lại sau 2 giây, không kéo theo
   service khác — bộ phân giải có sẵn của YARP sẽ giữ địa chỉ cũ 5 phút), chia `RoundRobin`, kiểm chủ động `/health` mỗi
-  5 giây để loại bản hỏng. Mỗi phản hồi có `X-Instance` (mã container — chỉ bật khi `App:InstanceHeader=true`) để `demo-scale.ps1` đếm bản nào trả lời.
+  5 giây để loại bản hỏng. Chính sách `ReadyFirst` (`ReadyFirstDestinationsPolicy`) chỉ chuyển khách tới bản đã qua một lần kiểm:
+  DNS của Docker có tên ngay khi container vừa bật, trước khi ứng dụng nghe cổng vài giây. Mỗi phản hồi có `X-Instance` (mã container — chỉ bật khi `App:InstanceHeader=true`) để `demo-scale.ps1` đếm bản nào trả lời.
 - **Vì sao nhân bản được an toàn:** Catalog không giữ trạng thái trong tiến trình (bỏ cache ở G4); ảnh tải lên nằm trên volume
   dùng chung `catalog-uploads`; các bản cùng đọc / ghi một CSDL; consumer RabbitMQ của 3 bản là "competing consumers" trên
   cùng hàng đợi (mỗi sự kiện chỉ một bản xử lý); outbox của MassTransit chạy được nhiều bản. Lần đầu cả 3 bản cùng gặp CSDL
-  trống: khóa `sp_getapplock` (đặt trên `master`, kết nối không dùng pool) cho đúng một bản tạo CSDL + nạp mẫu — test
-  phát hiện lỗi khi kết nối khóa trả về pool thì phiên SQL không kết thúc, khóa không được nhả.
+  trống: khóa `sp_getapplock` (đặt trên `master`, kết nối không dùng pool) cho đúng một bản tạo CSDL + nạp mẫu. Khóa được nhả
+  bằng `sp_releaseapplock`, không trông vào việc đóng kết nối: phiên SQL có thể còn sống sau khi kết nối đã mất.
+- **Còn hạn chế khi tắt bớt bản:** Gateway chỉ biết một bản đã tắt ở lần kiểm kế tiếp, nên đang có tải thì vài giây đầu có lỗi 502
+  (đo 13/12/2026: khoảng 1,6–2% số yêu cầu trong 30 giây, 3 lần).
 - **Demo chịu lỗi (`demo-fault.ps1`):** dừng `inventory` → khách vẫn đặt được đơn (Core không gọi trực tiếp kho; `OrderPlaced`
   nằm chờ ở hàng đợi `inventory-order-placed`, xem trên trang RabbitMQ) → bật lại → kho xử lý bù, đơn có lịch sử "Kho đã
   giữ hàng". Script tạo một đơn thử thật — hủy ở trang Admin sau demo.

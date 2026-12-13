@@ -236,6 +236,8 @@ services:
       Yarp__Clusters__catalog__HealthCheck__Active__Timeout: "00:00:03"
       Yarp__Clusters__catalog__HealthCheck__Active__Policy: ConsecutiveFailures
       Yarp__Clusters__catalog__HealthCheck__Active__Path: /health
+      # Bản vừa bật chỉ nhận khách sau lần kiểm đầu tiên thành công (tên DNS có trước khi ứng dụng nghe cổng vài giây).
+      Yarp__Clusters__catalog__HealthCheck__AvailableDestinationsPolicy: ReadyFirst
     ports:
       - "5100:8080"
 

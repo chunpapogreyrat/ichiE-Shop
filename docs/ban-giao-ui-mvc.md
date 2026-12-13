@@ -973,6 +973,20 @@ Tìm thấy khi rà toàn hệ thống; không lỗi nào do một PR riêng gâ
 - **Quay lại bản cũ nếu cần** (trên máy chủ): image `ichie-core:truoc-pr95`, `ichie-mvc:truoc-pr95`, tệp `docker-compose.yml.truoc-pr95`, bản sao lưu `IchiEShopDb_truoc_pr95.bak` trong thư mục dữ liệu SQL. Bản cũ chạy được với CSDL đã nâng cấp nên thường không cần khôi phục CSDL.
 - **Test:** 724/724 (thêm 51). Có project mới `test/IchiEShop.WebMvc.Test` chạy web MVC thật với API giả. Test thanh toán song song đã kiểm ngược: bỏ khóa dòng thì test hỏng.
 
+### 4.64 Nhân bản Catalog khi đang có tải (2026-12-14)
+
+Tìm thấy khi đo tải cho quyển đồ án; cả hai lỗi chỉ lộ khi bật thêm bản Catalog lúc đang có khách.
+
+| Lỗi | Nguyên nhân | Cách sửa |
+|---|---|---|
+| Bật thêm bản thì khách gặp 502 (7.532 trên 26.058 yêu cầu) | DNS của Docker có tên ngay khi container bật, ứng dụng chưa nghe cổng; YARP mặc định coi bản chưa kiểm là dùng được | `ReadyFirstDestinationsPolicy` ở Gateway, bật cho cụm `catalog` trong `docker-compose.yml`: có bản khỏe thì bản chưa kiểm không nhận khách |
+| Bản mới chờ 120 giây rồi tự thoát | Phiên SQL của container đã tắt vẫn "sleeping" và giữ khóa `ichie-catalog-seed` hơn 20 phút; đóng kết nối không chắc nhả khóa | Gọi `sp_releaseapplock` trước khi đóng, tắt MARS ở kết nối giữ khóa |
+
+- **Đo lại:** bật thêm hai bản khi đang có 20 luồng gọi liên tục, 3 lần: 61.550 yêu cầu, không còn 502 (2 lỗi 500 ở lần đầu).
+- **Vẫn còn:** tắt một bản khi đang có tải thì 1,6–2% yêu cầu lỗi trong 30 giây đo, vì Gateway chỉ biết ở lần kiểm kế tiếp.
+- **Gặp lại lỗi khóa** trên hệ thống chạy bản cũ: tìm phiên giữ khóa trong `sys.dm_tran_locks` (`resource_type = 'APPLICATION'`) rồi `KILL` phiên đó.
+- Azure chỉ chạy một bản Catalog nên không gặp hai lỗi này. Test: thêm 3 ở Gateway.
+
 ### 4.62 Trợ lý AI qua Cloudflare Workers AI cho web trên Azure (2026-12-13)
 
 - **Vì sao:** máy chủ Azure ở Hồng Kông, Google không phục vụ Gemini ở đó. Cloudflare nhận, miễn phí 10.000 đơn vị/ngày và không cần thẻ. Máy dev vẫn dùng Gemini.
@@ -1249,7 +1263,7 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 3. Kiểm DTO/API có đủ field; kiểm dữ liệu thật trong DB (`sqlcmd -I`) — tránh lọc ra rỗng.
 4. Backend: DTO ở `Application/DTOs`, interface ở `Application/Interfaces/Services`, service ở `Services/Services`, đăng ký DI ở `Services/Extensions/ServiceCollectionExtensions.cs`; lỗi nghiệp vụ ném `BusinessException`; API luôn lọc theo `UserId` trong token khi là dữ liệu cá nhân.
 5. View bám nguyên markup, đổi id nguy hiểm, JS riêng trong `@section Scripts`; grep `style="` = 0.
-6. Dừng server → `dotnet build` (0 warning — riêng cảnh báo NuGet audit xem R20) → `dotnet test` (hiện 724/724: Core 454 + Identity 122 + Catalog 74 + Gateway 40 + Inventory 26 + Web MVC 8).
+6. Dừng server → `dotnet build` (0 warning — riêng cảnh báo NuGet audit xem R20) → `dotnet test` (hiện 727/727: Core 454 + Identity 122 + Catalog 74 + Gateway 43 + Inventory 26 + Web MVC 8).
 7. Chạy 2 app, kiểm bằng DOM/console + chụp ảnh; test luồng ghi thật rồi **dọn dữ liệu test**.
 8. **Git:** tạo nhánh `feature/<việc>` từ `main` → commit phạm vi `ichiE_Shop_API/` + `docs/ban-giao-ui-mvc.md` (không kéo file tĩnh ở root) → push → PR vào `main` → merge (merge commit) → kéo `main` → xóa nhánh local + remote.
 9. Cập nhật README, `doi-chieu-de-cuong.md`, `kiem-thu-thu-cong.md` (nếu thêm/đổi chức năng), văn bản này (Definition of Done §7.1).
