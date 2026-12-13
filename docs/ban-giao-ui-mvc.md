@@ -956,6 +956,8 @@ Thêm nguồn script / khung nhúng / phông từ site khác thì phải khai tr
 - **Mã:** `CloudflareAssistantModel`, chọn khi `ASSISTANT_MODEL` bắt đầu bằng `@cf/`; thêm `ASSISTANT_CLOUDFLARE_ACCOUNT_ID`. `set-ai-key.sh` trên máy chủ mặc định hỏi khóa Cloudflare.
 - **Chọn mô hình:** hỏi thật từ máy chủ Azure với danh sách hàng thật. `gemma-4-26b-a4b-it` tắt suy nghĩ cho kết quả tốt nhất (đúng tầm giá, không bịa thời gian giao, 2–5 giây, khoảng 33 đơn vị/câu). SEA-LION, Mistral Small, GLM 4.7 Flash đều bịa "2–4 ngày" giao tới Đà Nẵng dù chính sách không ghi.
 - **Riêng tư:** Cloudflare không giữ và không huấn luyện bằng câu hỏi → không hỏi tuổi. Trang Chính sách bảo mật mẫu ghi cả hai dịch vụ, tự cập nhật nếu admin chưa sửa trang.
+- **Đã lên Azure (13/12/2026, PR #93):** chỉ thay image Core và khóa trong `.env`. Hỏi thử 3 câu bằng trình duyệt trên web thật: đúng món, đúng giá, 2–4 giây/câu, không hỏi tuổi.
+- Test: 673/673 (thêm 11).
 - **Bẫy:** mô hình Cloudflare bị gỡ thì trả 410; hết phần miễn phí là 429 mã 3036 (khác 3040 là hết chỗ tạm thời).
 
 ### 4.61 Khung chat hai hướng: hỏi nhanh trợ lý AI hoặc gặp người của shop (2026-12-13)
@@ -973,7 +975,7 @@ Thêm nguồn script / khung nhúng / phông từ site khác thì phải khai tr
 - **Trang chính sách mẫu tự cập nhật:** khi khởi động, trang nào admin chưa từng sửa sẽ nhận câu chữ mẫu mới (`DbInitializer.RefreshSamplePagesAsync`). Trang Chính sách bảo mật thêm mục trợ lý AI.
 - **Giới hạn đã biết:** nhiều khách dùng chung một mạng (quán net, ký túc xá) mà chưa đăng nhập thì dùng chung 10 câu. Hạn mức miễn phí thật của Gemini chưa biết (xem ở `https://aistudio.google.com/rate-limit`).
 - **Đã sửa lỗi đếm lượt:** nhiều câu gửi cùng lúc khi chưa có dòng đếm của ngày thì có câu bị báo hết lượt oan (thấy dòng vừa được tạo mà không xem số đếm). Test song song cũ hỏng 4/12 lần, sau sửa qua 16/16.
-- **Azure (13/12/2026):** đã lên khung chat mới (PR #87–#90). Khóa AI trên máy chủ nhập riêng bằng `deploy/azure/set-ai-key.sh`, không có khóa thì chỉ hiện Zalo / Messenger. **AI chưa chạy được trên Azure:** Google không phục vụ Gemini cho máy chủ ở Hồng Kông (`eastasia`), trả 400 `User location is not supported` dù khóa đúng. Trên máy ở Việt Nam thì chạy bình thường.
+- **Azure (13/12/2026):** đã lên khung chat mới (PR #87–#90). Khóa AI trên máy chủ nhập riêng bằng `deploy/azure/set-ai-key.sh`, không có khóa thì chỉ hiện Zalo / Messenger. **Gemini không chạy được trên Azure** (đã thay bằng Cloudflare, xem §4.62): Google không phục vụ Gemini cho máy chủ ở Hồng Kông (`eastasia`), trả 400 `User location is not supported` dù khóa đúng. Trên máy ở Việt Nam thì chạy bình thường.
 - Test: 662/662 (thêm 42).
 
 ## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24, bổ sung đến R31 ngày 2026-10-15) — trạng thái xử lý
