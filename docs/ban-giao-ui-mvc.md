@@ -959,10 +959,11 @@ Thêm nguồn script / khung nhúng / phông từ site khác thì phải khai tr
 - **Mô hình:** chủ shop chọn **Gemini miễn phí** vì không có thẻ ngân hàng (Claude tính tiền riêng, gói Claude Pro không gồm API). Hai mô hình `gemini-3.5-flash-lite` → `gemini-3.6-flash`, cái đầu hết lượt thì dùng cái sau. Có thẻ thì đổi sang Claude bằng `set-ai-key.ps1 -Model haiku`, không phải sửa mã.
 - **Điều khoản Gemini:** chỉ cho người từ 18 tuổi → khung chat hỏi tuổi trước câu đầu tiên, Core chặn câu chưa xác nhận. Khách tự khai nên vẫn còn rủi ro Google khóa API vì shop mô hình dễ có khách nhỏ tuổi.
 - **Riêng tư:** bậc miễn phí cho Google đọc và dùng câu hỏi; Core che số điện thoại, email trước khi gửi, khung chat và trang Chính sách bảo mật nói rõ.
+- **Đã thử bằng khóa Gemini thật (13/12/2026, trên máy):** 18 câu, tất cả do `gemini-3.5-flash-lite` trả lời, 1–2 giây/câu, khoảng 3.300–3.600 token vào và 60–80 token ra. Đúng phí giao hàng, không tự giảm giá, từ chối câu ngoài lề, không lộ lời dặn. Ban đầu chọn sai tầm giá (hỏi "tầm 1 triệu" ra món 349.000đ) vì mô hình nhỏ so số kém → gửi danh sách hàng **xếp theo giá tăng dần** và ghi rõ khoảng giá thì chọn đúng.
 - **Bẫy:** Google trả lỗi theo hai kiểu. Sai khóa là HTTP **400** (không phải 401), thân là **mảng** `[{"error":{"code":400,…}}]`, khác tài liệu của họ.
 - **Cấu hình, chi phí, cách bật:** `ichiE_Shop_API/docs/trien-khai.md` §4.1j. **Chưa có khóa API thì phần AI tự ẩn**, Zalo / Messenger vẫn chạy.
 - **Trang chính sách mẫu tự cập nhật:** khi khởi động, trang nào admin chưa từng sửa sẽ nhận câu chữ mẫu mới (`DbInitializer.RefreshSamplePagesAsync`). Trang Chính sách bảo mật thêm mục trợ lý AI.
-- **Giới hạn đã biết:** nhiều khách dùng chung một mạng (quán net, ký túc xá) mà chưa đăng nhập thì dùng chung 10 câu. Mới thử bằng máy chủ AI giả, **chưa thử chất lượng câu trả lời và hạn mức bằng khóa thật**.
+- **Giới hạn đã biết:** nhiều khách dùng chung một mạng (quán net, ký túc xá) mà chưa đăng nhập thì dùng chung 10 câu. Hạn mức miễn phí thật của Gemini chưa biết (xem ở `https://aistudio.google.com/rate-limit`).
 - **Đã sửa lỗi đếm lượt:** nhiều câu gửi cùng lúc khi chưa có dòng đếm của ngày thì có câu bị báo hết lượt oan (thấy dòng vừa được tạo mà không xem số đếm). Test song song cũ hỏng 4/12 lần, sau sửa qua 16/16.
 - Test: 662/662 (thêm 42).
 

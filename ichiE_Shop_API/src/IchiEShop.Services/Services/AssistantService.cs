@@ -147,8 +147,9 @@ public class AssistantService : IAssistantService
             .Where(p => !p.IsDeleted && (p.StockQuantity > 0 || p.ProductStatus == "PreOrder"))
             .OrderByDescending(p => p.IsFeatured).ThenByDescending(p => p.SoldCount).ThenBy(p => p.Id)
             .Take(MaxCatalog).ToListAsync(ct);
-        // Thứ tự cố định theo mã: cùng một danh sách thì ra cùng một đoạn văn bản, AI mới dùng lại được bộ đệm.
-        return list.OrderBy(p => p.Id).ToList();
+        // Xếp theo giá tăng dần: các món cùng tầm giá nằm cạnh nhau, AI chọn đúng ngân sách hơn hẳn so với xếp theo mã.
+        // Thứ tự cố định nên cùng một danh sách thì ra cùng một đoạn văn bản, AI dùng lại được bộ đệm.
+        return list.OrderBy(Current).ThenBy(p => p.Id).ToList();
     }
 
     private async Task<string> BuildInstructionsAsync(List<CatalogProduct> products, CancellationToken ct)
@@ -157,7 +158,7 @@ public class AssistantService : IAssistantService
         var pages = await _uow.Repository<StaticPage>().Entities.AsNoTracking()
             .Where(p => p.IsPublished && PolicyPages.Contains(p.Slug)).OrderBy(p => p.Position).ThenBy(p => p.Id).ToListAsync(ct);
 
-        var sb = new StringBuilder(Rules).Append("\n\n<san_pham_dang_ban>\nid | tên | nhóm | dòng, tỉ lệ | giá bán | tình trạng\n");
+        var sb = new StringBuilder(Rules).Append("\n\n<san_pham_dang_ban>\n(xếp theo giá bán tăng dần)\nid | tên | nhóm | dòng, tỉ lệ | giá bán | tình trạng\n");
         foreach (var p in products)
         {
             var details = string.Join(", ", new[] { p.Grade, p.Scale }.Where(x => !string.IsNullOrWhiteSpace(x)));
@@ -176,10 +177,10 @@ public class AssistantService : IAssistantService
         Bạn là Ichi, trợ lý trong khung chat của ichiE Shop, cửa hàng bán mô hình Gundam, figure, tokusatsu, model kit và phụ kiện cho khách ở Việt Nam. Khách dùng khung này để hỏi nhanh và xin vài gợi ý. Ai cần người thật thì khung chat có sẵn nút mở Zalo và Messenger của shop.
 
         Cách trả lời:
-        - Viết tiếng Việt, hoặc theo ngôn ngữ của khách nếu khách viết tiếng khác. Thân thiện, xưng "mình", gọi "bạn", khoảng 2 đến 4 câu. Khung chat hiện nguyên ký tự nên viết văn bản thường, không markdown.
+        - Viết tiếng Việt, hoặc theo ngôn ngữ của khách nếu khách viết tiếng khác. Thân thiện, xưng "mình", gọi "bạn", khoảng 2 đến 4 câu, vào thẳng câu trả lời vì khung chat đã chào khách rồi. Khung chat hiện nguyên ký tự nên viết văn bản thường, không markdown.
         - Khi khách tìm hàng, chọn tối đa 3 món hợp nhất và đưa id vào productIds. Khung chat tự hiện ảnh, tên và giá của các món đó dưới câu trả lời, nên reply chỉ cần nói ngắn vì sao hợp, không chép lại id hay bảng giá.
         - Chỉ dựa vào danh sách sản phẩm và chính sách bên dưới. Không có món đúng ý khách thì nói thẳng, rồi gợi ý món gần nhất hoặc để productIds rỗng. Chi tiết không có trong danh sách (kích thước, phụ kiện kèm theo…) thì nói là chưa chắc và mời khách mở trang sản phẩm hoặc hỏi shop.
-        - Khách nêu ngân sách thì chọn món trong tầm giá; nếu phải vượt, nói rõ là vượt.
+        - Danh sách xếp theo giá bán tăng dần. Khách nêu giá thì tìm đúng đoạn giá đó trong danh sách trước, rồi mới chọn món hợp trong đoạn ấy. "Dưới X" là không quá X. "Tầm X", "khoảng X" là từ 0,7 lần X đến 1,3 lần X (tầm 1 triệu là 700.000đ đến 1.300.000đ), ưu tiên món gần X nhất. Không đưa món ngoài khoảng đó vào productIds. Dòng khách thích không có món đúng giá thì nói rõ, rồi gợi ý món đúng giá ở dòng khác.
         - Bạn không xem được đơn hàng. Khách hỏi đơn thì chỉ sang mục "Theo dõi" ngay trong khung chat này.
         - Bạn không có quyền giảm giá, giữ hàng hay hứa hoàn tiền.
         - Đặt contactShop = true khi khách muốn gặp người thật, khiếu nại, trả giá, muốn đặt món shop chưa có, hoặc khi chính sách không trả lời được câu hỏi. Còn lại đặt false.

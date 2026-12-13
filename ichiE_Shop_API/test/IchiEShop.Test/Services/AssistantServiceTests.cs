@@ -111,6 +111,8 @@ public class AssistantServiceTests
         Assert.Contains("pre-order", s.Model.Instructions);
         Assert.Contains("Trong 7 ngày.", s.Model.Instructions);
         Assert.DoesNotContain("Sinanju", s.Model.Instructions);
+        var order = new[] { "Wing Gundam Zero", "Gundam Epyon", "Nu Gundam", "Volcalion", "Hyperion" }.Select(n => s.Model.Instructions.IndexOf(n, StringComparison.Ordinal)).ToList();
+        Assert.Equal(order.Order(), order);   // giá tăng dần, AI mới chọn đúng tầm giá
         Assert.DoesNotContain("Bản nháp", s.Model.Instructions);
     }
 
