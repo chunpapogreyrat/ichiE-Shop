@@ -198,6 +198,7 @@ services:
       # Xem docs/trien-khai.md §4.1j.
       Assistant__ApiKey: ${ASSISTANT_API_KEY:-}
       Assistant__Model: ${ASSISTANT_MODEL:-gemini-3.5-flash-lite,gemini-3.6-flash}
+      Assistant__CloudflareAccountId: ${ASSISTANT_CLOUDFLARE_ACCOUNT_ID:-}
       Assistant__DailyLimit: ${ASSISTANT_DAILY_LIMIT:-10}
       Assistant__ShopDailyLimit: ${ASSISTANT_SHOP_DAILY_LIMIT:-100}
     volumes:

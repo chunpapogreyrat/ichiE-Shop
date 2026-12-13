@@ -950,6 +950,14 @@ Thêm nguồn script / khung nhúng / phông từ site khác thì phải khai tr
 - **Vẫn còn:** trong lúc Core/Identity dừng và khởi động lại (13–23 giây trên máy dev) API của chúng trả 502. Đây là thời gian service chưa chạy, không phải lỗi của Gateway.
 - **Azure:** đã lên bản mới 13/12/2026. Thay cả Core, MVC và Gateway thì web trả 502 khoảng 12 giây rồi tự chạy lại. Test: 620/620.
 
+### 4.62 Trợ lý AI qua Cloudflare Workers AI cho web trên Azure (2026-12-13)
+
+- **Vì sao:** máy chủ Azure ở Hồng Kông, Google không phục vụ Gemini ở đó. Cloudflare nhận, miễn phí 10.000 đơn vị/ngày và không cần thẻ. Máy dev vẫn dùng Gemini.
+- **Mã:** `CloudflareAssistantModel`, chọn khi `ASSISTANT_MODEL` bắt đầu bằng `@cf/`; thêm `ASSISTANT_CLOUDFLARE_ACCOUNT_ID`. `set-ai-key.sh` trên máy chủ mặc định hỏi khóa Cloudflare.
+- **Chọn mô hình:** hỏi thật từ máy chủ Azure với danh sách hàng thật. `gemma-4-26b-a4b-it` tắt suy nghĩ cho kết quả tốt nhất (đúng tầm giá, không bịa thời gian giao, 2–5 giây, khoảng 33 đơn vị/câu). SEA-LION, Mistral Small, GLM 4.7 Flash đều bịa "2–4 ngày" giao tới Đà Nẵng dù chính sách không ghi.
+- **Riêng tư:** Cloudflare không giữ và không huấn luyện bằng câu hỏi → không hỏi tuổi. Trang Chính sách bảo mật mẫu ghi cả hai dịch vụ, tự cập nhật nếu admin chưa sửa trang.
+- **Bẫy:** mô hình Cloudflare bị gỡ thì trả 410; hết phần miễn phí là 429 mã 3036 (khác 3040 là hết chỗ tạm thời).
+
 ### 4.61 Khung chat hai hướng: hỏi nhanh trợ lý AI hoặc gặp người của shop (2026-12-13)
 
 - **Chủ shop yêu cầu:** hỏi nhanh thì AI gợi ý vài món đơn giản, mỗi khách 10 câu/ngày; muốn gặp người thì sang thẳng Zalo / Messenger. Thay cho ô nhắn tin qua email cũ của chatbot (form Liên hệ vẫn còn ở `/Home/Contact`).

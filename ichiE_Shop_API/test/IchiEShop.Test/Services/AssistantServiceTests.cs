@@ -164,9 +164,10 @@ public class AssistantServiceTests
     [Theory]
     [InlineData("gemini-3.5-flash-lite,gemini-3.6-flash", "Gemini của Google", true)]
     [InlineData("claude-haiku-5-5", "Claude của Anthropic", false)]
+    [InlineData("@cf/google/gemma-4-26b-a4b-it", "Workers AI của Cloudflare", false)]
     public async Task Gemini_NeedsAgeConfirmation_BeforeAnythingIsSent(string model, string provider, bool adultsOnly)
     {
-        var s = Setup(o => o.Model = model);
+        var s = Setup(o => (o.Model, o.CloudflareAccountId) = (model, "tai-khoan"));
         var status = await s.Svc.GetStatusAsync("khach", null);
         Assert.Equal((provider, adultsOnly), (status.Provider, status.AdultsOnly));
 
@@ -179,6 +180,10 @@ public class AssistantServiceTests
         }
         else Assert.Equal(AssistantOutcomes.Answered, (await s.Svc.AskAsync(dto, "khach")).Outcome);
     }
+
+    [Fact]
+    public async Task Cloudflare_WithoutAccountId_IsTurnedOff() =>
+        Assert.False((await Setup(o => o.Model = "@cf/a/mot").Svc.GetStatusAsync("khach", null)).Enabled);
 
     [Theory]
     [InlineData("Gọi mình 0909 877 520 nhé", "Gọi mình [đã ẩn] nhé")]

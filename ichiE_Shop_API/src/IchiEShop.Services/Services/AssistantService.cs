@@ -52,7 +52,7 @@ public class AssistantService : IAssistantService
         return new AssistantStatusDto
         {
             Enabled = true,
-            Provider = _options.UsesGemini ? "Gemini của Google" : "Claude của Anthropic",
+            Provider = _options.UsesGemini ? "Gemini của Google" : _options.UsesCloudflare ? "Workers AI của Cloudflare" : "Claude của Anthropic",
             AdultsOnly = _options.AdultsOnly,
             Limit = _options.DailyLimit,
             Remaining = await RemainingAsync(day, VisitorKey(day, userId, clientIp))

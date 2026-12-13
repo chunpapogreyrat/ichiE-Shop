@@ -1,20 +1,23 @@
 #!/usr/bin/env bash
 # Bật / tắt trợ lý AI trong khung chat trên máy ảo Azure (bản Windows cho máy dev: scripts/docker/set-ai-key.ps1).
-# Hỏi khóa (chỉ hiện dấu *), thử khóa với Google / Anthropic, ghi ASSISTANT_API_KEY và ASSISTANT_MODEL vào ~/ichie/.env
+# Hỏi khóa (chỉ hiện dấu *), thử khóa với Cloudflare / Google / Anthropic, ghi ASSISTANT_API_KEY và ASSISTANT_MODEL vào ~/ichie/.env
 # rồi tạo lại container core.
-#   bash ~/ichie/deploy/azure/set-ai-key.sh           hỏi khóa Gemini (miễn phí)
+#   bash ~/ichie/deploy/azure/set-ai-key.sh           hỏi khóa Cloudflare Workers AI (miễn phí, chạy được ở Hồng Kông)
+#   bash ~/ichie/deploy/azure/set-ai-key.sh gemini    dùng Gemini (miễn phí, KHÔNG chạy ở Hồng Kông)
 #   bash ~/ichie/deploy/azure/set-ai-key.sh haiku     dùng Claude (haiku | sonnet | opus)
 #   bash ~/ichie/deploy/azure/set-ai-key.sh off       tắt AI, khung chat chỉ còn Zalo / Messenger
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 [ -f .env ] || { echo "Không thấy .env trong $PWD"; exit 1; }
 
-choice="${1:-gemini}"
+choice="${1:-cloudflare}"
+account=
 case "$choice" in
+  cloudflare) name=Cloudflare; model='@cf/google/gemma-4-26b-a4b-it' ;;
   gemini) name=Gemini; model='gemini-3.5-flash-lite,gemini-3.6-flash' ;;
   haiku|sonnet|opus) name=Claude; model="claude-$choice-5-5" ;;
   off) name= ;;
-  *) echo "Chọn: gemini | haiku | sonnet | opus | off"; exit 1 ;;
+  *) echo "Chọn: cloudflare | gemini | haiku | sonnet | opus | off"; exit 1 ;;
 esac
 
 key=
@@ -41,16 +44,27 @@ read_key() {
   printf '\nĐã nhận %s ký tự.\n' "${#key}"
 }
 
-# Liệt kê mô hình: không tốn lượt hỏi. Khóa đi qua stdin, không nằm trong danh sách tiến trình.
+# Gemini, Claude: chỉ liệt kê mô hình, không tốn lượt hỏi. Cloudflare: hỏi thử một câu rất ngắn. Khóa đi qua stdin, không nằm trong danh sách tiến trình.
 try_key() {
   local answer
-  if [ "$name" = Gemini ]; then
+  if [ "$name" = Cloudflare ]; then
+    answer="$(printf 'Authorization: Bearer %s\n' "$key" | curl -s -m 30 -w '\n%{http_code}' -H @- -H 'Content-Type: application/json' \
+      -d "{\"model\":\"$model\",\"max_tokens\":5,\"messages\":[{\"role\":\"user\",\"content\":\"Xin chào\"}]}" \
+      "${CLOUDFLARE_CHECK_URL:-https://api.cloudflare.com/client/v4/accounts/$account/ai/v1/chat/completions}" || true)"
+  elif [ "$name" = Gemini ]; then
     answer="$(printf 'x-goog-api-key: %s\n' "$key" | curl -s -m 20 -w '\n%{http_code}' -H @- "${GEMINI_CHECK_URL:-https://generativelanguage.googleapis.com/v1beta/models?pageSize=1}" || true)"
   else
     answer="$(printf 'x-api-key: %s\nanthropic-version: 2023-06-01\n' "$key" | curl -s -m 20 -w '\n%{http_code}' -H @- 'https://api.anthropic.com/v1/models?limit=1' || true)"
   fi
   if grep -qi 'location is not supported' <<< "$answer"; then echo region; else tail -n 1 <<< "$answer"; fi
 }
+
+if [ "$name" = Cloudflare ]; then
+  # Mã tài khoản không bí mật: lấy từ tham số thứ hai, từ .env, hoặc hỏi.
+  account="${2:-$(sed -n 's/^ASSISTANT_CLOUDFLARE_ACCOUNT_ID=//p' .env | tail -n 1)}"
+  [ -n "$account" ] || read -rp "Account ID Cloudflare (32 ký tự, ở trang Workers AI > Use REST API): " account
+  [[ "$account" =~ ^[0-9a-f]{32}$ ]] || { echo "Account ID không đúng dạng (32 ký tự 0-9, a-f)."; exit 1; }
+fi
 
 if [ -n "$name" ]; then
   max=100; [ "$name" = Claude ] && max=200
@@ -59,7 +73,7 @@ if [ -n "$name" ]; then
     is_claude=no; [[ "$key" == sk-ant-* ]] && is_claude=yes
     if [ "${#key}" -gt "$max" ]; then echo "Dài quá, có vẻ khóa bị dán nhiều lần. Dán lại đúng MỘT lần."
     elif [[ ! "$key" =~ ^[A-Za-z0-9_.-]{20,}$ ]]; then echo "Khóa không đúng dạng (phải từ 20 ký tự). Thử lại."
-    elif { [ "$name" = Claude ] && [ $is_claude = no ]; } || { [ "$name" = Gemini ] && [ $is_claude = yes ]; }; then echo "Đây không phải khóa $name. Thử lại."
+    elif { [ "$name" = Claude ] && [ $is_claude = no ]; } || { [ "$name" != Claude ] && [ $is_claude = yes ]; }; then echo "Đây không phải khóa $name. Thử lại."
     else
       status="$(try_key)"
       case "$status" in
@@ -77,9 +91,10 @@ fi
 # Giữ nguyên mọi dòng khác, chỉ thay khóa và mô hình. Ghi ra file tạm rồi đổi tên để .env không bao giờ bị ghi dở.
 umask 077
 tmp="$(mktemp .env.XXXXXX)"
-grep -vE '^[[:space:]]*(ASSISTANT_API_KEY|ANTHROPIC_API_KEY|ASSISTANT_MODEL)[[:space:]]*=|^# Trợ lý AI trong khung chat' .env > "$tmp"
+grep -vE '^[[:space:]]*(ASSISTANT_API_KEY|ANTHROPIC_API_KEY|ASSISTANT_MODEL|ASSISTANT_CLOUDFLARE_ACCOUNT_ID)[[:space:]]*=|^# Trợ lý AI trong khung chat' .env > "$tmp"
 if [ -n "$name" ]; then
   printf '%s\n' '# Trợ lý AI trong khung chat — ghi bởi deploy/azure/set-ai-key.sh (tắt: thêm off)' "ASSISTANT_API_KEY=$key" "ASSISTANT_MODEL=$model" >> "$tmp"
+  if [ -n "$account" ]; then printf '%s\n' "ASSISTANT_CLOUDFLARE_ACCOUNT_ID=$account" >> "$tmp"; fi
 fi
 key=
 mv "$tmp" .env; tmp=
