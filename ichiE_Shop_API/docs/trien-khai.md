@@ -447,8 +447,14 @@ Không cần xác nhận tuổi trong khung chat. Nhớ sửa mục trợ lý AI
 | Sonnet 5.5 | 2 / 10 USD | khoảng 0,015 USD | khoảng 1,5 USD |
 | Opus 5.5 | 4 / 20 USD | khoảng 0,03 USD | khoảng 3 USD |
 
-**Tắt:** chạy script với `-Off`. **Trên Azure:** thêm `ASSISTANT_API_KEY` (và `ASSISTANT_MODEL` nếu khác mặc định) vào `~/ichie/.env`, chép
-`docker-compose.yml` mới lên, rồi `docker compose --profile public up -d --no-build --no-deps core`.
+**Tắt:** chạy script với `-Off`.
+
+**Trên Azure** dùng bản cho máy chủ, chạy từ máy mình. Script hỏi khóa (nhập ẩn), ghi vào `~/ichie/.env` rồi tự tạo lại container Core. Đổi khóa mới
+cũng chạy lại đúng lệnh này; thêm `haiku` hoặc `off` ở cuối để đổi sang Claude hoặc tắt:
+
+```powershell
+ssh -t -o ServerAliveInterval=30 ichie@ichie-shop.eastasia.cloudapp.azure.com bash ichie/deploy/azure/set-ai-key.sh
+```
 
 Shop không lưu nội dung câu hỏi, nhật ký chỉ ghi số token và mã lỗi. IP của khách vãng lai chỉ lưu dạng băm có khóa, đổi mỗi ngày, xóa sau 7 ngày.
 
@@ -788,7 +794,7 @@ File: `deploy/azure/docker-compose.azure.yml` (lớp phủ lên `docker-compose.
 4. Tạo `~/ichie/.env` (quyền 600): mật khẩu SQL/RabbitMQ và `JWT_SIGNING_KEY` **sinh mới**, không dùng chung với máy dev
    (`docker run --rm ichie-identity IchiEShop.Identity.Api.dll --generate-signing-key`), `SHOP_DOMAIN`,
    `SHOP_PUBLIC_URL`, `COMPOSE_FILE=docker-compose.yml:deploy/azure/docker-compose.azure.yml`, và các khóa bên ngoài
-   (`SMTP_*`, `GOOGLE_CLIENT_ID`, `FACEBOOK_APP_ID`, `VNPAY_*`, `SEPAY_*`).
+   (`SMTP_*`, `GOOGLE_CLIENT_ID`, `FACEBOOK_APP_ID`, `VNPAY_*`, `SEPAY_*`; khóa trợ lý AI nhập bằng `deploy/azure/set-ai-key.sh`, xem §4.1j).
 5. `docker compose up -d --no-build` — **web chưa mở ra ngoài**. Đổi mật khẩu `admin` và khóa `khach` (mật khẩu mẫu có trong README).
 6. Mở ra Internet: `docker compose --profile public up -d --no-build`.
 
@@ -796,8 +802,8 @@ File: `deploy/azure/docker-compose.azure.yml` (lớp phủ lên `docker-compose.
 
 - Cập nhật phiên bản: build trên máy dev → chép image như bước 3 → `docker compose --profile public up -d --no-build`.
   Trong lúc Core/Identity khởi động lại, API trả 502; service lên xong thì Gateway tự gọi được sau vài giây, **không cần**
-  `docker compose restart gateway`. Riêng lần cập nhật đầu tiên từ bản trước PR #86 (Gateway cũ giữ địa chỉ container cũ tối
-  đa 5 phút) thì phải chép cả image `ichie-gateway` mới; xem bẫy 89 trong `docs/ban-giao-ui-mvc.md`.
+  `docker compose restart gateway` (Gateway mới từ PR #86 đã lên Azure 13/12/2026; xem bẫy 89 trong `docs/ban-giao-ui-mvc.md`).
+  `docker-compose.yml` có đổi thì chép lên trước.
 - Xem log: `docker compose logs --tail 100 core`. Xem Mailpit / RabbitMQ: `ssh -L 5081:localhost:5080 -L 15673:localhost:15672 ichie@…`
   rồi mở `localhost:5081`, `localhost:15673` trên máy mình.
 - Tạm dừng để đỡ tốn credit: `az vm deallocate -g ichie-rg -n ichie-shop` (chỉ tắt bên trong Ubuntu thì **vẫn tính tiền máy**);
