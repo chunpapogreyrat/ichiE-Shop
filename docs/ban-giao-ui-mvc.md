@@ -948,7 +948,7 @@ Thêm nguồn script / khung nhúng / phông từ site khác thì phải khai tr
 | 3 bản Catalog, 30 yêu cầu, trước và sau sự cố | Mới | 10/10/10 cả hai lượt |
 
 - **Vẫn còn:** trong lúc Core/Identity dừng và khởi động lại (13–23 giây trên máy dev) API của chúng trả 502. Đây là thời gian service chưa chạy, không phải lỗi của Gateway.
-- **Azure:** vẫn chạy Gateway cũ cho tới khi chép image `ichie-gateway` mới lên. Test: 620/620.
+- **Azure:** đã lên bản mới 13/12/2026. Thay cả Core, MVC và Gateway thì web trả 502 khoảng 12 giây rồi tự chạy lại. Test: 620/620.
 
 ### 4.61 Khung chat hai hướng: hỏi nhanh trợ lý AI hoặc gặp người của shop (2026-12-13)
 
@@ -965,6 +965,7 @@ Thêm nguồn script / khung nhúng / phông từ site khác thì phải khai tr
 - **Trang chính sách mẫu tự cập nhật:** khi khởi động, trang nào admin chưa từng sửa sẽ nhận câu chữ mẫu mới (`DbInitializer.RefreshSamplePagesAsync`). Trang Chính sách bảo mật thêm mục trợ lý AI.
 - **Giới hạn đã biết:** nhiều khách dùng chung một mạng (quán net, ký túc xá) mà chưa đăng nhập thì dùng chung 10 câu. Hạn mức miễn phí thật của Gemini chưa biết (xem ở `https://aistudio.google.com/rate-limit`).
 - **Đã sửa lỗi đếm lượt:** nhiều câu gửi cùng lúc khi chưa có dòng đếm của ngày thì có câu bị báo hết lượt oan (thấy dòng vừa được tạo mà không xem số đếm). Test song song cũ hỏng 4/12 lần, sau sửa qua 16/16.
+- **Azure (13/12/2026):** đã lên khung chat mới (PR #87–#90). Khóa AI trên máy chủ nhập riêng bằng `deploy/azure/set-ai-key.sh`, không có khóa thì chỉ hiện Zalo / Messenger.
 - Test: 662/662 (thêm 42).
 
 ## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24, bổ sung đến R31 ngày 2026-10-15) — trạng thái xử lý
