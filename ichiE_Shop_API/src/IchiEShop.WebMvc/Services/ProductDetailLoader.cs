@@ -13,7 +13,10 @@ public static class ProductDetailLoader
         var p = await api.GetAsync<ProductDetailDto>($"api/products/{productId}");
         if (p is null) return null;
         // Core lỗi / tạm ngừng: vẫn hiện sản phẩm, chỉ thiếu mục hàng cũ.
-        p.UsedOptions = await api.GetAsync<List<UsedOptionDto>>($"api/consignment/used-options?slug={Uri.EscapeDataString(p.Slug)}") ?? new();
+        p.UsedOptions = (await api.FetchUsedOptionsAsync(p.Slug)).Data ?? new();
         return p;
     }
+
+    public static Task<(ApiFetch Status, List<UsedOptionDto>? Data)> FetchUsedOptionsAsync(this ApiClient api, string slug) =>
+        api.FetchAsync<List<UsedOptionDto>>($"api/consignment/used-options?slug={Uri.EscapeDataString(slug)}");
 }

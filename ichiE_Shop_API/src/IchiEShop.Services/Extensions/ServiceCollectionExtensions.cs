@@ -71,6 +71,12 @@ public static class ServiceCollectionExtensions
         services.Configure<IchiEShop.Application.Common.SePayOptions>(configuration.GetSection(IchiEShop.Application.Common.SePayOptions.Section));
         services.AddHttpClient<ISePayGateway, SePayGateway>(c => c.Timeout = TimeSpan.FromSeconds(15)).RemoveAllLoggers();
         services.AddHostedService<SePayPollingWorker>();
+        // Đơn trả trước quá hạn chưa thanh toán → tự hủy, trả hàng về kho (mục "Orders").
+        services.Configure<IchiEShop.Application.Common.OrderOptions>(configuration.GetSection(IchiEShop.Application.Common.OrderOptions.Section));
+        services.AddSingleton(sp => new IchiEShop.Application.Common.UnpaidOrderPolicy(
+            sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<IchiEShop.Application.Common.OrderOptions>>().Value,
+            sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<IchiEShop.Application.Common.SePayOptions>>().Value));
+        services.AddHostedService<UnpaidOrderWorker>();
         // Trợ lý AI trong khung chat: khóa từ Assistant__ApiKey; để trống thì khung chat chỉ dẫn sang Zalo / Messenger.
         // Gemini, Cloudflare hay Claude tùy tên mô hình. Hai bên đầu có thể thử hai mô hình lần lượt nên mỗi lần chờ ngắn hơn.
         services.Configure<IchiEShop.Application.Common.AssistantOptions>(configuration.GetSection(IchiEShop.Application.Common.AssistantOptions.Section));

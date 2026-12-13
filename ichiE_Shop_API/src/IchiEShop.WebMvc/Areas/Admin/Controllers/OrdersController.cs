@@ -9,11 +9,11 @@ public class OrdersController : AdminBaseController
 {
     private static readonly (string Value, string Label)[] StatusOptions =
     {
-        ("Pending", "Chờ xử lý"),
-        ("Confirmed", "Đã xác nhận & đóng gói"),
-        ("Delivering", "Đang giao hàng"),
-        ("Completed", "Hoàn thành"),
-        ("Cancelled", "Đã hủy")
+        (OrderStatuses.Pending, "Chờ xử lý"),
+        (OrderStatuses.Confirmed, "Đã xác nhận & đóng gói"),
+        (OrderStatuses.Delivering, "Đang giao hàng"),
+        (OrderStatuses.Completed, "Hoàn thành"),
+        (OrderStatuses.Cancelled, "Đã hủy")
     };
 
     // Bộ lọc danh sách có thêm hai mục về tiền; không dùng cho ô đổi trạng thái đơn.

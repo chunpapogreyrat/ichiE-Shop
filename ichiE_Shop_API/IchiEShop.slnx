@@ -39,5 +39,6 @@
     <Project Path="test/IchiEShop.Inventory.Test/IchiEShop.Inventory.Test.csproj" />
     <Project Path="test/IchiEShop.Test/IchiEShop.Test.csproj" />
     <Project Path="test/IchiEShop.Testing/IchiEShop.Testing.csproj" />
+    <Project Path="test/IchiEShop.WebMvc.Test/IchiEShop.WebMvc.Test.csproj" />
   </Folder>
 </Solution>

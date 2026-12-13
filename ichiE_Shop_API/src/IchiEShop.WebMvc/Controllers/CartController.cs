@@ -21,26 +21,35 @@ public class CartController : Controller
     }
 
     // Dòng giỏ dựng chung với Thanh toán (CartLineBuilder) — giá/biến thể/món 2nd lấy lại từ API mỗi lần.
-    private Task<List<CartLine>> GetLinesAsync() => _lines.BuildAsync();
+    private Task<CartVm> GetCartAsync() => _lines.BuildAsync();
 
     // Áp lại mã coupon đã lưu trong session (nếu có) theo tạm tính HIỆN TẠI — để giảm giá luôn khớp khi giỏ đổi
     private async Task<CartVm> BuildCartVmAsync()
     {
-        var vm = new CartVm { Lines = await GetLinesAsync(), CouponCode = _cart.GetCouponCode() };
+        var vm = await GetCartAsync();
+        vm.CouponCode = _cart.GetCouponCode();
         if (!string.IsNullOrEmpty(vm.CouponCode) && vm.Subtotal > 0)
         {
             var (ok, data, _) = await _api.PostAsync<CouponValidationResult>("api/coupons/validate",
                 new { code = vm.CouponCode, subtotal = vm.Subtotal });
             if (ok && data is { Valid: true }) vm.DiscountAmount = data.DiscountAmount;
-            else _cart.SetCouponCode(null); // mã hết hạn/không còn hợp lệ theo tạm tính mới → tự gỡ
+            else if (ok && data is not null && vm.Unloaded == 0)
+            {
+                // Mã hết hạn/không còn hợp lệ theo tạm tính mới → tự gỡ. Chưa hỏi được, hoặc giỏ mới tải được một phần, thì giữ mã.
+                _cart.SetCouponCode(null);
+                ViewData["CouponNotice"] = $"Đã bỏ mã {vm.CouponCode}: {data.Message}";
+                vm.CouponCode = null;
+            }
+            else ViewData["CouponNotice"] = $"Chưa kiểm tra được mã {vm.CouponCode}. Bạn tải lại trang sau ít phút nhé.";
         }
         return vm;
     }
 
-    private object BuildSummaryPayload(List<CartLine> lines, string? notice = null)
+    private object BuildSummaryPayload(CartVm cart, string? notice = null)
     {
-        var subtotal = lines.Sum(l => l.LineTotal);
-        var count = lines.Sum(l => l.Quantity);
+        var lines = cart.Lines;
+        var subtotal = cart.Subtotal;
+        var count = lines.Sum(l => l.Quantity) + cart.Unloaded;
         return new
         {
             items = lines.Select(l => new
@@ -61,6 +70,7 @@ public class CartController : Controller
             subtotal,
             count,
             notice,   // câu báo khi số lượng bị hạ theo tồn kho
+            unloadedNotice = cart.UnloadedNotice,   // có món chưa tải được: ngăn giỏ nói rõ thay vì hiện "đang trống"
             freeship = ShippingMethods.FreeShipThreshold   // ngưỡng miễn ship THẬT của server, ngăn giỏ dùng thay hằng JS (R16)
         };
     }
@@ -92,7 +102,7 @@ public class CartController : Controller
     [HttpGet]
     public async Task<IActionResult> Summary()
     {
-        return Json(BuildSummaryPayload(await GetLinesAsync()));
+        return Json(BuildSummaryPayload(await GetCartAsync()));
     }
 
     // Token CSRF mới cho AJAX giỏ hàng — dùng khi token in sẵn trên trang đã cũ (trang mở trước lúc đăng nhập/đăng xuất ở tab khác).
@@ -130,7 +140,7 @@ public class CartController : Controller
         }
 
         _cart.Add(productId, quantity, variantId, consignmentItemId);
-        if (IsAjax()) return Json(BuildSummaryPayload(await GetLinesAsync()));
+        if (IsAjax()) return Json(BuildSummaryPayload(await GetCartAsync()));
         return RedirectToAction("Index");
     }
 
@@ -151,7 +161,7 @@ public class CartController : Controller
         }
         _cart.Update(key, quantity);
         if (_cart.GetItems().Count == 0) _cart.SetCouponCode(null); // giỏ rỗng thì bỏ luôn mã đang áp
-        if (IsAjax()) return Json(BuildSummaryPayload(await GetLinesAsync(), notice));
+        if (IsAjax()) return Json(BuildSummaryPayload(await GetCartAsync(), notice));
         if (notice is not null) TempData["CartNotice"] = notice;
         return RedirectToAction("Index");
     }
@@ -162,7 +172,7 @@ public class CartController : Controller
     {
         _cart.Remove(key ?? CartItem.MakeKey(productId ?? 0, null, null));
         if (_cart.GetItems().Count == 0) _cart.SetCouponCode(null); // giỏ rỗng thì bỏ luôn mã đang áp
-        if (IsAjax()) return Json(BuildSummaryPayload(await GetLinesAsync()));
+        if (IsAjax()) return Json(BuildSummaryPayload(await GetCartAsync()));
         return RedirectToAction("Index");
     }
 
@@ -171,14 +181,17 @@ public class CartController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ApplyCoupon(string? code)
     {
-        var lines = await GetLinesAsync();
-        var subtotal = lines.Sum(l => l.LineTotal);
+        var cart = await GetCartAsync();
+        var subtotal = cart.Subtotal;
 
         if (string.IsNullOrWhiteSpace(code))
         {
             _cart.SetCouponCode(null);
             return Json(new { valid = true, message = "Đã bỏ mã giảm giá.", discountAmount = 0m, subtotal, total = subtotal });
         }
+
+        if (cart.Unloaded > 0)   // tạm tính đang thiếu món → kiểm điều kiện của mã sẽ sai
+            return Json(new { valid = false, message = "Chưa tải đủ giỏ hàng để kiểm tra mã. Bạn thử lại sau ít phút nhé.", discountAmount = 0m, subtotal, total = subtotal });
 
         var (ok, data, error) = await _api.PostAsync<CouponValidationResult>("api/coupons/validate",
             new { code = code.Trim(), subtotal });

@@ -471,6 +471,34 @@ ssh -t -o ServerAliveInterval=30 ichie@ichie-shop.eastasia.cloudapp.azure.com ba
 
 Shop không lưu nội dung câu hỏi, nhật ký chỉ ghi số token và mã lỗi. IP của khách vãng lai chỉ lưu dạng băm có khóa, đổi mỗi ngày, xóa sau 7 ngày.
 
+### 4.1k. Tự hủy đơn trả trước quá hạn (Core)
+
+Đơn chọn VNPay, ZaloPay hoặc chuyển khoản mà không trả tiền sẽ giữ hàng trong kho. Core quét định kỳ và hủy các đơn này:
+trả hàng về kho, trả lượt mã giảm giá, gửi thư báo khách.
+
+| Biến trong `.env` | Mặc định | Ý nghĩa |
+|---|---|---|
+| `ORDERS_UNPAID_EXPIRE_HOURS` | `24` | Số giờ giữ hàng kể từ lúc đặt. `0` = tắt, không tự hủy. |
+| `ORDERS_UNPAID_CHECK_MINUTES` | `10` | Bao nhiêu phút quét một lần. Lần đầu chạy sau khi Core khởi động 2 phút. |
+
+Không dùng Docker thì đặt `Orders:UnpaidExpireHours` và `Orders:UnpaidCheckMinutes` (xem `appsettings.json`).
+
+**Không tự hủy:**
+- Đơn COD, đơn đã thanh toán, đơn shop đã xác nhận hoặc đang giao.
+- Đơn có lần thanh toán mở trong 90 phút gần nhất (khách có thể đang trả).
+- Đơn đã nhận chuyển khoản nhưng thiếu tiền. Admin xử lý tay.
+- Đơn chuyển khoản khi **chưa nối SePay**: lúc đó admin xác nhận tiền bằng tay, tự hủy có thể hủy nhầm đơn khách đã trả.
+
+**Lần đầu bật trên một CSDL đã có dữ liệu:** mọi đơn trả trước cũ chưa trả tiền sẽ bị hủy ngay và khách nhận thư. Xem trước danh sách:
+
+```sql
+SELECT OrderCode, PaymentMethod, RecipientEmail, CreatedAt FROM Orders
+WHERE PaymentStatus = 'Unpaid' AND OrderStatus = 'Pending' AND PaymentMethod <> 'COD'
+  AND CreatedAt < DATEADD(hour, -24, SYSUTCDATETIME());
+```
+
+Theo dõi: log của Core ghi "Đã tự hủy N đơn quá hạn thanh toán."
+
 ### 4.2. Web MVC
 
 | Khóa | Bắt buộc | Ví dụ |

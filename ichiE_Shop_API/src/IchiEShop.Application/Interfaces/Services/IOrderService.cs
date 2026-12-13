@@ -33,6 +33,12 @@ public interface IOrderService
     /// <summary>Saga đặt hàng (G3): Inventory đã giữ hàng cho đơn → ghi lịch sử. Gọi lặp cũng chỉ ghi một lần.</summary>
     Task OnStockReservedAsync(int orderId);
 
-    /// <summary>Saga đặt hàng (G3): Inventory không đủ hàng → tự hủy đơn (hoàn coupon, lượt bán, món 2nd) và ghi lý do.</summary>
+    /// <summary>Saga đặt hàng (G3): Inventory không đủ hàng → tự hủy đơn (hoàn coupon, lượt bán, món 2nd), ghi lý do và gửi thư báo khách.</summary>
     Task OnStockReservationFailedAsync(int orderId, string reason);
+
+    /// <summary>Các đơn trả trước đã quá hạn mà chưa thanh toán (xem <see cref="IchiEShop.Application.Common.UnpaidOrderPolicy"/>), cũ nhất trước.</summary>
+    Task<IReadOnlyList<int>> FindExpiredUnpaidAsync(int take = 50);
+
+    /// <summary>Hủy một đơn quá hạn thanh toán, trả hàng về kho, gửi thư báo. False nếu đơn không còn thuộc diện (vừa trả tiền, vừa xử lý).</summary>
+    Task<bool> CancelExpiredUnpaidAsync(int orderId);
 }

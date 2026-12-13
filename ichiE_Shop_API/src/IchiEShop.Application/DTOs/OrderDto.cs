@@ -16,6 +16,8 @@ public class OrderDto
     public string OrderStatus { get; set; } = null!;
     public string? ShippingMethod { get; set; }
     public DateTime CreatedAt { get; set; }
+    /// <summary>Đơn trả trước chưa thanh toán: quá giờ này (UTC) đơn tự hủy. Null = không có hạn.</summary>
+    public DateTime? PayBefore { get; set; }
     public List<OrderItemDto> Items { get; set; } = new();
     public List<OrderStatusHistoryDto> Histories { get; set; } = new();
 }

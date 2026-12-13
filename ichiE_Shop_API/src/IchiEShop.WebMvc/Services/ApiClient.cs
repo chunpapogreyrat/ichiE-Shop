@@ -6,6 +6,9 @@ using Microsoft.AspNetCore.Http;
 
 namespace IchiEShop.WebMvc.Services;
 
+/// <summary>Kết quả một lần hỏi API: có dữ liệu, API trả 404, hoặc chưa hỏi được.</summary>
+public enum ApiFetch { Ok, NotFound, Failed }
+
 public class ApiClient
 {
     /// <summary>
@@ -39,20 +42,27 @@ public class ApiClient
             ctx.Items[SessionExpiredKey] = true;
     }
 
-    public async Task<T?> GetAsync<T>(string url)
+    public async Task<T?> GetAsync<T>(string url) => (await FetchAsync<T>(url)).Data;
+
+    /// <summary>
+    /// Như <see cref="GetAsync{T}"/> nhưng phân biệt "API nói không có" (404) với "chưa hỏi được" (mất mạng, 5xx, 429…).
+    /// Dùng khi câu trả lời "không có" kéo theo việc xóa dữ liệu của khách, vd bỏ một dòng khỏi giỏ.
+    /// </summary>
+    public async Task<(ApiFetch Status, T? Data)> FetchAsync<T>(string url)
     {
         AttachToken();
         try
         {
             using var resp = await _http.GetAsync(url);
             NoteUnauthorized(resp.StatusCode);
-            if (!resp.IsSuccessStatusCode) return default;
+            if (resp.StatusCode == HttpStatusCode.NotFound) return (ApiFetch.NotFound, default);
+            if (!resp.IsSuccessStatusCode) return (ApiFetch.Failed, default);
             var wrapper = await resp.Content.ReadFromJsonAsync<ApiResponse<T>>();
-            return wrapper is { Success: true } ? wrapper.Data : default;
+            return wrapper is { Success: true, Data: not null } ? (ApiFetch.Ok, wrapper.Data) : (ApiFetch.Failed, default);
         }
         catch
         {
-            return default;
+            return (ApiFetch.Failed, default);
         }
     }
 

@@ -114,6 +114,10 @@
             {
                 <p>Shop sẽ hoàn lại @Model.GrandTotal.ToString("N0", Money.Vi)đ cho bạn và gửi thư khi hoàn xong.</p>
             }
+            @if (Model.PayBefore is DateTime payBefore)
+            {
+                <p>Shop giữ hàng đến @VnTime.Format(payBefore, "HH:mm dd/MM/yyyy"). Quá giờ này mà chưa thanh toán thì đơn tự hủy.</p>
+            }
             @{
                 var zalo = string.Equals(Model.PaymentMethod, "ZALOPAY", StringComparison.OrdinalIgnoreCase);
                 var gateway = zalo || string.Equals(Model.PaymentMethod, "VNPAY", StringComparison.OrdinalIgnoreCase);

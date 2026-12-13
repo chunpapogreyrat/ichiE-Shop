@@ -14,30 +14,37 @@ public class OrderService : IOrderService
 {
     private static readonly Dictionary<string, string> AllowedStatuses = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["Pending"]    = "Chờ xử lý",
-        ["Confirmed"]  = "Đã xác nhận & đóng gói",
-        ["Delivering"] = "Đang giao hàng",
-        ["Completed"]  = "Hoàn thành",
-        ["Cancelled"]  = "Đã hủy"
+        [OrderStatuses.Pending]    = "Chờ xử lý",
+        [OrderStatuses.Confirmed]  = "Đã xác nhận & đóng gói",
+        [OrderStatuses.Delivering] = "Đang giao hàng",
+        [OrderStatuses.Completed]  = "Hoàn thành",
+        [OrderStatuses.Cancelled]  = "Đã hủy"
     };
 
     /// <summary>Ghi lịch sử khi kho đã giữ hàng cho đơn (saga đặt hàng — microservice G3).</summary>
     public const string StockReservedLabel = "Kho đã giữ hàng";
     private const string InventoryActor = "Hệ thống (kho)";
+    private const string UnpaidActor = "Hệ thống (quá hạn thanh toán)";
+
+    /// <summary>Khách vừa mở cổng thanh toán trong khoảng này thì chưa hủy đơn: có thể đang trả tiền (cổng cho tối đa 60 phút).</summary>
+    private static readonly TimeSpan PayingGrace = TimeSpan.FromMinutes(90);
 
     private readonly IUnitOfWork _uow;
     private readonly ICouponService _couponService;
     private readonly IIntegrationEvents _events;
+    private readonly UnpaidOrderPolicy _unpaid;
 
-    public OrderService(IUnitOfWork uow, ICouponService couponService, IIntegrationEvents events)
+    public OrderService(IUnitOfWork uow, ICouponService couponService, IIntegrationEvents events, UnpaidOrderPolicy? unpaid = null)
     {
         _uow = uow;
         _couponService = couponService;
         _events = events;
+        _unpaid = unpaid ?? new UnpaidOrderPolicy(new OrderOptions(), new SePayOptions());
     }
 
     public async Task<OrderDto> CreateAsync(CreateOrderDto dto)
     {
+        if (await FindByRequestIdAsync(dto.RequestId) is { } already) return already;
         if (dto.Items is null || dto.Items.Count == 0)
             throw new BusinessException("Giỏ hàng trống.");
         // Chỉ nhận 4 phương thức của trang Thanh toán — trước đây API lưu nguyên mọi chuỗi client gửi (vd "XYZ").
@@ -135,17 +142,14 @@ public class OrderService : IOrderService
             if (!string.IsNullOrWhiteSpace(dto.CouponCode))
             {
                 var couponResult = await _couponService.ValidateAsync(dto.CouponCode, subtotal);
-                if (couponResult.Valid)
-                {
-                    discount = couponResult.DiscountAmount;
-                    var code = dto.CouponCode.Trim();
-                    coupon = await _uow.Repository<Coupon>().Entities.FirstOrDefaultAsync(c => c.Code == code);
-                    if (coupon is not null)
-                    {
-                        coupon.UsedCount += 1;
-                        await _uow.Repository<Coupon>().UpdateAsync(coupon, saveChanges: false);
-                    }
-                }
+                // Mã vừa hết hạn / hết lượt: dừng lại và nói rõ. Bỏ qua mã rồi vẫn tạo đơn là bắt khách trả cao hơn số vừa xem.
+                if (!couponResult.Valid)
+                    throw new BusinessException($"{couponResult.Message} Đơn chưa được tạo.");
+                discount = couponResult.DiscountAmount;
+                var code = dto.CouponCode.Trim();
+                coupon = await _uow.Repository<Coupon>().Entities.FirstAsync(c => c.Code == code);
+                coupon.UsedCount += 1;
+                await _uow.Repository<Coupon>().UpdateAsync(coupon, saveChanges: false);
             }
 
             var grandTotal = subtotal + shippingFee - discount;
@@ -171,6 +175,7 @@ public class OrderService : IOrderService
                 OrderStatus = "Pending",
                 ShippingMethod = dto.ShippingMethod,
                 Note = dto.Note,
+                RequestId = string.IsNullOrWhiteSpace(dto.RequestId) ? null : dto.RequestId,
                 CreatedAt = DateTime.UtcNow,
                 Items = orderItems,
                 Histories = new List<OrderStatusHistory>
@@ -210,8 +215,21 @@ public class OrderService : IOrderService
         catch
         {
             await _uow.RollbackTransactionAsync();
+            // Hai yêu cầu cùng mã chạy song song: bên sau vướng chỉ mục RequestId, RowVersion hoặc món 2nd vừa bán cho chính
+            // đơn kia. Đơn của lần bấm này đã có rồi thì trả đơn đó, không báo lỗi cho khách.
+            if (await FindByRequestIdAsync(dto.RequestId) is { } created) return created;
             throw;
         }
+    }
+
+    private async Task<OrderDto?> FindByRequestIdAsync(string? requestId)
+    {
+        if (string.IsNullOrWhiteSpace(requestId)) return null;
+        var order = await _uow.Repository<Order>().Entities.AsNoTracking()
+            .Include(o => o.Items)
+            .Include(o => o.Histories)
+            .FirstOrDefaultAsync(o => o.RequestId == requestId);
+        return order is null ? null : MapToDto(order);
     }
 
     public async Task<OrderDto?> GetByCodeAsync(string orderCode, OrderViewer viewer)
@@ -315,13 +333,21 @@ public class OrderService : IOrderService
         // Chuẩn hóa về đúng khóa (client có thể gửi "cancelled"): so sánh/gán bằng giá trị chuẩn.
         newStatus = AllowedStatuses.Keys.First(k => k.Equals(newStatus, StringComparison.OrdinalIgnoreCase));
 
-        var wasCancelled = order.OrderStatus == "Cancelled";
-        if (wasCancelled && newStatus != "Cancelled")
-            throw new BusinessException("Đơn đã hủy không thể mở lại (hàng đã được trả về kho). Hãy tạo đơn mới.");
-        if (wasCancelled) return MapToDto(order);
+        // Bấm lại đúng trạng thái đang có: không ghi thêm lịch sử, không gửi thêm thư.
+        if (order.OrderStatus == newStatus) return MapToDto(order);
+        if (!OrderStatuses.CanChange(order.OrderStatus, newStatus))
+            throw new BusinessException(order.OrderStatus switch
+            {
+                OrderStatuses.Cancelled => "Đơn đã hủy không thể mở lại (hàng đã được trả về kho). Hãy tạo đơn mới.",
+                OrderStatuses.Completed => "Đơn đã hoàn thành, không đổi trạng thái được nữa.",
+                _ => $"Đơn đang ở bước \"{AllowedStatuses.GetValueOrDefault(order.OrderStatus, order.OrderStatus)}\", không lùi về \"{AllowedStatuses[newStatus]}\" được."
+            });
 
-        if (newStatus == "Cancelled")
-            await ReleaseInventoryAsync(order);
+        if (newStatus == OrderStatuses.Cancelled)
+        {
+            await CancelAsync(order, string.IsNullOrWhiteSpace(note) ? AllowedStatuses[newStatus] : note.Trim(), Actor(changedBy), cancelReason: null);
+            return MapToDto(order);
+        }
 
         order.OrderStatus = newStatus;
         order.UpdatedAt = DateTime.UtcNow;
@@ -349,7 +375,7 @@ public class OrderService : IOrderService
             });
         }
 
-        // Thư báo đổi trạng thái (xác nhận, đang giao, hoàn tất, đã hủy) — ghi vào outbox cùng giao dịch với đơn.
+        // Thư báo đổi trạng thái (xác nhận, đang giao, hoàn tất) — ghi vào outbox cùng giao dịch với đơn.
         await _events.PublishAsync(new OrderMailRequested
         {
             OrderId = order.Id, Kind = OrderMailRequested.StatusChanged,
@@ -388,6 +414,12 @@ public class OrderService : IOrderService
             ChangedBy = Actor(changedBy)
         });
 
+        // Khách trả trước đang chờ shop xác nhận tiền → báo như khi cổng thanh toán tự xác nhận. COD trả tận tay, không cần thư.
+        if (!string.Equals(order.PaymentMethod, PaymentMethods.Cod, StringComparison.OrdinalIgnoreCase))
+            await _events.PublishAsync(new OrderMailRequested
+            {
+                OrderId = order.Id, Kind = OrderMailRequested.PaymentReceived, RequestedAt = DateTime.UtcNow
+            });
         await _uow.SaveChangesAsync();
         return MapToDto(order);
     }
@@ -443,22 +475,66 @@ public class OrderService : IOrderService
         if (order.OrderStatus != "Pending")
             throw new BusinessException("Chỉ có thể tự hủy đơn khi đơn đang chờ xử lý. Vui lòng liên hệ cửa hàng để được hỗ trợ.");
 
-        await ReleaseInventoryAsync(order);
+        await CancelAsync(order, string.IsNullOrWhiteSpace(reason) ? "Khách hàng hủy đơn" : "Khách hàng hủy đơn: " + reason.Trim(),
+            "Khách hàng", OrderMailRequested.CancelledByCustomer);
+        return MapToDto(order);
+    }
 
-        order.OrderStatus = "Cancelled";
-        order.UpdatedAt = DateTime.UtcNow;
-        var trimmed = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+    /// <summary>
+    /// Hủy đơn: hoàn lại mọi thứ đơn đã giữ, ghi lịch sử, gửi thư báo khách — lưu một lần. Mọi đường hủy (admin, khách, kho hết
+    /// hàng, quá hạn trả tiền) đều đi qua đây nên không đường nào quên báo khách.
+    /// </summary>
+    private async Task CancelAsync(Order order, string note, string actor, string? cancelReason, bool notifyInventory = true)
+    {
+        await ReleaseInventoryAsync(order, notifyInventory);
+        var now = DateTime.UtcNow;
+        order.OrderStatus = OrderStatuses.Cancelled;
+        order.UpdatedAt = now;
         order.Histories.Add(new OrderStatusHistory
         {
-            Status = AllowedStatuses["Cancelled"],
-            Note = trimmed is null ? "Khách hàng hủy đơn" : "Khách hàng hủy đơn: " + trimmed,
-            IsEstimated = false,
-            ChangedAt = DateTime.UtcNow,
-            ChangedBy = "Khách hàng"
+            Status = AllowedStatuses[OrderStatuses.Cancelled], Note = note, IsEstimated = false, ChangedAt = now, ChangedBy = actor
         });
-
+        await _events.PublishAsync(new OrderMailRequested
+        {
+            OrderId = order.Id, Kind = OrderMailRequested.StatusChanged, OrderStatus = OrderStatuses.Cancelled,
+            CancelReason = cancelReason, RequestedAt = now
+        });
         await _uow.SaveChangesAsync();
-        return MapToDto(order);
+    }
+
+    public async Task<IReadOnlyList<int>> FindExpiredUnpaidAsync(int take = 50)
+    {
+        if (!_unpaid.Enabled) return [];
+        return await ExpiredUnpaid(DateTime.UtcNow).OrderBy(o => o.CreatedAt).Select(o => o.Id).Take(take).ToListAsync();
+    }
+
+    public async Task<bool> CancelExpiredUnpaidAsync(int orderId)
+    {
+        if (!_unpaid.Enabled) return false;
+        // Đọc lại với đủ điều kiện: tiền có thể vừa về giữa lúc liệt kê và lúc hủy. Về đúng lúc lưu thì RowVersion chặn lại.
+        var order = await ExpiredUnpaid(DateTime.UtcNow)
+            .Include(o => o.Items)
+            .Include(o => o.Histories)
+            .FirstOrDefaultAsync(o => o.Id == orderId);
+        if (order is null) return false;
+        await CancelAsync(order, $"Chưa thanh toán sau {_unpaid.HoldHours} giờ — đơn tự hủy, hàng trả về kho",
+            UnpaidActor, OrderMailRequested.Unpaid);
+        return true;
+    }
+
+    private IQueryable<Order> ExpiredUnpaid(DateTime now)
+    {
+        var createdBefore = _unpaid.ExpiredBefore(now);
+        var payingSince = now - PayingGrace;
+        var methods = _unpaid.Methods;
+        var payments = _uow.Repository<PaymentTransaction>().Entities;
+        return _uow.Repository<Order>().Entities.Where(o =>
+            o.PaymentStatus == PaymentStatuses.Unpaid && o.OrderStatus == OrderStatuses.Pending
+            && o.CreatedAt < createdBefore && methods.Contains(o.PaymentMethod)
+            // Vừa mở cổng thanh toán (có thể đang trả tiền), hoặc đã chuyển khoản một phần → để admin xử lý.
+            && !payments.Any(t => t.OrderId == o.Id
+                && ((t.Status == PaymentTransaction.StatusPending && t.CreatedAt > payingSince)
+                    || t.Status == PaymentTransaction.StatusSucceeded || t.ResponseCode == SePayService.ShortCode)));
     }
 
     /// <summary>
@@ -552,21 +628,10 @@ public class OrderService : IOrderService
             .Include(o => o.Items)
             .Include(o => o.Histories)
             .FirstOrDefaultAsync(o => o.Id == orderId);
-        if (order is null || order.OrderStatus is "Cancelled" or "Completed") return;
+        if (order is null || OrderStatuses.IsFinal(order.OrderStatus)) return;
 
         // Kho không giữ được gì cho đơn này → không cần báo Inventory trả hàng.
-        await ReleaseInventoryAsync(order, notifyInventory: false);
-        order.OrderStatus = "Cancelled";
-        order.UpdatedAt = DateTime.UtcNow;
-        order.Histories.Add(new OrderStatusHistory
-        {
-            Status = AllowedStatuses["Cancelled"],
-            Note = "Hết hàng — đơn tự hủy: " + reason,
-            IsEstimated = false,
-            ChangedAt = DateTime.UtcNow,
-            ChangedBy = InventoryActor
-        });
-        await _uow.SaveChangesAsync();
+        await CancelAsync(order, "Hết hàng — đơn tự hủy: " + reason, InventoryActor, OrderMailRequested.OutOfStock, notifyInventory: false);
     }
 
     private async Task<string> GenerateOrderCodeAsync()
@@ -582,7 +647,7 @@ public class OrderService : IOrderService
         return code;
     }
 
-    private static OrderDto MapToDto(Order o) => new()
+    private OrderDto MapToDto(Order o) => new()
     {
         Id = o.Id,
         OrderCode = o.OrderCode,
@@ -598,6 +663,7 @@ public class OrderService : IOrderService
         OrderStatus = o.OrderStatus,
         ShippingMethod = o.ShippingMethod,
         CreatedAt = o.CreatedAt,
+        PayBefore = _unpaid.PayBefore(o.PaymentMethod, o.PaymentStatus, o.OrderStatus, o.CreatedAt),
         Items = o.Items.Select(i => new OrderItemDto
         {
             ProductId = i.ProductId ?? 0,

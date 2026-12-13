@@ -34,7 +34,7 @@ public class OrderMailService
         ["Completed"] = new("Đơn hàng {0} đã giao thành công", "Hoàn tất", Tone.Green,
             "Giao hàng thành công!", "Cảm ơn bạn đã mua hàng tại ichiE Shop! Chúc bạn có những giờ lắp ráp và trưng bày thật vui.", 3),
         ["Cancelled"] = new("Đơn hàng {0} đã được hủy", "Đã hủy", Tone.Red,
-            "Đơn hàng đã được hủy", "Đơn hàng này đã được hủy. Nếu bạn đã thanh toán, shop sẽ liên hệ để hoàn tiền.", -1),
+            "Đơn hàng đã được hủy", "", -1),   // phần mở đầu tùy lý do hủy — xem CancelLead
     };
 
     /// <summary>Số ảnh sản phẩm tối đa gắn vào một thư (thư quá nặng dễ bị Gmail cắt hoặc coi là thư rác).</summary>
@@ -48,10 +48,12 @@ public class OrderMailService
     private readonly ILogger<OrderMailService> _logger;
     private readonly MailOptions _options;
     private readonly IMailImageSource? _images;
+    private readonly UnpaidOrderPolicy? _unpaid;
 
     public OrderMailService(IchiEShopDbContext db, IMailSender mail, ILogger<OrderMailService> logger,
-        IOptions<MailOptions>? options = null, IMailImageSource? images = null)
+        IOptions<MailOptions>? options = null, IMailImageSource? images = null, UnpaidOrderPolicy? unpaid = null)
     {
+        _unpaid = unpaid;
         _db = db;
         _mail = mail;
         _logger = logger;
@@ -75,7 +77,7 @@ public class OrderMailService
         if (string.IsNullOrWhiteSpace(order.RecipientEmail))
             return;
 
-        var kind = KindOf(order, request.Kind, request.OrderStatus);
+        var kind = KindOf(order, request.Kind, request.OrderStatus, request.CancelReason);
         if (kind is null) return;   // trạng thái không cần báo cho khách (vd quay lại "Pending")
 
         // Ảnh sản phẩm: tải song song, lỗi ảnh nào thì bỏ ảnh đó — thư vẫn gửi.
@@ -99,41 +101,54 @@ public class OrderMailService
         {
             To = order.RecipientEmail!,
             Subject = $"ichiE Shop — {string.Format(kind.Subject, order.OrderCode)}",
-            Html = BuildBody(_options, order, items, srcs, kind),
+            Html = BuildBody(_options, order, items, srcs, kind, _unpaid?.PayBefore(order.PaymentMethod, order.PaymentStatus, order.OrderStatus, order.CreatedAt)),
             Images = images,
         }, ct);
         _logger.LogInformation("Đã gửi thư đơn {OrderCode} ({Kind}) tới {Email}.",
             order.OrderCode, request.Kind, order.RecipientEmail);
     }
 
-    private static Kind? KindOf(Order order, string mailKind, string? status) => mailKind switch
+    private static Kind? KindOf(Order order, string mailKind, string? status, string? cancelReason = null) => mailKind switch
     {
         OrderMailRequested.Placed => new Kind("Đã nhận đơn hàng {0}", "Đã nhận đơn", Tone.Orange,
             "Cảm ơn bạn đã đặt hàng!", "Shop đã nhận đơn của bạn và sẽ xác nhận trong thời gian sớm nhất.", 0),
         OrderMailRequested.PaymentReceived => new Kind("Đã nhận thanh toán đơn {0}", "Đã thanh toán", Tone.Green,
             "Shop đã nhận thanh toán",
-            $"Shop đã nhận được thanh toán qua {PaymentMethods.Label(order.PaymentMethod)}. Đơn sẽ sớm được đóng gói.",
+            $"Shop đã nhận được thanh toán qua {PaymentMethods.Label(order.PaymentMethod)}." + (StepOf(order.OrderStatus) == 0 ? " Đơn sẽ sớm được đóng gói." : ""),
             StepOf(order.OrderStatus)),
         OrderMailRequested.Refunded => new Kind("Đã hoàn tiền đơn {0}", "Đã hoàn tiền", Tone.Green,
             "Shop đã hoàn tiền cho bạn",
             $"Shop đã hoàn {Money(order.GrandTotal)} của đơn đã hủy. Tùy ngân hàng, tiền có thể mất vài ngày mới hiện trong tài khoản của bạn.", -1),
-        // Đơn hủy mà khách đã trả tiền: nói rõ số tiền shop nợ khách, không nói chung chung "nếu đã thanh toán".
         _ when string.Equals(status, PaymentStatuses.CancelledOrder, StringComparison.OrdinalIgnoreCase)
-               && order.PaymentStatus == PaymentStatuses.Paid => StatusMails[PaymentStatuses.CancelledOrder] with
-               {
-                   Lead = $"Đơn hàng này đã được hủy. Bạn đã thanh toán nên shop sẽ hoàn lại {Money(order.GrandTotal)} và báo bạn khi hoàn xong."
-               },
+            => StatusMails[PaymentStatuses.CancelledOrder] with { Lead = CancelLead(order, cancelReason) },
         _ => StatusMails.GetValueOrDefault(status ?? string.Empty)
     };
+
+    /// <summary>Vì sao đơn hủy + tiền của khách ra sao. Đã trả tiền thì nói rõ số shop sẽ hoàn, không nói "nếu đã thanh toán".</summary>
+    private static string CancelLead(Order order, string? reason)
+    {
+        var why = reason switch
+        {
+            OrderMailRequested.OutOfStock => "Sản phẩm trong đơn vừa hết hàng nên shop đành phải hủy đơn. Shop xin lỗi vì sự bất tiện này.",
+            OrderMailRequested.Unpaid => "Đơn chưa được thanh toán trong thời gian giữ hàng nên đã tự hủy. Nếu vẫn muốn mua, bạn đặt lại giúp shop nhé.",
+            OrderMailRequested.CancelledByCustomer => "Đơn hàng này đã được hủy theo yêu cầu của bạn.",
+            _ => "Đơn hàng này đã được hủy."
+        };
+        if (order.PaymentStatus == PaymentStatuses.Paid)
+            return $"{why} Bạn đã thanh toán nên shop sẽ hoàn lại {Money(order.GrandTotal)} và báo bạn khi hoàn xong.";
+        return string.Equals(order.PaymentMethod, PaymentMethods.Cod, StringComparison.OrdinalIgnoreCase)
+            ? why
+            : why + " Nếu bạn đã thanh toán, shop sẽ liên hệ để hoàn tiền.";
+    }
 
     /// <summary>
     /// Dựng tiêu đề + HTML của thư mà không gửi — dùng để xem trước giao diện. <paramref name="imageSrcs"/> là
     /// <c>src</c> ảnh của từng dòng sản phẩm (theo thứ tự Id), null = ô trống. Trả null nếu loại thư này không gửi.
     /// </summary>
     public static (string Subject, string Html)? Render(MailOptions options, Order order, string mailKind, string? status = null,
-        IReadOnlyList<string?>? imageSrcs = null)
+        IReadOnlyList<string?>? imageSrcs = null, string? cancelReason = null)
     {
-        var kind = KindOf(order, mailKind, status);
+        var kind = KindOf(order, mailKind, status, cancelReason);
         if (kind is null) return null;
         var items = order.Items.OrderBy(i => i.Id).ToList();
         var srcs = Enumerable.Range(0, items.Count).Select(i => imageSrcs is not null && i < imageSrcs.Count ? imageSrcs[i] : null).ToList();
@@ -162,7 +177,7 @@ public class OrderMailService
         _ => 0,
     };
 
-    private static string BuildBody(MailOptions o, Order order, IReadOnlyList<OrderItem> items, IReadOnlyList<string?> srcs, Kind kind)
+    private static string BuildBody(MailOptions o, Order order, IReadOnlyList<OrderItem> items, IReadOnlyList<string?> srcs, Kind kind, DateTime? payBefore = null)
     {
         var name = ViText.ToTitleCase(order.RecipientName.Trim().ToLower(CultureInfo.GetCultureInfo("vi-VN")));
         var rows = new StringBuilder();
@@ -229,6 +244,8 @@ public class OrderMailService
             var how = order.UserId is not null
                 ? "Nếu chưa thanh toán xong, mở chi tiết đơn để thanh toán lại."
                 : "Nếu chưa thanh toán xong, trả lời thư này để shop gửi lại liên kết thanh toán.";
+            if (payBefore is DateTime due)
+                how += $" Shop giữ hàng đến <b>{due.Add(VietnamOffset).ToString("HH:mm dd/MM/yyyy", CultureInfo.InvariantCulture)}</b>, sau đó đơn tự hủy.";
             rows.Append(Section(Notice($"Đơn đang <b>chờ thanh toán qua {E(PaymentMethods.Label(order.PaymentMethod))}</b>. {how}", Tone.Orange), 20));
         }
 

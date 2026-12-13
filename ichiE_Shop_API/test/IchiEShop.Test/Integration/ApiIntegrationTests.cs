@@ -1127,4 +1127,127 @@ public class ApiIntegrationTests : IClassFixture<ApiTestFactory>
         (edited.Content, edited.UpdatedBy) = (original, author);
         await db.SaveChangesAsync();
     }
+
+    // ─────────────────────── Chốt chặn luồng đặt hàng (chạy trên SQL Server thật) ───────────────────────────
+
+    /// <summary>Bấm "Đặt hàng" nhiều lần: các yêu cầu cùng mã đến song song → đúng một đơn, ai cũng nhận về đơn đó.</summary>
+    [Fact]
+    public async Task CreateOrder_SameRequestIdInParallel_OneOrder()
+    {
+        SetBearer(null);
+        var requestId = Guid.NewGuid().ToString("N");
+        var responses = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => _client.PostAsJsonAsync("/api/orders", new
+        {
+            recipientName = "IT bam hai lan", recipientPhone = "0909123456", shippingAddress = "1 Test Street", requestId,
+            couponCode = "ICHIE2024", items = new[] { new { productId = 2, quantity = 1 } }
+        })));
+
+        var codes = new HashSet<string>();
+        foreach (var r in responses)
+        {
+            Assert.Equal(HttpStatusCode.Created, r.StatusCode);
+            codes.Add(GetData(await JsonDocument.ParseAsync(await r.Content.ReadAsStreamAsync())).GetProperty("orderCode").GetString()!);
+        }
+        Assert.Single(codes);
+        using var scope = _factory.Services.CreateScope();
+        Assert.Equal(1, await scope.ServiceProvider.GetRequiredService<IchiEShopDbContext>()
+            .Set<IchiEShop.Entity.Models.Order>().CountAsync(o => o.RequestId == requestId));
+    }
+
+    /// <summary>Ghi chú dài hết mức form cho nhập vẫn lưu được (cột từng chỉ chứa 255 ký tự → lỗi 500); quá mức → 400.</summary>
+    [Fact]
+    public async Task OrderNotes_LongestAllowed_AreSaved()
+    {
+        var (_, code) = await PlaceGuestOrderAsync(2, 1);
+        var note = new string('g', 300);
+        SetBearer(TestTokens.Admin());
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsJsonAsync($"/api/orders/{code}/status", new { status = "Confirmed", note = note + "g" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _client.PutAsJsonAsync($"/api/orders/{code}/status", new { status = "Confirmed", note })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _client.PutAsJsonAsync($"/api/orders/{code}/payment", new { note })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _client.PutAsJsonAsync($"/api/orders/{code}/status", new { status = "Cancelled", note })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _client.PutAsJsonAsync($"/api/orders/{code}/refund", new { note })).StatusCode);
+        SetBearer(null);
+        var order = await OrderAsAdminAsync(code);
+        Assert.Equal(4, order.GetProperty("histories").EnumerateArray().Count(h => h.GetProperty("note").GetString() == note));
+    }
+
+    /// <summary>
+    /// Cổng báo tiền về đúng lúc đơn đang bị sửa (admin đổi trạng thái, kho báo giữ hàng): kết quả thanh toán không được mất.
+    /// Trước đây bên ghi sau bị xung đột RowVersion, Core trả mã 02 "đã xử lý" trong khi đơn vẫn chưa thanh toán.
+    /// </summary>
+    [Fact]
+    public async Task VnPay_IpnWhileOrderIsBeingEdited_PaymentIsNeverLost()
+    {
+        var harness = _factory.Services.GetTestHarness();
+        for (var round = 0; round < 12; round++)
+        {
+            SetBearer(null);
+            const string phone = "0909555777";
+            var placed = await _client.PostAsJsonAsync("/api/orders", new
+            {
+                recipientName = "IT tranh chap", recipientPhone = phone, shippingAddress = "1 Test Street",
+                paymentMethod = "VNPAY", items = new[] { new { productId = 2, quantity = 1 } }
+            });
+            var order = GetData(await JsonDocument.ParseAsync(await placed.Content.ReadAsStreamAsync()));
+            var (id, code) = (order.GetProperty("id").GetInt32(), order.GetProperty("orderCode").GetString()!);
+            var pay = GetData(await JsonDocument.ParseAsync(await (await _client.PostAsJsonAsync($"/api/payments/vnpay/{code}", new { phone })).Content.ReadAsStreamAsync()));
+            var data = IchiEShop.Application.Common.VnPaySigner.BuildData(new Dictionary<string, string?>
+            {
+                ["vnp_Amount"] = ((long)order.GetProperty("grandTotal").GetDecimal() * 100).ToString(), ["vnp_ResponseCode"] = "00",
+                ["vnp_TmnCode"] = ApiTestFactory.VnPayTmnCode, ["vnp_TransactionNo"] = "1422" + round, ["vnp_TransactionStatus"] = "00",
+                ["vnp_TxnRef"] = pay.GetProperty("txnRef").GetString(),
+            });
+            var ipnUrl = "/api/payments/vnpay/ipn?" + data + "&vnp_SecureHash="
+                         + IchiEShop.Application.Common.VnPaySigner.HmacSha512(ApiTestFactory.VnPaySecret, data);
+
+            using var admin = new HttpRequestMessage(HttpMethod.Put, $"/api/orders/{code}/status") { Content = JsonContent.Create(new { status = "Confirmed" }) };
+            admin.Headers.Authorization = new AuthenticationHeaderValue("Bearer", TestTokens.Admin());
+            var ipns = new[] { _client.GetAsync(ipnUrl), _client.GetAsync(ipnUrl) };
+            var edit = _client.SendAsync(admin);
+            var reserved = harness.Bus.Publish(new StockReserved { OrderId = id, OrderCode = code, ReservedAt = DateTime.UtcNow });
+            await Task.WhenAll([.. ipns, edit, reserved]);
+
+            var answers = new List<string>();
+            foreach (var ipn in ipns) answers.Add((await JsonDocument.ParseAsync(await (await ipn).Content.ReadAsStreamAsync())).RootElement.GetProperty("RspCode").GetString()!);
+            Assert.Equal(["00", "02"], answers.Order());
+            Assert.Contains((await edit).StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.Conflict });   // người sửa tay bấm lại được, cổng thì không
+
+            var after = await OrderAsAdminAsync(code);
+            Assert.Equal("Paid", after.GetProperty("paymentStatus").GetString());
+            Assert.Single(after.GetProperty("histories").EnumerateArray(), h => h.GetProperty("changedBy").GetString() == "Cổng VNPay");
+        }
+    }
+
+    /// <summary>Tác vụ nền hủy đơn trả trước quá hạn trên SQL Server: đúng đơn quá hạn, trả kho, báo khách; đơn mới còn nguyên.</summary>
+    [Fact]
+    public async Task UnpaidOrderWorker_CancelsExpiredOnly()
+    {
+        var harness = _factory.Services.GetTestHarness();
+        async Task<(int Id, string Code)> PlaceVnPayAsync()
+        {
+            SetBearer(null);
+            var resp = await _client.PostAsJsonAsync("/api/orders", new
+            {
+                recipientName = "IT qua han", recipientPhone = "0909123456", shippingAddress = "1 Test Street", paymentMethod = "VNPAY",
+                recipientEmail = "quahan@ichie.test", items = new[] { new { productId = 2, quantity = 1 } }
+            });
+            var data = GetData(await JsonDocument.ParseAsync(await resp.Content.ReadAsStreamAsync()));
+            return (data.GetProperty("id").GetInt32(), data.GetProperty("orderCode").GetString()!);
+        }
+        var old = await PlaceVnPayAsync();
+        var fresh = await PlaceVnPayAsync();
+        using (var scope = _factory.Services.CreateScope())
+            await scope.ServiceProvider.GetRequiredService<IchiEShopDbContext>().Database
+                .ExecuteSqlAsync($"UPDATE Orders SET CreatedAt = DATEADD(hour, -25, CreatedAt) WHERE Id = {old.Id}");
+
+        var worker = _factory.Services.GetServices<Microsoft.Extensions.Hosting.IHostedService>().OfType<IchiEShop.Services.Services.UnpaidOrderWorker>().Single();
+        Assert.Equal(1, await worker.SweepAsync());
+        Assert.Equal(0, await worker.SweepAsync());
+
+        Assert.Equal("Cancelled", (await OrderAsAdminAsync(old.Code)).GetProperty("orderStatus").GetString());
+        Assert.Equal("Pending", (await OrderAsAdminAsync(fresh.Code)).GetProperty("orderStatus").GetString());
+        await BusWait.PublishedAsync<OrderCancelled>(harness, m => m.OrderId == old.Id);
+        await BusWait.ConsumedAsync<OrderMailRequested>(harness, m => m.OrderId == old.Id && m.CancelReason == OrderMailRequested.Unpaid);
+        Assert.Contains(_factory.Mail.Full, m => m.Subject.Contains(old.Code) && m.Subject.Contains("đã được hủy"));
+    }
 }

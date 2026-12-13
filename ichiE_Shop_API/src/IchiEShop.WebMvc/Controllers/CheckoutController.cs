@@ -26,49 +26,60 @@ public class CheckoutController : Controller
         _zaloPayEnabled = !string.IsNullOrWhiteSpace(config["ZaloPay:AppId"]);
     }
 
-    private async Task<CartVm> BuildCartAsync() => new() { Lines = await _lines.BuildAsync() };
-
     // Đọc lại tạm tính/phí ship/giảm giá/tổng — dùng chung cho GET Index và cho lần re-render khi POST Place thất bại
     // validation, để trang không hiện "0đ" sai lệch (khoảng trống trước Sprint B3: ViewBag totals không được set lại
     // khi ModelState invalid).
-    private async Task<(decimal ShippingFee, decimal Discount, decimal Total, string? CouponCode)> BuildTotalsAsync(
+    // CouponNotice: mã trên trang vừa bị gỡ hoặc chưa kiểm tra được — phải nói cho khách vì tổng tiền đã khác.
+    private async Task<(decimal ShippingFee, decimal Discount, decimal Total, string? CouponCode, string? CouponNotice)> BuildTotalsAsync(
         CartVm cart, string? couponCode, string? shippingMethod)
     {
         decimal discount = 0;
+        string? notice = null;
         if (!string.IsNullOrEmpty(couponCode) && cart.Subtotal > 0)
         {
             var (ok, data, _) = await _api.PostAsync<CouponValidationResult>("api/coupons/validate",
                 new { code = couponCode, subtotal = cart.Subtotal });
             if (ok && data is { Valid: true }) discount = data.DiscountAmount;
-            else couponCode = null; // mã không còn hợp lệ theo tạm tính hiện tại
+            else
+            {
+                if (ok && data is not null)
+                {
+                    notice = $"Đã bỏ mã {couponCode}: {data.Message}";
+                    if (cart.Unloaded == 0) _cart.SetCouponCode(null);   // mã không còn hợp lệ theo tạm tính hiện tại
+                }
+                else notice = $"Chưa kiểm tra được mã {couponCode} nên tạm bỏ khỏi đơn. Bạn bấm Áp dụng để thử lại nhé.";
+                couponCode = null;
+            }
         }
 
         // Phí vận chuyển theo phương thức đã chọn — cùng công thức API dùng khi đặt hàng thật (Sprint B3, vá R5).
         var shippingFee = ShippingMethods.CalculateFee(shippingMethod, cart.Subtotal);
         var total = Math.Max(cart.Subtotal + shippingFee - discount, 0);
-        return (shippingFee, discount, total, couponCode);
+        return (shippingFee, discount, total, couponCode, notice);
     }
 
     public async Task<IActionResult> Index()
     {
-        var cart = await BuildCartAsync();
-        if (cart.Lines.Count == 0) return RedirectToAction("Index", "Cart");
+        var cart = await _lines.BuildAsync();
+        // Giỏ chưa tải đủ thì chưa cho thanh toán: khách sẽ thấy thiếu món và sai tổng tiền. Trang giỏ nói rõ lý do.
+        if (cart.Lines.Count == 0 || cart.Unloaded > 0) return RedirectToAction("Index", "Cart");
         if (cart.HasOverStock)
         {
             TempData["CartNotice"] = "Có sản phẩm vượt số lượng còn bán. Bạn giảm số lượng hoặc xóa bớt rồi thanh toán nhé.";
             return RedirectToAction("Index", "Cart");
         }
 
-        var (shippingFee, discount, total, couponCode) = await BuildTotalsAsync(cart, _cart.GetCouponCode(), null);
+        var (shippingFee, discount, total, couponCode, couponNotice) = await BuildTotalsAsync(cart, _cart.GetCouponCode(), null);
 
         ViewBag.Cart = cart;
         ViewBag.ShippingFee = shippingFee;
         ViewBag.Discount = discount;
         ViewBag.Total = total;
+        ViewBag.CouponNotice = couponNotice;
 
         // Khách đã đăng nhập: điền sẵn địa chỉ mặc định trong sổ địa chỉ và cho chọn nhanh địa chỉ khác.
         var addresses = new List<AddressDto>();
-        var vm = new CheckoutVm { CouponCode = couponCode };
+        var vm = new CheckoutVm { CouponCode = couponCode, RequestId = NewRequestId() };
         if (User.Identity?.IsAuthenticated == true)
         {
             addresses = await _api.GetAsync<List<AddressDto>>("api/addresses") ?? new();
@@ -87,6 +98,8 @@ public class CheckoutController : Controller
 
         return View(vm);
     }
+
+    private static string NewRequestId() => Guid.NewGuid().ToString("N");
 
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -112,6 +125,7 @@ public class CheckoutController : Controller
             paymentMethod = vm.PaymentMethod,
             shippingMethod = vm.ShippingMethod,
             couponCode = vm.CouponCode,
+            requestId = string.IsNullOrWhiteSpace(vm.RequestId) ? null : vm.RequestId,
             items = items.Select(i => new { productId = i.ProductId, quantity = i.Quantity, variantId = i.VariantId, consignmentItemId = i.ConsignmentItemId })
         };
         var (ok, data, error) = await _api.PostAsync<OrderDto>("api/orders", body);
@@ -274,8 +288,13 @@ public class CheckoutController : Controller
     // thất bại (validation hoặc API từ chối) — tránh trang hiện "0đ" sai lệch hoặc thiếu ô chọn địa chỉ đã lưu.
     private async Task<IActionResult> ReRenderIndexAsync(CheckoutVm vm)
     {
-        var cartVm = await BuildCartAsync();
-        var (shippingFee, discount, total, _) = await BuildTotalsAsync(cartVm, vm.CouponCode, vm.ShippingMethod);
+        var cartVm = await _lines.BuildAsync();
+        var (shippingFee, discount, total, couponCode, couponNotice) = await BuildTotalsAsync(cartVm, vm.CouponCode, vm.ShippingMethod);
+        // View đọc mã giảm giá từ Model: mã vừa hết hiệu lực phải được gỡ khỏi form, nếu không lần bấm sau lại bị từ chối.
+        vm.CouponCode = couponCode;
+        vm.RequestId ??= NewRequestId();
+        ViewBag.CouponNotice = couponNotice;
+        if (cartVm.UnloadedNotice is { } unloaded) ModelState.AddModelError(string.Empty, unloaded);
         ViewBag.Cart = cartVm;
         ViewBag.ShippingFee = shippingFee;
         ViewBag.Discount = discount;

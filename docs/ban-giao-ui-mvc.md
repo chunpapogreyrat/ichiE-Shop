@@ -1,6 +1,6 @@
 # BÀN GIAO — ichiE Shop (Web API .NET 10 + MVC)
 
-> Cập nhật: **2026-12-12** · **Đã chạy công khai trên Azure: https://ichie-shop.eastasia.cloudapp.azure.com** (PR #69, §4.50) · ZaloPay sandbox vẫn lỗi khi đăng ký (§4.48) · `main` = sau khi merge **PR #67** (chuyển khoản tự xác nhận qua SePay, §4.49) · PR #65 ví ZaloPay thay MoMo (§4.48) · PR #64 hạn chế VNPay (§4.47) · PR #63 (VNPay địa chỉ sandbox mới + khóa thật, hạn chế môi trường thử §4.47) · PR #62 Facebook thiếu email (§4.46) · PR #60 đăng nhập bằng Facebook · **Đợt 09–10/12/2026: PR #53–#60 — tóm tắt ở đầu §0, chi tiết §4.40–§4.46** (OTP quên mật khẩu, Gmail thật trong Docker, chặn đoán OTP, thiết kế lại thư, thư quảng cáo hàng loạt, đăng nhập Google, đăng nhập Facebook) · PR #52 VNPay sandbox (§4.39, 07/12) · Test: **579/579** (Core 329 + Identity 122 + Catalog 73 + Gateway 29 + Inventory 26) · Trước đó: `main` = sau khi merge **PR #45** (microservice G6 — tài liệu bảo vệ; PR #44 G5 — Docker Compose, đã chạy thật 30/10; PR #43 G4 — Catalog service + bản sao danh mục ở Core; PR #42 G3 — Inventory service + saga đặt hàng; PR #41 G2 — Identity service; PR #40 G1 — API Gateway YARP; PR #39 chạy thử công khai qua Cloudflare Quick Tunnel + sửa chuyển hướng HTTPS; PR #38 quyết định R42; PR #37 giỏ hàng lưu cookie — R28; PR #36 sẵn sàng Cloudflare; PR #35 trang tĩnh; PR #34 rà soát toàn dự án) · **Không còn việc dở** — Sprint A, B, C, D (D1–D6) và biến thể sản phẩm đều đã merge · Build: 0 lỗi, 0 cảnh báo · Người bàn giao: 01 (Claude)
+> Cập nhật: **2026-12-13** · **Đã chạy công khai trên Azure: https://ichie-shop.eastasia.cloudapp.azure.com** (PR #69, §4.50) · ZaloPay sandbox vẫn lỗi khi đăng ký (§4.48) · `main` = sau khi merge **PR #67** (chuyển khoản tự xác nhận qua SePay, §4.49) · PR #65 ví ZaloPay thay MoMo (§4.48) · PR #64 hạn chế VNPay (§4.47) · PR #63 (VNPay địa chỉ sandbox mới + khóa thật, hạn chế môi trường thử §4.47) · PR #62 Facebook thiếu email (§4.46) · PR #60 đăng nhập bằng Facebook · **Đợt 09–10/12/2026: PR #53–#60 — tóm tắt ở đầu §0, chi tiết §4.40–§4.46** (OTP quên mật khẩu, Gmail thật trong Docker, chặn đoán OTP, thiết kế lại thư, thư quảng cáo hàng loạt, đăng nhập Google, đăng nhập Facebook) · PR #52 VNPay sandbox (§4.39, 07/12) · Test: **579/579** (Core 329 + Identity 122 + Catalog 73 + Gateway 29 + Inventory 26) · Trước đó: `main` = sau khi merge **PR #45** (microservice G6 — tài liệu bảo vệ; PR #44 G5 — Docker Compose, đã chạy thật 30/10; PR #43 G4 — Catalog service + bản sao danh mục ở Core; PR #42 G3 — Inventory service + saga đặt hàng; PR #41 G2 — Identity service; PR #40 G1 — API Gateway YARP; PR #39 chạy thử công khai qua Cloudflare Quick Tunnel + sửa chuyển hướng HTTPS; PR #38 quyết định R42; PR #37 giỏ hàng lưu cookie — R28; PR #36 sẵn sàng Cloudflare; PR #35 trang tĩnh; PR #34 rà soát toàn dự án) · **Không còn việc dở** — Sprint A, B, C, D (D1–D6) và biến thể sản phẩm đều đã merge · Build: 0 lỗi, 0 cảnh báo · Người bàn giao: 01 (Claude)
 > Đọc kèm: `docs/hien-phap-code.md` (Mục 6/7/8/9) · Đề cương ĐATN `docs/de-cuong/De_Cuong_Do_An_Tot_Nghiep_ichiE_Shop.docx` · Báo cáo ĐA CNPM `docs/de-cuong/DoAnMonHoc_ichiE_Shop.docx` · `ichiE_Shop_API/README.md` · `ichiE_Shop_API/docs/doi-chieu-de-cuong.md`
 
 ---
@@ -950,6 +950,27 @@ Thêm nguồn script / khung nhúng / phông từ site khác thì phải khai tr
 - **Vẫn còn:** trong lúc Core/Identity dừng và khởi động lại (13–23 giây trên máy dev) API của chúng trả 502. Đây là thời gian service chưa chạy, không phải lỗi của Gateway.
 - **Azure:** đã lên bản mới 13/12/2026. Thay cả Core, MVC và Gateway thì web trả 502 khoảng 12 giây rồi tự chạy lại. Test: 620/620.
 
+### 4.63 Vá tám lỗi của luồng đặt hàng (2026-12-13)
+
+Tìm thấy khi rà toàn hệ thống; không lỗi nào do một PR riêng gây ra.
+
+| Lỗi | Cách sửa |
+|---|---|
+| Bấm "Đặt hàng" hai lần ra hai đơn | Trang Thanh toán sinh mã lần đặt (`RequestId`), CSDL có chỉ mục duy nhất. Gửi lại cùng mã thì nhận về đơn đã tạo. Nút đặt hàng khóa lại sau lần bấm đầu. |
+| Dịch vụ sản phẩm lỗi chốc lát là mất giỏ | Chỉ bỏ món khi API trả 404 hoặc món thật sự hết bán. Lỗi khác thì giữ nguyên giỏ, báo khách tải lại, chưa cho thanh toán. Các món được hỏi song song. |
+| Đơn đã giao xong vẫn lùi/hủy được | `OrderStatuses`: chỉ đi tới, được bỏ qua bước; hủy được tới trước khi Hoàn thành. Hoàn thành và Đã hủy là hết. |
+| Ghi chú hoàn tiền/lý do hủy dài không lưu được | Cột `Note` từ 255 lên 500 ký tự, form và API giới hạn 300. |
+| Đơn tự hủy vì hết hàng, khách không được báo | Mọi kiểu hủy đi qua một hàm `CancelAsync`, luôn gửi thư và nói đúng lý do. |
+| Đã trả tiền mà đơn vẫn "Chưa thanh toán" khi có người sửa đơn cùng lúc | `PaymentLock` khóa dòng đơn trước khi ghi kết quả VNPay/ZaloPay. Chỉ trả "đã xử lý" (02) khi giao dịch thật sự đã ghi. |
+| Mã giảm giá vừa hết hiệu lực bị bỏ qua im lặng | Đơn không được tạo; trang Thanh toán nói lý do, gỡ mã và hiện tổng tiền mới. |
+| Đơn trả trước không trả tiền giữ hàng mãi | `UnpaidOrderWorker` tự hủy sau 24 giờ. Trang đặt xong, chi tiết đơn và thư đều ghi hạn. Cấu hình: `trien-khai.md` §4.1k. |
+
+- **Migration:** `OrderRequestIdAndLongerNotes` (tự chạy khi Core khởi động).
+- **Đổi hành vi cần nhớ:** đơn đã Hoàn thành không hủy được nữa, nên khách trả hàng sau khi nhận thì hoàn tiền ngoài hệ thống. Shop xác nhận tiền bằng tay cho đơn trả trước thì khách cũng nhận thư "Đã nhận thanh toán".
+- **Bẫy:** không dùng `ChangeTracker.Clear()` rồi phát lại sự kiện trong cùng một scope: outbox của MassTransit nằm trong DbContext nên thư/sự kiện sẽ mất. Vì vậy chọn khóa dòng thay cho "xung đột thì thử lại".
+- **Đã thử trên máy:** gửi ba yêu cầu đặt cùng lúc ra một đơn; tắt Catalog thì giỏ còn nguyên và hiện lại khi bật; mã hết lượt ngay trước lúc bấm; admin lùi/hủy đơn đã hoàn thành bị từ chối; ghi chú 300 ký tự ở cả bốn chỗ; bốn đơn cũ quá hạn tự hủy, thư vào Mailpit.
+- **Test:** 724/724 (thêm 51). Có project mới `test/IchiEShop.WebMvc.Test` chạy web MVC thật với API giả. Test thanh toán song song đã kiểm ngược: bỏ khóa dòng thì test hỏng.
+
 ### 4.62 Trợ lý AI qua Cloudflare Workers AI cho web trên Azure (2026-12-13)
 
 - **Vì sao:** máy chủ Azure ở Hồng Kông, Google không phục vụ Gemini ở đó. Cloudflare nhận, miễn phí 10.000 đơn vị/ngày và không cần thẻ. Máy dev vẫn dùng Gemini.
@@ -1226,7 +1247,7 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 3. Kiểm DTO/API có đủ field; kiểm dữ liệu thật trong DB (`sqlcmd -I`) — tránh lọc ra rỗng.
 4. Backend: DTO ở `Application/DTOs`, interface ở `Application/Interfaces/Services`, service ở `Services/Services`, đăng ký DI ở `Services/Extensions/ServiceCollectionExtensions.cs`; lỗi nghiệp vụ ném `BusinessException`; API luôn lọc theo `UserId` trong token khi là dữ liệu cá nhân.
 5. View bám nguyên markup, đổi id nguy hiểm, JS riêng trong `@section Scripts`; grep `style="` = 0.
-6. Dừng server → `dotnet build` (0 warning — riêng cảnh báo NuGet audit xem R20) → `dotnet test` (hiện 662/662: Core 400 + Identity 122 + Catalog 74 + Gateway 40 + Inventory 26).
+6. Dừng server → `dotnet build` (0 warning — riêng cảnh báo NuGet audit xem R20) → `dotnet test` (hiện 724/724: Core 454 + Identity 122 + Catalog 74 + Gateway 40 + Inventory 26 + Web MVC 8).
 7. Chạy 2 app, kiểm bằng DOM/console + chụp ảnh; test luồng ghi thật rồi **dọn dữ liệu test**.
 8. **Git:** tạo nhánh `feature/<việc>` từ `main` → commit phạm vi `ichiE_Shop_API/` + `docs/ban-giao-ui-mvc.md` (không kéo file tĩnh ở root) → push → PR vào `main` → merge (merge commit) → kéo `main` → xóa nhánh local + remote.
 9. Cập nhật README, `doi-chieu-de-cuong.md`, `kiem-thu-thu-cong.md` (nếu thêm/đổi chức năng), văn bản này (Definition of Done §7.1).
