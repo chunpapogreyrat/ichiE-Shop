@@ -36,10 +36,11 @@ if ($Off) {
 
 $gemini = $Model -eq 'gemini'
 $name = if ($gemini) { 'Gemini' } else { 'Claude' }
-$secure = Read-Host "Khóa $name API (gõ hoặc dán sẽ không hiện)" -AsSecureString
+$secure = Read-Host "Dán khóa $name API một lần rồi bấm Enter (chỉ hiện dấu *)" -AsSecureString
 $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
 try { $key = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr) } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
 $key = $key.Trim()
+if ($key.Length -gt $(if ($gemini) { 100 } else { 200 })) { throw "Khóa dài $($key.Length) ký tự, có vẻ bị dán nhiều lần — chạy lại lệnh và dán đúng một lần." }
 if ($key -notmatch '^[A-Za-z0-9_.\-]{20,}$') { throw 'Khóa không đúng dạng (phải từ 20 ký tự, không có khoảng trắng) — sao chép lại rồi chạy lại lệnh.' }
 if ($gemini -eq $key.StartsWith('sk-ant-')) { throw "Đây không phải khóa $name. Khóa Claude bắt đầu bằng sk-ant-, dùng kèm -Model haiku; khóa Gemini thì không cần -Model." }
 
