@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.Extensions.Logging;
 using System.Data.Common;
 using System.Text.RegularExpressions;
@@ -64,27 +65,56 @@ public static class CatalogInfrastructureExtensions
         await sp.GetRequiredService<IProductService>().PublishCatalogSnapshotAsync();
     }
 
+    private const string SeedLockName = "ichie-catalog-seed";
+
     /// <summary>
     /// Khóa ứng dụng SQL Server (<c>sp_getapplock</c>, phạm vi phiên) đặt trên CSDL <c>master</c> — có được cả khi CSDL Catalog
-    /// chưa tồn tại. Giữ tới khi đóng kết nối; tiến trình chết thì SQL Server tự nhả khóa. KHÔNG dùng pool: kết nối trả về pool
-    /// thì phiên SQL vẫn sống và khóa phiên không được nhả — các bản khác chờ tới hết hạn.
+    /// chưa tồn tại. Tiến trình chết thì SQL Server tự nhả khóa. Kết nối riêng, không pool, không MARS.
     /// </summary>
-    private static async Task<SqlConnection> AcquireSeedLockAsync(string? connectionString)
+    private static async Task<SeedLock> AcquireSeedLockAsync(string? connectionString)
     {
-        var master = new SqlConnectionStringBuilder(connectionString) { InitialCatalog = "master", Pooling = false }.ConnectionString;
+        var master = new SqlConnectionStringBuilder(connectionString)
+        {
+            InitialCatalog = "master", Pooling = false, MultipleActiveResultSets = false,
+        }.ConnectionString;
         var conn = new SqlConnection(master);
-        await conn.OpenAsync();
-        await using var cmd = conn.CreateCommand();
-        cmd.CommandText = "DECLARE @r int; EXEC @r = sp_getapplock @Resource = N'ichie-catalog-seed', @LockMode = N'Exclusive', " +
-                          "@LockOwner = N'Session', @LockTimeout = 120000; SELECT @r;";
-        cmd.CommandTimeout = 130;
-        var result = Convert.ToInt32(await cmd.ExecuteScalarAsync());
-        if (result < 0)
+        try
+        {
+            await conn.OpenAsync();
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandText = $"DECLARE @r int; EXEC @r = sp_getapplock @Resource = N'{SeedLockName}', @LockMode = N'Exclusive', " +
+                              "@LockOwner = N'Session', @LockTimeout = 120000; SELECT @r;";
+            cmd.CommandTimeout = 130;
+            var result = Convert.ToInt32(await cmd.ExecuteScalarAsync());
+            return result >= 0
+                ? new SeedLock(conn)
+                : throw new InvalidOperationException($"Không lấy được khóa nạp dữ liệu Catalog (sp_getapplock = {result}).");
+        }
+        catch
         {
             await conn.DisposeAsync();
-            throw new InvalidOperationException($"Không lấy được khóa nạp dữ liệu Catalog (sp_getapplock = {result}).");
+            throw;
         }
-        return conn;
+    }
+
+    /// <summary>
+    /// Nhả khóa bằng lệnh rồi mới đóng kết nối. Chỉ đóng kết nối là chưa đủ: đo tải 13/12/2026 gặp phiên SQL vẫn "sleeping" và
+    /// giữ khóa nhiều phút sau khi kết nối TCP đã mất, mọi bản Catalog bật sau đó chờ hết 120 giây rồi chết.
+    /// </summary>
+    private sealed class SeedLock(SqlConnection conn) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync()
+        {
+            await using (conn)
+            {
+                // Kết nối đứt giữa chừng thì không còn gì để nhả; lỗi ở đây không được che lỗi thật lúc nạp dữ liệu.
+                if (conn.State != ConnectionState.Open) return;
+                await using var cmd = conn.CreateCommand();
+                cmd.CommandText = $"EXEC sp_releaseapplock @Resource = N'{SeedLockName}', @LockOwner = N'Session';";
+                try { await cmd.ExecuteNonQueryAsync(); }
+                catch (SqlException) { }
+            }
+        }
     }
 
     private static async Task RunSeedScriptAsync(CatalogDbContext db)

@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using IchiEShop.Gateway;
 using IchiEShop.ServiceDefaults;
 using Serilog;
+using Yarp.ReverseProxy.Health;
 using Yarp.ReverseProxy.ServiceDiscovery;
 
 // API Gateway (YARP): cửa vào duy nhất của các service phía sau. Web MVC và trình duyệt (ảnh /uploads) chỉ biết địa chỉ
@@ -21,6 +22,7 @@ try
     builder.Services.AddHealthChecks();
     builder.Services.AddReverseProxy()
         .LoadFromConfig(builder.Configuration.GetSection("Yarp"));
+    builder.Services.AddSingleton<IAvailableDestinationsPolicy, ReadyFirstDestinationsPolicy>();
     // Docker Compose (G5): địa chỉ "http://catalog:8080/" là TÊN service; chạy "--scale catalog=3" thì DNS nội bộ của Docker
     // trả 3 IP. Bộ phân giải tách một địa chỉ thành mọi IP và làm mới đều đặn (bản mới bật lên / bản tắt đi đều được nhận ra)
     // để Gateway chia tải giữa các bản. Không dùng AddDnsDestinationResolver có sẵn của YARP: gặp đúng lúc container đang bị
