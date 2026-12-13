@@ -11,6 +11,7 @@
     };
     var currentStatusLabel = statusOptions.FirstOrDefault(s => s.Value == Model.OrderStatus).Label ?? Model.OrderStatus;
     var isCancelled = Model.OrderStatus == PaymentStatuses.CancelledOrder;
+    var nextStatuses = OrderStatuses.NextOf(Model.OrderStatus);   // chỉ các bước đi tới được; rỗng = đơn đã kết thúc
     var needsRefund = PaymentStatuses.NeedsRefund(Model.OrderStatus, Model.PaymentStatus);
     var isPaid = Model.PaymentStatus == PaymentStatuses.Paid;
     var grandTotal = Model.GrandTotal.ToString("N0", Money.Vi) + " đ";
@@ -104,23 +105,27 @@
                 {
                     <p class="admin-muted">Đơn đã hủy và hàng đã trả về kho nên không mở lại được. Khách muốn mua tiếp thì tạo đơn mới.</p>
                 }
+                else if (nextStatuses.Count == 0)
+                {
+                    <p class="admin-muted">Đơn đã hoàn thành nên không đổi trạng thái được nữa.</p>
+                }
                 else
                 {
                 <form asp-action="UpdateStatus" method="post" class="admin-entity-form" id="orderStatusForm">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="code" value="@Model.OrderCode" />
                     <div class="admin-field">
-                        <label class="admin-field__label">Trạng thái mới</label>
-                        <select name="status" class="admin-select">
-                            @foreach (var opt in statusOptions)
+                        <label class="admin-field__label" for="orderNextStatus">Trạng thái mới</label>
+                        <select name="status" id="orderNextStatus" class="admin-select">
+                            @foreach (var opt in statusOptions.Where(o => nextStatuses.Contains(o.Value)))
                             {
-                                <option value="@opt.Value" selected="@(Model.OrderStatus == opt.Value ? "selected" : null)">@opt.Label</option>
+                                <option value="@opt.Value">@opt.Label</option>
                             }
                         </select>
                     </div>
                     <div class="admin-field">
                         <label class="admin-field__label">Ghi chú (tùy chọn)</label>
-                        <input type="text" name="note" placeholder="Nhập ghi chú hoặc lý do thay đổi..." class="admin-input" />
+                        <input type="text" name="note" maxlength="300" placeholder="Nhập ghi chú hoặc lý do thay đổi..." class="admin-input" />
                     </div>
                     <button type="submit" class="admin-btn admin-btn--primary"><i class="fa-solid fa-check"></i> Cập nhật trạng thái</button>
                 </form>
@@ -210,7 +215,7 @@
     </div>
 </div>
 
-@if (!isCancelled)
+@if (nextStatuses.Count > 0)
 {
     <dialog class="admin-confirm" id="cancelOrderDialog" aria-labelledby="cancelOrderTitle">
         <h2 id="cancelOrderTitle">Hủy đơn @Model.OrderCode?</h2>

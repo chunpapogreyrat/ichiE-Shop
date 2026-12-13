@@ -223,6 +223,29 @@ public class ZaloPayService : IZaloPayService
     private async Task<ZaloPayResultDto> RecordAsync(PaymentTransaction txn, bool success, string? zpTransId, string? channel,
         string? bank, string code, string reason)
     {
+        // Khóa đơn rồi mới xét — như VnPayService: không để thao tác khác trên đơn làm mất kết quả thanh toán.
+        await _uow.BeginWithOrderLockAsync(txn);
+        try
+        {
+            return await RecordLockedAsync(txn, success, zpTransId, channel, bank, code, reason);
+        }
+        catch
+        {
+            await _uow.RollbackTransactionAsync();   // callback trả mã 0 → ZaloPay gọi lại sau
+            throw;
+        }
+    }
+
+    private async Task<ZaloPayResultDto> RecordLockedAsync(PaymentTransaction txn, bool success, string? zpTransId, string? channel,
+        string? bank, string code, string reason)
+    {
+        // Bên kia (callback hoặc trang quay về) đã ghi xong trong lúc chờ. Riêng "thất bại" rồi mới báo "thành công" thì vẫn ghi.
+        if (txn.Status == PaymentTransaction.StatusSucceeded || (txn.Status == PaymentTransaction.StatusFailed && !success))
+        {
+            await _uow.RollbackTransactionAsync();
+            return Done(txn, txn.Status == PaymentTransaction.StatusSucceeded, txn.ResponseCode);
+        }
+
         var order = txn.Order;
         var now = DateTime.UtcNow;
         txn.Status = success ? PaymentTransaction.StatusSucceeded : PaymentTransaction.StatusFailed;
@@ -233,7 +256,6 @@ public class ZaloPayService : IZaloPayService
         txn.PaidAt = success ? now : null;
         txn.UpdatedAt = now;
 
-        // Đụng dòng đơn (có RowVersion): trang quay về và callback đến cùng lúc thì bên ghi sau bị xung đột thay vì ghi hai lần.
         order.UpdatedAt = now;
         if (success)
         {
@@ -262,19 +284,7 @@ public class ZaloPayService : IZaloPayService
             });
         }
 
-        try
-        {
-            await _uow.SaveChangesAsync();
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            _logger.LogInformation("Giao dịch ZaloPay {AppTransId} đã được xử lý song song.", txn.TxnRef);
-            return new ZaloPayResultDto
-            {
-                Valid = true, OrderCode = order.OrderCode, Success = false, PaymentStatus = order.PaymentStatus,
-                Amount = txn.Amount, Reason = "Giao dịch đã được ghi nhận trước đó."
-            };
-        }
+        await _uow.CommitTransactionAsync();
 
         _logger.LogInformation("ZaloPay {AppTransId} đơn {OrderCode}: {Result}.", txn.TxnRef, order.OrderCode, success ? "thành công" : "thất bại");
         return Done(txn, success, code, reason);

@@ -33,6 +33,7 @@
     var gatewayName = isZaloPay ? "ZaloPay" : "VNPay";
     var payAction = isZaloPay ? "/Checkout/PayZaloPay" : "/Checkout/PayVnPay";
     var awaitingBank = ViewData["BankTransfer"] is IchiEShop.Application.DTOs.BankTransferInfoDto { Configured: true, Paid: false };
+    var payBefore = Model.PayBefore is DateTime due ? VnTime.Format(due, "HH:mm dd/MM/yyyy") : null;   // quá giờ này đơn tự hủy
 }
 
 <!-- #region ORDER-SUCCESS-HERO -->
@@ -46,7 +47,7 @@
     }
     else if (awaitingBank)
     {
-        <p>Cảm ơn bạn đã tin tưởng ichiE Shop. Đơn hàng đã được ghi nhận — bạn chuyển khoản theo mã QR bên dưới, shop sẽ tự xác nhận khi nhận được tiền.</p>
+        <p>Cảm ơn bạn đã tin tưởng ichiE Shop. Đơn hàng đã được ghi nhận — bạn chuyển khoản theo mã QR bên dưới, shop sẽ tự xác nhận khi nhận được tiền.@(payBefore is null ? "" : $" Shop giữ hàng đến {payBefore}, sau đó đơn tự hủy.")</p>
     }
     else
     {
@@ -71,7 +72,7 @@
             <strong>@(payError ?? $"Đơn đang chờ thanh toán qua {gatewayName}.")</strong>
             @if (awaitingVnPay)
             {
-                <span>Đơn vẫn được giữ — bạn có thể thanh toán lại ngay bây giờ hoặc từ trang chi tiết đơn hàng.</span>
+                <span>@(payBefore is null ? "Đơn vẫn được giữ" : $"Shop giữ hàng đến {payBefore}, sau đó đơn tự hủy") — bạn có thể thanh toán lại ngay bây giờ hoặc từ trang chi tiết đơn hàng.</span>
             }
         </div>
         @if (awaitingVnPay)

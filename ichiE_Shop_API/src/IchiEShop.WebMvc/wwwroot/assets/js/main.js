@@ -122,11 +122,13 @@
   function renderCart() {
     const wrap = $('#cartItems'); if (!wrap) return;
     const items = cartData.items || [];
+    // Có món chưa tải được (dịch vụ sản phẩm lỗi tạm thời): nói rõ, đừng hiện "đang trống" làm khách tưởng mất giỏ
+    const unloaded = cartData.unloadedNotice ? `<p class="cart-notice">${escapeHtml(cartData.unloadedNotice)}</p>` : '';
     if (!items.length) {
-      wrap.innerHTML = '<div class="cart-empty"><i class="fa-solid fa-cart-shopping"></i>Giỏ hàng đang trống</div>';
+      wrap.innerHTML = unloaded || '<div class="cart-empty"><i class="fa-solid fa-cart-shopping"></i>Giỏ hàng đang trống</div>';
     } else {
       // image đã được server chuẩn hóa (ImageUrl.Resolve: "/assets/..." hoặc URL tuyệt đối của API) → dùng nguyên, không ghép "/" (R17)
-      wrap.innerHTML = items.map((it) => `
+      wrap.innerHTML = unloaded + items.map((it) => `
         <div class="cart-line" data-product-id="${it.productId}" data-key="${escapeHtml(it.key)}">
           <a class="cart-line__media" href="${escapeHtml(it.href)}" aria-label="Xem chi tiết ${escapeHtml(it.name)}">
             <img class="cart-line__img" src="${escapeHtml(it.image)}" alt="${escapeHtml(it.name)}">

@@ -30,6 +30,10 @@ public class CartVm
     public List<CartLine> Lines { get; set; } = new();
     public string? CouponCode { get; set; }
     public decimal DiscountAmount { get; set; }
+    /// <summary>Số lượng sản phẩm còn trong giỏ nhưng lần này chưa đọc được thông tin (dịch vụ sản phẩm lỗi tạm thời) — không hiện, không xóa.</summary>
+    public int Unloaded { get; set; }
+    public string? UnloadedNotice => Unloaded == 0 ? null
+        : $"Shop đang chập chờn nên chưa tải được {Unloaded} sản phẩm trong giỏ. Giỏ của bạn vẫn còn nguyên, bạn tải lại trang sau ít phút nhé.";
     public bool HasOverStock => Lines.Any(l => l.OverStock);
     public decimal Subtotal => Lines.Sum(l => l.LineTotal);
     public decimal Total => Math.Max(Subtotal - DiscountAmount, 0);

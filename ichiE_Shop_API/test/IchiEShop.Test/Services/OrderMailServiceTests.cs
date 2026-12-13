@@ -1,3 +1,4 @@
+using IchiEShop.Application.Common;
 using IchiEShop.Contracts.Notifications;
 using IchiEShop.Entity.Models;
 using IchiEShop.Mail;
@@ -237,5 +238,42 @@ public class OrderMailServiceTests
         await svc.SendAsync(new OrderMailRequested { OrderId = order.Id, Kind = OrderMailRequested.Placed });
 
         Assert.DoesNotContain("<img src=x", Assert.Single(mail.Sent).Body);
+    }
+
+    [Theory]
+    [InlineData(null, "Unpaid", "COD", "đơn hàng này đã được hủy")]
+    [InlineData(OrderMailRequested.OutOfStock, "Unpaid", "COD", "vừa hết hàng")]
+    [InlineData(OrderMailRequested.Unpaid, "Unpaid", "VNPAY", "chưa được thanh toán trong thời gian giữ hàng")]
+    [InlineData(OrderMailRequested.CancelledByCustomer, "Unpaid", "COD", "theo yêu cầu của bạn")]
+    [InlineData(OrderMailRequested.OutOfStock, "Paid", "VNPAY", "shop sẽ hoàn lại 260.000đ")]
+    public async Task DonBiHuy_ThuNoiDungLyDo(string? reason, string payment, string method, string mongDoi)
+    {
+        var (ctx, svc, mail) = Setup();
+        var order = SeedOrder(ctx, status: "Cancelled");
+        (order.PaymentStatus, order.PaymentMethod) = (payment, method);
+        ctx.SaveChanges();
+
+        await svc.SendAsync(new OrderMailRequested
+        {
+            OrderId = order.Id, Kind = OrderMailRequested.StatusChanged, OrderStatus = "Cancelled", CancelReason = reason
+        });
+
+        Assert.Contains(mongDoi, System.Net.WebUtility.HtmlDecode(Assert.Single(mail.Sent).Body));
+    }
+
+    [Fact]
+    public async Task DonTraTruoc_ThuGhiHanThanhToan()
+    {
+        var (ctx, _, mail) = Setup();
+        var policy = new UnpaidOrderPolicy(new OrderOptions { UnpaidExpireHours = 24 }, new SePayOptions());
+        var svc = new OrderMailService(ctx, mail, NullLogger<OrderMailService>.Instance, unpaid: policy);
+        var order = SeedOrder(ctx);
+        order.PaymentMethod = "VNPAY";
+        order.CreatedAt = new DateTime(2026, 12, 13, 8, 30, 0, DateTimeKind.Utc);
+        ctx.SaveChanges();
+
+        await svc.SendAsync(new OrderMailRequested { OrderId = order.Id, Kind = OrderMailRequested.Placed });
+
+        Assert.Contains("Shop giữ hàng đến <b>15:30 14/12/2026</b>", Assert.Single(mail.Sent).Body);   // giờ Việt Nam
     }
 }

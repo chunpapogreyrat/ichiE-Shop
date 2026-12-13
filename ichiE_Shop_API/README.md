@@ -360,7 +360,7 @@ ichiE_Shop_API/
 │   ├── IchiEShop.WebApi/                  # Core service (:5110) — Controllers, Middleware, Serilog, Swagger
 │   └── IchiEShop.WebMvc/                  # ASP.NET Core MVC Client (Public Views + Area Admin)
 ├── test/
-│   ├── IchiEShop.Catalog.Test/ · IchiEShop.Identity.Test/ · IchiEShop.Inventory.Test/ · IchiEShop.Gateway.Test/
+│   ├── IchiEShop.Catalog.Test/ · IchiEShop.Identity.Test/ · IchiEShop.Inventory.Test/ · IchiEShop.Gateway.Test/ · IchiEShop.WebMvc.Test/
 │   ├── IchiEShop.Testing/                 # Tiện ích test dùng chung (TestTokens, BusWait)
 │   └── IchiEShop.Test/                    # Test của Core (Unit Tests & Integration Tests)
 │       ├── Services/                      # Unit tests cho Service Layer

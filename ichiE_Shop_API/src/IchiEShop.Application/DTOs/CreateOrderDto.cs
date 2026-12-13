@@ -32,6 +32,9 @@ public class CreateOrderDto
     [StringLength(50, ErrorMessage = "Mã giảm giá không quá 50 ký tự.")]
     public string? CouponCode { get; set; }
     public string? UserId { get; set; }
+    /// <summary>Mã của lần đặt (tùy chọn). Gửi lại cùng mã, vd khách bấm "Đặt hàng" hai lần, thì nhận lại đơn đã tạo.</summary>
+    [RegularExpression("^[A-Za-z0-9]{16,64}$", ErrorMessage = "Mã lần đặt hàng không hợp lệ.")]
+    public string? RequestId { get; set; }
     [MinLength(1, ErrorMessage = "Giỏ hàng phải có ít nhất 1 sản phẩm.")]
     [MaxLength(50, ErrorMessage = "Một đơn tối đa 50 dòng hàng.")]
     public List<CreateOrderItemDto> Items { get; set; } = new();

@@ -148,6 +148,8 @@ public class IchiEShopDbContext : DbContext
             e.Property(x => x.CreatedAt).HasDefaultValueSql("sysutcdatetime()");
             e.Property(x => x.RowVersion).IsRowVersion();
             e.HasIndex(x => x.OrderCode).IsUnique();
+            e.Property(x => x.RequestId).HasMaxLength(64).IsUnicode(false);
+            e.HasIndex(x => x.RequestId).IsUnique();   // SQL Server: EF tự thêm bộ lọc [RequestId] IS NOT NULL
             e.Property(x => x.UserId).HasMaxLength(450);
             e.HasIndex(x => x.UserId);
             e.HasOne(x => x.Coupon).WithMany(c => c.Orders)
@@ -194,7 +196,7 @@ public class IchiEShopDbContext : DbContext
         builder.Entity<OrderStatusHistory>(e =>
         {
             e.Property(x => x.Status).HasMaxLength(50);
-            e.Property(x => x.Note).HasMaxLength(255);
+            e.Property(x => x.Note).HasMaxLength(OrderStatusHistory.NoteMaxLength);
             e.Property(x => x.IsEstimated).HasDefaultValue(false);
             e.HasOne(x => x.Order).WithMany(o => o.Histories)
                 .HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Cascade);

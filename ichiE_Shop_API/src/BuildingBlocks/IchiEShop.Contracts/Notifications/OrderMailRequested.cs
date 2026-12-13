@@ -19,6 +19,9 @@ public record OrderMailRequested
     /// <summary>Trạng thái đơn tại thời điểm yêu cầu (chỉ dùng cho <c>StatusChanged</c>).</summary>
     public string? OrderStatus { get; init; }
 
+    /// <summary>Vì sao đơn bị hủy, để thư nói đúng lý do. Null = shop hủy.</summary>
+    public string? CancelReason { get; init; }
+
     public DateTime RequestedAt { get; init; }
 
     public const string Placed = "Placed";
@@ -26,4 +29,8 @@ public record OrderMailRequested
     public const string PaymentReceived = "PaymentReceived";
     /// <summary>Shop đã trả lại tiền cho đơn đã hủy.</summary>
     public const string Refunded = "Refunded";
+
+    public const string OutOfStock = "OutOfStock";
+    public const string Unpaid = "Unpaid";
+    public const string CancelledByCustomer = "ByCustomer";
 }

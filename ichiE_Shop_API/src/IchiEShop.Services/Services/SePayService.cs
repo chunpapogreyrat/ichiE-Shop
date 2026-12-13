@@ -27,6 +27,8 @@ public class SePayService : ISePayService
     public const string Provider = "SEPAY";
     public const string BankMethod = "BANK";
     public const string GatewayActor = "SePay (chuyển khoản)";
+    /// <summary>Mã kết quả của giao dịch chuyển thiếu tiền.</summary>
+    public const string ShortCode = "SHORT";
     private const string PaidLabel = "Đã xác nhận thanh toán";
     private const string ShortLabel = "Nhận chuyển khoản chưa đủ";
     private static readonly CultureInfo ViCulture = CultureInfo.GetCultureInfo("vi-VN");
@@ -124,7 +126,7 @@ public class SePayService : ISePayService
         {
             OrderId = order.Id, Provider = Provider, TxnRef = txnRef, Amount = received,
             Status = enough ? PaymentTransaction.StatusSucceeded : PaymentTransaction.StatusFailed,
-            ResponseCode = enough ? "OK" : "SHORT", ProviderTransactionNo = Trim(tx.Id, 40), BankCode = Trim(tx.BankBrandName, 20),
+            ResponseCode = enough ? "OK" : ShortCode, ProviderTransactionNo = Trim(tx.Id, 40), BankCode = Trim(tx.BankBrandName, 20),
             PaidAt = ParseVnTime(tx.TransactionDate) ?? now, CreatedAt = now, UpdatedAt = now
         }, saveChanges: false);
 

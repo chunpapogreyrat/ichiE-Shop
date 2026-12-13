@@ -37,4 +37,7 @@ public class CheckoutVm
     public string? ShippingMethod { get; set; }
 
     public string? CouponCode { get; set; }
+
+    /// <summary>Mã của lần mở trang thanh toán này. Bấm "Đặt hàng" hai lần hay gửi lại vì mạng chậm thì API trả về đúng một đơn.</summary>
+    public string? RequestId { get; set; }
 }

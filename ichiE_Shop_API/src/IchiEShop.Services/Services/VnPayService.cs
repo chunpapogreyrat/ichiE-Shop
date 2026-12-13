@@ -116,9 +116,29 @@ public class VnPayService : IVnPayService
         if (!long.TryParse(Q("vnp_Amount"), out var paidX100) || paidX100 != (long)txn.Amount * 100)
             return Result("04", "Invalid amount", order, reason: "Số tiền không khớp với đơn hàng.");
 
+        // Khóa đơn rồi mới xét: IPN và trang quay về đến cùng lúc thì bên sau chờ và thấy giao dịch đã ghi; thao tác khác trên
+        // đơn cũng không làm hỏng lần ghi này (trước đây xung đột bị coi là "đã xử lý" → mất kết quả thanh toán).
+        await _uow.BeginWithOrderLockAsync(txn);
+        try
+        {
+            return await RecordAsync(txn, Q);
+        }
+        catch
+        {
+            await _uow.RollbackTransactionAsync();   // MVC trả mã 99 → VNPay gọi lại sau
+            throw;
+        }
+    }
+
+    private async Task<VnPayResultDto> RecordAsync(PaymentTransaction txn, Func<string, string?> Q)
+    {
+        var order = txn.Order;
         if (txn.Status != PaymentTransaction.StatusPending)
+        {
+            await _uow.RollbackTransactionAsync();
             return Result("02", "Order already confirmed", order, txn.Status == PaymentTransaction.StatusSucceeded,
                 txn.Amount, VnPaySigner.Reason(txn.ResponseCode), txn.ProviderTransactionNo);
+        }
 
         var responseCode = Q("vnp_ResponseCode");
         var success = responseCode == "00" && Q("vnp_TransactionStatus") == "00";
@@ -132,8 +152,6 @@ public class VnPayService : IVnPayService
         txn.PaidAt = success ? VnPaySigner.ParseVnTime(Q("vnp_PayDate")) ?? now : null;
         txn.UpdatedAt = now;
 
-        // Đụng dòng đơn (có RowVersion) ở cả hai nhánh: IPN và trang quay về đến cùng lúc thì bên ghi sau bị xung đột
-        // thay vì ghi lịch sử hai lần.
         order.UpdatedAt = now;
         var reason = VnPaySigner.Reason(responseCode);
         if (success)
@@ -164,19 +182,10 @@ public class VnPayService : IVnPayService
             });
         }
 
-        try
-        {
-            await _uow.SaveChangesAsync();
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            // Bên kia (IPN hoặc trang quay về) vừa xử lý xong cùng giao dịch — coi như đã xác nhận.
-            _logger.LogInformation("Giao dịch VNPay {TxnRef} đã được xử lý song song.", txnRef);
-            return Result("02", "Order already confirmed", order, success, txn.Amount, reason, txn.ProviderTransactionNo);
-        }
+        await _uow.CommitTransactionAsync();
 
         _logger.LogInformation("VNPay {TxnRef} đơn {OrderCode}: {Result} ({Code}).",
-            txnRef, order.OrderCode, success ? "thành công" : "thất bại", responseCode);
+            txn.TxnRef, order.OrderCode, success ? "thành công" : "thất bại", responseCode);
         return Result("00", "Confirm Success", order, success, txn.Amount, reason, txn.ProviderTransactionNo);
     }
 

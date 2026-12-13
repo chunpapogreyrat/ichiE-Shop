@@ -16,6 +16,7 @@
     var zaloPayEnabled = ViewBag.ZaloPayEnabled as bool? ?? false;
     var paymentMethod = PaymentMethods.Normalize(Model.PaymentMethod) ?? PaymentMethods.Cod;
     if (paymentMethod is not ("COD" or "BANK" or "VNPAY") && !(paymentMethod == "ZALOPAY" && zaloPayEnabled)) paymentMethod = PaymentMethods.Cod;
+    var couponNotice = ViewBag.CouponNotice as string;   // mã vừa bị gỡ / chưa kiểm tra được → tổng tiền đã khác
     var savedAddresses = ViewBag.Addresses as List<IchiEShop.Application.DTOs.AddressDto> ?? new();
 }
 
@@ -43,6 +44,8 @@
     <div asp-validation-summary="All" class="checkout-validation-summary"></div>
     <input type="hidden" name="ShippingMethod" id="checkoutShippingMethod" value="@shippingMethod" />
     <input type="hidden" name="CouponCode" id="checkoutCouponHidden" value="@Model.CouponCode" />
+    @* Mã của lần mở trang này: bấm hai lần hoặc gửi lại thì API trả về đúng một đơn *@
+    <input type="hidden" name="RequestId" value="@Model.RequestId" />
 
     <section class="checkout-layout">
         <div class="checkout-main">
@@ -186,7 +189,7 @@
                     <input id="checkoutCouponInput" type="text" value="@Model.CouponCode" placeholder="Mã giảm giá" aria-label="Mã giảm giá">
                     <button id="checkoutCouponApplyBtn" type="button">Áp dụng</button>
                 </div>
-                <p class="checkout-coupon__message" id="checkoutCouponMsgReal">@(string.IsNullOrEmpty(Model.CouponCode) ? "Bạn có thể nhập mã giảm giá nếu có." : $"Mã {Model.CouponCode} đang được áp dụng.")</p>
+                <p class="checkout-coupon__message@(couponNotice is null ? "" : " is-error")" id="checkoutCouponMsgReal" role="status">@(couponNotice is not null ? couponNotice : string.IsNullOrEmpty(Model.CouponCode) ? "Bạn có thể nhập mã giảm giá nếu có." : $"Mã {Model.CouponCode} đang được áp dụng.")</p>
                 <div class="checkout-summary__line"><span>Tạm tính</span><strong id="checkoutSubtotalReal">@cart.Subtotal.ToString("N0", Money.Vi)đ</strong></div>
                 <div class="checkout-summary__line"><span>Phí vận chuyển</span><strong id="checkoutShippingReal">@(shippingFee <= 0 ? "Miễn phí" : shippingFee.ToString("N0", Money.Vi) + "đ")</strong></div>
                 <div class="checkout-summary__line checkout-summary__line--discount"><span>Giảm giá voucher</span><strong id="checkoutDiscountReal">-@discount.ToString("N0", Money.Vi)đ</strong></div>
@@ -299,6 +302,19 @@
             form.addEventListener('change', function (e) { if (e.target.name === 'PaymentMethod') syncSubmitLabel(); });
             window.addEventListener('pageshow', syncSubmitLabel);   // bấm Quay lại: trình duyệt khôi phục lựa chọn cũ
             syncSubmitLabel();
+
+            // Khóa nút ngay lần bấm đầu để không gửi hai đơn. Máy chủ cũng chặn trùng bằng RequestId (mạng chậm, gửi lại form).
+            var submitBtn = document.getElementById('checkoutSubmitReal');
+            var sending = false;
+            form.addEventListener('submit', function (e) {
+                if (sending) { e.preventDefault(); return; }
+                sending = true;
+                submitBtn.disabled = true;
+                submitBtn.setAttribute('aria-busy', 'true');
+                submitLabel.textContent = 'Đang đặt hàng…';
+            });
+            // Quay lại từ bộ nhớ của trình duyệt sau khi đã gửi: trang cũ mang mã của đơn vừa đặt, phải tải mới.
+            window.addEventListener('pageshow', function (e) { if (e.persisted && sending) window.location.reload(); });
 
             // Áp mã giảm giá thật — dùng chung endpoint /Cart/ApplyCoupon (coupon gắn theo session, không riêng trang)
             // Lưu ý: input hiển thị chỉ để gõ/áp mã — giá trị THẬT gửi khi đặt hàng luôn lấy từ

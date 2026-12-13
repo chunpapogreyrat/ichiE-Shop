@@ -26,6 +26,10 @@
 {
     <p class="cart-notice" role="alert"><i class="fa-solid fa-triangle-exclamation"></i> @cartNotice</p>
 }
+@if (Model.UnloadedNotice is { } unloadedNotice)
+{
+    <p class="cart-notice" role="alert"><i class="fa-solid fa-triangle-exclamation"></i> @unloadedNotice</p>
+}
 <!-- #endregion -->
 
 <!-- #region CART-PAGE-CONTENT -->
@@ -46,7 +50,11 @@
             </div>
             @* id đổi thành cartLinesBox (khác #cartPageItems gốc) để main.js initCartPage() (guard không kiểm D.x, luôn ghi đè bằng data demo) bỏ qua trang này, không xoá mất nội dung server-render *@
             <div class="cart-list__items" id="cartLinesBox">
-                @if (Model.Lines.Count == 0)
+                @if (Model.Lines.Count == 0 && Model.Unloaded > 0)
+                {
+                    <div class="cart-page-empty"><i class="fa-solid fa-rotate"></i>Chưa tải được giỏ hàng</div>
+                }
+                else if (Model.Lines.Count == 0)
                 {
                     <div class="cart-page-empty"><i class="fa-solid fa-cart-shopping"></i>Giỏ hàng của bạn đang trống</div>
                 }
@@ -149,7 +157,7 @@
                 <input id="couponInput" type="text" value="@Model.CouponCode" placeholder="Nhập mã giảm giá (vd: GUNDAM15)" aria-label="Nhập mã giảm giá">
                 <button type="button" id="couponApply">Áp dụng</button>
             </div>
-            <p id="couponMsg">@(string.IsNullOrEmpty(Model.CouponCode) ? "" : $"Mã {Model.CouponCode} đang được áp dụng.")</p>
+            <p id="couponMsg">@(ViewData["CouponNotice"] is string couponNotice ? couponNotice : string.IsNullOrEmpty(Model.CouponCode) ? "" : $"Mã {Model.CouponCode} đang được áp dụng.")</p>
         </form>
 
         <section class="summary-card">

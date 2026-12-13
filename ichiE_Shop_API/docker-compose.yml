@@ -193,6 +193,9 @@ services:
       SePay__AccountNumber: ${SEPAY_ACCOUNT_NUMBER:-}
       SePay__AccountName: ${SEPAY_ACCOUNT_NAME:-}
       SePay__PollSeconds: ${SEPAY_POLL_SECONDS:-30}
+      # Đơn trả trước quá số giờ này chưa trả tiền → tự hủy, trả hàng về kho (0 = tắt). Xem docs/trien-khai.md §4.1k.
+      Orders__UnpaidExpireHours: ${ORDERS_UNPAID_EXPIRE_HOURS:-24}
+      Orders__UnpaidCheckMinutes: ${ORDERS_UNPAID_CHECK_MINUTES:-10}
       # Trợ lý AI trong khung chat (Gemini miễn phí): đặt ASSISTANT_API_KEY bằng scripts/docker/set-ai-key.ps1 — để trống thì
       # khung chat chỉ dẫn khách sang Zalo / Messenger. Mô hình và hạn mức đổi bằng các dòng ASSISTANT_* trong .env.
       # Xem docs/trien-khai.md §4.1j.

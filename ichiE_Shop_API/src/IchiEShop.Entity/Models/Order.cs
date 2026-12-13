@@ -24,6 +24,8 @@ public class Order : AuditableEntity
     public string OrderStatus { get; set; } = "Pending";
     public string? ShippingMethod { get; set; }
     public string? Note { get; set; }
+    /// <summary>Mã của lần bấm "Đặt hàng" (trang Thanh toán gửi kèm). Duy nhất: gửi lại cùng mã thì nhận lại đơn cũ, không tạo đơn thứ hai.</summary>
+    public string? RequestId { get; set; }
     public byte[] RowVersion { get; set; } = null!;
     public Coupon? Coupon { get; set; }
     public ICollection<OrderItem> Items { get; set; } = new List<OrderItem>();
