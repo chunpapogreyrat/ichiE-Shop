@@ -430,6 +430,9 @@ Tên, giá, ảnh trên thẻ gợi ý lấy từ CSDL của shop, mã lạ bị
 - **Điều khoản** (`https://aistudio.google.com/docs/terms`): người dùng phải từ 18 tuổi, và ứng dụng không được nhắm tới hoặc dễ có người dưới 18 tuổi
   dùng → khung chat hỏi tuổi trước câu đầu tiên, Core từ chối câu hỏi chưa xác nhận. Khách tự khai nên **chỉ giảm chứ không hết rủi ro** Google khóa API.
   Không được dùng bậc miễn phí cho khách ở EU, Anh, Thụy Sĩ.
+- **Vùng đặt máy chủ:** Google xét nơi **máy chủ** gọi đi, không xét nơi khách ở. Danh sách: `https://aistudio.google.com/docs/available-regions`. Việt Nam, Nhật,
+  Ấn Độ, UAE có; **Hồng Kông không có**, mà Azure `eastasia` nằm ở Hồng Kông → trên Azure hiện tại Gemini trả 400 `User location is not supported for the API use`
+  dù khóa đúng (gặp thật 13/12/2026). Muốn có AI trên web thật phải đặt máy ảo ở vùng khác (`japaneast`, `centralindia`…).
 - **Riêng tư:** ở bậc miễn phí Google được dùng câu hỏi để cải thiện sản phẩm và nhân viên có thể đọc. Core che số điện thoại, email trước khi gửi
   và gửi `store: false`; khung chat và trang Chính sách bảo mật nói rõ điều này.
 
@@ -449,7 +452,7 @@ Không cần xác nhận tuổi trong khung chat. Nhớ sửa mục trợ lý AI
 
 **Tắt:** chạy script với `-Off`.
 
-**Trên Azure** dùng bản cho máy chủ, chạy từ máy mình. Script hỏi khóa (nhập ẩn), ghi vào `~/ichie/.env` rồi tự tạo lại container Core. Đổi khóa mới
+**Trên Azure** dùng bản cho máy chủ, chạy từ máy mình. Script hỏi khóa (chỉ hiện dấu `*`), thử khóa với Google, ghi vào `~/ichie/.env` rồi tự tạo lại container Core. Đổi khóa mới
 cũng chạy lại đúng lệnh này; thêm `haiku` hoặc `off` ở cuối để đổi sang Claude hoặc tắt:
 
 ```powershell

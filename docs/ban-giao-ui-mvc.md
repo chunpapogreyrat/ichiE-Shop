@@ -965,7 +965,7 @@ Thêm nguồn script / khung nhúng / phông từ site khác thì phải khai tr
 - **Trang chính sách mẫu tự cập nhật:** khi khởi động, trang nào admin chưa từng sửa sẽ nhận câu chữ mẫu mới (`DbInitializer.RefreshSamplePagesAsync`). Trang Chính sách bảo mật thêm mục trợ lý AI.
 - **Giới hạn đã biết:** nhiều khách dùng chung một mạng (quán net, ký túc xá) mà chưa đăng nhập thì dùng chung 10 câu. Hạn mức miễn phí thật của Gemini chưa biết (xem ở `https://aistudio.google.com/rate-limit`).
 - **Đã sửa lỗi đếm lượt:** nhiều câu gửi cùng lúc khi chưa có dòng đếm của ngày thì có câu bị báo hết lượt oan (thấy dòng vừa được tạo mà không xem số đếm). Test song song cũ hỏng 4/12 lần, sau sửa qua 16/16.
-- **Azure (13/12/2026):** đã lên khung chat mới (PR #87–#90). Khóa AI trên máy chủ nhập riêng bằng `deploy/azure/set-ai-key.sh`, không có khóa thì chỉ hiện Zalo / Messenger.
+- **Azure (13/12/2026):** đã lên khung chat mới (PR #87–#90). Khóa AI trên máy chủ nhập riêng bằng `deploy/azure/set-ai-key.sh`, không có khóa thì chỉ hiện Zalo / Messenger. **AI chưa chạy được trên Azure:** Google không phục vụ Gemini cho máy chủ ở Hồng Kông (`eastasia`), trả 400 `User location is not supported` dù khóa đúng. Trên máy ở Việt Nam thì chạy bình thường.
 - Test: 662/662 (thêm 42).
 
 ## 5. Rủi ro & lỗi phát hiện khi rà (2026-09-24, bổ sung đến R31 ngày 2026-10-15) — trạng thái xử lý
