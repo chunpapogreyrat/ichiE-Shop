@@ -343,6 +343,24 @@ public class IdentityApiTests : IClassFixture<IdentityTestFactory>
         Assert.Contains("không quá", (await JsonAsync(resp)).RootElement.GetProperty("errors").ToString());
     }
 
+    /// <summary>
+    /// Tên đăng nhập / email dài hơn cột CSDL (256) → 400, không phải 500: từ bản vá GHSA-fq9x-gv3c-8fxr, ASP.NET Identity ném
+    /// lỗi khi chuẩn hóa chuỗi có dấu dài hơn 256 ký tự; trước bản vá, chuỗi dài làm tốn CPU ngay ở bước chưa đăng nhập.
+    /// </summary>
+    [Theory]
+    [InlineData("login")]
+    [InlineData("forgot-password")]
+    [InlineData("reset-password")]
+    public async Task TooLongAccountName_400(string action)
+    {
+        SetBearer(null);
+        var name = new string('đ', 250) + "@ichie.test";   // 261 ký tự
+        var resp = await _client.PostAsJsonAsync("/api/auth/" + action,
+            new { userName = name, password = "Test@1234", email = name, code = "123456", newPassword = "Test@1234" });
+        Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
+        Assert.Contains("không quá 256 ký tự", (await JsonAsync(resp)).RootElement.GetProperty("errors").ToString());
+    }
+
     [Fact]
     public async Task Health_Ok()
     {

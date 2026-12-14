@@ -92,9 +92,13 @@ public class ExternalLoginResultDto
     public string? Email { get; set; }
 }
 
+// 256 = độ dài cột UserName / Email. Phải chặn ở DTO: từ bản vá GHSA-fq9x-gv3c-8fxr, ASP.NET Identity ném lỗi (→ 500) khi
+// chuẩn hóa chuỗi có dấu dài hơn 256 ký tự; trước bản vá thì chuỗi dài làm tốn CPU ngay ở bước chưa đăng nhập.
 public class LoginDto
 {
-    [Required] public string UserName { get; set; } = null!;
+    [Required]
+    [StringLength(256, ErrorMessage = "Tên đăng nhập không quá 256 ký tự.")]
+    public string UserName { get; set; } = null!;
     [Required] public string Password { get; set; } = null!;
 }
 
@@ -140,12 +144,14 @@ public class ChangePasswordDto
 public class ForgotPasswordDto
 {
     [Required(ErrorMessage = "Nhập email đã đăng ký."), EmailAddress(ErrorMessage = "Email không hợp lệ.")]
+    [StringLength(256, ErrorMessage = "Email không quá 256 ký tự.")]
     public string Email { get; set; } = null!;
 }
 
 public class ResetPasswordDto
 {
     [Required(ErrorMessage = "Thiếu email."), EmailAddress(ErrorMessage = "Email không hợp lệ.")]
+    [StringLength(256, ErrorMessage = "Email không quá 256 ký tự.")]
     public string Email { get; set; } = null!;
 
     /// <summary>Mã OTP 6 số gửi qua email.</summary>
