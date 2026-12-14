@@ -10,6 +10,8 @@
 
   <ItemGroup>
     <PackageReference Include="MassTransit" Version="8.5.12" />
+    <!-- Ghim bản vá (như ServiceDefaults): System.IdentityModel.Tokens.Jwt kéo bản 10.0.2 dính GHSA-jhxf-6qff-p2jg. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.19.2" />
     <PackageReference Include="xunit.assert" Version="2.9.3" />
   </ItemGroup>
