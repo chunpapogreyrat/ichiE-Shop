@@ -46,7 +46,7 @@
 
 ## 1. Nhiệm vụ & tiêu chí nghiệm thu
 
-1. **Giai đoạn 1 — Port giao diện (ĐÃ XONG):** chuyển thiết kế tĩnh `E:\ichiE_Shop\*.html` + `admin\*.html` sang Razor/MVC ở `ichiE_Shop_API\src\IchiEShop.WebMvc` — **bê nguyên markup + class BEM + token CSS + hiệu ứng**, chỉ thay dữ liệu giả bằng **dữ liệu thật từ DB qua API**. Không bịa giao diện, không inline style.
+1. **Giai đoạn 1 — Port giao diện (ĐÃ XONG):** chuyển thiết kế tĩnh `E:\ichiE_Shop\ichiE_Shop_Design\*.html` + `admin\*.html` sang Razor/MVC ở `ichiE_Shop_API\src\IchiEShop.WebMvc` — **bê nguyên markup + class BEM + token CSS + hiệu ứng**, chỉ thay dữ liệu giả bằng **dữ liệu thật từ DB qua API**. Không bịa giao diện, không inline style.
 2. **Giai đoạn 2 — Hoàn thiện theo đề cương (ĐÃ XONG 15/10/2026):** tiêu chí nghiệm thu từ nay là **các mã FR/NFR** trong đề cương ĐATN (FR-01…FR-07) và báo cáo ĐA CNPM (FR-01…FR-13, NFR-01…NFR-08), không còn là "đủ trang". Mọi việc mới phải gắn với một mã yêu cầu (xem §6, §7).
 
 ---
@@ -239,7 +239,7 @@ Mọi nhánh đã xóa cả local lẫn remote sau khi merge. Từ 2026-09-28 qu
 - Kiểm chứng: 36 test lúc đó; README + `doi-chieu-de-cuong.md` viết ở mốc này (19/09).
 
 **PR #2 — 2026-09-24 — Port giao diện tĩnh sang MVC** (`eccc72a` → `a237166`, 8 commit)
-- Mục tiêu: Giai đoạn 1 — bê nguyên markup/class/CSS/hiệu ứng của `E:\ichiE_Shop\*.html`, thay dữ liệu giả bằng dữ liệu thật.
+- Mục tiêu: Giai đoạn 1 — bê nguyên markup/class/CSS/hiệu ứng của `E:\ichiE_Shop\ichiE_Shop_Design\*.html`, thay dữ liệu giả bằng dữ liệu thật.
 - Đã làm: `_Layout` (chrome đầy đủ, Best Seller thật, giỏ AJAX), Home, Products, Detail, cart-drawer, Cart, Checkout, Success, Auth (double-slider gộp 1 trang), Community + Post (chống stored XSS), About, Contact (3 tab gọi 3 API thật), Profile/MyOrders/OrderDetail (+ API cập nhật hồ sơ, đổi mật khẩu); admin Dashboard/Products (modal CRUD)/Orders/Coupons/Blog/Hàng 2nd/Liên hệ; JS modal dùng chung, `_AdminPagination`.
 - Kiểm chứng: từng trang so DOM với bản tĩnh, grep `style="` = 0, thử luồng ghi thật rồi dọn dữ liệu.
 
@@ -348,7 +348,7 @@ Mọi nhánh đã xóa cả local lẫn remote sau khi merge. Từ 2026-09-28 qu
 - Giữ nguyên `initContactTabs()`, `initProfileAccount()`, `initOrderHistoryTabs()` (dựa class/data-attribute, không đụng data giả).
 - Pattern AJAX chung: controller trả `Json(new { success, message })`; CSRF bằng `@Html.AntiForgeryToken()` render tay trong từng `<form>`; fetch `application/x-www-form-urlencoded` + `X-Requested-With: XMLHttpRequest`.
 - Upload ảnh ở form cộng đồng (`#articlePhotos`/`#sellPhotos`) — backend **chưa có** endpoint upload cho bài viết/ký gửi → chỉ đếm ảnh, không gửi server. Hạ tầng upload đã có từ B4 (`IFileStorage`, `ImageUploadPolicy`) nhưng chưa nối vào 2 form này (R15).
-- **CSS trùng tên:** bản MVC chạy thật là `ichiE_Shop_API\...\WebMvc\wwwroot\assets\`. Bản ở root (`E:\ichiE_Shop\assets\`) thuộc workstream web tĩnh, chưa commit — **chỉ sửa và commit bản `wwwroot`**.
+- **CSS trùng tên:** bản MVC chạy thật là `ichiE_Shop_API\...\WebMvc\wwwroot\assets\`. Bản thiết kế (`E:\ichiE_Shop\ichiE_Shop_Design\assets\`, dời từ thư mục gốc 14/12/2026) thuộc workstream web tĩnh, chưa commit — **chỉ sửa và commit bản `wwwroot`**.
 - **Không bịa dữ liệu, kể cả bố cục:** bỏ khối không có dữ liệu thật và sửa lưới CSS cho khớp (vd `.account-hero--dashboard{grid-template-columns:1fr}` khi bỏ khối điểm thưởng).
 - **Ranh giới thêm API (đã cập nhật):** nếu **đề cương yêu cầu** và Entity đã có sẵn → dựng đủ Service/DTO/Controller + test (như Wishlist/Address/hủy đơn đã làm). Không dựng subsystem **ngoài đề cương** (loyalty, coupon theo khách…).
 - Sau `location.reload()` ở Profile, tab đang mở được giữ qua `#hash` (main.js chỉ chuyển tab bằng click → mở lại ở sự kiện `load`).
@@ -1265,7 +1265,7 @@ Thứ tự khuyến nghị: **A0 → A1–A5 → B1–B7 → D1–D2 (làm song 
 5. View bám nguyên markup, đổi id nguy hiểm, JS riêng trong `@section Scripts`; grep `style="` = 0.
 6. Dừng server → `dotnet build` (0 warning — riêng cảnh báo NuGet audit xem R20) → `dotnet test` (hiện 727/727: Core 454 + Identity 122 + Catalog 74 + Gateway 43 + Inventory 26 + Web MVC 8).
 7. Chạy 2 app, kiểm bằng DOM/console + chụp ảnh; test luồng ghi thật rồi **dọn dữ liệu test**.
-8. **Git:** tạo nhánh `feature/<việc>` từ `main` → commit phạm vi `ichiE_Shop_API/` + `docs/ban-giao-ui-mvc.md` (không kéo file tĩnh ở root) → push → PR vào `main` → merge (merge commit) → kéo `main` → xóa nhánh local + remote.
+8. **Git:** tạo nhánh `feature/<việc>` từ `main` → commit phạm vi `ichiE_Shop_API/` + `docs/ban-giao-ui-mvc.md` (không kéo file thiết kế trong `ichiE_Shop_Design/`) → push → PR vào `main` → merge (merge commit) → kéo `main` → xóa nhánh local + remote.
 9. Cập nhật README, `doi-chieu-de-cuong.md`, `kiem-thu-thu-cong.md` (nếu thêm/đổi chức năng), văn bản này (Definition of Done §7.1).
 
 **Tài liệu kỹ thuật trong `ichiE_Shop_API/docs/`:** `doi-chieu-de-cuong.md` (FR/NFR ↔ route) · `trien-khai.md` (IIS, cấu hình, sao lưu) · `so-do.md` (sơ đồ) · `kiem-thu-thu-cong.md` (52 ca). Script: `ichiE_Shop_API/scripts/backup-db.ps1`, `restore-db.ps1`.
