@@ -1002,7 +1002,7 @@ NuGet báo ba lỗ hổng của .NET, cùng loại từ chối dịch vụ (làm
 - **Giới hạn 256 ký tự:** bản vá của .NET ném lỗi khi tên có dấu dài quá 256 ký tự, nên chỉ nâng gói thì ba đường trên trả 500. `LoginDto`, `ForgotPasswordDto`, `ResetPasswordDto` nay giới hạn 256 ký tự (bằng cột trong CSDL) và trả 400.
 - **Đã kiểm:** `--vulnerable` sạch cả 32 project; build 0 cảnh báo, kể cả trong Docker (SDK 10.0.405); test 730/730 (thêm 3 ở Identity). Chạy thử image Identity và Catalog mới với CSDL trống: đăng nhập, phân quyền bằng token và tên quá dài đều đúng.
 - **Để sau:** khi nâng cả solution lên EF Core 10.0.16 thì bỏ được các dòng ghim `System.Security.Cryptography.Pkcs` (§4.13), vì gói EF SqlServer bản này tự kéo bản đã vá.
-- **Azure:** chưa lên.
+- **Đã lên Azure (16/12/2026):** chỉ thay image Identity, dựng bằng `docker compose build --pull identity` nên chạy .NET 10.0.16. Image cũ giữ trên máy chủ với nhãn `ichie-identity:truoc-pr99`. Đăng nhập gián đoạn khoảng 4 giây, không có migration, khóa ký JWT giữ nguyên (`kid` không đổi) nên khách đang đăng nhập không bị đăng xuất. Trên web thật: tên 300 ký tự có dấu trả 400 "Tên đăng nhập không quá 256 ký tự", sai tài khoản vẫn trả 400 như cũ. Image Identity mới mang theo các thay đổi nhỏ khác đã có trên `main` từ 12/12 (bỏ hotline mẫu, thêm kiểu thư cho Core), không ảnh hưởng bản đang chạy. Các service khác trên Azure vẫn ở 10.0.13 và không bị ảnh hưởng (bảng trên). Quay lại bản cũ: `docker tag ichie-identity:truoc-pr99 ichie-identity:latest` rồi `docker compose --profile public up -d --no-build --no-deps identity`.
 
 ### 4.62 Trợ lý AI qua Cloudflare Workers AI cho web trên Azure (2026-12-13)
 
